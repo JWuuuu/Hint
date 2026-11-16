@@ -193,6 +193,20 @@
   stroke: var(--natal-axis);
 }
 
+/* Touch geometry only: a point's 44px area and its exact-longitude dot are never painted,
+   not even while the glyph's own ring shows focus or selection, and the drawn glyph,
+   ring and leader never take a tap meant for an area beneath them. */
+.astro-traditional-wheel .astro-traditional-glyph > .astro-wheel-hit,
+.astro-traditional-wheel .astro-traditional-anchor-hit {
+  fill: none;
+  stroke: none;
+  pointer-events: all;
+}
+.astro-traditional-glyph[role="button"] > :not(.astro-wheel-hit),
+.astro-traditional-point > :is(line, circle) {
+  pointer-events: none;
+}
+
 .astro-traditional-point text {
   fill: var(--natal-ink);
   font-family: var(--natal-symbol-font);

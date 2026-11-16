@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { NatalWheel, longitude, wheelLayout } from "./NatalWheel";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { NatalWheel, longitude, touchRegion, wheelLayout } from "./NatalWheel";
 import type { NatalChart, PlanetBody } from "@/types/astrology";
 vi.mock("@/lib/i18n", () => ({ useLanguage: () => ({ language: "en" }) }));
 const fixture = (placements: NatalChart["placements"]): NatalChart => ({
@@ -140,5 +140,75 @@ describe("calculated wheel geometry", () => {
     expect(Number(node.querySelector("text")?.getAttribute("y"))).toBeGreaterThan(20);
     fireEvent.keyDown(node, { key: "Enter" });
     expect(onSelect).toHaveBeenCalledWith({ kind: "body", id: "north_node" });
+  });
+});
+
+describe("traditional wheel touch targets", () => {
+  beforeEach(cleanup);
+  afterEach(() => vi.restoreAllMocks());
+  const drawnAt = (cssWidth: number) => vi.spyOn(SVGElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({ width: cssWidth, height: cssWidth } as DOMRect);
+  const inside = (polygon: { x: number; y: number }[], x: number, y: number) => polygon.every((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) >= -1e-9;
+  });
+  const hitOf = (name: string) => screen.getByRole("button", { name }).querySelector<SVGCircleElement>(".astro-wheel-hit")!;
+  const crowded = () => {
+    const chart = fixture(["sun", "moon", "mercury"].map((body, i) => ({ body: body as PlanetBody, sign: "aries", degree: i / 10, meaning: "" })));
+    chart.placements.push({ body: "rising", sign: "aries", degree: 0.4, meaning: "" });
+    return chart;
+  };
+
+  it("leaves a touch area whole until a neighbour overlaps it", () => {
+    expect(touchRegion([{ x: 0, y: 0, r: 22 }, { x: 44, y: 0, r: 22 }], 0)).toBeNull();
+    expect(touchRegion([{ x: 0, y: 0, r: 22 }], 0)).toBeNull();
+  });
+
+  it("gives each of two overlapping touch areas the side nearer its own glyph", () => {
+    const sites = [{ x: 0, y: 0, r: 22 }, { x: 24, y: 0, r: 22 }, { x: 200, y: 0, r: 22 }];
+    const [first, second] = [touchRegion(sites, 0)!, touchRegion(sites, 1)!];
+    expect(inside(first, 0, 0) && inside(first, 11.9, 15) && inside(first, -21, 0)).toBe(true);
+    expect(inside(first, 12.1, 0)).toBe(false);
+    expect(inside(second, 24, 0) && inside(second, 12.1, -15)).toBe(true);
+    expect(inside(second, 11.9, 0)).toBe(false);
+  });
+
+  it("sizes every touch area in CSS pixels however small or large the wheel is drawn", () => {
+    for (const cssWidth of [185, 337, 580]) {
+      drawnAt(cssWidth);
+      const { unmount } = render(<NatalWheel variant="traditional" chart={crowded()} onSelect={vi.fn()} />);
+      for (const name of ["Sun", "Moon", "Mercury", "Ascendant"]) {
+        const cssDiameter = Number(hitOf(name).getAttribute("r")) * 2 * cssWidth / 370;
+        expect(cssDiameter, `${name} at ${cssWidth}px`).toBeGreaterThanOrEqual(44);
+        expect(cssDiameter, `${name} at ${cssWidth}px`).toBeLessThan(46);
+      }
+      unmount();
+    }
+  });
+
+  it("shares crowded touch areas without moving glyphs, and keeps them inside the chart", () => {
+    drawnAt(337);
+    const { container } = render(<NatalWheel variant="traditional" chart={crowded()} onSelect={vi.fn()} />);
+    const sun = hitOf("Sun");
+    const glyph = screen.getByRole("button", { name: "Sun" }).querySelector("text")!;
+    expect(sun.getAttribute("cx")).toBe(glyph.getAttribute("x"));
+    expect(sun.getAttribute("cy")).toBe(glyph.getAttribute("y"));
+    expect(sun.getAttribute("clip-path")).toMatch(/^url\(#.+\)$/);
+    expect(container.querySelector(sun.getAttribute("clip-path")!.slice(4, -1))?.tagName).toBe("clipPath");
+    const ascendant = hitOf("Ascendant");
+    expect(Number(ascendant.getAttribute("cx")) - Number(ascendant.getAttribute("r"))).toBeGreaterThanOrEqual(-185);
+  });
+
+  it("adds no touch areas to a read-only wheel", () => {
+    const { container } = render(<NatalWheel variant="traditional" chart={crowded()} />);
+    expect(container.querySelectorAll(".astro-wheel-hit")).toHaveLength(0);
+    expect(container.querySelectorAll("clipPath")).toHaveLength(0);
+  });
+
+  it("still selects a planet from its exact-longitude dot", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<NatalWheel variant="traditional" chart={crowded()} onSelect={onSelect} />);
+    fireEvent.click(container.querySelector('.astro-traditional-anchor-hit[data-body="moon"]')!);
+    expect(onSelect).toHaveBeenCalledWith({ kind: "body", id: "moon" });
   });
 });

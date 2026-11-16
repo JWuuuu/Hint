@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage, type HintLanguage } from "@/lib/i18n";
 import type { NatalChart } from "@/types/astrology";
 import { SIGN_ORDER, bodyName } from "../astrologyLibrary";
@@ -343,6 +343,71 @@ function GuidedWheel({ chart, selection, onSelect, layers = allLayers }: NatalWh
   );
 }
 
+/** Smallest comfortable touch target, in CSS px, whatever size the wheel is drawn at. */
+const TOUCH_TARGET = 44;
+type TouchSite = { x: number; y: number; r: number };
+
+/**
+ * Where a round touch area overlaps its neighbours, the part nearer to its own centre
+ * than to theirs. Null when nothing overlaps and the whole circle is its own.
+ */
+export function touchRegion(sites: TouchSite[], index: number) {
+  const own = sites[index];
+  let region = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ x: own.x + x * own.r, y: own.y + y * own.r }));
+  let shared = false;
+  sites.forEach((other, i) => {
+    const dx = other.x - own.x;
+    const dy = other.y - own.y;
+    const gap = Math.hypot(dx, dy);
+    if (i === index || gap >= own.r + other.r || gap < 1e-6) return;
+    shared = true;
+    // Keep the side of the midline between the two centres that holds this one.
+    const beyond = (p: { x: number; y: number }) => (p.x - own.x) * dx + (p.y - own.y) * dy - (gap * gap) / 2;
+    region = region.flatMap((a, k) => {
+      const b = region[(k + 1) % region.length];
+      const [da, db] = [beyond(a), beyond(b)];
+      const crossing = da * db < 0 ? [{ x: a.x + ((b.x - a.x) * da) / (da - db), y: a.y + ((b.y - a.y) * da) / (da - db) }] : [];
+      return da <= 0 ? [a, ...crossing] : crossing;
+    });
+  });
+  return shared ? region : null;
+}
+
+/** CSS px per chart unit for a square viewBox, so touch areas do not shrink with the drawing. */
+function useChartUnit(viewBoxSize: number) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [unit, setUnit] = useState(1);
+  useLayoutEffect(() => {
+    const node = svg.current;
+    if (!node) return;
+    const measure = () => {
+      // The smaller of the laid-out and the on-screen size: a passing entrance scale
+      // or a scaled preview frame can then only make a touch area larger, never smaller.
+      const { width, height } = node.getBoundingClientRect();
+      const drawn = Math.min(...[width, height, node.clientWidth, node.clientHeight].filter((size) => size > 0));
+      if (Number.isFinite(drawn)) setUnit(drawn / viewBoxSize);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [viewBoxSize]);
+  return [svg, unit] as const;
+}
+
+/** The unpainted touch area of one chart point; it is the only part of the point that takes taps. */
+function TouchArea({ id, sites, index }: { id: string; sites: TouchSite[]; index: number }) {
+  const site = sites[index];
+  const region = touchRegion(sites, index);
+  return (
+    <>
+      {region && <clipPath id={id}><polygon points={region.map((p) => `${p.x},${p.y}`).join(" ")} /></clipPath>}
+      <circle className="astro-wheel-hit" cx={site.x} cy={site.y} r={site.r} clipPath={region ? `url(#${id})` : undefined} />
+    </>
+  );
+}
+
 const quadrantHouseSystems = new Set([
   "placidus", "koch", "porphyry", "regiomontanus", "campanus", "alcabitius", "topocentric",
 ]);
@@ -379,10 +444,35 @@ function TraditionalWheel({ chart, selection, onSelect, layers = allLayers }: Na
   ];
   const aspectPoints = new Map(Array.from(placements, ([key, p]) => [key, point(p.lon, 89, orientation)]));
   const selectedAspect = chart.aspects.find((aspect) => selection?.kind === "aspect" && aspectId(aspect) === selection.id);
+  const id = useId().replace(/:/g, "");
+  const [svg, unit] = useChartUnit(370);
   const glyphAngles: number[] = [];
+  const glyphs = !layers.planets ? [] : Array.from(placements).flatMap(([key, p]) => {
+    if ((p === ascendant && layers.houses) || key === "mc" || key === "midheaven") return [];
+    const glyph = CHART_POINT_SYMBOLS[key];
+    if (!glyph) return [];
+    // Keep the aspect endpoint at its true longitude and move only a crowded glyph.
+    let angle = p.lon;
+    for (let step = 0; glyphAngles.some((existing) => Math.abs((angle - existing + 540) % 360 - 180) < 13 - 1e-6); step++) {
+      const distance = Math.floor(step / 2 + 1) * 13;
+      angle = p.lon + (step % 2 === 0 ? distance : -distance);
+    }
+    glyphAngles.push(angle);
+    return [{ key, p, glyph, anchor: aspectPoints.get(key)!, position: point(angle, 106, orientation), leader: point(angle, 98, orientation) }];
+  });
+  const ascendantLabel = layers.houses && ascendant ? point(ascendant.lon, 171, orientation) : undefined;
+  // Touch areas keep one CSS size at every drawn size; a small margin absorbs sub-pixel rounding.
+  const touchSite = (centre: { x: number; y: number }, drawnRadius: number): TouchSite => {
+    const r = Math.max(drawnRadius, (TOUCH_TARGET / 2 + 0.25) / unit);
+    // Nothing outside the viewBox can be touched, so the area stays inside it.
+    const within = (value: number) => Math.max(r - 185, Math.min(185 - r, value));
+    return { x: within(centre.x), y: within(centre.y), r };
+  };
+  const touchSites = !onSelect ? [] : [...glyphs.map((g) => touchSite(g.position, 10.5)), ...(ascendantLabel ? [touchSite(ascendantLabel, 13)] : [])];
 
   return (
     <svg
+      ref={svg}
       className="astro-natal-wheel astro-traditional-wheel"
       viewBox="-185 -185 370 370"
       role="group"
@@ -449,6 +539,7 @@ function TraditionalWheel({ chart, selection, onSelect, layers = allLayers }: Na
                 }
               }}
             >
+              {selectAscendant && <TouchArea id={`${id}-touch-ascendant`} sites={touchSites} index={glyphs.length} />}
               <circle cx={b.x} cy={b.y} r="13" />
               <text x={b.x} y={b.y} textAnchor="middle" dominantBaseline="central">{axis.start}</text>
             </g>
@@ -470,27 +561,14 @@ function TraditionalWheel({ chart, selection, onSelect, layers = allLayers }: Na
             x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
         );
       })}
-      {layers.planets && Array.from(placements, ([key, p]) => {
-        if ((p === ascendant && layers.houses) || key === "mc" || key === "midheaven") return null;
-        const glyph = CHART_POINT_SYMBOLS[key];
-        if (!glyph) return null;
-        const anchor = aspectPoints.get(key)!;
-        // Keep the aspect endpoint at its true longitude and move only a crowded glyph.
-        let angle = p.lon;
-        for (let step = 0; glyphAngles.some((existing) => Math.abs((angle - existing + 540) % 360 - 180) < 13 - 1e-6); step++) {
-          const distance = Math.floor(step / 2 + 1) * 13;
-          angle = p.lon + (step % 2 === 0 ? distance : -distance);
-        }
-        glyphAngles.push(angle);
-        const position = point(angle, 106, orientation);
-        const leader = point(angle, 98, orientation);
+      {glyphs.map(({ key, p, glyph, anchor, position, leader }, index) => {
         const selected = (selection?.kind === "body" && selection.id === p.body)
           || Boolean(selectedAspect && [bodyKey(selectedAspect.from), bodyKey(selectedAspect.to)].includes(key));
         const select = () => onSelect?.({ kind: "body", id: p.body });
         return (
           <g key={key} data-body={p.body} data-selected={selected} className="astro-traditional-point">
             <line x1={anchor.x} y1={anchor.y} x2={leader.x} y2={leader.y} />
-            <circle cx={anchor.x} cy={anchor.y} r="2.15" onClick={onSelect ? select : undefined} />
+            <circle cx={anchor.x} cy={anchor.y} r="2.15" />
             <g className="astro-traditional-glyph" role={onSelect ? "button" : undefined}
               aria-label={chartPointName(p.body, language)} aria-pressed={onSelect ? selected : undefined}
               tabIndex={onSelect ? 0 : undefined} onClick={onSelect ? select : undefined}
@@ -500,6 +578,7 @@ function TraditionalWheel({ chart, selection, onSelect, layers = allLayers }: Na
                   select();
                 }
               }}>
+              {onSelect && <TouchArea id={`${id}-touch-${key}`} sites={touchSites} index={index} />}
               <circle cx={position.x} cy={position.y} r="10.5" />
               <text x={position.x} y={position.y} textAnchor="middle" dominantBaseline="central">
                 {glyph}{p.retrograde ? <tspan className="astro-traditional-retrograde" dx="1">ˎ</tspan> : null}
@@ -508,6 +587,11 @@ function TraditionalWheel({ chart, selection, onSelect, layers = allLayers }: Na
           </g>
         );
       })}
+      {/* Exact-longitude dots stay selectable above every touch area, as they were before the areas grew. */}
+      {onSelect && glyphs.map(({ key, p, anchor }) => (
+        <circle key={key} className="astro-traditional-anchor-hit" data-body={p.body} cx={anchor.x} cy={anchor.y} r="2.15"
+          onClick={() => onSelect({ kind: "body", id: p.body })} />
+      ))}
     </svg>
   );
 }
