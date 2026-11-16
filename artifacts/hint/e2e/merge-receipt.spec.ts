@@ -1,7 +1,6 @@
 import { mockDailyTarot } from "./daily-tarot-fixture";
-import { appHref, test, expect, type Page } from "./fixtures";
-import { getTarotCardImage } from "../src/modules/tarot/logic/cardImageMap";
-import { readFile } from "node:fs/promises";
+import { test, expect, type Page } from "./fixtures";
+import { RECEIPT_LANGUAGES, expectExportedReceipt, expectPrintedSheetShowsCard, expectReceiptActionsReachable, expectReceiptAnnounced, expectReceiptCard, expectReceiptEndReachable, expectSinglePrint, receiptCopy as copy, receiptPrintRuns, recordReceiptPrintRuns } from "./receipt-paper";
 
 async function prepare(page: Page, language = "en", theme = "bright", appReduced = true, systemReduced = true) {
   await page.clock.setFixedTime(new Date("2026-09-28T12:00:00Z"));
@@ -16,6 +15,7 @@ async function prepare(page: Page, language = "en", theme = "bright", appReduced
   }, { language, theme, appReduced });
   await page.emulateMedia({ reducedMotion: systemReduced ? "reduce" : "no-preference" });
   await mockDailyTarot(page);
+  await recordReceiptPrintRuns(page);
   await page.goto("/app?hintPreview=embedded");
   await expect(page.getByTestId("home-reveal-action")).toBeEnabled();
 }
@@ -26,20 +26,16 @@ async function reveal(page: Page) {
   await page.getByTestId("home-daily-reveal").locator("button").last().click();
   await expect(page.getByTestId("home-daily-reveal")).toHaveCount(0);
 }
-const copy = {
-  en: { share: "Share receipt", skip: "Show receipt", preview: "Check image", replay: "Print again" },
-  zh: { share: "分享小票", skip: "直接查看小票", preview: "检查分享图片", replay: "再次打印" },
-  es: { share: "Compartir recibo", skip: "Ver recibo", preview: "Revisar imagen", replay: "Volver a imprimir" },
-  ja: { share: "レシートを共有", skip: "レシートを見る", preview: "画像を確認", replay: "もう一度印刷" },
-  ko: { share: "영수증 공유", skip: "영수증 보기", preview: "이미지 확인", replay: "다시 인쇄" },
-};
-for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
+/** Score and lucky rows of an English Daily receipt; a saved historical card must print none of them. */
+const TODAY_ONLY_ROWS = ["Love", "Wealth", "Career", "Study", "People", "Lucky color", "Lucky number"];
+for (const language of RECEIPT_LANGUAGES) {
   for (const [appReduced, systemReduced, theme, scale] of [[false, false, "bright", 100], [true, false, "dark", 100], [false, true, "bright", 200], [true, true, "dark", 200]] as const) {
     test(`merged receipt ${language} ${theme} app=${appReduced} system=${systemReduced} text=${scale}`, async ({ page }, info) => {
       await prepare(page, language, theme, appReduced, systemReduced);
       if (language !== "en") await expect(page.locator(".hint-home-sections")).not.toContainText(/Why this hint\?|Questions & spreads|Saved cards & readings|Your chart & transits/);
       await reveal(page);
       const id = await page.locator(".hint-home-hero").getAttribute("data-daily-card-id");
+      const cardName = await page.locator("#hint-home-card-title").innerText();
       await page.getByRole("button", { name: copy[language].share, exact: true }).click();
       const dialog = page.getByTestId("receipt-share-dialog");
       await expect(dialog).toBeVisible();
@@ -47,9 +43,11 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-hint-reduce-motion", String(appReduced || systemReduced));
       const printer = dialog.locator(".receipt-printer");
       if (!appReduced && !systemReduced) {
+        // Printing starts by itself; the only control offered meanwhile is Skip.
         await expect(printer).toHaveAttribute("data-phase", "printing");
         await dialog.getByRole("button", { name: copy[language].skip, exact: true }).click();
       }
+      await expect(dialog.getByRole("button", { name: copy[language].reveal, exact: true })).toHaveCount(0);
       const share = dialog.getByRole("button", { name: copy[language].share, exact: true });
       await expect(share).toBeEnabled();
       if (scale === 200) await dialog.evaluate(element => {
@@ -57,23 +55,23 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
         const sizes = nodes.map(node => [node, parseFloat(getComputedStyle(node).fontSize)] as const);
         for (const [node, size] of sizes) node.style.fontSize = `${size * 2}px`;
       });
-      const cards = dialog.locator(".receipt-printer__card-image");
-      await expect(cards).toHaveCount(1);
-      await expect(cards).toHaveAttribute("src", appHref(getTarotCardImage(id!, "hint-classic")!));
+      await expectReceiptCard(dialog, id!, cardName);
+      await expectReceiptAnnounced(dialog);
       await page.keyboard.press("Tab");
       expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
-      for (const button of await dialog.locator(".receipt-share-footer button").all()) {
-        const box = await button.boundingBox();
-        expect(box!.height).toBeGreaterThanOrEqual(44); expect(box!.width).toBeGreaterThanOrEqual(44);
-        expect(await button.evaluate(element => { const r = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true);
-      }
-      await dialog.locator(".receipt-share-scroll").evaluate(element => { element.scrollTop = element.scrollHeight; });
-      await expect(dialog.locator(".receipt-printer__result-content footer")).toBeInViewport();
+      await expectReceiptActionsReachable(dialog);
+      await expectReceiptEndReachable(dialog);
       await page.screenshot({ path: info.outputPath("receipt-bottom.png") });
-      await dialog.getByRole("button", { name: copy[language].preview, exact: true }).click();
-      await expect(dialog.getByTestId("receipt-image-preview")).toBeVisible();
-      await dialog.locator(".receipt-share-scroll").evaluate(element => { element.scrollTop = 0; });
+      // The printed sheet is the preview: it shows the card, and the saved file is that same receipt.
+      await expectPrintedSheetShowsCard(page, dialog, theme);
       await page.screenshot({ path: info.outputPath("receipt-image.png") });
+      const download = page.waitForEvent("download");
+      await dialog.getByRole("button", { name: copy[language].save, exact: true }).click();
+      const file = await download; await file.saveAs(info.outputPath("receipt-export.png"));
+      await expectExportedReceipt(page, dialog, info.outputPath("receipt-export.png"), theme);
+      const runs = await receiptPrintRuns(page);
+      expect(runs, "one printer run for one opening").toHaveLength(1);
+      expectSinglePrint(runs[0], appReduced || systemReduced ? "reduced" : "skipped");
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
       await expect(page.locator(".hint-home-hero")).toHaveAttribute("data-daily-card-id", id!);
@@ -90,17 +88,19 @@ test("Home, Daily and receipt keep the locked card after refresh and export an a
   await expect(page.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Share receipt", exact: true }).click();
   const dialog = page.getByTestId("receipt-share-dialog");
-  await expect(dialog.locator(".receipt-printer__card-block h2")).toHaveText(title);
-  await expect(dialog.locator(".receipt-printer__card-image")).toHaveAttribute("src", appHref(getTarotCardImage(id!, "hint-classic")!));
+  await expectReceiptCard(dialog, id!, title);
+  // Today's receipt carries today's scores; the historical test below relies on this contrast.
+  for (const row of TODAY_ONLY_ROWS) await expect(dialog.getByTestId("daily-receipt-paper").getByText(row, { exact: true })).toHaveCount(1);
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Share receipt", exact: true }).click();
   const file = await download; await file.saveAs(info.outputPath("daily-receipt.png"));
-  const bytes = await readFile((await file.path())!);
-  expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  expect(bytes.readUInt32BE(16)).toBe(1800);
+  expect(file.suggestedFilename()).toBe("hint-daily-2026-09-28.png");
+  const exported = await expectExportedReceipt(page, dialog, info.outputPath("daily-receipt.png"), "bright");
+  await info.attach("daily-receipt-export", { body: JSON.stringify(exported), contentType: "application/json" });
   await page.keyboard.press("Escape"); await page.reload();
   await page.getByRole("button", { name: "Share receipt", exact: true }).click();
-  await expect(dialog.locator(".receipt-printer__card-block h2")).toHaveText(title);
+  await expectReceiptCard(dialog, id!, title);
+  await expectPrintedSheetShowsCard(page, dialog, "bright");
 });
 
 test("a server-confirmed historical Daily card wins over browser storage and shares without invented scores", async ({ page }) => {
@@ -122,9 +122,13 @@ test("a server-confirmed historical Daily card wins over browser storage and sha
   await expect(page.locator(".hint-report-lucky-grid")).toHaveCount(0);
   await page.getByRole("button", { name: "Share receipt", exact: true }).click();
   const dialog = page.getByTestId("receipt-share-dialog");
-  await expect(dialog.locator(".receipt-printer__card-block h2")).toHaveText("The Moon");
-  await expect(dialog.locator(".receipt-paper-date")).toHaveText("September 27, 2026");
-  await expect(dialog.locator(".receipt-paper-detail")).toHaveCount(0);
+  await expectReceiptCard(dialog, "18-moon", "The Moon");
+  const paper = dialog.getByTestId("daily-receipt-paper");
+  await expect(paper.locator("svg text.daily-receipt-date")).toHaveText("September 27, 2026");
+  await expect(paper.locator("svg")).toHaveAttribute("aria-label", "Daily Tarot, September 27, 2026, The Moon");
+  for (const row of TODAY_ONLY_ROWS) await expect(paper.getByText(row, { exact: true })).toHaveCount(0);
+  // Nothing numeric is printed beyond the date: no score, no lucky number.
+  expect((await paper.locator("svg text").allTextContents()).filter(text => /\d/.test(text))).toEqual(["September 27, 2026"]);
 });
 
 test("an unopened server allocation is not presented as a saved historical Daily card", async ({ page }) => {
@@ -163,24 +167,108 @@ test("selectable iPhone frame keeps Home, Daily and receipt controls inside safe
   await phone.getByRole("button", { name: "Share receipt", exact: true }).click();
   const dialog = phone.getByTestId("receipt-share-dialog");
   await expect(dialog.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled();
-  const bounds = await dialog.locator(".receipt-share-footer button").evaluateAll(buttons => buttons.map(button => {
-    const rect = button.getBoundingClientRect();
-    return { height: rect.height, bottomSpace: window.innerHeight - rect.bottom,
-      reachable: button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)) };
-  }));
-  for (const bound of bounds) {
-    expect(bound.height).toBeGreaterThanOrEqual(44);
-    expect(bound.bottomSpace).toBeGreaterThanOrEqual(safeBottom);
-    expect(bound.reachable).toBe(true);
-  }
+  await expectReceiptActionsReachable(dialog, safeBottom);
+  const back = await dialog.locator(".receipt-share-header button").evaluate(button => { const rect = button.getBoundingClientRect(); return { top: rect.top, width: rect.width, height: rect.height }; });
+  expect(back.top, "Back stays below the iPhone status bar / island").toBeGreaterThanOrEqual(info.project.name === "iphone-se" ? 20 : 59);
+  expect(Math.min(back.width, back.height)).toBeGreaterThanOrEqual(44);
+  await expectPrintedSheetShowsCard(page, dialog, "bright");
   await page.screenshot({ path: info.outputPath("phone-printer.png") });
-  await dialog.locator(".receipt-share-scroll").evaluate(element => { element.scrollTop = element.scrollHeight; });
-  await expect(dialog.locator(".receipt-printer__result-content footer")).toBeInViewport();
+  await expectReceiptEndReachable(dialog);
   await page.screenshot({ path: info.outputPath("phone-receipt-bottom.png") });
   await page.keyboard.press("Escape");
   await phone.locator('.hint-mascot-dock a[href$="/app/daily"]').click();
   await expect(phone.getByTestId("daily-date-strip")).toBeVisible();
   await page.screenshot({ path: info.outputPath("phone-daily.png") });
+});
+
+test("the receipt prints by itself exactly once per opening and once per replay", async ({ page }) => {
+  test.setTimeout(120_000);
+  await prepare(page, "en", "bright", false, false); await reveal(page);
+  const trigger = page.getByRole("button", { name: "Share receipt", exact: true });
+  const dialog = page.getByTestId("receipt-share-dialog");
+  const printer = dialog.locator(".receipt-printer");
+  const printsWithoutATap = async () => {
+    await expect(printer).toHaveAttribute("data-phase", "printing");
+    await expect(dialog.getByRole("button", { name: "Tap to reveal", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Skip", exact: true })).toBeVisible();
+    await expect(dialog.getByText("Printing your letter…", { exact: true })).toHaveCount(1);
+    // Save and Share are withheld until the letter has finished printing.
+    await expect(dialog.locator(".receipt-share-footer")).toHaveAttribute("aria-hidden", "true");
+    await expect(dialog.locator(".receipt-share-footer")).toBeHidden();
+    await expect(printer).toHaveAttribute("data-phase", "complete", { timeout: 20_000 });
+    await expect(dialog.getByRole("button", { name: "Skip", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled();
+    await expect(dialog.getByText("Ready to share.", { exact: true })).toBeVisible();
+  };
+  await trigger.click();
+  await printsWithoutATap();
+  expect(await receiptPrintRuns(page), "first opening").toHaveLength(1);
+  await dialog.getByRole("button", { name: "Print again", exact: true }).click();
+  await printsWithoutATap();
+  expect(await receiptPrintRuns(page), "one replay").toHaveLength(2);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await trigger.click();
+  await printsWithoutATap();
+  await expectPrintedSheetShowsCard(page, dialog, "bright");
+  const runs = await receiptPrintRuns(page);
+  expect(runs, "two openings and one replay are three runs, never more").toHaveLength(3);
+  runs.forEach((run, index) => expectSinglePrint(run, "animated", ["first opening", "replay", "second opening"][index]));
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("Daily receipt sharing recovers from a cancelled share sheet and from a failed share", async ({ page }) => {
+  await prepare(page);
+  // Registered after prepare's "no share sheet" script, so this browser offers file sharing.
+  await page.addInitScript(() => {
+    const outcomes = ["cancel", "fail", "ok"];
+    const calls: { outcome: string; name?: string; type?: string; size?: number }[] = [];
+    Object.assign(window, { receiptShareCalls: calls });
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: (data?: ShareData) => Boolean(data?.files?.length) });
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (data: ShareData) => {
+      const outcome = outcomes[calls.length] ?? "ok", file = data.files?.[0];
+      calls.push({ outcome, name: file?.name, type: file?.type, size: file?.size });
+      if (outcome === "cancel") throw new DOMException("Share canceled", "AbortError");
+      if (outcome === "fail") throw new Error("Share target failed");
+    } });
+  });
+  await page.reload();
+  await expect(page.getByTestId("home-reveal-action")).toBeEnabled();
+  await reveal(page);
+  let downloads = 0; page.on("download", () => { downloads++; });
+  await page.getByRole("button", { name: "Share receipt", exact: true }).click();
+  const dialog = page.getByTestId("receipt-share-dialog");
+  const share = dialog.getByRole("button", { name: "Share receipt", exact: true });
+  const shareCalls = () => page.evaluate(() => (window as unknown as { receiptShareCalls: { outcome: string; name?: string; type?: string; size?: number }[] }).receiptShareCalls);
+
+  await share.click();
+  await expect.poll(async () => (await shareCalls()).length).toBe(1);
+  // Dismissing the share sheet is not an error and leaves the receipt ready.
+  await expect(share).toBeEnabled();
+  await expect(dialog.getByText("Ready to share.", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.getByText("Shared", { exact: true })).toHaveCount(0);
+
+  await share.click();
+  await expect(dialog.getByRole("alert")).toContainText("Sharing did not finish. Try again.");
+  await expect(dialog.getByText("Shared", { exact: true })).toHaveCount(0);
+  const retry = dialog.getByRole("alert").getByRole("button", { name: "Try again", exact: true });
+  const box = (await retry.boundingBox())!;
+  expect(Math.min(box.width, box.height), "Try again is a full-size touch target").toBeGreaterThanOrEqual(44);
+  await retry.click();
+  await expect(dialog.getByText("Shared", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+
+  const calls = await shareCalls();
+  expect(calls.map(call => call.outcome)).toEqual(["cancel", "fail", "ok"]);
+  for (const call of calls) {
+    expect(call.name).toBe("hint-daily-2026-09-28.png");
+    expect(call.type).toBe("image/png");
+    expect(call.size).toBeGreaterThan(50_000);
+  }
+  expect(downloads, "a share sheet replaces the download fallback").toBe(0);
+  expect(await receiptPrintRuns(page), "sharing never reprints the letter").toHaveLength(1);
 });
 
 test("printer frame sample: preparation, printing and replay stay responsive", async ({ page }, info) => {

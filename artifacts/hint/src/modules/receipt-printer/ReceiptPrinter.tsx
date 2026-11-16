@@ -9,6 +9,13 @@ import { ReceiptPaperRoll } from "./ReceiptPaperRoll";
 import { RECEIPT_LEADER_RATIO } from "./dailyReceiptArtwork";
 
 type Phase = "idle" | "warming" | "printing" | "complete";
+/**
+ * The Daily scene is never fitted narrower than this (about its size on the
+ * smallest supported phone at standard text size). When enlarged text leaves
+ * less room, the sheet keeps this size and scrolls, as Tarot does, instead of
+ * shrinking until it cannot be read.
+ */
+const MIN_FITTED_WIDTH = 190;
 export type ReceiptPrinterProps = { children: ReactNode; theme?: "bright" | "dark"; started?: boolean; skip?: boolean; variant?: "classic" | "daily" | "tarot"; onPrintComplete?: () => void; disabled?: boolean };
 /** Reference-matched printer artwork and paper geometry, driven by a live receipt. */
 export function ReceiptPrinter({ children, theme = "dark", started = false, skip = false, variant = "classic", onPrintComplete, disabled = false }: ReceiptPrinterProps) {
@@ -63,15 +70,15 @@ export function ReceiptPrinter({ children, theme = "dark", started = false, skip
     if (!element) return;
     const viewport = root.current?.closest<HTMLElement>(".receipt-share-scroll");
     const measure = () => {
-      // Daily fits the viewport. Tarot keeps a readable width and scrolls vertically.
+      // Daily fits the viewport down to a readable minimum. Tarot keeps a readable width and scrolls vertically.
       if (physicalPaper && variant !== "tarot" && viewport && root.current && element.offsetHeight > 0) {
         const viewBox = element.querySelector("svg")?.getAttribute("viewBox")?.split(/[\s,]+/).map(Number);
         if (viewBox?.length === 4 && viewBox[2] > 0 && viewBox[3] > 0) {
           const padding = getComputedStyle(viewport);
           const sheetRatio = viewBox[3] / viewBox[2] * 952 / 1434;
           const available = viewport.clientHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
-          const fittedWidth = Math.floor((available - 28) / (790 / 1434 + sheetRatio));
-          if (fittedWidth > 0) root.current.style.setProperty("--receipt-fitted-width", `${fittedWidth}px`);
+          const fittedWidth = Math.max(MIN_FITTED_WIDTH, Math.floor((available - 28) / (790 / 1434 + sheetRatio)));
+          root.current.style.setProperty("--receipt-fitted-width", `${fittedWidth}px`);
         }
       }
       // Retain the roll geometry if the scene is temporarily hidden.

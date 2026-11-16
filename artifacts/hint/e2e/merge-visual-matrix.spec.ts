@@ -1,14 +1,6 @@
 import { mockDailyTarot } from "./daily-tarot-fixture";
-import { appHref, test, expect, type Page, type TestInfo } from "./fixtures";
-import { getTarotCardImage } from "../src/modules/tarot/logic/cardImageMap";
-
-const labels = {
-  en: ["Share receipt", "Show receipt", "Check image"],
-  zh: ["分享小票", "直接查看小票", "检查分享图片"],
-  es: ["Compartir recibo", "Ver recibo", "Revisar imagen"],
-  ja: ["レシートを共有", "レシートを見る", "画像を確認"],
-  ko: ["영수증 공유", "영수증 보기", "이미지 확인"],
-} as const;
+import { test, expect, type Page, type TestInfo } from "./fixtures";
+import { RECEIPT_LANGUAGES, expectExportedReceipt, expectPrintedSheetShowsCard, expectReceiptActionsReachable, expectReceiptCard, expectReceiptEndReachable, receiptCopy } from "./receipt-paper";
 
 async function enlarge(page: Page, selector: string, scale: number) {
   if (scale !== 200) return;
@@ -85,7 +77,7 @@ async function inspectDock(page: Page) {
   }
 }
 
-for (const language of ["en", "zh", "es", "ja", "ko"] as const)
+for (const language of RECEIPT_LANGUAGES)
 for (const theme of ["bright", "dark"] as const)
 for (const [appReduced, systemReduced] of [[false, false], [true, false], [false, true], [true, true]])
 for (const scale of [100, 200]) {
@@ -108,6 +100,7 @@ for (const scale of [100, 200]) {
     await expect(page.getByTestId("home-daily-reveal").locator('a[href$="/app/daily"]')).toBeVisible();
     await page.getByTestId("home-daily-reveal").locator("button").last().click();
     const id = await page.locator(".hint-home-hero").getAttribute("data-daily-card-id");
+    const cardName = await page.locator("#hint-home-card-title").innerText();
     await enlarge(page, ".hint-home-content", scale);
     await enlarge(page, "[data-app-tabbar]", scale);
     await inspectDock(page);
@@ -122,7 +115,7 @@ for (const scale of [100, 200]) {
     expect.soft(energy.numberRight, "energy total never overlaps the adjacent theme").toBeLessThanOrEqual(energy.themeLeft - 4);
     await inspectScroll(page, ".hint-home-page", "home", info);
 
-    const [shareLabel, skipLabel, previewLabel] = labels[language];
+    const { share: shareLabel, skip: skipLabel, save: saveLabel, reveal: revealLabel } = receiptCopy[language];
     const trigger = page.getByRole("button", { name: shareLabel, exact: true });
     await trigger.scrollIntoViewIfNeeded();
     const before = await page.locator(".hint-home-page").evaluate(el => el.scrollTop);
@@ -134,22 +127,22 @@ for (const scale of [100, 200]) {
       await expect(dialog.locator(".receipt-printer")).toHaveAttribute("data-phase", "printing");
       await dialog.getByRole("button", { name: skipLabel, exact: true }).click();
     }
+    await expect(dialog.getByRole("button", { name: revealLabel, exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: shareLabel, exact: true })).toBeEnabled();
-    await expect(dialog.locator(".receipt-printer__card-image")).toHaveAttribute("src", appHref(getTarotCardImage(id!, "hint-classic")!));
+    await expectReceiptCard(dialog, id!, cardName);
     await enlarge(page, '[data-testid="receipt-share-dialog"]', scale);
     await inspectScroll(page, ".receipt-share-scroll", "receipt", info);
-    await expect(dialog.locator(".receipt-printer__result-content footer")).toBeInViewport();
-    for (const button of await dialog.locator(".receipt-share-footer button").all()) {
-      const box = (await button.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(44); expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(await button.evaluate(el => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })).toBe(true);
-    }
+    await expectReceiptEndReachable(dialog);
+    await expectReceiptActionsReachable(dialog);
     await page.keyboard.press("Tab");
     expect(await dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
-    await dialog.getByRole("button", { name: previewLabel, exact: true }).click();
-    await expect(dialog.getByTestId("receipt-image-preview")).toBeVisible();
-    await dialog.locator(".receipt-share-scroll").evaluate(el => { el.scrollTop = 0; });
+    // The printed sheet is the preview; the saved file is checked as the image that gets shared.
+    await expectPrintedSheetShowsCard(page, dialog, theme);
     await page.screenshot({ path: info.outputPath("receipt-png-preview.png") });
+    const download = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: saveLabel, exact: true }).click();
+    await (await download).saveAs(info.outputPath("receipt-export.png"));
+    await expectExportedReceipt(page, dialog, info.outputPath("receipt-export.png"), theme);
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
     expect(await page.locator(".hint-home-page").evaluate(el => el.scrollTop)).toBeCloseTo(before, 0);
@@ -163,7 +156,7 @@ for (const scale of [100, 200]) {
     await inspectDock(page);
     await inspectScroll(page, ".hint-app-scroll", "daily", info);
     await page.getByRole("button", { name: shareLabel, exact: true }).click();
-    await expect(dialog.locator(".receipt-printer__card-image")).toHaveAttribute("src", appHref(getTarotCardImage(id!, "hint-classic")!));
+    await expectReceiptCard(dialog, id!, cardName);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     expect(errors).toEqual([]);

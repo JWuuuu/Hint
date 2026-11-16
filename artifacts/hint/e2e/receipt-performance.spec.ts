@@ -1,5 +1,6 @@
 import { mockDailyTarot } from "./daily-tarot-fixture";
 import { test, expect } from "./fixtures";
+import { RECEIPT_EXPORT_WIDTH } from "./receipt-paper";
 
 test("receipt stage profile locates stalls across repeated exports", async ({ page }, info) => {
   test.skip(info.project.name !== "iphone-17-pro-max", "Sequential primary-device browser profile; native performance is separate.");
@@ -78,17 +79,18 @@ test("receipt stage profile locates stalls across repeated exports", async ({ pa
     await page.getByRole("button", { name: "Share receipt", exact: true }).click();
     const dialog = page.getByTestId("receipt-share-dialog");
     await expect(dialog.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled();
-    profiles.push(await page.evaluate(() => {
+    profiles.push(await page.evaluate(exportWidth => {
       const probe = (window as any).receiptProbe;
       cancelAnimationFrame(probe.raf);
       probe.restore.forEach((restore: () => void) => restore());
-      const spans = probe.spans.filter((span: any) => !span.canvas || span.canvas.width === 1800).map(({ canvas, ...span }: any) => span);
+      // Canvas work is attributed to the export only: the share image is the one canvas of this width.
+      const spans = probe.spans.filter((span: any) => !span.canvas || span.canvas.width === exportWidth).map(({ canvas, ...span }: any) => span);
       const gaps = probe.frames.slice(1).map((frame: any) => frame.gap).sort((a: number, b: number) => a - b);
       return { clickToFrameMs: probe.feedback, p95: gaps[Math.floor(gaps.length * .95)], max: gaps.at(-1), samples: gaps.length,
         stalls: probe.frames.filter((frame: any) => frame.gap >= 100).map((frame: any) => ({ ...frame, overlapping: spans.filter((span: any) => span.start + span.duration >= frame.at - frame.gap && span.start <= frame.at) })),
         stageTotals: Object.fromEntries([...new Set(spans.map((span: any) => span.stage))].map(stage => [stage, spans.filter((span: any) => span.stage === stage).reduce((sum: number, span: any) => sum + span.duration, 0)])),
       };
-    }));
+    }, RECEIPT_EXPORT_WIDTH));
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     expect(await page.evaluate(() => document.getAnimations().filter(animation => (animation.effect as KeyframeEffect | null)?.target instanceof Element && ((animation.effect as KeyframeEffect).target as Element).closest(".receipt-printer")).length)).toBe(0);
