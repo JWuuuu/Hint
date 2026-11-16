@@ -17,6 +17,7 @@
     "test:e2e:tarot": "playwright test e2e/tarot-room.spec.ts",
     "test:e2e:tarot:production": "pnpm run build && playwright test e2e/tarot-room.spec.ts --config playwright.production.config.ts",
     "test:e2e:voice": "playwright test --config playwright.voice.config.ts",
+    "test:e2e:gesture": "playwright test --config playwright.gesture.config.ts",
     "check:tarot:startup": "node scripts/check-tarot-startup.mjs",
     "check:ios:source": "node scripts/check-ios-release.mjs --static",
     "mobile:ios:check": "pnpm run mobile:build && cap sync ios && node scripts/check-ios-release.mjs --build",

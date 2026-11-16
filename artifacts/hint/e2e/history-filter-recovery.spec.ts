@@ -61,6 +61,24 @@ async function assertEdgeTargets(page: Page) {
   }
 }
 
+// History's focus ring comes from two rules in readings.css and no others:
+//   .hr-page :is(a, button):focus-visible { outline: 2px solid var(--hr-accent); outline-offset: 3px }
+//   .hr-page .hr-filter:focus-visible     { outline-offset: -3px }  inside the chip, so the scrolling row cannot clip it
+// Wait for that settled ring rather than sampling one instant. With reduced motion on, the
+// app gives every property a 0.001ms transition (index.css). Until a transition's first
+// frame its start values still apply: outline-style is already solid while outline-width is
+// the resting `medium` (3px), which is what WebKit reported in CI on its fastest cases.
+// A ring that never settles to these values still fails.
+async function assertFocusRing(page: Page, index: number) {
+  await expect.poll(() => page.locator('.hr-filter').nth(index).evaluate(button => {
+    const ring=getComputedStyle(button);
+    // Resolve the History accent token to a color in this theme, outside the app's own tree.
+    const probe=document.createElement('i');probe.style.color=ring.getPropertyValue('--hr-accent');
+    document.body.append(probe);const accent=getComputedStyle(probe).color;probe.remove();
+    return {focusVisible:button.matches(':focus-visible'),style:ring.outlineStyle,width:ring.outlineWidth,offset:ring.outlineOffset,accentColor:ring.outlineColor===accent};
+  }),{message:`filter ${index} must show History's 2px accent focus ring`}).toEqual({focusVisible:true,style:'solid',width:'2px',offset:'-3px',accentColor:true});
+}
+
 for (const width of [360,375,390,440]) for (const theme of ['bright','dark']) for (const scale of [100,200]) for (const language of ['en','es','ja','zh','ko']) {
   test(`filters ${width} ${theme} ${scale}% ${language}`, async ({page}, info) => {
     const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
@@ -80,7 +98,7 @@ for (const width of [360,375,390,440]) for (const theme of ['bright','dark']) fo
       await page.keyboard.press(i%2?'Space':'Enter');
       await expect(filters.nth(i)).toHaveAttribute('aria-pressed','true');
       await expect(page.locator('.hr-filter[aria-pressed="true"]')).toHaveCount(1);
-      expect(await filters.nth(i).evaluate(b=>({style:getComputedStyle(b).outlineStyle,width:getComputedStyle(b).outlineWidth}))).toEqual({style:'solid',width:'2px'});
+      await assertFocusRing(page,i);
       if(i<4)await page.keyboard.press('Tab');
     }
     await info.attach('selected-accessibility-tree',{body:await page.locator('.hr-filters').ariaSnapshot(),contentType:'text/plain'});
@@ -142,20 +160,24 @@ for (const language of ['en','ja']) for (const theme of ['bright','dark']) {
   });
 }
 
-test('touch swipes work in both directions and filter controls pass scoped axe checks',async({page,context},info)=>{
+// Real touch swipes are exercised in Chromium by e2e-gesture/history-filter-swipe.spec.ts
+// (playwright.gesture.config.ts). Playwright's WebKit can tap but cannot inject a moving
+// touch, so this cross-browser case reaches both ends through the real tap targets.
+test('overflowing filters are reachable by tap in both directions and filter controls pass scoped axe checks',async({page},info)=>{
   await page.setViewportSize({width:375,height:667});await open(page);
-  const cdp=await context.newCDPSession(page);
-  const swipe=async(from:number,to:number)=>{
-    const box=(await page.locator('.hr-filters').boundingBox())!;const y=box.y+box.height/2;
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:from,y}]});
-    for(let n=1;n<=15;n++) {await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from+(to-from)*n/15,y}]});await page.waitForTimeout(16);}
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  };
-  await swipe(310,80);
+  const filters=page.locator('.hr-filter');
+  const edge=(direction:'previous'|'next')=>page.locator(`.hr-filter-edge[data-direction="${direction}"]`);
+  // The row must overflow here, or reaching the far end proves nothing.
+  expect(await page.locator('.hr-filters').evaluate(row=>row.scrollWidth-row.clientWidth)).toBeGreaterThan(44);
+  await expect(edge('next')).toBeVisible();
+  for(let step=0;step<8 && await edge('next').count();step++) {await assertEdgeTargets(page);await edge('next').tap();}
   await assertExposed(page,4);
-  await page.locator('.hr-filter').last().tap();
-  await expect(page.locator('.hr-filter').last()).toHaveAttribute('aria-pressed','true');
-  await swipe(80,310);await assertExposed(page,0);
+  await filters.last().tap();
+  await expect(filters.last()).toHaveAttribute('aria-pressed','true');
+  for(let step=0;step<8 && await edge('previous').count();step++) {await assertEdgeTargets(page);await edge('previous').tap();}
+  await assertExposed(page,0);
+  // Moving along the row never changes which filter is selected.
+  await expect(filters.last()).toHaveAttribute('aria-pressed','true');
   const reports=[];
   for(const theme of ['bright','dark']) {
     await open(page,'en',theme);

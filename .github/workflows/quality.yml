@@ -114,9 +114,43 @@ jobs:
           name: candidate-test-evidence-${{ github.sha }}-${{ matrix.project }}
           path: artifacts/hint/test-results/
 
+  # Real touch-swipe gestures. Playwright's WebKit can tap but cannot inject a moving touch
+  # (no DevTools protocol session), so swipes run in Chromium against the same build.
+  # Tap, keyboard and accessibility coverage of the same controls stays in the WebKit jobs above.
+  e2e-gesture:
+    needs: verify
+    runs-on: ubuntu-24.04
+    env:
+      API_PROXY_TARGET: http://127.0.0.1:1
+      HINT_E2E_PORT: '5188'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-web-${{ github.sha }}
+          path: artifacts/hint/dist/
+      - run: pnpm --filter @workspace/hint exec playwright install --with-deps chromium
+      - run: pnpm --filter @workspace/hint exec playwright test --config playwright.gesture.config.ts
+      - name: Summarize first attempts, retries and skips
+        if: always()
+        run: node artifacts/hint/scripts/e2e-summary.mjs artifacts/hint/test-results/gesture-results.json "Chromium touch gestures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-test-evidence-${{ github.sha }}-chromium-gesture
+          path: artifacts/hint/test-results/
+
   # Publish the tested build under the name downstream workflows expect.
   publish:
-    needs: [verify, e2e]
+    needs: [verify, e2e, e2e-gesture]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

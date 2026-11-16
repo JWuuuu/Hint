@@ -91,7 +91,15 @@ pnpm --filter @workspace/db run migrate:check          # pending or changed migr
 # Browser tests run in WebKit at iPhone sizes against a production build
 pnpm run build:web
 pnpm --filter @workspace/hint exec playwright test --config playwright.production.config.ts
+
+# Real touch-swipe gestures run in Chromium against the same build
+pnpm --filter @workspace/hint run test:e2e:gesture
 ```
+
+Playwright's WebKit can tap but cannot inject a moving touch, so swipe gestures
+are checked in Chromium (`artifacts/hint/e2e-gesture/`) while the WebKit run covers
+the same controls by tap, keyboard and accessibility checks. Neither proves iOS
+Safari's native momentum scrolling; that stays a physical-device check.
 
 `.github/workflows/quality.yml` runs the same checks against a disposable
 PostgreSQL service on every pull request and on pushes to `main`.
