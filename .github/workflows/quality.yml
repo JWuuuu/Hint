@@ -78,7 +78,9 @@ jobs:
           include-hidden-files: true
           retention-days: 3
 
-  # One WebKit job per phone project, in parallel, against the build above.
+  # Four WebKit jobs per phone project, in parallel, against the build above. Playwright
+  # assigns whole spec files to shards, so every test still runs exactly once per phone,
+  # in its file's order, with one worker. Keep the "/4" below equal to the shard list.
   e2e:
     needs: verify
     runs-on: ubuntu-24.04
@@ -86,6 +88,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [iphone-17-pro-max, iphone-se]
+        shard: [1, 2, 3, 4]
     env:
       API_PROXY_TARGET: http://127.0.0.1:1
       HINT_E2E_PORT: '5188'
@@ -104,14 +107,14 @@ jobs:
           name: candidate-web-${{ github.sha }}
           path: artifacts/hint/dist/
       - run: pnpm --filter @workspace/hint exec playwright install --with-deps webkit
-      - run: pnpm --filter @workspace/hint exec playwright test --config playwright.production.config.ts --project=${{ matrix.project }}
+      - run: pnpm --filter @workspace/hint exec playwright test --config playwright.production.config.ts --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
       - name: Summarize first attempts, retries and skips
         if: always()
-        run: node artifacts/hint/scripts/e2e-summary.mjs artifacts/hint/test-results/production-results.json "WebKit e2e (${{ matrix.project }})"
+        run: node artifacts/hint/scripts/e2e-summary.mjs artifacts/hint/test-results/production-results.json "WebKit e2e (${{ matrix.project }}, shard ${{ matrix.shard }} of 4)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: candidate-test-evidence-${{ github.sha }}-${{ matrix.project }}
+          name: candidate-test-evidence-${{ github.sha }}-${{ matrix.project }}-shard-${{ matrix.shard }}-of-4
           path: artifacts/hint/test-results/
 
   # Real touch-swipe gestures. Playwright's WebKit can tap but cannot inject a moving touch
@@ -149,6 +152,7 @@ jobs:
           path: artifacts/hint/test-results/
 
   # Publish the tested build under the name downstream workflows expect.
+  # "e2e" here means all eight phone shards: a matrix job only succeeds when every leg does.
   publish:
     needs: [verify, e2e, e2e-gesture]
     runs-on: ubuntu-24.04
