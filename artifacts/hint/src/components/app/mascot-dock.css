@@ -116,4 +116,8 @@ body:has(.hint-guide-overlay[data-phase]) .hint-dock-loading,
 /* Lower-priority corner reserves remain in place, but cannot receive focus
    while the one actor is at the dock or delivering a letter elsewhere. */
 body:has([data-mascot-dock]) .hint-guide-slot:not([data-guide-selected="true"]) > .hint-guide-hit { visibility: hidden; }
+/* Astrology only: its masthead puts Home in a narrow side column, where the 80px corner
+   reserve cannot fit beside it, wraps underneath and pushes the title and tabs out of the
+   header row. With the actor at the dock that place is empty, so the masthead keeps none. */
+body:has([data-mascot-dock]) .astro-masthead [data-hint-guide-reserve] { display: none; }
 @media (prefers-reduced-motion: reduce) { .hint-dock-tab { transition: none; } }

@@ -107,7 +107,8 @@ test("Zodiac and My Chart share the calculated placements on mobile", async ({ p
   const horizontalOverflow = () => screen.evaluate(el => el.scrollWidth - el.clientWidth);
   expect(await horizontalOverflow()).toBeLessThanOrEqual(1);
   await page.screenshot({ path: info.outputPath("approved-zodiac.png") });
-  const dock = await page.getByRole("navigation", { name: "App", exact: true }).boundingBox();
+  // The app's bottom navigation is the mascot dock, named "Main navigation".
+  const dock = await page.getByRole("navigation", { name: "Main navigation", exact: true }).boundingBox();
   const cardBottom = await portrait.locator("[data-placement]").evaluateAll(cards =>
     Math.max(...cards.map(card => card.getBoundingClientRect().bottom)));
   expect(cardBottom).toBeLessThanOrEqual(dock!.y);

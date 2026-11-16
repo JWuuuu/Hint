@@ -315,7 +315,9 @@ test("clearing history commits before deleting stored letters and keeps birth de
           request.onerror = () => reject(request.error);
         }),
     );
-  await page.goto("/app/me?hintPreview=embedded");
+  // Me lives at /app/profile. The old /app/me alias redirects there without its query, so the
+  // reload after a successful clear would lose the embedded flag and land in the dev preview frame.
+  await page.goto("/app/profile?hintPreview=embedded");
   await page.locator(".me-data-disclosure > summary").click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: /Clear Local History/ }).click();
