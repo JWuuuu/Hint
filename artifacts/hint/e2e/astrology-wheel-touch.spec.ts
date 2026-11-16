@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "./fixtures";
 
-// The natal wheel's chart points carry their own touch areas: 44 CSS px at any drawn size.
-// Glyphs closer together than 44px cannot each own a whole area without moving the approved
-// artwork, so crowded areas are shared along the midline and a touch goes to the nearest
-// glyph. These tests measure the region each point really receives, not only its box.
+// The natal wheel's nominal touch circles have a 44 CSS px diameter at any drawn size.
+// Crowded circles share space along the midline; exact-longitude dots retain their own
+// body's selection above those circles. Measure actual receivers and axial spans, not
+// exclusive ownership of every pixel inside a bounding box or a complete 44px region.
 const owner = "astrology-wheel-touch-fictional-owner";
 const profile = { id: owner, name: "Marisol — fictional touch review", birthDate: "1995-05-15", birthTime: "10:20", birthPlace: "Chicago, Illinois, United States", latitude: 41.87, longitude: -87.62, timezone: "America/Chicago", timezoneOffset: -5, createdAt: "2026-09-01T00:00:00Z", updatedAt: "2026-09-01T00:00:00Z" };
 const bodyIds = ["sun", "moon", "rising", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"];
@@ -48,52 +48,75 @@ function measure(wheel: Locator) {
   return wheel.evaluate(svg => {
     const buttons = [...svg.querySelectorAll('[role="button"]')].map(el => {
       const box = el.getBoundingClientRect();
-      return { el, name: el.getAttribute("aria-label") ?? "", width: box.width, height: box.height, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const body = el.closest(".astro-traditional-point")?.getAttribute("data-body") ?? "rising";
+      return { el, body, name: el.getAttribute("aria-label") ?? "", width: box.width, height: box.height, x: box.x + box.width / 2, y: box.y + box.height / 2 };
     });
     const frame = svg.getBoundingClientRect();
     const receiver = (x: number, y: number) => {
       const top = document.elementFromPoint(x, y);
-      // An exact-longitude dot is a deliberate, tiny mouse target above the touch areas.
-      if (top?.classList.contains("astro-traditional-anchor-hit")) return "dot";
-      return buttons.find(button => button.el.contains(top))?.name ?? null;
+      // A longitude dot selects its actual body, which may differ from the nearest glyph.
+      if (top?.classList.contains("astro-traditional-anchor-hit")) return { body: top.getAttribute("data-body"), dot: true };
+      return { body: buttons.find(button => button.el.contains(top))?.body ?? null, dot: false };
     };
     const strays: string[] = [];
-    // Centre-out samples on sixteen bearings, the last ring on the very edge of a 44px area.
+    // Centre-out samples on sixteen bearings, up to the nominal circle's 22px radius.
     for (const button of buttons) for (let step = 0; step < 16; step++) for (const reach of [6, 12, 18, 22]) {
       const x = button.x + Math.cos(step * Math.PI / 8) * reach;
       const y = button.y + Math.sin(step * Math.PI / 8) * reach;
       if (x <= frame.left || x >= frame.right || y <= frame.top || y >= frame.bottom) continue;
-      const ranked = buttons.map(other => ({ name: other.name, gap: Math.hypot(other.x - x, other.y - y) })).sort((a, b) => a.gap - b.gap);
+      const ranked = buttons.map(other => ({ body: other.body, name: other.name, gap: Math.hypot(other.x - x, other.y - y) })).sort((a, b) => a.gap - b.gap);
       // A touch exactly on the line between two points may go to either.
       if (ranked.length > 1 && ranked[1].gap - ranked[0].gap < 1) continue;
       const got = receiver(x, y);
-      if (got !== "dot" && got !== ranked[0].name) strays.push(`${reach}px from ${button.name} at bearing ${step * 22.5}°: expected ${ranked[0].name}, got ${got}`);
+      // Intended dot selections are reported separately below, not nearest-glyph failures.
+      if (!got.dot && got.body !== ranked[0].body) strays.push(`${reach}px from ${button.name} at bearing ${step * 22.5}°: expected ${ranked[0].name}, got ${got.body}`);
     }
-    // How far each point's own region really runs from its centre along the screen axes.
+    // Continuous owned reach along each screen axis only, sampled every 0.5px.
+    // Another body's dot interrupts that reach; matching-body dots count as owned.
+    // These spans do not establish ownership of points off the axes.
     const reach = (button: (typeof buttons)[number], dx: number, dy: number) => {
       let owned = 0;
       for (let d = 0.5; d <= 22; d += 0.5) {
         const got = receiver(button.x + dx * d, button.y + dy * d);
-        if (got !== button.name && got !== "dot") break;
+        if (got.body !== button.body) break;
         owned = d;
       }
       return owned;
     };
+    // Record intended dot selections on a 1px grid inside each nominal circle, including
+    // off-axis interception that a 44px axial span cannot reveal. Counts are samples,
+    // not an exhaustive area measurement or a claim that other-body dots belong here.
+    const dotSamples = (button: (typeof buttons)[number]) => {
+      let matchingBody = 0;
+      const otherBodies: Record<string, number> = {};
+      for (let dx = -22; dx <= 22; dx++) for (let dy = -22; dy <= 22; dy++) {
+        if (dx * dx + dy * dy > 22 * 22) continue;
+        const got = receiver(button.x + dx, button.y + dy);
+        if (!got.dot) continue;
+        if (got.body === button.body) matchingBody++;
+        else {
+          const body = got.body ?? "unknown";
+          otherBodies[body] = (otherBodies[body] ?? 0) + 1;
+        }
+      }
+      return { matchingBody, otherBodies };
+    };
     return {
       strays,
       buttons: buttons.map(button => ({
-        name: button.name, width: button.width, height: button.height, x: button.x, y: button.y,
-        ownsCentre: receiver(button.x, button.y) === button.name,
-        ownedWidth: reach(button, -1, 0) + reach(button, 1, 0),
-        ownedHeight: reach(button, 0, -1) + reach(button, 0, 1),
+        name: button.name, body: button.body, width: button.width, height: button.height, x: button.x, y: button.y,
+        ownsCentre: receiver(button.x, button.y).body === button.body,
+        horizontalAxisOwnedSpanPx: reach(button, -1, 0) + reach(button, 1, 0),
+        verticalAxisOwnedSpanPx: reach(button, 0, -1) + reach(button, 0, 1),
+        longitudeDotSamples: dotSamples(button),
         nearest: Math.min(...buttons.filter(other => other !== button).map(other => Math.hypot(other.x - button.x, other.y - button.y))),
       })),
     };
   });
 }
 
-/** What can honestly be promised for each point at the wheel's current size. */
-async function expectTouchOwnership(wheel: Locator, info: TestInfo, label: string) {
+/** Check the existing axial thresholds; record dot interception without claiming full areas. */
+async function expectTouchReach(wheel: Locator, info: TestInfo, label: string) {
   const { buttons, strays } = await measure(wheel);
   // Ten glyphs plus the Ascendant label, which stands in for the rising glyph.
   expect(buttons.map(button => button.name).sort()).toEqual(["Ascendant", "Jupiter", "Mars", "Mercury", "Moon", "Neptune", "Pluto", "Saturn", "Sun", "Uranus", "Venus"]);
@@ -103,39 +126,41 @@ async function expectTouchOwnership(wheel: Locator, info: TestInfo, label: strin
     // Sized in CSS px: a larger or smaller drawing must not change the area.
     expect(Math.max(button.width, button.height), `${button.name} touch size`).toBeLessThan(47);
     expect(button.ownsCentre, `${button.name} receives a touch at its own centre`).toBe(true);
-    // The region a point really receives: all 44px when it has room, and never less than
-    // the full gap to its nearest neighbour when it does not.
+    // Retain the same minimum axial span relative to the nearest neighbour.
     const promised = Math.min(44, button.nearest) - 1;
-    expect(button.ownedWidth, `${button.name} owned width`).toBeGreaterThanOrEqual(promised);
-    expect(button.ownedHeight, `${button.name} owned height`).toBeGreaterThanOrEqual(promised);
+    expect(button.horizontalAxisOwnedSpanPx, `${button.name} horizontal owned axial span`).toBeGreaterThanOrEqual(promised);
+    expect(button.verticalAxisOwnedSpanPx, `${button.name} vertical owned axial span`).toBeGreaterThanOrEqual(promised);
   }
-  expect(strays, "A touch within a point's 44px area goes to the nearest point").toEqual([]);
-  const shared = buttons.filter(button => Math.min(button.ownedWidth, button.ownedHeight) < 44);
+  expect(strays, "Sampled touches outside longitude-dot targets go to the nearest glyph").toEqual([]);
+  const belowAxial44 = buttons.filter(button => Math.min(button.horizontalAxisOwnedSpanPx, button.verticalAxisOwnedSpanPx) < 44);
   await info.attach(`touch-regions-${label}`, { contentType: "application/json", body: JSON.stringify({
-    viewport: info.project.use.viewport, label, fullyOwned44px: buttons.length - shared.length, sharedBelow44px: shared.length,
-    points: buttons.map(({ name, ownedWidth, ownedHeight, nearest }) => ({ name, ownedWidth, ownedHeight, nearestNeighbourPx: Math.round(nearest * 10) / 10 })),
+    viewport: info.project.use.viewport, label,
+    measurement: "Continuous axial spans at 0.5px steps; longitude-dot samples on a 1px grid within radius 22px. Neither proves exclusive ownership of a full region.",
+    bothAxisSpansAtLeast44px: buttons.length - belowAxial44.length, below44pxOnAnAxis: belowAxial44.length,
+    points: buttons.map(({ name, body, horizontalAxisOwnedSpanPx, verticalAxisOwnedSpanPx, longitudeDotSamples, nearest }) => ({ name, body, horizontalAxisOwnedSpanPx, verticalAxisOwnedSpanPx, longitudeDotSamples, nearestNeighbourPx: Math.round(nearest * 10) / 10 })),
   }, null, 2) });
-  return { buttons, shared };
+  return { buttons, belowAxial44 };
 }
 
 for (const reduced of [false, true]) {
-  test(`Natal wheel spread points own a whole 44px region wherever they have room reducedMotion=${reduced}`, async ({ page }, info) => {
+  test(`Natal wheel spread points retain 44px axial reach where neighbours allow reducedMotion=${reduced}`, async ({ page }, info) => {
     const wheel = await openChart(page, "spread", { theme: reduced ? "dark" : "bright", reduced });
-    const { buttons } = await expectTouchOwnership(wheel, info, "spread");
-    // Points with a clear 44px around them own every pixel of it.
+    const { buttons } = await expectTouchReach(wheel, info, "spread");
+    // Keep the existing 44px assertion on both axes for sufficiently separated glyphs.
+    // Off-axis longitude dots are still reported and can select another body.
     const roomy = buttons.filter(button => button.nearest >= 45);
     expect(roomy.length).toBeGreaterThan(0);
-    for (const button of roomy) expect(Math.min(button.ownedWidth, button.ownedHeight), `${button.name} owns its whole area`).toBeGreaterThanOrEqual(44);
+    for (const button of roomy) expect(Math.min(button.horizontalAxisOwnedSpanPx, button.verticalAxisOwnedSpanPx), `${button.name} owned span on both axes`).toBeGreaterThanOrEqual(44);
     await wheel.screenshot({ path: info.outputPath("wheel-spread.png"), animations: "disabled" });
   });
 
   test(`Natal wheel crowded points share touch regions by nearest glyph reducedMotion=${reduced}`, async ({ page }, info) => {
     const wheel = await openChart(page, "crowded", { theme: reduced ? "dark" : "bright", reduced });
-    const { shared } = await expectTouchOwnership(wheel, info, "crowded");
+    const { belowAxial44 } = await expectTouchReach(wheel, info, "crowded");
     // Known limit, recorded rather than hidden: glyphs 13° apart sit closer than 44px, so
     // these points do not each own a whole 44px region while the approved layout stands.
-    expect(shared.length, "The crowded fixture really shares regions").toBeGreaterThan(0);
-    info.annotations.push({ type: "limitation", description: `${shared.length} crowded points own less than 44px on one axis: ${shared.map(button => `${button.name} ${button.ownedWidth}x${button.ownedHeight}`).join(", ")}` });
+    expect(belowAxial44.length, "The crowded fixture really has shortened axial spans").toBeGreaterThan(0);
+    info.annotations.push({ type: "limitation", description: `${belowAxial44.length} crowded points have less than 44px continuous owned reach on an axis: ${belowAxial44.map(button => `${button.name} ${button.horizontalAxisOwnedSpanPx}x${button.verticalAxisOwnedSpanPx}`).join(", ")}. Longitude-dot interception is recorded separately; axial spans are not full-region ownership.` });
     await wheel.screenshot({ path: info.outputPath("wheel-crowded.png"), animations: "disabled" });
   });
 }
@@ -149,7 +174,7 @@ test("Natal wheel touch regions follow the wheel when it is resized", async ({ p
     // Areas are re-measured after layout; wait for them to match the new drawn size.
     await expect.poll(async () => (await wheel.getByRole("button", { name: "Sun", exact: true }).boundingBox())!.width).toBeGreaterThanOrEqual(44);
     await expect.poll(async () => (await wheel.getByRole("button", { name: "Sun", exact: true }).boundingBox())!.width).toBeLessThan(47);
-    await expectTouchOwnership(wheel, info, `crowded-resized-${width}`);
+    await expectTouchReach(wheel, info, `crowded-resized-${width}`);
   }
 });
 
