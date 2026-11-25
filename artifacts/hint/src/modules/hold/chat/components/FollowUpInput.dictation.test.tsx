@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { HintSpeechOptions } from "../../../../lib/speechRecognition";
+
+const speech = vi.hoisted(() => ({ start: vi.fn(), language: "en" as "en" | "zh" }));
+vi.mock("../../../../lib/speechRecognition", () => ({ startHintSpeechRecognition: speech.start }));
+vi.mock("../../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: async () => async () => undefined }));
+vi.mock("../../../../lib/i18n", () => ({ useLanguage: () => ({ t: (key: string) => key, language: speech.language }) }));
+import { FollowUpInput } from "./FollowUpInput";
+
+let heard: HintSpeechOptions;
+const onSend = vi.fn();
+/** The Ask room's wiring: the draft lives outside the composer, which only edits it. */
+function Composer({ initial = "" }: { initial?: string }) {
+  const [draft, setDraft] = useState(initial);
+  return <FollowUpInput value={draft} onValueChange={setDraft} onSend={onSend} isThinking={false} />;
+}
+const field = () => screen.getByRole("textbox") as HTMLTextAreaElement;
+const microphone = () => screen.getByRole("button", { name: /tarot\.voice\.(start|stop)/ });
+const dictate = async (words: string) => {
+  await act(async () => { fireEvent.click(microphone()); });
+  act(() => { heard.onStart?.(); heard.onTranscript(words); heard.onEnd(); });
+};
+beforeEach(() => {
+  speech.language = "en"; onSend.mockClear();
+  speech.start.mockReset().mockImplementation(async (options: HintSpeechOptions) => {
+    heard = options;
+    return { stop: vi.fn(async () => undefined), cancel: vi.fn(async () => undefined) };
+  });
+});
+afterEach(() => { cleanup(); });
+
+it("puts a misheard sentence in the editable draft, unsent, so the person can correct it before sending", async () => {
+  render(<Composer />);
+  await dictate("A bluebird rests beside the quiet lake.");
+  expect(field().value).toBe("A bluebird rests beside the quiet lake.");
+  expect(onSend).not.toHaveBeenCalled(); expect(field().readOnly).toBe(false);
+  fireEvent.change(field(), { target: { value: "The blue bird rests beside the quiet lake." } });
+  fireEvent.click(screen.getByRole("button", { name: "common.send" }));
+  expect(onSend).toHaveBeenCalledExactlyOnceWith("The blue bird rests beside the quiet lake.");
+});
+
+it("requests Simplified Chinese and leaves the person's own typing, names and English terms as written", async () => {
+  speech.language = "zh";
+  const typed = "給蕭雅：Mercury retrograde 的事，";
+  render(<Composer initial={typed} />);
+  await dictate("今天的天空很蓝。");
+  expect(heard.language).toBe("zh-CN");
+  expect(field().value).toBe(`${typed} 今天的天空很蓝。`);
+  expect(onSend).not.toHaveBeenCalled();
+});
+
+it("locks the field only while listening, and cancelling keeps the draft and sends nothing", async () => {
+  render(<Composer initial="关于今天：" />);
+  await act(async () => { fireEvent.click(microphone()); });
+  act(() => { heard.onStart?.(); heard.onTranscript("我该"); });
+  expect(field().readOnly).toBe(true); expect(microphone().getAttribute("aria-pressed")).toBe("true");
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(onSend).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.click(microphone()); });
+  act(() => { heard.onTranscript("晚到的话"); heard.onEnd(); });
+  expect(field().value).toBe("关于今天： 我该"); expect(field().readOnly).toBe(false);
+  expect(heard.signal?.aborted).toBe(true); expect(onSend).not.toHaveBeenCalled();
+});
+
+it("announces a failure, keeps the corrected draft, and a retry adds only the new words", async () => {
+  render(<Composer />);
+  await dictate("A bluebird rests beside the quiet lake.");
+  fireEvent.change(field(), { target: { value: "The blue bird rests beside the quiet lake." } });
+  await act(async () => { fireEvent.click(microphone()); });
+  act(() => { heard.onStart?.(); heard.onError("network"); });
+  expect(screen.getByRole("alert").textContent).toBe("tarot.voice.network");
+  expect(field().value).toBe("The blue bird rests beside the quiet lake.");
+  await dictate("What does it mean?");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(field().value).toBe("The blue bird rests beside the quiet lake. What does it mean?");
+  expect(onSend).not.toHaveBeenCalled();
+});

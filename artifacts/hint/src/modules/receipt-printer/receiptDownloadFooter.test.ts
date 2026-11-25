@@ -17,7 +17,7 @@ const layouts = [
 ];
 
 for (const layout of layouts) {
-  it.each(["bright", "dark"] as const)(`${layout.name} adds the download footer only to %s exports and preserves the reading above it`, theme => {
+  it.each(["bright", "dark"] as const)(`${layout.name} signs only %s exports, without an empty download box, and preserves the reading above it`, theme => {
     const value = { ...model, theme };
     const original = parse(layout.build(value, false).svg);
     const exported = parse(layout.build(value, false, true).svg);
@@ -26,8 +26,16 @@ for (const layout of layouts) {
     expect(roll.querySelector("[data-receipt-download-footer]")).toBeNull();
     expect(roll.querySelector("[data-receipt-footer]")).not.toBeNull();
     const footer = exported.querySelector("[data-receipt-download-footer]")!;
-    expect(footer.querySelectorAll("[data-receipt-qr-placeholder]")).toHaveLength(1);
-    expect(footer.textContent).toContain("Download our app");
+    // No scannable code exists yet, so nothing may reserve space for one or promise a download.
+    expect(footer.querySelectorAll("[data-receipt-qr-placeholder], rect")).toHaveLength(0);
+    expect(exported.documentElement.textContent).not.toContain("Download our app");
+    expect(footer.querySelectorAll("text")).toHaveLength(1);
+    expect([...footer.querySelectorAll("tspan")].map(line => line.textContent).join(" ")).toBe(value.labels.footer);
+    // The signature sits on the ticket's centre line now that nothing shares the row.
+    expect(new Set([...footer.querySelectorAll("text, tspan")].map(node => node.getAttribute("x")))).toEqual(new Set(["325"]));
+    const configured = parse(layout.build({ ...value, downloadUrl: "https://mydailyhint.com/download" }, false, true).svg);
+    expect(configured.querySelectorAll("[data-receipt-qr-placeholder], [data-receipt-download-footer] rect")).toHaveLength(0);
+    expect(configured.documentElement.textContent).not.toMatch(/Download our app|mydailyhint/);
     expect(footer.querySelector("image")).toBeNull();
     const palette = original.querySelector("svg > path")!;
     expect(exported.querySelector("svg > path")?.getAttribute("fill")).toBe(palette.getAttribute("fill"));

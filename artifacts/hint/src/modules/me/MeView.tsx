@@ -19,6 +19,7 @@ import { readChart } from "../astrology/chartState";
 import { listLocalTarotReadings, subscribeToLocalTarotReadings } from "../readings/localTarotReadings";
 import { listLocalDailyReadings, subscribeToLocalDailyReadings } from "../readings/localDailyReadings";
 import { readPersonalityResults } from "../features/personalityProgress";
+import { clearHelpReturn, helpReturnTarget } from "./helpReturn";
 import "./me.css";
 
 type Practice = { entries: PracticeEntry[]; letters: KeptLetter[]; personality: string | null };
@@ -72,8 +73,8 @@ function readSigns(profile: Profile | null): SkySigns | null {
 
 /**
  * A personal page: the envelope addressed to you, postmarked with the days you
- * came back; the letters you kept; then the everyday choices, signed off with a
- * P.S. for your data and help. Device plumbing lives one step away.
+ * came back; the letters you kept; then the everyday choices, your data and
+ * help as plain groups, and a sign-off. Device plumbing lives one step away.
  */
 export function MeView() {
   const { profile, saveProfile, isSaving, storageStatus } = useProfile();
@@ -111,6 +112,24 @@ export function MeView() {
     }
     previousView.current = view;
   }, [view]);
+
+  // Back from a help page: land on the row that opened it instead of the top
+  // of the page. Two frames later, so the shell's scroll reset has finished
+  // and the page that was left has recorded which one it was.
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        const id = helpReturnTarget();
+        if (!id) return;
+        clearHelpReturn();
+        const row = container.current?.querySelector<HTMLElement>(`[data-help-row="${id}"]`);
+        row?.scrollIntoView?.({ block: "center", behavior: "instant" });
+        row?.focus({ preventScroll: true });
+      });
+    });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, []);
 
   function beginEditing() {
     editSession.current += 1;

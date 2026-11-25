@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, Download, RotateCcw, Share2 } from "lucide-react";
 import { Dialog, DialogPortal, DialogSurface, DialogTitle, DialogDescription } from "../../components/ui/dialog";
 import { useLanguage } from "../../lib/i18n";
@@ -12,11 +12,13 @@ import { buildTarotReceiptModel, createTarotReceiptBlob, shareTarotReceipt, save
 import { ReceiptPrinter } from "./ReceiptPrinter";
 import { buildDailyReceiptModel } from "./receiptModel";
 import { receiptText } from "./receiptStrings";
+import { actionsNeedStacking } from "./receiptActionLayout";
 import { DailyReceiptPaper } from "./DailyReceiptPaper";
 import { ReceiptShareSky } from "./ReceiptShareSky";
 import { getInitialHintTheme } from "../../components/app/theme";
 import { HINT_PREFERENCES_UPDATED_EVENT } from "../../lib/preferences";
 import { TarotReceiptPaper } from "./TarotReceiptPaper";
+import { ReceiptReadingLetter } from "./ReceiptReadingLetter";
 
 function subscribeTheme(listener: () => void) {
   window.addEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener);
@@ -40,6 +42,23 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   // Keep the share scene inside the shell for its safe areas and focus handling.
   const [portalContainer] = useState(() => document.querySelector<HTMLElement>(".hint-app-shell-root") ?? undefined);
+  // The page behind this opaque screen is hidden while it is open (receipt-printer.css). Closing uncovers it in
+  // the same commit, before focus is handed back to the opener, and keeps transitions off for two more frames.
+  useLayoutEffect(() => {
+    if (!portalContainer) return;
+    const shell = portalContainer, marker = "data-receipt-share-open";
+    shell.setAttribute(marker, "covered");
+    return () => {
+      shell.setAttribute(marker, "releasing");
+      let frames = 0;
+      const release = () => {
+        // Another receipt may have opened meanwhile and owns the marker now.
+        if (shell.getAttribute(marker) !== "releasing") return;
+        if (++frames < 2) requestAnimationFrame(release); else shell.removeAttribute(marker);
+      };
+      requestAnimationFrame(release);
+    };
+  }, [portalContainer]);
   const [includeDailyScores] = useState(() => snapshot.kind === "daily" && snapshot.report.date === getDailyTarotDay());
   const [clearVersion] = useState(() => historyClearVersion(identity.owner));
   const printerStage = useRef<HTMLDivElement>(null);
@@ -56,6 +75,34 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const shareAbort = useRef<AbortController | null>(null);
   const skipButton = useRef<HTMLButtonElement>(null);
   const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(false);
+  // Side by side, an action is about a third of the screen wide. With enlarged text a long word (Spanish
+  // "Compartir") no longer fits that and would be cut in two, so the actions take a full row each instead.
+  // Held in state: the dialog's portal mounts the row a render after this component.
+  const [actionsRow, setActionsRow] = useState<HTMLDivElement | null>(null);
+  const [actionsStacked, setActionsStacked] = useState(false);
+  useLayoutEffect(() => {
+    const row = actionsRow, pen = row && document.createElement("canvas").getContext("2d");
+    if (!row || !pen) return;
+    const px = (value: string) => Number.parseFloat(value) || 0;
+    const check = () => setActionsStacked(actionsNeedStacking(row.clientWidth, [...row.querySelectorAll("button")].map(button => {
+      const style = getComputedStyle(button), spacing = px(style.letterSpacing);
+      return {
+        text: style.textTransform === "uppercase" ? (button.textContent ?? "").toUpperCase() : button.textContent ?? "",
+        fontSize: px(style.fontSize) || 16,
+        inset: px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth),
+        measure: word => { pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; return pen.measureText(word).width + spacing * word.length; },
+      };
+    })));
+    check();
+    // Text size, screen width and late-loading fonts all change what fits.
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    for (const button of row.querySelectorAll("button")) observer.observe(button);
+    let active = true;
+    void document.fonts?.ready.then(() => { if (active) check(); });
+    return () => { active = false; observer.disconnect(); };
+  }, [actionsRow, language]);
   const { model, invalid } = useMemo(() => {
     try {
       const value = snapshot.kind === "tarot"
@@ -75,6 +122,14 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const currentImage = image?.model === model && image.attempt === attempt ? image : null;
   // A prepared image starts this run automatically; replay reuses the same image.
   const started = Boolean(currentImage);
+  // Offer the reading view once the printed letter and its image are ready.
+  const canRead = Boolean(currentImage) && printed && Boolean(model);
+  const showReading = reading && canRead;
+  function toggleReading() {
+    const viewport = printerStage.current?.closest<HTMLElement>(".receipt-share-scroll");
+    if (viewport) viewport.scrollTop = 0;
+    setReading(value => !value);
+  }
   function assertCurrent() {
     identity.assertCurrent();
     if (historyClearVersion(identity.owner) !== clearVersion) throw new DOMException("Reading cleared", "AbortError");
@@ -139,6 +194,7 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
     } finally { if (shareAbort.current === controller) shareAbort.current = null; }
   }
   function replay() {
+    setReading(false);
     const viewport = printerStage.current?.closest<HTMLElement>(".receipt-share-scroll");
     if (viewport) viewport.scrollTop = 0;
     printerStage.current?.focus({ preventScroll: true });
@@ -153,15 +209,17 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
       <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started ? "subtitle" : "preparing")}</DialogDescription></div></header>
       <div className="receipt-share-body">
         {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={() => setSkippedKey(printKey)}>{text("skipAnimation")}</button>}
+        {canRead && <button type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
         <div className="receipt-share-scroll">
-          <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
+          <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")} style={showReading ? { display: "none" } : undefined}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
+          {showReading && model && <ReceiptReadingLetter model={model} />}
           {error && <div className="receipt-share-error" role="alert"><p>{text(error)}</p><button type="button" disabled={status === "busy" || ((error === "shareError" || error === "saveError" || error === "savePermission") && (!currentImage || !printed))} onClick={() => { if (error === "shareError") void share(); else if (error === "saveError" || error === "savePermission") void save(); else setAttempt(value => value + 1); }}>{text("tryAgain")}</button></div>}
         </div>
       </div>
       {started && !printed && !error && <p className="sr-only" role="status">{text("printing")}</p>}
       <footer className="receipt-share-footer" aria-hidden={!printed} style={{ visibility: printed ? "visible" : "hidden" }}>
         {footerMessage && <p role="status">{footerMessage}</p>}
-        <div><button type="button" disabled={!started || status === "busy"} onClick={replay}><RotateCcw size={16} aria-hidden="true" />{text("replay")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void save()}><Download size={16} aria-hidden="true" />{text("save")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void share()}><Share2 size={16} aria-hidden="true" />{text("share")}</button></div>
+        <div ref={setActionsRow} data-stacked={actionsStacked ? "true" : undefined}><button type="button" disabled={!started || status === "busy"} onClick={replay}><RotateCcw size={16} aria-hidden="true" />{text("replay")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void save()}><Download size={16} aria-hidden="true" />{text("save")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void share()}><Share2 size={16} aria-hidden="true" />{text("share")}</button></div>
       </footer>
     </DialogSurface>
   </DialogPortal></Dialog>;

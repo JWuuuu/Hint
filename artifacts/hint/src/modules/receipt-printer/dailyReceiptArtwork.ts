@@ -50,19 +50,16 @@ function scoreIcon(key: DailyScoreKey, x: number, y: number) {
   return `<g transform="translate(${x} ${y}) scale(.86)" fill="${palette.rose}" color="${palette.rose}" aria-hidden="true">${paths[key]}</g>`;
 }
 
-/** Export-only signature and a blank space reserved for the app's QR code. */
+/** Export-only signature. No download code is printed until a real destination can be shown. */
 function downloadFooter(message: string, top: number, measure: ReceiptMeasure) {
   const lines = balanceReceiptTitle(message, 330, line => measure(line, 40, 400));
   const lineHeight = 46;
   const messageHeight = lines.length * lineHeight;
   const panelHeight = Math.max(224, messageHeight + 92);
   const messageY = (panelHeight - 34 - messageHeight) / 2 + 34;
-  const qrY = (panelHeight - 184) / 2;
   const svg = `<g data-receipt-download-footer="true" transform="translate(0 ${top})">
-    <text x="226" y="${messageY}" fill="${palette.rose}" font-size="40" font-style="italic" text-anchor="middle">${lines.map((line, index) => `<tspan x="226" dy="${index ? lineHeight : 0}">${escapeXml(line)}</tspan>`).join("")}</text>
-    ${divider(110, 342, messageY + (lines.length - 1) * lineHeight + 34, true)}
-    <rect data-receipt-qr-placeholder="true" x="444" y="${qrY}" width="150" height="150" rx="14" fill="#fff" fill-opacity=".55" stroke="${palette.rose}" stroke-width="1.8"/>
-    <text x="519" y="${qrY + 181}" fill="${palette.ink}" font-size="23" text-anchor="middle">Download our app</text>
+    <text x="325" y="${messageY}" fill="${palette.rose}" font-size="40" font-style="italic" text-anchor="middle">${lines.map((line, index) => `<tspan x="325" dy="${index ? lineHeight : 0}">${escapeXml(line)}</tspan>`).join("")}</text>
+    ${divider(209, 441, messageY + (lines.length - 1) * lineHeight + 34, true)}
   </g>`;
   return { svg, height: panelHeight + 34 };
 }
@@ -163,6 +160,15 @@ export function buildDailyReceiptArtwork(model: TarotReceiptModel, measure: Rece
   const paperPath = attachedToRoll
     ? `M2 -2H648V${tearY}${zigzag}L2 ${tearY}Z`
     : `M44 2H606Q648 2 648 44V88C628 90 628 116 648 118V${tearY}${zigzag}L2 ${tearY}V118C22 116 22 90 2 88V44Q2 2 44 2Z`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(`${model.title}, ${model.date}, ${card.name}`)}" style="font-family:Georgia,'Times New Roman',serif"><title>${escapeXml(`${model.title} — ${card.name}`)}</title><path d="${paperPath}" fill="${palette.paper}" stroke="${palette.line}" stroke-width="2"/><g transform="translate(0 ${TOP_INSET})">${content.join("")}</g></svg>`;
+  // The short name identifies the ticket; the description reads the printed letter in order.
+  const printedLucky = [lucky.find(item => item.key === "color"), lucky.find(item => item.key === "number")].filter(item => item !== undefined);
+  const description = [
+    `${card.name}, ${receiptText(model.language ?? "en", card.orientation)}.`,
+    model.insight,
+    ...(model.daily?.scores ?? []).map(score => `${score.label}: ${score.score}.`),
+    ...printedLucky.map(item => `${item.label}: ${item.value}.`),
+    model.labels.footer,
+  ].join(" ");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(`${model.title}, ${model.date}, ${card.name}`)}" aria-describedby="daily-receipt-description" style="font-family:Georgia,'Times New Roman',serif"><title>${escapeXml(`${model.title} — ${card.name}`)}</title><desc id="daily-receipt-description">${escapeXml(description)}</desc><path d="${paperPath}" fill="${palette.paper}" stroke="${palette.line}" stroke-width="2"/><g transform="translate(0 ${TOP_INSET})">${content.join("")}</g></svg>`;
   return { svg, width, height };
 }

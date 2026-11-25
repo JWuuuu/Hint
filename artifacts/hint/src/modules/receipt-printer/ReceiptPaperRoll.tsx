@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { RECEIPT_LEADER_RATIO } from "./dailyReceiptArtwork";
+import { embeddedCardPicture } from "./receiptCardPicture";
+import { inReceiptWorkLine } from "./receiptWorkLine";
 
 type RollProps = {
   source: RefObject<HTMLElement | null>;
@@ -58,16 +60,8 @@ async function makeTexture(source: HTMLElement, signal: AbortSignal) {
   const svg = source.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
   if (!svg) throw new Error("Paper artwork unavailable");
   await document.fonts?.ready;
-  for (const node of svg.querySelectorAll("image")) {
-    const image = await loadImage(node.getAttribute("href") ?? "", signal);
-    const canvas = document.createElement("canvas");
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas unavailable");
-    context.drawImage(image, 0, 0);
-    node.setAttribute("href", canvas.toDataURL("image/png"));
-  }
+  // The saved image embeds the same pictures; each is encoded once for both.
+  for (const node of svg.querySelectorAll("image")) node.setAttribute("href", await embeddedCardPicture(node.getAttribute("href") ?? "", signal));
   // Keep the footer ink separate so the invitation can change into it without
   // replacing the paper, losing the edge, or repeating the footer further up.
   const footerGroup = svg.querySelector("[data-receipt-footer]");
@@ -94,7 +88,7 @@ async function makeTexture(source: HTMLElement, signal: AbortSignal) {
     }
     finally { URL.revokeObjectURL(url); }
   };
-  const [paper, footer] = await Promise.all([rasterize(svg), footerSvg ? rasterize(footerSvg) : null]);
+  const [paper, footer] = await inReceiptWorkLine(() => Promise.all([rasterize(svg), footerSvg ? rasterize(footerSvg) : null]), signal);
   const complete = document.createElement("canvas");
   complete.width = paper.width;
   complete.height = paper.height;

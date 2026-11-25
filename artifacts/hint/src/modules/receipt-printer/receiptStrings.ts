@@ -2,7 +2,7 @@ import type { HintLanguage } from "../../lib/i18n";
 const copy = {
   upright: ["Upright", "正位", "Derecha", "正位置", "정방향"],
   reversed: ["Reversed", "逆位", "Invertida", "逆位置", "역방향"],
-  paper: ["View printed letter", "查看打印小票", "Ver carta impresa", "印刷した手紙を見る", "인쇄한 편지 보기"],
+  readLetter: ["Read letter", "读信", "Leer la carta", "手紙を読む", "편지 읽기"],
   public: ["Use card reflection", "改用牌卡反思", "Usar reflexión de las cartas", "カードの振り返りを使う", "카드 성찰 사용"],
   tryAgain: ["Try again", "重试", "Reintentar", "再試行", "다시 시도"],
   title: ["A letter to keep", "留住这封来信", "Una carta para guardar", "手元に残す手紙", "간직할 편지"],
@@ -26,7 +26,7 @@ const copy = {
   reveal: ["Tap to reveal", "点击揭晓小票", "Toca para revelar", "タップして見る", "탭하여 확인"],
   revealHint: ["Tap the little paper to print your letter.", "轻点小纸条，打印你的来信。", "Toca el papel para imprimir tu carta.", "小さな紙をタップして手紙を印刷。", "작은 종이를 탭해 편지를 인쇄하세요."],
   machineStart: ["Start printer", "开始打印", "Iniciar impresión", "印刷を開始", "인쇄 시작"],
-  skip: ["Show receipt", "直接查看小票", "Ver recibo", "レシートを見る", "영수증 보기"],
+  showReceipt: ["Show receipt", "查看小票", "Ver recibo", "レシートを見る", "영수증 보기"],
   skipAnimation: ["Skip", "跳过", "Saltar", "スキップ", "건너뛰기"],
   include: ["Include my private question and personal interpretation", "包含我的私人问题与个人解读", "Incluir mi pregunta privada e interpretación personal", "個人的な質問と解釈を含める", "개인 질문과 개인 해석 포함"],
   consentTitle: ["Make this letter yours", "让这封信属于你", "Haz tuya esta carta", "あなただけの手紙に", "나만의 편지 만들기"],

@@ -13,3 +13,10 @@
 [data-hint-theme="dark"] .hint-legal-reading li > span:last-child {
   text-shadow: 0 0 2px var(--hint-night), 0 0 2px var(--hint-night), 0 0 2px var(--hint-night);
 }
+
+/* The title receives focus only so a screen reader starts at the top of a
+   help page opened from Your space; it is not a control and shows no ring. */
+.hint-help-screen h1[tabindex="-1"]:focus { outline: none; }
+/* The list of other help pages keeps its own night backing in the dark theme,
+   so a passing star never sits behind a row's label. Same ink as Your space. */
+[data-hint-theme="dark"] .hint-help-more-list { background: rgba(46, 37, 60, .9) !important; }

@@ -260,23 +260,30 @@ it("cancelling history confirmation never sends a request", () => {
 });
 
 for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
-  it(`${language} closes the page with a sign-off and a P.S. holding the data rows and help`, () => {
+  it(`${language} closes the page with your data, one app row per help page, then the sign-off`, () => {
     state.language = language;
     render(<MeView />);
     const footer = document.querySelector(".me-footer")!;
-    // The P.S. is the last thing on the page, after the sign-off.
     expect(footer.nextElementSibling).toBeNull();
-    expect(footer.querySelector(".me-signoff")?.textContent).toContain(ME_COPY[language].footer);
-    const ps = screen.getByRole("heading", { level: 2, name: `${ME_COPY[language].ps} ${ME_COPY[language].psLead}` });
-    const section = ps.closest("section")!;
-    expect(section.querySelector('[data-testid="button-open-storage"]')).toBeTruthy();
-    expect(section.querySelector(".me-data-disclosure summary")?.textContent).toContain(ME_COPY[language].clearLabel);
-    const links = [...section.querySelectorAll<HTMLAnchorElement>("nav a")].map(link => link.getAttribute("href"));
-    expect(links).toEqual(["/about", "/contact", "/privacy", "/terms", "/disclaimer"]);
-    // The old separate data and help headings are gone.
-    expect(screen.queryByRole("heading", { name: ME_COPY[language].dataHeading })).toBeNull();
-    expect(screen.queryByRole("heading", { name: ME_COPY[language].help })).toBeNull();
-    expect(screen.getByRole("navigation", { name: ME_COPY[language].help })).toBeTruthy();
+    // The sign-off is the last line. The P.S. and its inline links are gone.
+    expect(footer.lastElementChild?.className).toBe("me-signoff");
+    expect(footer.lastElementChild?.textContent).toContain(ME_COPY[language].footer);
+    expect(document.querySelector(".me-ps")).toBeNull();
+    expect(screen.queryByText(ME_COPY[language].ps)).toBeNull();
+    const data = screen.getByRole("heading", { level: 2, name: ME_COPY[language].dataHeading }).closest("section")!;
+    expect(data.querySelector('[data-testid="button-open-storage"] [role="status"]')?.getAttribute("data-status")).toBe("local");
+    expect(data.querySelector(".me-data-disclosure summary")?.textContent).toContain(ME_COPY[language].clearLabel);
+    expect(screen.getByRole("heading", { level: 2, name: ME_COPY[language].help })).toBeTruthy();
+    const help = screen.getByRole("navigation", { name: ME_COPY[language].help });
+    const rows = [...help.querySelectorAll<HTMLAnchorElement>("a")];
+    // All five help pages keep their public addresses, each as a full settings row.
+    expect(rows.map(row => row.getAttribute("href"))).toEqual(["/about", "/contact", "/privacy", "/terms", "/disclaimer"]);
+    expect(rows.map(row => row.dataset.helpRow)).toEqual(["about", "contact", "privacy", "terms", "disclaimer"]);
+    for (const row of rows) {
+      expect(row.classList.contains("me-settings-row")).toBe(true);
+      expect(row.querySelector("strong")?.textContent?.trim()).toBeTruthy();
+    }
+    expect(new Set(rows.map(row => row.textContent)).size).toBe(5);
   });
 }
 

@@ -202,6 +202,14 @@
   stroke: none;
   pointer-events: all;
 }
+/* A fingertip cannot aim at a 4px dot, and crowded points stack their dots on one spot, where a
+   touch opened whichever body happened to be painted last. On touch screens every touch goes to
+   the nearest glyph's region instead; a mouse or trackpad keeps the exact-longitude dots. */
+@media (pointer: coarse) {
+  .astro-traditional-wheel .astro-traditional-anchor-hit {
+    pointer-events: none;
+  }
+}
 .astro-traditional-glyph[role="button"] > :not(.astro-wheel-hit),
 .astro-traditional-point > :is(line, circle) {
   pointer-events: none;

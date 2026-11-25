@@ -333,30 +333,14 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-error { padding: 0 1rem 1rem; font-size: .8125rem; line-height: 1.6; }
 .me-error > button { min-height: 44px; text-decoration: underline; }
 
-/* The close: a sign-off, then the P.S. with your data and help, set in a
-   hanging indent under its mark like a note added at the foot of a letter. */
-.me-footer { padding: 2.6rem .35rem .6rem; color: var(--me-muted); }
-.me-signoff { text-align: center; }
+/* The close: your data, then help, as two groups built like the settings
+   above them, and the sign-off as the last line of the page. Each help page
+   has its own full-width row; nothing here is an inline link. */
+.me-footer { padding: 0 0 .6rem; }
+.me-help .me-settings-row { min-height: 56px; }
+.me-signoff { margin-top: 2.6rem; padding: .7rem .35rem .8rem; border-radius: 1.15rem; text-align: center; color: var(--me-muted); }
 .me-signoff > span { font-size: 1.25rem; color: var(--me-star); }
 .me-signoff p { font-family: var(--font-serif); font-size: 1.05rem; font-style: italic; line-height: 1.6; margin: .55rem 0 0; }
-.me-ps { --me-ps-indent: 3.25rem; margin-top: 2.2rem; padding-top: 1.4rem; border-top: 1px solid var(--me-gilt); text-align: left; }
-.me-ps-heading { display: flex; align-items: baseline; gap: .25rem; margin: 0; font-weight: 400; }
-.me-ps-mark { flex-shrink: 0; min-width: var(--me-ps-indent); color: var(--me-gilt-ink); font-family: var(--font-serif); font-style: italic; font-size: 1.6rem; font-weight: 500; line-height: 1.2; }
-.me-ps-lead { min-width: 0; color: var(--me-ink); font-family: var(--font-serif); font-style: italic; font-size: 1.05rem; line-height: 1.45; }
-.me-ps-body { margin-top: .7rem; padding-left: calc(var(--me-ps-indent) + .25rem); }
-.me-ps-rows { border-block: 1px solid var(--me-line); }
-.me-ps-rows > * + * { border-top: 1px solid var(--me-line); }
-.me-ps .me-settings-row, .me-ps .me-disclosure-summary { padding-inline: 0; }
-/* Help: plain links, the quietest thing on the page. */
-/* Each link carries its dot in front. The row starts one dot to the left of
-   the clipping nav, so the dot that would start a line is hidden: no line
-   ever begins or ends with a separator. */
-.me-help-links { margin-top: .1rem; padding: .4rem .5rem .4rem 0; overflow: hidden; }
-.me-help-row { display: flex; flex-wrap: wrap; align-items: center; margin-left: -1.25rem; }
-.me-help-item { display: inline-flex; align-items: center; min-width: 0; }
-.me-help-item::before { content: "·"; content: "·" / ""; display: inline-block; flex-shrink: 0; width: 1.25rem; text-align: center; color: var(--me-gilt-strong); font-size: .9rem; }
-.me-help-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--me-muted); font-size: .84rem; line-height: 1.4; }
-.me-help-link:active { color: var(--me-ink); }
 
 /* Edit and storage pages */
 .me-back { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .8125rem; margin: 0 .35rem 1rem; color: var(--me-ink); }
@@ -370,13 +354,13 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-form form > div:last-child > button { font-size: .8125rem; line-height: 1.6; letter-spacing: .04em; padding: .85rem 1rem; min-height: 48px; height: auto; }
 
 /* Local ink backing keeps the shared stars visible around account copy. */
-[data-hint-theme="dark"] .me-page :is(.me-heading, .me-kept-head, .me-section-heading, .me-footer, .me-beta-note) { background: rgba(46, 37, 60, .9); }
+[data-hint-theme="dark"] .me-page :is(.me-heading, .me-kept-head, .me-section-heading, .me-signoff, .me-beta-note) { background: rgba(46, 37, 60, .9); }
 .hint-cream-route:not([data-hint-theme="dark"]) .me-primary { background: linear-gradient(rgba(51, 37, 63, .42), rgba(51, 37, 63, .42)), var(--hint-special-action-bg); }
 
 /* Polish, Nov 7: titles wrap into even lines, body text avoids a lone last
    word, list dates line up, and pill buttons and letters give a small press. */
 .me-heading h1, .me-envelope-name, .me-constellation-name, .me-section-heading h2, .me-kept-head h2,
-.me-letter-title, .me-invite-title, .me-ps-lead { text-wrap: balance; }
+.me-letter-title, .me-invite-title { text-wrap: balance; }
 .me-address-note, .me-envelope-prompt, .me-letter-cards, .me-invite-body, .me-signoff p, .me-beta-note,
 .me-setting-label > span > span, .me-row-copy > span, .me-disclosure-summary > span > span, .me-error p { text-wrap: pretty; }
 .me-letter-date { font-variant-numeric: tabular-nums; }
@@ -414,7 +398,6 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 }
 /* Narrow phones and large text: tiles and links stack. */
 @container (max-width: 21rem) {
-  .me-ps-body { padding-left: 0; }
   .me-postmark { width: 6.4rem; top: .35rem; right: .2rem; }
   .me-constellation { width: min(100%, 14rem); margin-inline: auto; }
   .me-sky-signs { margin-inline: 1rem; }

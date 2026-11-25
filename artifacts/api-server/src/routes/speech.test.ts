@@ -98,3 +98,39 @@ it("exposes configuration readiness without requesting transcription", async () 
   expect(await status.json()).toEqual({ available: false });
   expect((await post()).status).toBe(503); expect(provider.transcribe).not.toHaveBeenCalled();
 });
+it.each(["zh", "zh-CN", "zh-Hans-CN"])("asks the provider for Simplified Chinese when the app's Chinese is used (%s)", async tag => {
+  provider.transcribe.mockResolvedValue({ text: "今天的天空很蓝。" });
+  expect(await (await post("audio/webm", "audio bytes", tag)).json()).toEqual({ text: "今天的天空很蓝。" });
+  const [input] = provider.transcribe.mock.calls[0];
+  expect(input.language).toBe("zh");
+  // The hint is itself written in the script it asks for, and in no other.
+  expect(input.prompt).toContain("简体中文"); expect(input.prompt).not.toMatch(/[簡體話書寫語]/);
+});
+it.each(["en", "en-US", "es", "ja-JP", "ko"])("sends no script hint for %s", async tag => {
+  expect((await post("audio/webm", "audio bytes", tag)).status).toBe(200);
+  expect(provider.transcribe.mock.calls[0][0]).not.toHaveProperty("prompt");
+});
+it.each(["zh-TW", "zh-HK", "zh-Hant", "zh-Hant-TW"])("does not force Simplified Chinese on an explicit Traditional tag (%s)", async tag => {
+  expect((await post("audio/webm", "audio bytes", tag)).status).toBe(200);
+  const [input] = provider.transcribe.mock.calls[0];
+  expect(input.language).toBe("zh"); expect(input).not.toHaveProperty("prompt");
+});
+it.each([
+  ["mixed-language terms", "我想问 Mercury retrograde 和 Tarot 对我的影响"],
+  ["a name written with Traditional characters", "帮我问问蕭雅和張偉的事"],
+  ["characters with more than one Simplified form", "乾坤已定，他在瞭望塔上想起那位著名的作者"],
+])("returns the recognised Chinese text unchanged: %s", async (_case, spoken) => {
+  provider.transcribe.mockResolvedValue({ text: spoken });
+  expect(await (await post("audio/webm", "audio bytes", "zh")).json()).toEqual({ text: spoken });
+});
+it.each([
+  ["that entire sentence, word for word", (hint: string) => hint],
+  ["that sentence as a prefix of more speech", (hint: string) => `${hint}今天的天空很蓝。`],
+  ["that sentence, then mixed-language speech", (hint: string) => `${hint} 我想问 Mercury retrograde 的事`],
+])("keeps a person's words even when they match the script hint: %s", async (_case, say) => {
+  provider.transcribe.mockImplementation(async (input: { prompt: string }) => ({ text: ` ${say(input.prompt)} ` }));
+  const reply = await (await post("audio/webm", "audio bytes", "zh")).json();
+  const hint = provider.transcribe.mock.calls[0][0].prompt as string;
+  expect(hint).toContain("简体中文");
+  expect(reply).toEqual({ text: say(hint) });
+});

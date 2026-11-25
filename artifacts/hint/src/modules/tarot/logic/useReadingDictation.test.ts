@@ -103,3 +103,45 @@ it("stops a stalled startup and ignores a delayed microphone callback", async ()
   expect(callbacks.signal?.aborted).toBe(true);
   expect(view.onComplete).not.toHaveBeenCalled();
 });
+
+it.each([["zh", "zh-CN"], ["en", "en-US"]] as const)("asks every capture route for the menu language's own locale (%s as %s)", async (language, locale) => {
+  const view = renderHook(() => useReadingDictation({ draft: "", onDraft: vi.fn(), onComplete: vi.fn(), language, t: key => key }));
+  await act(async () => view.result.current.start());
+  expect(callbacks.language).toBe(locale);
+});
+
+it("keeps what the person typed, in any script or language, in front of the dictated words", async () => {
+  const typed = "給蕭雅：Mercury retrograde 的事，", onDraft = vi.fn(), onComplete = vi.fn();
+  const view = renderHook(() => useReadingDictation({ draft: typed, onDraft, onComplete, language: "zh", t: key => key }));
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("今天的天空很蓝。"); callbacks.onEnd(); });
+  expect(onDraft).toHaveBeenLastCalledWith(`${typed} 今天的天空很蓝。`);
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith(`${typed} 今天的天空很蓝。`);
+});
+
+it("dictates again onto a corrected draft without bringing back the words that were corrected", async () => {
+  let draft = "";
+  const onDraft = vi.fn((text: string) => { draft = text; }), onComplete = vi.fn((text: string) => { draft = text; });
+  const view = renderHook(() => useReadingDictation({ draft, onDraft, onComplete, language: "en", t: key => key }));
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("A bluebird rests beside the quiet lake."); callbacks.onEnd(); });
+  expect(draft).toBe("A bluebird rests beside the quiet lake.");
+  draft = "The blue bird rests beside the quiet lake."; view.rerender();
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("What does it mean?"); callbacks.onEnd(); });
+  expect(draft).toBe("The blue bird rests beside the quiet lake. What does it mean?");
+});
+
+it("starts cleanly after an error and leaves the earlier draft as it was", async () => {
+  const onDraft = vi.fn(), onComplete = vi.fn();
+  const view = renderHook(() => useReadingDictation({ draft: "关于今天：", onDraft, onComplete, language: "zh", t: key => key }));
+  await act(async () => view.result.current.start());
+  const failed = callbacks;
+  act(() => { failed.onStart?.(); failed.onError("network"); });
+  expect(view.result.current.notice).toBe("tarot.voice.network"); expect(onDraft).not.toHaveBeenCalled();
+  await act(async () => view.result.current.start());
+  expect(view.result.current.notice).toBeNull(); expect(callbacks).not.toBe(failed);
+  act(() => { callbacks.onStart?.(); failed.onTranscript("旧的话"); callbacks.onTranscript("我该怎么办？"); callbacks.onEnd(); });
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith("关于今天： 我该怎么办？");
+  expect(onDraft).not.toHaveBeenCalledWith(expect.stringContaining("旧的话"));
+});

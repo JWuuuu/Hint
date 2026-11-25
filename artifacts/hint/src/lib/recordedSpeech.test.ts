@@ -217,3 +217,35 @@ it("caps recording time even when silence detection is unavailable", async () =>
   expect(options.onTranscript).toHaveBeenCalledOnce();
   expect(options.onEnd).toHaveBeenCalledOnce();
 });
+
+it("delivers Chinese exactly as the service returned it, with other-language words and names intact", async () => {
+  const spoken = "我想问 Mercury retrograde 对蕭雅的影响";
+  const options = { ...callbacks(), language: "zh-CN" }, session = await startRecordedSpeech(options);
+  api.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ text: ` ${spoken} ` })));
+  await session.stop();
+  expect(api.fetch.mock.calls[1][0]).toBe("/api/speech/transcription?language=zh");
+  expect(options.onTranscript).toHaveBeenCalledExactlyOnceWith(spoken);
+});
+
+it("retries after a failed upload with a clean recording and only the new words", async () => {
+  const first = { ...callbacks(), language: "zh-CN" }, failed = await startRecordedSpeech(first);
+  api.fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  await failed.stop();
+  expect(first.onError).toHaveBeenCalledExactlyOnceWith("network"); expect(first.onEnd).toHaveBeenCalledOnce();
+  const retry = { ...callbacks(), language: "zh-CN" }, session = await startRecordedSpeech(retry);
+  api.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ text: "今天的天空很蓝。" })));
+  await session.stop();
+  expect(retry.onTranscript).toHaveBeenCalledExactlyOnceWith("今天的天空很蓝。"); expect(retry.onError).not.toHaveBeenCalled();
+  expect(first.onTranscript).not.toHaveBeenCalled(); expect(first.onEnd).toHaveBeenCalledOnce();
+});
+
+it("drops a Chinese transcript that arrives after the person cancelled", async () => {
+  let resolve!: (response: Response) => void;
+  const options = { ...callbacks(), language: "zh-CN" }, session = await startRecordedSpeech(options);
+  api.fetch.mockReturnValueOnce(new Promise(done => { resolve = done; }));
+  const pending = session.stop();
+  await vi.waitFor(() => expect(api.fetch).toHaveBeenCalledTimes(2));
+  await session.cancel();
+  resolve(new Response(JSON.stringify({ text: "今天的天空很蓝。" }))); await pending;
+  expect(options.onTranscript).not.toHaveBeenCalled(); expect(options.onError).not.toHaveBeenCalled();
+});

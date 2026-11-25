@@ -1,7 +1,7 @@
 import { validBirthDate } from "../../lib/birthDetails";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useLanguage } from "../../lib/i18n";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import {
   ArrowLeft,
@@ -90,6 +90,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [useDifferentEmail, setUseDifferentEmail] = useState(false);
   const savingIdentity = useRef(false);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [codeRequests, setCodeRequests] = useState(0);
 
   const shouldShow = !isStandaloneAuth && !finished && (forceReset || !localAstrologyJourney && !onboardingIsComplete());
 
@@ -103,6 +105,12 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (guideEnabled && step !== "welcome") root.current?.querySelector<HTMLElement>(".hint-onboarding-step h1")?.focus({ preventScroll: true });
   }, [guideEnabled, step]);
+
+  useLayoutEffect(() => {
+    // The code field appears above the button that requested it, so Tab alone never reaches it.
+    // Keyed to the request, not the code or the render: editing and re-renders leave focus alone.
+    if (codeRequests) codeInput.current?.focus();
+  }, [codeRequests]);
 
   useEffect(() => {
     if (!profile) return;
@@ -192,6 +200,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     setPendingCode(String(Math.floor(100000 + Math.random() * 900000)));
     setCode("");
     setError(null);
+    setCodeRequests((count) => count + 1);
   }
 
   function finishOnboarding(identifier = email) {
@@ -382,7 +391,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
                 {pendingCode ? (
                   <div className="mt-5">
                     <OnboardingField label="Six-digit code" icon={Sparkles}>
-                      <input value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" data-testid="onboarding-code" />
+                      <input ref={codeInput} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" data-testid="onboarding-code" />
                     </OnboardingField>
                     <p className="mt-3 rounded-[8px] border border-[#d8c5ce] bg-white/45 px-4 py-3 text-[11.5px] leading-5 text-[#75656f]"><LocalizedText text={"Beta sign-in code: "} /><strong className="tracking-[0.18em] text-[#694b5d]">{pendingCode}</strong></p>
                   </div>

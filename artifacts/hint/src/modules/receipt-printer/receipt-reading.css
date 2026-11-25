@@ -1,0 +1,25 @@
+/* Receipt paper and ink with darker rose accents for readable body text. */
+.receipt-reading {
+  --reading-paper: #efdee4; --reading-ink: #302635; --reading-title: #2a1836; --reading-accent: #6a4d7a; --reading-line: #b79baa;
+  max-width: 26rem; margin: 0 auto; padding: 1.25rem 1.125rem 1.5rem;
+  border: 1px solid var(--reading-line); border-radius: 1.25rem;
+  background: var(--reading-paper); color: var(--reading-ink);
+  font-family: Georgia, "Times New Roman", serif; font-size: 1rem; line-height: 1.5; text-align: center; overflow-wrap: break-word;
+}
+.receipt-reading[data-receipt-theme="bright"] { --reading-paper: #fffaf5; --reading-ink: #783b4e; --reading-title: #943750; --reading-accent: #a34a67; --reading-line: #efbac7; }
+.receipt-reading :is(h2, p) { margin: 0; }
+.receipt-reading__brand { color: var(--reading-accent); font-size: .875rem; letter-spacing: .3em; }
+.receipt-reading__title { margin-top: .25rem; color: var(--reading-title); font-size: 1.625rem; font-weight: 600; line-height: 1.2; }
+.receipt-reading__spread, .receipt-reading__date { margin-top: .25rem; }
+.receipt-reading__question { margin-top: .75rem; color: var(--reading-title); font-style: italic; }
+.receipt-reading__card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .875rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--reading-line); text-align: start; }
+.receipt-reading__card img { flex: none; width: min(34%, 7.5rem); height: auto; border: 1px solid #b68b6c; border-radius: .5rem; }
+.receipt-reading__card img[data-reversed] { transform: rotate(180deg); }
+.receipt-reading__card > div { flex: 1 1 10rem; min-width: 0; }
+.receipt-reading__position, .receipt-reading__name span, .receipt-reading__note { color: var(--reading-accent); }
+.receipt-reading__name strong { color: var(--reading-title); font-size: 1.25rem; font-weight: 500; }
+.receipt-reading__meaning { margin-top: .5rem; font-size: 1.0625rem; }
+.receipt-reading__rows { margin-top: 1rem; padding-top: .75rem; border-top: 1px dashed var(--reading-line); text-align: start; }
+.receipt-reading__rows p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .25rem 0; }
+.receipt-reading__note { margin-top: .5rem; }
+.receipt-reading__closing { margin-top: 1rem; padding-top: .875rem; border-top: 1px dashed var(--reading-line); color: var(--reading-accent); font-size: 1.125rem; font-style: italic; }

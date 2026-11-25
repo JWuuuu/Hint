@@ -1,11 +1,14 @@
 import "./legal-reading.css";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Link } from "wouter";
-import { Info, Mail, ShieldCheck, ScrollText } from "lucide-react";
+import { ChevronRight, Info, Mail, ShieldCheck, ScrollText } from "lucide-react";
 import { ACCENT, GLASS } from "../hold/atmosphere";
 import { AppScreen, GlassPanel, ScreenHeader, SectionLabel } from "../../components/app/AppChrome";
 import { CONTACT_EMAIL } from "../../components/LegalNotice";
 import { useLanguage } from "../../lib/i18n";
 import { RELEASE_COPY } from "../../lib/releaseCopy";
+import { ME_COPY } from "../me/meCopy";
+import { clearHelpOpened, noteHelpLeft, noteHelpOpened, openedFromApp, type HelpDestination } from "../me/helpReturn";
 
 function useLegalLanguage() {
   const { t, language } = useLanguage();
@@ -33,31 +36,70 @@ function LegalList({ items }: { items: string[] }) {
   );
 }
 
+/** The page being read, so its own row is left out of the list below it. */
+const HelpPage = createContext<HelpDestination | null>(null);
+
+/**
+ * A help page as an app screen. Opened from inside the app, focus lands on
+ * its title; leaving it tells Your space which help row to return to.
+ */
+function LegalScreen({ id, children }: { id: HelpDestination; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    if (openedFromApp(id)) frame = requestAnimationFrame(() => {
+      clearHelpOpened();
+      const title = root.current?.querySelector<HTMLElement>("h1");
+      if (!title) return;
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    });
+    return () => { cancelAnimationFrame(frame); noteHelpLeft(id); };
+  }, [id]);
+  return (
+    <AppScreen>
+      <div
+        ref={root}
+        className="hint-help-screen"
+        data-help-screen={id}
+        onClickCapture={event => { if (event.target instanceof Element && event.target.closest('a[href$="/app/profile"]')) noteHelpLeft(id); }}
+      >
+        <HelpPage.Provider value={id}>{children}</HelpPage.Provider>
+      </div>
+    </AppScreen>
+  );
+}
+
+/** The other help pages, as one grouped list of full-width rows. */
 function LegalLinks() {
   const { t } = useLegalLanguage();
+  const { language } = useLanguage();
+  const current = useContext(HelpPage);
+  const items: { id: HelpDestination; href: string; label: string }[] = [
+    { id: "about", href: "/about", label: t("legal.aboutTitle") },
+    { id: "privacy", href: "/privacy", label: t("me.privacyPolicy") },
+    { id: "terms", href: "/terms", label: t("me.terms") },
+    { id: "disclaimer", href: "/disclaimer", label: t("legal.disclaimerTitle") },
+    { id: "contact", href: "/contact", label: t("me.contact") },
+  ];
   return (
-    <div className="mt-6 flex flex-wrap gap-2">
-      {[
-        { href: "/about", label: t("legal.aboutTitle") },
-        { href: "/privacy", label: t("me.privacyPolicy") },
-        { href: "/terms", label: t("me.terms") },
-        { href: "/disclaimer", label: t("legal.disclaimerTitle") },
-        { href: "/contact", label: t("me.contact") },
-      ].map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className="inline-flex min-h-11 items-center justify-center rounded-[8px] px-3 font-sans text-[12px] transition-opacity hover:opacity-80"
-          style={{
-            background: "rgba(255,255,255,0.045)",
-            border: `1px solid ${GLASS.border}`,
-            color: GLASS.text,
-          }}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </div>
+    <nav className="hint-help-more mt-8" aria-label={ME_COPY[language].help}>
+      <SectionLabel>{ME_COPY[language].help}</SectionLabel>
+      <div className="hint-help-more-list overflow-hidden rounded-[18px]" style={{ background: "rgba(255,255,255,0.045)", border: `1px solid ${GLASS.border}` }}>
+        {items.filter(item => item.id !== current).map((item, index) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            onClick={() => noteHelpOpened(item.id)}
+            className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 font-sans text-[14px] leading-snug transition-opacity active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+            style={{ color: GLASS.text, borderTop: index ? `1px solid ${GLASS.border}` : undefined }}
+          >
+            <span className="min-w-0">{item.label}</span>
+            <ChevronRight size={16} aria-hidden="true" className="shrink-0" style={{ color: GLASS.muted }} />
+          </Link>
+        ))}
+      </div>
+    </nav>
   );
 }
 
@@ -75,7 +117,7 @@ function DisclaimerPanel() {
 export function PrivacyPolicyView() {
   const { t } = useLegalLanguage();
   return (
-    <AppScreen>
+    <LegalScreen id="privacy">
       <div className="hint-legal-reading">
       <ScreenHeader
         eyebrow={t("legal.eyebrow")}
@@ -105,14 +147,14 @@ export function PrivacyPolicyView() {
 
       <LegalLinks />
       </div>
-    </AppScreen>
+    </LegalScreen>
   );
 }
 
 export function AboutView() {
   const { t } = useLegalLanguage();
   return (
-    <AppScreen>
+    <LegalScreen id="about">
       <div className="hint-legal-reading hint-legal-about">
       <ScreenHeader
         eyebrow={t("legal.aboutEyebrow")}
@@ -140,14 +182,14 @@ export function AboutView() {
 
       <LegalLinks />
       </div>
-    </AppScreen>
+    </LegalScreen>
   );
 }
 
 export function TermsView() {
   const { t } = useLegalLanguage();
   return (
-    <AppScreen>
+    <LegalScreen id="terms">
       <div className="hint-legal-reading">
       <ScreenHeader
         eyebrow={t("legal.eyebrow")}
@@ -175,14 +217,14 @@ export function TermsView() {
 
       <LegalLinks />
       </div>
-    </AppScreen>
+    </LegalScreen>
   );
 }
 
 export function DisclaimerView() {
   const { t } = useLegalLanguage();
   return (
-    <AppScreen>
+    <LegalScreen id="disclaimer">
       <div className="hint-legal-reading">
       <ScreenHeader
         eyebrow={t("legal.eyebrow")}
@@ -210,14 +252,14 @@ export function DisclaimerView() {
 
       <LegalLinks />
       </div>
-    </AppScreen>
+    </LegalScreen>
   );
 }
 
 export function ContactView() {
   const { t } = useLegalLanguage();
   return (
-    <AppScreen>
+    <LegalScreen id="contact">
       <ScreenHeader
         eyebrow={t("me.support")}
         title={t("me.contact")}
@@ -249,6 +291,6 @@ export function ContactView() {
       </section>
 
       <LegalLinks />
-    </AppScreen>
+    </LegalScreen>
   );
 }

@@ -7,6 +7,8 @@ import { translateText } from "../../../lib/LocalizedText";
 import type { HintLanguage } from "../../../lib/i18n";
 import { receiptCardName, receiptPosition, receiptSpreadLabel, receiptOriginalTextLabel } from "./receiptCopy";
 import { createReceiptPng } from "./receiptPng";
+import { embeddedCardPicture } from "../../receipt-printer/receiptCardPicture";
+import { inReceiptWorkLine } from "../../receipt-printer/receiptWorkLine";
 import { buildDailyReceiptArtwork, type ReceiptMeasure } from "../../receipt-printer/dailyReceiptArtwork";
 import { buildTarotReceiptArtwork } from "../../receipt-printer/tarotReceiptArtwork";
 import { receiptText } from "../../receipt-printer/receiptStrings";
@@ -124,15 +126,10 @@ export async function createTarotReceiptBlob(model: TarotReceiptModel, { signal 
   requireActive(signal);
   const embeddedImages = await Promise.all(model.cards.map(async card => {
     if (!card.image) throw new Error("Receipt artwork unavailable");
-    const image = await loadImage(card.image, signal);
+    // Shared with the paper on screen, which shows the same picture.
+    const picture = await embeddedCardPicture(card.image, signal);
     requireActive(signal);
-    const artworkCanvas = document.createElement("canvas");
-    artworkCanvas.width = image.naturalWidth;
-    artworkCanvas.height = image.naturalHeight;
-    const artworkContext = artworkCanvas.getContext("2d");
-    if (!artworkContext) throw new Error("Canvas unavailable");
-    artworkContext.drawImage(image, 0, 0);
-    return artworkCanvas.toDataURL("image/png");
+    return picture;
   }));
   requireActive(signal);
   const canvas = document.createElement("canvas");
@@ -147,13 +144,17 @@ export async function createTarotReceiptBlob(model: TarotReceiptModel, { signal 
     : buildTarotReceiptArtwork(model, measure, embeddedImages, false, { downloadFooter: true });
   const svgUrl = URL.createObjectURL(new Blob([artwork.svg], { type: "image/svg+xml;charset=utf-8" }));
   try {
-    const sheet = await loadImage(svgUrl, signal);
+    // Decoding the sheet and encoding the image each hold the page still; they take their turn with
+    // the paper on screen, which is being prepared at the same time.
+    const sheet = await inReceiptWorkLine(() => loadImage(svgUrl, signal), signal);
     requireActive(signal);
-    canvas.width = artwork.width * 2;
-    canvas.height = artwork.height * 2;
-    context.scale(2, 2);
-    context.drawImage(sheet, 0, 0, artwork.width, artwork.height);
-    return await createReceiptPng(canvas, signal);
+    return await inReceiptWorkLine(() => {
+      canvas.width = artwork.width * 2;
+      canvas.height = artwork.height * 2;
+      context.scale(2, 2);
+      context.drawImage(sheet, 0, 0, artwork.width, artwork.height);
+      return createReceiptPng(canvas, signal);
+    }, signal);
   } finally {
     URL.revokeObjectURL(svgUrl);
   }

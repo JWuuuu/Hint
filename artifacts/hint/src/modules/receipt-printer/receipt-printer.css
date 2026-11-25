@@ -666,7 +666,15 @@
 @media (prefers-reduced-motion: reduce) {
   .receipt-share-sky__star { animation: none; opacity: .7; }
 }
-.hint-app-shell-root:has(> .receipt-share-dialog) > :is([data-room-content], [data-app-tabbar]) { visibility: hidden; }
+/* The page under the opaque receipt screen is hidden while ReceiptShareDialog marks the shell "covered".
+   Reduced motion gives every element a near-zero transition on all properties; WebKit then leaves the inherited
+   visibility change stuck at hidden when the page is uncovered, so parts of it stay invisible and the opener
+   cannot take focus back. Nothing under the cover transitions while it is covered or being released. */
+.hint-app-shell-root[data-receipt-share-open="covered"] > :is([data-room-content], [data-app-tabbar]) { visibility: hidden; }
+.hint-app-shell-root[data-receipt-share-open] > :is([data-room-content], [data-app-tabbar]),
+.hint-app-shell-root[data-receipt-share-open] > :is([data-room-content], [data-app-tabbar]) *,
+.hint-app-shell-root[data-receipt-share-open] > :is([data-room-content], [data-app-tabbar]) *::before,
+.hint-app-shell-root[data-receipt-share-open] > :is([data-room-content], [data-app-tabbar]) *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
 .hint-app-shell-root > .receipt-share-dialog > :is(.receipt-share-header, .receipt-share-footer) { background: transparent; }
 .receipt-share-header { display: flex; flex: none; align-items: center; gap: 12px; padding: calc(var(--hint-safe-top) + 12px) 16px 12px; border-bottom: 1px solid var(--hint-border); }
 .receipt-share-header button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
@@ -713,10 +721,14 @@
 .receipt-share-footer { flex: none; border-top: 1px solid var(--hint-border); padding: 8px 16px calc(var(--hint-safe-bottom) + 12px); background: var(--hint-surface); }
 .receipt-share-footer p { margin: 0 0 8px; font-size: 12px; text-align: center; }
 .receipt-share-footer > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Set by ReceiptShareDialog when a whole word of a label cannot fit a third of the row (enlarged text). */
+.receipt-share-footer > div[data-stacked="true"] { grid-template-columns: minmax(0, 1fr); }
 .receipt-share-footer button, .receipt-share-error button, .receipt-share-trigger { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 12px 16px; border-radius: 24px; border: 1px solid var(--hint-border); font-size: 14px; line-height: 1.4; }
-.receipt-share-footer button { min-width: 0; padding: 10px 8px; font-size: 12px; }
+.receipt-share-footer button { min-width: 0; padding: 10px 8px; font-size: 12px; container-type: inline-size; }
+/* With enlarged text the label needs the whole button: drop the decorative icon before a word has to split. */
+@container (max-width: 7em) { .receipt-share-footer button svg { display: none; } }
 .receipt-share-footer button svg { flex: none; }
-.receipt-share-footer button { background: #b16e8a; color: #fff8f4; }
+.receipt-share-footer button { background: #87516a; color: #fff8f4; }
 .receipt-share-dialog button:disabled, .receipt-share-trigger:disabled { opacity: .45; }
 .receipt-share-dialog button:focus-visible, .receipt-share-trigger:focus-visible { outline: 2px solid var(--hint-text); outline-offset: 3px; }
 .receipt-share-image { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
@@ -863,6 +875,8 @@
 .receipt-share-header > div { min-width: 0; overflow-wrap: anywhere; }
 .receipt-share-header button { flex: none; }
 .receipt-share-dialog :is(p, label, button) { overflow-wrap: anywhere; }
+/* Korean footer labels wrap between words; a syllable break remains only as the overflow-wrap fallback. */
+.receipt-share-dialog .receipt-share-footer button:lang(ko) { word-break: keep-all; }
 .receipt-share-dialog .receipt-printer__result-content footer { margin-top: 24px; text-align: center; font-size: 12px; }
 
 /* Each illustrated sheet carries its own ticket outline, not the printer's paper crop. */

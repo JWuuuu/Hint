@@ -13,6 +13,9 @@ import { LUCKY_COLOR_SWATCHES } from "../home/components/LuckyIllustration";
 export function buildDailyReceiptModel(report: DailyReport, language: HintLanguage, includeScores = true): TarotReceiptModel {
   if (!RITUAL_TAROT_DECK.some(card => card.cardId === report.card.cardId)) throw new Error("Unknown daily card");
   const card = getDailyPullById(report.card.cardId, language);
+  // Print the wording the reader saw. A saved letter can differ from today's card
+  // table; the snapshot's own words only apply in the language it was shown in.
+  const shown = report.language === language ? report.card : undefined;
   const localDate = new Date(`${report.date}T12:00:00`);
   if (Number.isNaN(localDate.getTime())) throw new Error("Invalid daily date");
   return {
@@ -20,8 +23,8 @@ export function buildDailyReceiptModel(report: DailyReport, language: HintLangua
     language,
     title: receiptText(language, "daily"),
     date: localDate.toLocaleDateString(language, { year: "numeric", month: "long", day: "numeric" }),
-    insight: card.whisper,
-    cards: [{ name: card.cardName, position: receiptText(language, "card"), orientation: "upright", image: getTarotCardImage(card.cardId, "hint-classic") ?? undefined }],
+    insight: shown?.whisper || card.whisper,
+    cards: [{ name: shown?.cardName || card.cardName, position: receiptText(language, "card"), orientation: "upright", image: getTarotCardImage(card.cardId, "hint-classic") ?? undefined }],
     downloadUrl: getHintDownloadUrl(),
     daily: includeScores ? {
       scores: report.scores.map(score => ({ key: score.key, label: SCORE_LABELS[language][score.key], score: score.score })),
