@@ -37,6 +37,53 @@ function TarotRoom() {
   return <Room />;
 }
 
+export const LEGACY_PRODUCT_ROUTES = [
+  "/tarot",
+  "/ask",
+  "/rooms",
+  "/readings",
+  "/login",
+  "/signup",
+  "/me",
+  "/astrology",
+  "/compatibility",
+  "/dream",
+  "/journal",
+  "/daily-pull",
+  "/daily",
+  "/animal-tarot",
+  "/sky-deck",
+  "/collection",
+  "/profile",
+  "/settings",
+  "/personalities",
+];
+
+function currentPathWithSuffix() {
+  if (typeof window === "undefined") return "/";
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const pathname = base && window.location.pathname.startsWith(`${base}/`) ? window.location.pathname.slice(base.length) : window.location.pathname;
+  return `${pathname}${window.location.search}${window.location.hash}`;
+}
+
+function toAppPath(path: string) {
+  if (path === "/" || path.startsWith("/?") || path.startsWith("/#")) return `/app${path.slice(1)}`;
+  if (path === "/daily-pull" || path.startsWith("/daily-pull?") || path.startsWith("/daily-pull#")) {
+    return `/app/daily${path.slice("/daily-pull".length)}`;
+  }
+  if (path === "/sky-deck" || path.startsWith("/sky-deck?") || path.startsWith("/sky-deck#")) {
+    return `/app/daily${path.slice("/sky-deck".length)}`;
+  }
+  if (path === "/me" || path.startsWith("/me?") || path.startsWith("/me#")) {
+    return `/app/profile${path.slice("/me".length)}`;
+  }
+  return path.startsWith("/app") ? path : `/app${path}`;
+}
+
+export function LegacyProductRedirect() {
+  return <RedirectTo to={toAppPath(currentPathWithSuffix())} />;
+}
+
 function currentProductPath(location: string) {
   const pathname = location.split(/[?#]/, 1)[0]?.replace(/\/+$/, "") || "/";
   const productPath = pathname.startsWith("/app") ? pathname.slice("/app".length) || "/" : pathname;

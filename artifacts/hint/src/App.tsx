@@ -6,64 +6,12 @@ import { OnboardingGate } from "./components/app/OnboardingGate";
 import { PublicInvitationLanding, shouldShowPublicInvitationLanding } from "./components/app/PublicInvitationLanding";
 import { LanguageProvider } from "./lib/i18n";
 import { AboutView, ContactView, DisclaimerView, PrivacyPolicyView, TermsView } from "./modules/legal";
-import { ProductRouter } from "./product/ProductRouter";
-import { RedirectTo } from "./shared/navigation/RedirectTo";
+import { LEGACY_PRODUCT_ROUTES, LegacyProductRedirect, ProductRouter } from "./product/ProductRouter";
 import { MotionPolicyProvider } from "./lib/motionPolicy";
 import { RoomVisitBoundary, guardRoomNavigation } from "./components/app/RoomVisitBoundary";
 import { HintGuideProvider } from "./components/mascot/HintGuide";
 
 const queryClient = new QueryClient();
-
-const PRODUCT_ROUTES = [
-  "/tarot",
-  "/ask",
-  "/rooms",
-  "/readings",
-  "/login",
-  "/signup",
-  "/me",
-  "/astrology",
-  "/compatibility",
-  "/dream",
-  "/journal",
-  "/daily-pull",
-  "/daily",
-  "/animal-tarot",
-  "/sky-deck",
-  "/collection",
-  "/profile",
-  "/settings",
-  "/personalities",
-];
-
-function currentPathWithSuffix() {
-  if (typeof window === "undefined") return "/";
-  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const pathname = base && window.location.pathname.startsWith(`${base}/`) ? window.location.pathname.slice(base.length) : window.location.pathname;
-  return `${pathname}${window.location.search}${window.location.hash}`;
-}
-
-function toAppPath(path: string) {
-  if (path === "/" || path.startsWith("/?") || path.startsWith("/#")) return `/app${path.slice(1)}`;
-  if (path === "/daily-pull" || path.startsWith("/daily-pull?") || path.startsWith("/daily-pull#")) {
-    return `/app/daily${path.slice("/daily-pull".length)}`;
-  }
-  if (path === "/sky-deck" || path.startsWith("/sky-deck?") || path.startsWith("/sky-deck#")) {
-    return `/app/daily${path.slice("/sky-deck".length)}`;
-  }
-  if (path === "/me" || path.startsWith("/me?") || path.startsWith("/me#")) {
-    return `/app/profile${path.slice("/me".length)}`;
-  }
-  return path.startsWith("/app") ? path : `/app${path}`;
-}
-
-function RootRedirect() {
-  return <RedirectTo to={toAppPath(currentPathWithSuffix())} />;
-}
-
-function LegacyProductRedirect() {
-  return <RedirectTo to={toAppPath(currentPathWithSuffix())} />;
-}
 
 function ProductRouteBoundary() {
   if (shouldShowPublicInvitationLanding()) return <PublicInvitationLanding />;
@@ -84,7 +32,7 @@ function App() {
           <HintGuideProvider>
           <AppShell>
             <Switch>
-              <Route path="/" component={RootRedirect} />
+              <Route path="/" component={LegacyProductRedirect} />
               <Route path="/app" component={ProductRouteBoundary} />
               <Route path="/app/readings/:id" component={ProductRouteBoundary} />
               <Route path="/app/*" component={ProductRouteBoundary} />
@@ -94,10 +42,10 @@ function App() {
               <Route path="/contact" component={ContactView} />
               <Route path="/about" component={AboutView} />
               <Route path="/readings/:id" component={LegacyProductRedirect} />
-              {PRODUCT_ROUTES.map((route) => (
+              {LEGACY_PRODUCT_ROUTES.map((route) => (
                 <Route key={route} path={route} component={LegacyProductRedirect} />
               ))}
-              {PRODUCT_ROUTES.map((route) => (
+              {LEGACY_PRODUCT_ROUTES.map((route) => (
                 <Route key={`${route}/*`} path={`${route}/*`} component={LegacyProductRedirect} />
               ))}
               <Route path="*">
