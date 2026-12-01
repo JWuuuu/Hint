@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 const sharp=createRequire(import.meta.url)('sharp');
-const dir=new URL('./',import.meta.url).pathname;
+const dir=fileURLToPath(new URL('./',import.meta.url));
 const original=process.env.HINT_ART_ORIGINAL;
 const sheet=process.env.HINT_ART_POSE_SHEET;
 if (!original || !sheet) throw new Error("Set HINT_ART_ORIGINAL and HINT_ART_POSE_SHEET to the retained artwork inputs.");

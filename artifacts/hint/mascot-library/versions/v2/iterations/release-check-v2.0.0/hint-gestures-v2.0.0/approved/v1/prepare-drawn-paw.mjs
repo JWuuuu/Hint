@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import {createRequire} from 'node:module';
 import {readFile,writeFile} from 'node:fs/promises';
 const sharp=createRequire(import.meta.url)('sharp');
-const dir=new URL('./',import.meta.url).pathname;
+const dir=fileURLToPath(new URL('./',import.meta.url));
 const shapes=[
   {center:[208,401],outline:[[188,362],[178,376],[169,392],[168,409],[175,423],[191,433],[207,434],[225,428],[241,415],[247,400],[242,390],[229,382],[213,378],[200,369]]},
   {center:[173,386],outline:[[208,367],[198,358],[181,354],[159,357],[143,367],[134,382],[135,398],[146,410],[162,414],[181,413],[198,405],[208,392],[210,380]]},

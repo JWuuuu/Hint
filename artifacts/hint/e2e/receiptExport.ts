@@ -13,13 +13,12 @@ export async function watchReceiptExport(page: Page) {
       return url;
     };
     const draw = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (...args: Parameters<typeof draw>) {
-      const image = args[0];
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, image: CanvasImageSource, ...coordinates: number[]) {
       if (this.canvas.width === 1300 && image instanceof HTMLImageElement) {
         const source = sources.get(image.src);
         if (source) captures.push(source);
       }
-      draw.apply(this, args);
+      Reflect.apply(draw, this, [image, ...coordinates]);
     };
   });
 }

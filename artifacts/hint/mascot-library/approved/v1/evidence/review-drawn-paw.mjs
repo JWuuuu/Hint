@@ -1,8 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import {createRequire} from 'node:module';
 import {writeFile,mkdir} from 'node:fs/promises';
 const {chromium}=createRequire(import.meta.url)('@playwright/test');
 const sharp=createRequire(import.meta.url)('sharp');
-const dir=new URL('./',import.meta.url).pathname;
+const dir=fileURLToPath(new URL('./',import.meta.url));
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:740,height:900},reducedMotion:'reduce'});
 page.on('pageerror',e=>console.error(e));

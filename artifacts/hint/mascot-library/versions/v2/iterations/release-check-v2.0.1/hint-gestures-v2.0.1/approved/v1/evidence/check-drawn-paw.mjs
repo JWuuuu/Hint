@@ -1,9 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
 const {chromium,webkit}=require('@playwright/test');
-const dir=new URL('./',import.meta.url).pathname;
+const dir=fileURLToPath(new URL('./',import.meta.url));
 const results=[];
 for(const [name,engine,options] of [['chromium',chromium,{channel:'chrome'}],['webkit',webkit,{}]]){
   const browser=await engine.launch({headless:true,...options});

@@ -1322,6 +1322,7 @@ test("rapid Auto Wash requests advance through one ordered ritual", async ({ pag
   await enterWash(page);
   await watchRitualStages(page);
   await page.getByRole("button", { name: "Auto Wash" }).evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error("Expected the Auto Wash button");
     button.click();
     button.click();
     button.click();
