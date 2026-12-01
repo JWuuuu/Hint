@@ -343,16 +343,34 @@ async function seedPickSession(page: Page, visualCase: VisualCase) {
   );
 }
 
-async function enterWash(page: Page) {
+// Exercise a real hit-tested pointer during entrances without waiting for position stability.
+async function clickReadyControl(page: Page, control: ReturnType<Page["locator"]>) {
+  await expect(control).toBeVisible();
+  await expect(control).toBeEnabled();
+  let point = { x: 0, y: 0 };
+  await expect.poll(async () => {
+    const hit = await control.evaluate(element => {
+      const r = element.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return { x, y, receivesPointer: element.contains(document.elementFromPoint(x, y)) };
+    });
+    point = hit;
+    return hit.receivesPointer;
+  }).toBe(true);
+  await page.mouse.click(point.x, point.y);
+}
+
+async function enterWash(page: Page, readyPointer = false) {
+  const click = (control: ReturnType<Page["locator"]>) => readyPointer ? clickReadyControl(page, control) : control.click();
   await page.goto("/app/tarot?hintPreview=embedded");
   const question = page.getByPlaceholder("Type your question...");
   await question.fill("What is opening now?");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("button", { name: /Use this spread/i }).click();
+  await click(page.getByRole("button", { name: "Next", exact: true }));
+  await click(page.getByRole("button", { name: /Use this spread/i }));
 
-  await page.getByRole("button", { name: /^Customize/i }).click();
-  await page.getByTestId("tarot-room-background-sea").click();
-  await page.getByRole("button", { name: /Begin the ritual/i }).click();
+  await click(page.getByRole("button", { name: /^Customize/i }));
+  await click(page.getByTestId("tarot-room-background-sea"));
+  await click(page.getByRole("button", { name: /Begin the ritual/i }));
   await expect(page.getByRole("button", { name: "Auto Wash" })).toBeVisible();
 }
 
@@ -2117,14 +2135,14 @@ test("five consecutive rituals do not degrade", async ({ page }, testInfo) => {
       });
     }
     const startedAt = Date.now();
-    await enterWash(page);
-    await page.getByRole("button", { name: "Auto Wash" }).click();
+    await enterWash(page, true);
+    await clickReadyControl(page, page.getByRole("button", { name: "Auto Wash" }));
     await expect(page.getByRole("heading", { name: "Pick Cards" })).toBeVisible({ timeout: 20_000 });
     await chooseArcCard(page);
     await expect(page.getByText("One card - 1 of 1 chosen", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: /Reveal Reading/i }).click();
+    await clickReadyControl(page, page.getByRole("button", { name: /Reveal Reading/i }));
     await expect(page.getByText("The cards are open.", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Read my Hint" }).click();
+    await clickReadyControl(page, page.getByRole("button", { name: "Read my Hint" }));
     await expect(page.getByText(READING_SUMMARY, { exact: true })).toBeVisible();
     durations.push(Date.now() - startedAt);
   }

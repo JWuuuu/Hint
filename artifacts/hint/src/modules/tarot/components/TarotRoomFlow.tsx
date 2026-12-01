@@ -2430,6 +2430,7 @@ function RitualShuffleStep({
   const washFrameRef = useRef<number | null>(null);
   const washRitualRef = useRef<CardWashRitualHandle | null>(null);
   const pendingWashPointerRef = useRef<WashPointer | null>(null);
+  const pendingWashAtRef = useRef(0);
   const timers = useRef<number[]>([]);
   const lastWashHapticAtRef = useRef(0);
   const lastStrongWashHapticAtRef = useRef(0);
@@ -2496,7 +2497,10 @@ function RitualShuffleStep({
       const pointer = pendingWashPointerRef.current;
       if (pointer) {
         pendingWashPointerRef.current = null;
-        applyWashPointer(pointer);
+        // A queued event may be older than this frame. Preserve its normal
+        // impulse, then advance the momentum through the elapsed idle time.
+        const idleSteps = createManualWashFrameClock(pendingWashAtRef.current)(now);
+        applyWashPointer(pointer, idleSteps);
       } else if (steps > 0) {
         updateDeckState((current) => {
           let ritualCards = current.ritualCards;
@@ -2525,7 +2529,7 @@ function RitualShuffleStep({
     });
   }
 
-  function applyWashPointer(pointer: WashPointer) {
+  function applyWashPointer(pointer: WashPointer, idleSteps = 0) {
     if (!active.current || stageRef.current !== "washing" || autoWashingRef.current) return;
     if (washMode === null) dispatchWash({ type: "MANUAL_START" });
     const now = Date.now();
@@ -2535,6 +2539,10 @@ function RitualShuffleStep({
     }
     updateDeckState((current) => {
       const result = applyWashForce(current.ritualCards, pointer);
+      let ritualCards = result.cards;
+      for (let step = 0; step < idleSteps; step += 1) {
+        ritualCards = applyTableCurrent(ritualCards, now);
+      }
       if (
         result.movementScore > 9 &&
         now - lastStrongWashHapticAtRef.current > 320
@@ -2548,7 +2556,7 @@ function RitualShuffleStep({
       );
       return {
         ...current,
-        ritualCards: result.cards,
+        ritualCards,
       };
     }, false);
   }
@@ -2565,6 +2573,7 @@ function RitualShuffleStep({
 
   function wash(pointer: WashPointer) {
     if (!active.current || stageRef.current !== "washing" || autoWashingRef.current) return;
+    pendingWashAtRef.current = performance.now();
     const pending = pendingWashPointerRef.current;
     pendingWashPointerRef.current = pending
       ? {

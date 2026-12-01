@@ -36,15 +36,16 @@ vi.mock("framer-motion", async importOriginal => {
 });
 
 it.each([
-  { name: "120 Hz", callbacks: Array.from({ length: 96 }, (_, i) => (i + 1) * 1000 / 120) },
-  { name: "60 Hz", callbacks: Array.from({ length: 48 }, (_, i) => (i + 1) * 1000 / 60) },
-  { name: "30 Hz", callbacks: Array.from({ length: 24 }, (_, i) => (i + 1) * 1000 / 30) },
-  { name: "15 Hz", callbacks: Array.from({ length: 12 }, (_, i) => (i + 1) * 1000 / 15) },
-  { name: "10 Hz", callbacks: Array.from({ length: 8 }, (_, i) => (i + 1) * 100) },
-  { name: "5 Hz", callbacks: [200, 400, 600, 800] },
-  { name: "irregular callbacks", callbacks: [33, 160, 177, 310, 500, 515, 640, 800] },
-  { name: "a delayed callback", callbacks: [500, 800] },
-])("settles the held manual wash in wall time with $name", async ({ callbacks }) => {
+  { inputDelay: 0, name: "120 Hz", callbacks: Array.from({ length: 96 }, (_, i) => (i + 1) * 1000 / 120) },
+  { inputDelay: 0, name: "60 Hz", callbacks: Array.from({ length: 48 }, (_, i) => (i + 1) * 1000 / 60) },
+  { inputDelay: 0, name: "30 Hz", callbacks: Array.from({ length: 24 }, (_, i) => (i + 1) * 1000 / 30) },
+  { inputDelay: 0, name: "15 Hz", callbacks: Array.from({ length: 12 }, (_, i) => (i + 1) * 1000 / 15) },
+  { inputDelay: 0, name: "10 Hz", callbacks: Array.from({ length: 8 }, (_, i) => (i + 1) * 100) },
+  { inputDelay: 0, name: "5 Hz", callbacks: [200, 400, 600, 800] },
+  { inputDelay: 0, name: "irregular callbacks", callbacks: [33, 160, 177, 310, 500, 515, 640, 800] },
+  { inputDelay: 0, name: "a delayed callback", callbacks: [500, 800] },
+  { inputDelay: 200, name: "a delayed final pointer", callbacks: [500, 800] },
+])("settles the held manual wash in wall time with $name", async ({ callbacks, inputDelay }) => {
   saveActiveTarotSession({ phase: "prepare", question: "Fictional settling check", spreadId: "three", focusLabel: "Clear signal", design: {
     id: "sea", label: "Sea", mood: "Fixture", deckStyleId: "rose", backStyle: "rose", cardBackId: "01_Final_Eight_Set/02_Moon_Tide_Lavender_Gold.png", cardArtId: "hint-classic", backgroundId: "sea", background: "#ffffff", glow: "#ffffff",
   }, selectedCards: [], revealedIds: [] });
@@ -74,6 +75,10 @@ it.each([
   }
   const heldAt = now;
   const moving = latest();
+  if (inputDelay) {
+    act(() => mock.wash({ x: 308, y: 208, movementX: 0, movementY: 16, width: 400, height: 400, spinDirection: 1 }));
+    flush(heldAt + inputDelay);
+  }
   expect(moving).toHaveLength(78);
   expect(moving.some(card => Math.hypot(card.velocityX ?? 0, card.velocityY ?? 0) > 0.1)).toBe(true);
   for (const offset of callbacks.filter(time => time <= 500)) flush(heldAt + offset);
