@@ -172,8 +172,13 @@ test("Natal wheel touch regions follow the wheel when it is resized", async ({ p
     await page.setViewportSize({ width, height: start.height });
     await wheel.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     // Areas are re-measured after layout; wait for them to match the new drawn size.
-    await expect.poll(async () => (await wheel.getByRole("button", { name: "Sun", exact: true }).boundingBox())!.width).toBeGreaterThanOrEqual(44);
-    await expect.poll(async () => (await wheel.getByRole("button", { name: "Sun", exact: true }).boundingBox())!.width).toBeLessThan(47);
+    // WebKit's protocol boundingBox can under-report an SVG group's clipped
+    // geometry after resizing. Use the same DOM geometry as measure() and the
+    // actual point-by-point hit tests below; keep both bounds in one sample.
+    await expect.poll(() => wheel.getByRole("button", { name: "Sun", exact: true }).evaluate(el => {
+      const width = el.getBoundingClientRect().width;
+      return { minimum: width >= 44, maximum: width < 47 };
+    })).toEqual({ minimum: true, maximum: true });
     await expectTouchReach(wheel, info, `crowded-resized-${width}`);
   }
 });
@@ -210,7 +215,7 @@ test("Natal wheel enlarged view sizes touch areas for its own scale and lists ev
   await sun.evaluate(el => el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
   await page.evaluate(async () => { await Promise.allSettled(document.getAnimations().filter(animation => Number.isFinite(animation.effect?.getComputedTiming().iterations ?? Infinity)).map(animation => animation.finished)); });
   for (const button of await enlarged.getByRole("button").all()) {
-    const box = (await button.boundingBox())!;
+    const box = await button.evaluate(el => el.getBoundingClientRect().toJSON());
     const name = await button.getAttribute("aria-label");
     expect(box.width, `${name} touch width`).toBeGreaterThanOrEqual(44);
     expect(box.height, `${name} touch height`).toBeGreaterThanOrEqual(44);

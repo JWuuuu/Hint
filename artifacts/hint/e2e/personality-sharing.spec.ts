@@ -1,3 +1,4 @@
+import { watchReceiptExport, exportedReceipt, expectReceiptPng } from "./receiptExport";
 import { test, expect, type Page } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
@@ -210,21 +211,7 @@ for (const locale of receiptLocales) test(`${locale.code} Tarot printer exports 
   });
   await page.goto("/app/tarot?hintPreview=embedded");
   await expect(page.getByText("CONFIDENTIAL GENERATED ANSWER", { exact: true })).toBeVisible();
-  // The new printer prepares its PNG on opening, before the share action.
-  await page.evaluate(() => {
-    const text: string[] = []; Object.assign(window, { exportedReceiptText: text });
-    const rotations: number[] = []; Object.assign(window, { exportedReceiptRotations: rotations });
-    const original = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function(value, x, y, maxWidth) {
-      if (this.canvas.width === 1800) text.push(value);
-      if (maxWidth === undefined) original.call(this, value, x, y); else original.call(this, value, x, y, maxWidth);
-    };
-    const rotate = CanvasRenderingContext2D.prototype.rotate;
-    CanvasRenderingContext2D.prototype.rotate = function(angle) {
-      if (this.canvas.width === 1800) rotations.push(angle);
-      rotate.call(this, angle);
-    };
-  });
+  await watchReceiptExport(page);
   // Since the Oct 15 snapshot, Receive lives in the reading's options menu.
   await page.getByRole("button", { name: locale.options, exact: true }).click();
   await page.getByRole("menuitem", { name: locale.receive, exact: true }).click();
@@ -232,21 +219,25 @@ for (const locale of receiptLocales) test(`${locale.code} Tarot printer exports 
   await expect(receipt.getByRole("button", { name: locale.share, exact: true })).toBeEnabled();
   await expect(receipt).toContainText(locale.card); await expect(receipt).toContainText(locale.original);
   await expect(receipt).not.toContainText("CONFIDENTIAL");
-  await expect(receipt.getByRole("checkbox")).not.toBeChecked();
-  await expect(receipt.getByRole("img", { name: locale.card, exact: true })).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  await expect(receipt.getByRole("checkbox")).toHaveCount(0);
+  const exported = await exportedReceipt(page);
+  expect(exported.cards).toHaveLength(1);
+  expect(exported.cards[0].rotation).toMatch(/^rotate\(180 /);
   await expect(receipt.getByText(locale.orientation, { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { exportedReceiptRotations: number[] }).exportedReceiptRotations)).toEqual([Math.PI]);
   const pending = page.waitForEvent("download");
   await receipt.getByRole("button", { name: locale.share, exact: true }).click();
   const image = await pending; expect(await image.failure()).toBeNull();
   await image.saveAs(info.outputPath(`tarot-${locale.code}.png`));
   const bytes = await readFile((await image.path())!);
-  expect(bytes.readUInt32BE(16)).toBe(1800); expect(bytes.readUInt32BE(20)).toBeGreaterThanOrEqual(2800);
-  expect(bytes.readUInt32BE(20)).toBeLessThanOrEqual(8192); expect(bytes.length).toBeGreaterThan(50_000);
-  const printed = await page.evaluate(() => (window as unknown as { exportedReceiptText: string[] }).exportedReceiptText.join(" "));
-  for (const text of [locale.card, locale.heading, locale.original]) expect(printed).toContain(text);
-  expect(printed).not.toContain("YOUR READING"); expect(printed).not.toContain("CONFIDENTIAL");
-  const previewInsight = await receipt.getByTestId("receipt-insight").innerText();
-  expect(printed.replace(/\s/g, "")).toContain(previewInsight.replace(/\s/g, ""));
+  expectReceiptPng(bytes, exported);
+  expect(exported.entries).toHaveLength(1);
+  expect(exported.entries[0].name).toBe(locale.card);
+  expect(exported.text).toContain(locale.original);
+  expect(exported.description).toContain(locale.orientation);
+  expect(exported.text).not.toContain("YOUR READING");
+  expect(exported.text).not.toContain("CONFIDENTIAL");
+  expect(exported.description).not.toContain("CONFIDENTIAL");
+  const previewMeaning = await receipt.locator('[data-card-text="meaning"]').textContent();
+  expect(exported.entries[0].meaning?.replace(/\s/g, "")).toBe(previewMeaning?.replace(/\s/g, ""));
   await page.screenshot({ path: info.outputPath(`tarot-${locale.code}-preview.png`) });
 });

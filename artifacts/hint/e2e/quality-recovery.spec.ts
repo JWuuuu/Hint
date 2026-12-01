@@ -84,11 +84,13 @@ test("the server daily card stays identical through Daily, Home and Collection",
   const title = await page.evaluate(() => JSON.parse(localStorage.getItem("hint_local_daily_readings")!)[0].cardName);
   await page.goto("/app?hintPreview=embedded");
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Card reflection/ })).toBeVisible();
+  await expect(page.getByTestId("home-reveal-trigger")).toBeVisible();
+  await expect(page.locator("[data-daily-card-id]")).toHaveAttribute("data-daily-card-id", original);
   await expect(page.getByText("Moon in the 9th house", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Venus conjunct Saturn", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: /Card reflection/ }).click();
-  await expect(page.getByText(new RegExp(`${title} is your saved daily card`))).toBeVisible();
+  await page.getByTestId("home-reveal-trigger").click();
+  await expect(page.getByTestId("home-daily-reveal")).toBeVisible();
+  await expect(page.getByTestId("home-daily-reveal")).toContainText(title);
   await page.goto("/app/collection?hintPreview=embedded");
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
   await page.goto("/app/daily?hintPreview=embedded");

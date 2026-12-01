@@ -1,3 +1,4 @@
+import { watchReceiptExport, exportedReceipt, expectReceiptPng } from "./receiptExport";
 import { expect, test, type Page } from "./fixtures";
 import { expectRitualStagesInOrder, watchRitualStages } from "./ritualStages";
 import AxeBuilder from "@axe-core/playwright";
@@ -1122,12 +1123,13 @@ test("completes and restores the full Tarot Room journey", async ({ page }) => {
   await page.getByPlaceholder("Message Hint...").fill(followUp);
   await page.getByRole("button", { name: "Send follow-up" }).click();
   await expect(page.getByText(followUpReply, { exact: true })).toBeVisible();
+  await watchReceiptExport(page);
   await chooseReadingOption(page, "Receive");
   const receipt = page.getByRole("dialog", { name: "A letter to keep" });
   await expect(receipt).toBeVisible();
   // Sharing unlocks after the printer finishes (up to 5 s by design) and the PNG is ready.
   await expect(receipt.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled({ timeout: 20_000 });
-  await expect(receipt.getByRole("checkbox")).not.toBeChecked();
+  await expect(receipt.getByRole("checkbox")).toHaveCount(0);
   const [receiptDownload] = await Promise.all([
     page.waitForEvent("download"),
     receipt.getByRole("button", { name: "Share receipt", exact: true }).click(),
@@ -1136,13 +1138,7 @@ test("completes and restores the full Tarot Room journey", async ({ page }) => {
   const receiptPath = await receiptDownload.path();
   expect(receiptPath).not.toBeNull();
   const receiptBytes = await readFile(receiptPath!);
-  expect(receiptBytes.subarray(0, 8)).toEqual(
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  );
-  expect(receiptBytes.readUInt32BE(16)).toBe(1_800);
-  expect(receiptBytes.readUInt32BE(20)).toBeGreaterThanOrEqual(2_800);
-  expect(receiptBytes.readUInt32BE(20)).toBeLessThanOrEqual(8_192);
-  expect(receiptBytes.byteLength).toBeGreaterThan(50_000);
+  expectReceiptPng(receiptBytes, await exportedReceipt(page));
 
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("hint_local_tarot_readings_v1") ?? "[]"),
@@ -1550,46 +1546,27 @@ test("receipt preview and exported PNG keep the question and chat private by def
   await page.getByPlaceholder("Message Hint...").fill(privateChat);
   await page.getByRole("button", { name: "Send follow-up" }).tap();
   await expect(page.getByText("Choose the smallest honest action, then leave enough space to notice what changes.", { exact: true })).toBeVisible();
-  await page.evaluate(() => {
-    const state = window as Window & { receiptDrawnText: string[] };
-    state.receiptDrawnText = [];
-    const original = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
-      state.receiptDrawnText.push(text);
-      if (maxWidth === undefined) original.call(this, text, x, y);
-      else original.call(this, text, x, y, maxWidth);
-    };
-  });
+  await watchReceiptExport(page);
   await chooseReadingOption(page, "Receive");
   const receipt = page.getByRole("dialog", { name: "A letter to keep" });
-  await expect(receipt.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled();
-  for (const includeQuestion of [false, true, false]) {
-    if ((await receipt.getByRole("checkbox").isChecked()) !== includeQuestion) {
-      await page.evaluate(() => { (window as Window & { receiptDrawnText: string[] }).receiptDrawnText = []; });
-      await receipt.getByRole("checkbox").setChecked(includeQuestion);
+  // The approved printer is public-only. Reprinting must never introduce private context.
+  for (let print = 0; print < 3; print++) {
+    if (print) await receipt.getByRole("button", { name: "Print again", exact: true }).click();
+    await expect(receipt.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled({ timeout: 20_000 });
+    await expect(receipt.getByRole("checkbox")).toHaveCount(0);
+    for (const secret of [question, privateAnswer, privateChat, "Northstar"]) await expect(receipt).not.toContainText(secret);
+    const exported = await exportedReceipt(page);
+    for (const secret of [question, privateAnswer, privateChat, "Northstar", "salary", "private follow-up"]) {
+      expect(exported.text).not.toContain(secret);
+      expect(exported.description).not.toContain(secret);
     }
-    await expect(receipt).not.toContainText(privateChat);
-    if (includeQuestion) await expect(receipt.getByTestId("receipt-insight")).toHaveText(privateAnswer);
-    else {
-      await expect(receipt).not.toContainText(question);
-      await expect(receipt).not.toContainText("Northstar");
-    }
-    const download = page.waitForEvent("download");
-    await receipt.getByRole("button", { name: "Share receipt", exact: true }).tap();
-    const image = await download;
-    await image.saveAs(testInfo.outputPath(includeQuestion ? "receipt-opt-in.png" : "receipt-private.png"));
-    const bytes = await readFile((await image.path())!);
-    expect(bytes.readUInt32BE(16)).toBe(1_800);
-    expect(bytes.readUInt32BE(20)).toBeGreaterThanOrEqual(2_800);
-    expect(bytes.readUInt32BE(20)).toBeLessThanOrEqual(8_192);
-    expect(bytes.byteLength).toBeGreaterThan(50_000);
-    const printed = await page.evaluate(() => (window as Window & { receiptDrawnText: string[] }).receiptDrawnText.join(" "));
-    expect(printed).not.toContain("salary");
-    expect(printed).not.toContain("private follow-up");
-    expect(printed.includes("Northstar")).toBe(includeQuestion);
-    expect(printed.replace(/\s/g, "").includes(question.replace(/\s/g, ""))).toBe(includeQuestion);
-    const previewInsight = await receipt.getByTestId("receipt-insight").innerText();
-    expect(printed.replace(/\s/g, "")).toContain(previewInsight.replace(/\s/g, ""));
+    const pending = page.waitForEvent("download");
+    await receipt.getByRole("button", { name: "Share receipt", exact: true }).click();
+    const image = await pending;
+    await image.saveAs(testInfo.outputPath(`receipt-public-${print}.png`));
+    expectReceiptPng(await readFile((await image.path())!), exported);
+    expect(exported.cards).toHaveLength(3);
+    expect(exported.entries).toHaveLength(3);
   }
   await page.screenshot({ path: testInfo.outputPath("receipt-private-preview.png") });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("hint_local_tarot_readings_v1") ?? "[]")[0]);
@@ -1633,72 +1610,30 @@ for (const receiptCase of [
     }, receiptCase.language);
     await page.goto(`/app/tarot?reading=${data.id}&hintPreview=embedded`);
     await expect(page.getByText(data.insight, { exact: true })).toBeVisible();
+    await watchReceiptExport(page);
     await chooseReadingOption(page, "Receive");
     const receipt = page.getByRole("dialog", { name: "A letter to keep" });
-    await expect(receipt.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled();
-    await page.evaluate(() => {
-      type Bounds = { left: number; right: number; top: number; bottom: number };
-      const captured = { text: [] as Array<Bounds & { text: string }>, cards: [] as Bounds[] };
-      Object.assign(window, { receiptLayoutCapture: captured });
-      const fillText = CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
-        if (this.canvas.width === 1800) {
-          const metrics = this.measureText(text);
-          captured.text.push({ text, left: x - metrics.actualBoundingBoxLeft, right: x + metrics.actualBoundingBoxRight, top: y - metrics.actualBoundingBoxAscent, bottom: y + metrics.actualBoundingBoxDescent });
-        }
-        if (maxWidth === undefined) fillText.call(this, text, x, y);
-        else fillText.call(this, text, x, y, maxWidth);
-      };
-      const drawImage = CanvasRenderingContext2D.prototype.drawImage;
-      CanvasRenderingContext2D.prototype.drawImage = function (...args: Parameters<typeof drawImage>) {
-        if (this.canvas.width === 1800 && args[0] instanceof HTMLImageElement) {
-          const [, x, y, width, height] = args;
-          const matrix = this.getTransform();
-          const points = [[x, y], [x + width, y], [x, y + height], [x + width, y + height]]
-            .map(([px, py]) => new DOMPoint(px, py).matrixTransform(matrix));
-          captured.cards.push({ left: Math.min(...points.map((p) => p.x)) / 2, right: Math.max(...points.map((p) => p.x)) / 2, top: Math.min(...points.map((p) => p.y)) / 2, bottom: Math.max(...points.map((p) => p.y)) / 2 });
-        }
-        drawImage.apply(this, args);
-      };
-    });
-    await receipt.getByRole("checkbox").check();
+    await expect(receipt.getByRole("button", { name: "Share receipt", exact: true })).toBeEnabled({ timeout: 20_000 });
+    const exported = await exportedReceipt(page);
     const pending = page.waitForEvent("download");
-    await receipt.getByRole("button", { name: "Share receipt", exact: true }).tap();
+    await receipt.getByRole("button", { name: "Share receipt", exact: true }).click();
     const download = await pending;
     await download.saveAs(testInfo.outputPath("receipt.png"));
-    const bytes = await readFile((await download.path())!);
-    const height = bytes.readUInt32BE(20) / 2;
-    expect(bytes.readUInt32BE(16)).toBe(1800);
-    expect(height).toBeGreaterThanOrEqual(1400);
-    expect(height).toBeLessThanOrEqual(4096);
-    expect(bytes.byteLength).toBeGreaterThan(50_000);
-    const captured = await page.evaluate(() => (window as unknown as {
-      receiptLayoutCapture: { text: Array<{ text: string; left: number; right: number; top: number; bottom: number }>; cards: Array<{ left: number; right: number; top: number; bottom: number }> };
-    }).receiptLayoutCapture);
-    const printed = captured.text.map((line) => line.text).join("").replace(/\s/g, "");
-    for (const text of [data.title, data.question, data.insight, ...data.cards.map((card: { name: string }) => card.name), ...data.positions.map((position: string) => position.toUpperCase())]) {
-      expect(printed).toContain(text.replace(/\s/g, ""));
-    }
-    if (receiptCase.language === "zh") expect(printed).not.toContain(data.archivedTitle);
+    expectReceiptPng(await readFile((await download.path())!), exported);
+    expect(exported.cards).toHaveLength(receiptCase.visual.cardCount);
+    expect(exported.entries.map(entry => entry.name)).toEqual(data.cards.map((card: {name: string}) => card.name));
+    expect(exported.entries.map(entry => entry.position)).toEqual(data.positions);
+    for (const entry of exported.entries) expect(entry.meaning?.trim().length).toBeGreaterThan(10);
+    expect(exported.description).toContain(data.title);
+    expect(exported.text).not.toContain(data.question);
+    expect(exported.text).not.toContain(data.insight);
+    if (receiptCase.language === "zh") expect(exported.text).not.toContain(data.archivedTitle);
     const saved = await page.evaluate(id => JSON.parse(localStorage.getItem("hint_local_tarot_readings_v1") ?? "[]").find((reading: { id: string }) => reading.id === id), data.id);
     expect(saved.spreadLabel).toBe(data.archivedTitle);
     expect(saved.shortAnswer).toBe(data.insight);
-    expect(captured.cards).toHaveLength(receiptCase.visual.cardCount);
-    expect(new Set(captured.cards.map((card) => Math.round(card.top))).size).toBe(Math.ceil(receiptCase.visual.cardCount / 3));
-    for (const card of captured.cards) expect(card.right - card.left).toBeGreaterThanOrEqual(143);
-    const rectangles = [...captured.cards, ...captured.text.filter((line) => line.text.trim())];
-    for (const box of rectangles) {
-      expect(box.left).toBeGreaterThanOrEqual(70);
-      expect(box.right).toBeLessThanOrEqual(830);
-      expect(box.top).toBeGreaterThanOrEqual(90);
-      expect(box.bottom).toBeLessThanOrEqual(height - 80);
-    }
-    for (let i = 0; i < rectangles.length; i++) {
-      for (let j = i + 1; j < rectangles.length; j++) {
-        const a = rectangles[i]!, b = rectangles[j]!;
-        expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
-      }
-    }
+    expect(saved.question).toBe(data.question);
+    await page.screenshot({path: testInfo.outputPath("public-receipt.png")});
+
   });
 }
 

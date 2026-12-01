@@ -87,9 +87,10 @@ async function capturePositions(page: Page, info: TestInfo, label: string) {
     await settle(page);
     await page.screenshot({ path: info.outputPath(`${label}-${position}.png`) });
   }
-  // The page closes with the sign-off and a P.S.; the P.S.'s help links are the
-  // last content, so that final row must be fully reachable above the dock.
-  const last = await page.locator(".me-footer .me-help-links").boundingBox();
+  // Help now uses separate full-width rows, followed by the sign-off. At 200%
+  // text the entire help group can exceed a viewport; each link is checked by
+  // expandDeviceAndHelp, and the actual final content must clear the dock.
+  const last = await page.locator(".me-footer .me-signoff").boundingBox();
   const dock = await page.locator("[data-app-tabbar]").boundingBox();
   expect(last, "Last page content exists").not.toBeNull();
   expect(last!.y, "The final row is inside the reachable scroll viewport").toBeGreaterThanOrEqual(0);

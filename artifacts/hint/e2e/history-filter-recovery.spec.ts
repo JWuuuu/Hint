@@ -128,6 +128,9 @@ for (const width of [360,375,390,440]) for (const theme of ['bright','dark']) fo
 
 for (const language of ['en','ja']) for (const theme of ['bright','dark']) {
   test(`44px controls with long counts ${language} ${theme}`, async ({page},info) => {
+    // This stress fixture renders 1,234 records and checks every edge repeatedly.
+    // Give its layout work a separate harness budget; target-size/hit assertions stay strict.
+    test.setTimeout(120_000);
     await page.setViewportSize({width:360,height:667});
     // Deterministic API fixture with four-digit counters, not edited DOM text.
     await page.route('**/api/readings**',route=>route.fulfill({json:Array.from({length:1234},(_,i)=>remote(`count-${i}`))}));
