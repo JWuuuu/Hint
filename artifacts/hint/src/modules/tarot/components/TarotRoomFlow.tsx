@@ -2573,6 +2573,8 @@ function RitualShuffleStep({
 
   function wash(pointer: WashPointer) {
     if (!active.current || stageRef.current !== "washing" || autoWashingRef.current) return;
+    // A stationary sample must not refresh queued motion or interrupt passive coasting.
+    if (pointer.movementX === 0 && pointer.movementY === 0) return;
     pendingWashAtRef.current = performance.now();
     const pending = pendingWashPointerRef.current;
     pendingWashPointerRef.current = pending

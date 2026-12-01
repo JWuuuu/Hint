@@ -345,14 +345,15 @@ async function seedPickSession(page: Page, visualCase: VisualCase) {
 
 // Exercise a real hit-tested pointer during entrances without waiting for position stability.
 async function clickReadyControl(page: Page, control: ReturnType<Page["locator"]>) {
-  await expect(control).toBeVisible();
-  await expect(control).toBeEnabled();
   let point = { x: 0, y: 0 };
   await expect.poll(async () => {
     const hit = await control.evaluate(element => {
       const r = element.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      return { x, y, receivesPointer: element.contains(document.elementFromPoint(x, y)) };
+      const ready = element instanceof HTMLButtonElement && !element.disabled
+        && r.width > 0 && r.height > 0 && getComputedStyle(element).visibility === "visible"
+        && element.contains(document.elementFromPoint(x, y));
+      return { x, y, receivesPointer: ready };
     });
     point = hit;
     return hit.receivesPointer;

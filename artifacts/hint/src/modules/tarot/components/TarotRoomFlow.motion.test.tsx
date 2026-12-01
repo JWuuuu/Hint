@@ -36,16 +36,18 @@ vi.mock("framer-motion", async importOriginal => {
 });
 
 it.each([
-  { inputDelay: 0, name: "120 Hz", callbacks: Array.from({ length: 96 }, (_, i) => (i + 1) * 1000 / 120) },
-  { inputDelay: 0, name: "60 Hz", callbacks: Array.from({ length: 48 }, (_, i) => (i + 1) * 1000 / 60) },
-  { inputDelay: 0, name: "30 Hz", callbacks: Array.from({ length: 24 }, (_, i) => (i + 1) * 1000 / 30) },
-  { inputDelay: 0, name: "15 Hz", callbacks: Array.from({ length: 12 }, (_, i) => (i + 1) * 1000 / 15) },
-  { inputDelay: 0, name: "10 Hz", callbacks: Array.from({ length: 8 }, (_, i) => (i + 1) * 100) },
-  { inputDelay: 0, name: "5 Hz", callbacks: [200, 400, 600, 800] },
-  { inputDelay: 0, name: "irregular callbacks", callbacks: [33, 160, 177, 310, 500, 515, 640, 800] },
-  { inputDelay: 0, name: "a delayed callback", callbacks: [500, 800] },
-  { inputDelay: 200, name: "a delayed final pointer", callbacks: [500, 800] },
-])("settles the held manual wash in wall time with $name", async ({ callbacks, inputDelay }) => {
+  { stationarySample: false, inputDelay: 0, name: "120 Hz", callbacks: Array.from({ length: 96 }, (_, i) => (i + 1) * 1000 / 120) },
+  { stationarySample: false, inputDelay: 0, name: "60 Hz", callbacks: Array.from({ length: 48 }, (_, i) => (i + 1) * 1000 / 60) },
+  { stationarySample: false, inputDelay: 0, name: "30 Hz", callbacks: Array.from({ length: 24 }, (_, i) => (i + 1) * 1000 / 30) },
+  { stationarySample: false, inputDelay: 0, name: "15 Hz", callbacks: Array.from({ length: 12 }, (_, i) => (i + 1) * 1000 / 15) },
+  { stationarySample: false, inputDelay: 0, name: "10 Hz", callbacks: Array.from({ length: 8 }, (_, i) => (i + 1) * 100) },
+  { stationarySample: false, inputDelay: 0, name: "5 Hz", callbacks: [200, 400, 600, 800] },
+  { stationarySample: false, inputDelay: 0, name: "irregular callbacks", callbacks: [33, 160, 177, 310, 500, 515, 640, 800] },
+  { stationarySample: false, inputDelay: 0, name: "a delayed callback", callbacks: [500, 800] },
+  { stationarySample: false, inputDelay: 200, name: "a delayed final pointer", callbacks: [500, 800] },
+  { stationarySample: true, inputDelay: 200, name: "a stationary sample after queued movement", callbacks: [500, 800] },
+  { stationarySample: true, inputDelay: 0, name: "stationary samples during coasting", callbacks: [100, 200, 300, 400, 500, 600, 700, 800] },
+])("settles the held manual wash in wall time with $name", async ({ callbacks, inputDelay, stationarySample }) => {
   saveActiveTarotSession({ phase: "prepare", question: "Fictional settling check", spreadId: "three", focusLabel: "Clear signal", design: {
     id: "sea", label: "Sea", mood: "Fixture", deckStyleId: "rose", backStyle: "rose", cardBackId: "01_Final_Eight_Set/02_Moon_Tide_Lavender_Gold.png", cardArtId: "hint-classic", backgroundId: "sea", background: "#ffffff", glow: "#ffffff",
   }, selectedCards: [], revealedIds: [] });
@@ -77,13 +79,24 @@ it.each([
   const moving = latest();
   if (inputDelay) {
     act(() => mock.wash({ x: 308, y: 208, movementX: 0, movementY: 16, width: 400, height: 400, spinDirection: 1 }));
+    if (stationarySample) {
+      now = heldAt + inputDelay - 1;
+      act(() => mock.wash({ x: 308, y: 208, movementX: 0, movementY: 0, width: 400, height: 400, spinDirection: 1 }));
+    }
     flush(heldAt + inputDelay);
   }
   expect(moving).toHaveLength(78);
   expect(moving.some(card => Math.hypot(card.velocityX ?? 0, card.velocityY ?? 0) > 0.1)).toBe(true);
-  for (const offset of callbacks.filter(time => time <= 500)) flush(heldAt + offset);
+  const idleFrame = (offset: number) => {
+    if (stationarySample && !inputDelay) {
+      now = heldAt + offset - 1;
+      act(() => mock.wash({ x: 308, y: 208, movementX: 0, movementY: 0, width: 400, height: 400, spinDirection: 1 }));
+    }
+    flush(heldAt + offset);
+  };
+  for (const offset of callbacks.filter(time => time <= 500)) idleFrame(offset);
   const resting = latest();
-  for (const offset of callbacks.filter(time => time > 500)) flush(heldAt + offset);
+  for (const offset of callbacks.filter(time => time > 500)) idleFrame(offset);
   const later = latest();
   for (const { width, height } of [{ width: 440, height: 956 }, { width: 375, height: 667 }]) {
     const distance = Math.max(...later.map((card, i) => Math.hypot(
