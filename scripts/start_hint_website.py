@@ -173,7 +173,7 @@ def main() -> int:
         print("Could not find the built website:")
         print(f"  {INDEX_FILE}")
         print()
-        print("Ask Codex to rebuild the website once, then use this launcher again.")
+        print("Run pnpm run build:web from the repository root, then use this launcher again.")
         return 1
 
     if hint_site_is_running(args.port):

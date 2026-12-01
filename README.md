@@ -4,9 +4,11 @@ Hint is a tarot and astrology app for iPhone. The interface is a React app
 built with Vite and packaged into a native shell with Capacitor
 (`com.mydailyhint.app`). It talks to a Node/Express API backed by PostgreSQL.
 
-For the current Tarot, Read My Hint, and mascot v3.2 checkpoint, start with
-[the Windows handoff](HANDOFF_WINDOWS.md). The full download includes all saved
-animation versions and backup archives.
+For teammate setup and incremental Git updates, start with
+[the contribution guide](CONTRIBUTING.md). Clone once, then fetch and pull
+accepted updates in that checkout. [The Windows handoff](HANDOFF_WINDOWS.md)
+describes the historical Tarot, Read My Hint, and mascot v3.2 package; private
+backup archives are separate from the Git synchronization workflow.
 
 The iPhone app needs three things from this repository: the frontend bundle,
 the API service, and the database migrations. Everything else supports
