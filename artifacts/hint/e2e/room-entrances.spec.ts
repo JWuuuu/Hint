@@ -358,60 +358,57 @@ test("the arriving Tarot question responds to pointer input within 300ms", async
   await seed(page);
   // Home warms only local code while idle; this case isolates interaction from download time.
   await page.waitForTimeout(700);
-  // Measure first real pointer readiness in the page clock, without driver round trips.
+  const input = page.getByPlaceholder("Type your question...");
+  await page.exposeFunction("clickTarotQuestion", (x: number, y: number) => page.mouse.click(x, y));
   await page.evaluate(() => {
-    const state = { readyAfterMs: -1 };
-    Object.assign(window, { arrivalReadiness: state });
-    document.addEventListener("click", () => {
-      const started = performance.now();
+    const w = window as typeof window & {
+      clickTarotQuestion: (x: number, y: number) => Promise<void>;
+      tarotArrivalTiming: Promise<{ pointerToFocusMs: number; entranceToFocusMs: number }>;
+    };
+    w.tarotArrivalTiming = new Promise((resolve, reject) => {
       const inspect = () => {
-        const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('[placeholder="Type your question..."]');
-        if (input && !input.disabled && location.pathname.endsWith("/tarot")) {
-          const box = input.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-          if (box.width > 0 && box.height > 0 && input.contains(hit)) {
-            state.readyAfterMs = performance.now() - started;
+        const room = document.querySelector('[data-room-entrance="tarot"]');
+        const field = room?.querySelector<HTMLElement>('[placeholder="Type your question..."]');
+        const entry = window.roomEntranceProbe.records.find(record => record.feature === "tarot");
+        if (field && entry) {
+          const box = field.getBoundingClientRect();
+          const x = box.left + box.width / 2, y = box.top + box.height / 2;
+          if (field.contains(document.elementFromPoint(x, y))) {
+            let pointerAt: number | undefined;
+            field.addEventListener("pointerdown", event => {
+              if (event.isTrusted) pointerAt = performance.now();
+            }, { once: true });
+            field.addEventListener("focusin", event => {
+              if (!event.isTrusted || pointerAt === undefined) {
+                reject(new Error("Question focus did not follow a trusted pointer"));
+                return;
+              }
+              const focusedAt = performance.now();
+              resolve({ pointerToFocusMs: focusedAt - pointerAt, entranceToFocusMs: focusedAt - entry.startedAt });
+            }, { once: true });
+            w.clickTarotQuestion(x, y).catch(reject);
             return;
           }
         }
-        if (performance.now() - started < 3000) requestAnimationFrame(inspect);
+        requestAnimationFrame(inspect);
       };
       requestAnimationFrame(inspect);
-    }, { once: true, capture: true });
+    });
   });
   await page.locator('.reference-home-crisp a[href$="/app/tarot"]').click();
-  const input = page.getByPlaceholder("Type your question...");
-  await expect(input).toBeVisible();
-  await expect(page.locator('[data-room-content][data-room-entrance="tarot"]')).toHaveCount(1);
-  const box = (await input.boundingBox())!;
-  expect(await input.evaluate(element => { const r = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })).toBe(true);
-  await page.evaluate(() => {
-    document.addEventListener("pointerdown", () => { (window as unknown as { arrivalPointerAt: number }).arrivalPointerAt = performance.now(); }, { once: true, capture: true });
-    document.addEventListener("focusin", () => { (window as unknown as { arrivalInputAt: number }).arrivalInputAt = performance.now(); }, { once: true });
-  });
-  // Coordinates use the current real hitbox; Locator.click would wait for a moving parent to settle.
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const timing = await page.evaluate(() =>
+    (window as typeof window & { tarotArrivalTiming: Promise<{ pointerToFocusMs: number; entranceToFocusMs: number }> }).tarotArrivalTiming);
+  await info.attach("input-during-arrival", { body: JSON.stringify({ ...timing, browserOnly: true }), contentType: "application/json" });
   await expect(input).toBeFocused();
-  // Measure app response to the actual pointer, excluding automation round trips
-  // used above to locate and inspect its hitbox after the route has mounted.
-  const timing = await page.evaluate(() => {
-    const timing = window as unknown as { arrivalInputAt: number; arrivalPointerAt: number };
-    const entrance = window.roomEntranceProbe.records.find(record => record.feature === "tarot")!;
-    return { pointerToFocusMs: timing.arrivalInputAt - timing.arrivalPointerAt,
-      entranceToFocusMs: timing.arrivalInputAt - entrance.startedAt };
-  });
-  const elapsed = timing.pointerToFocusMs;
-  expect(elapsed).toBeGreaterThanOrEqual(0);
-  expect(elapsed).toBeLessThan(300);
-  const readyAfterMs = await page.evaluate(() => (window as unknown as { arrivalReadiness: { readyAfterMs: number } }).arrivalReadiness.readyAfterMs);
-  expect(readyAfterMs).toBeGreaterThanOrEqual(0);
-  expect(readyAfterMs).toBeLessThan(300);
+  for (const latency of [timing.entranceToFocusMs, timing.pointerToFocusMs]) {
+    expect(latency).toBeGreaterThanOrEqual(0);
+    expect(latency).toBeLessThan(300);
+  }
   await page.keyboard.type("This question is editable while the room arrives.");
   await expect(input).toHaveValue("This question is editable while the room arrives.");
   await expect(page.locator("[data-room-entrance]")).toHaveCount(0);
   expect(await page.locator("[data-room-content]").evaluate(element => getComputedStyle(element).transform)).toBe("none");
   await assertEntrance(page, "tarot");
-  await info.attach("input-during-arrival", { body: JSON.stringify({ ...timing, readyAfterMs, browserOnly: true }), contentType: "application/json" });
 });
 
 test("a slow room chunk shows its real loading state and never waits behind a cover", async ({ page }) => {
