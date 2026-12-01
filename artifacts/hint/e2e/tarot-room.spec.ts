@@ -372,14 +372,17 @@ async function enterWash(page: Page, readyPointer = false) {
   await click(page.getByRole("button", { name: /^Customize/i }));
   await click(page.getByTestId("tarot-room-background-sea"));
   await click(page.getByRole("button", { name: /Begin the ritual/i }));
-  await expect(page.getByRole("button", { name: "Auto Wash" })).toBeVisible();
+  const auto = page.getByRole("button", { name: "Auto Wash" });
+  if (readyPointer) await auto.waitFor({ state: "visible", timeout: 12_000 });
+  else await expect(auto).toBeVisible();
 }
 
-async function chooseArcCard(page: Page) {
+async function chooseArcCard(page: Page, readyPointer = false) {
   const lift = page.getByRole("button", { name: /Lift card/ }).first();
   await lift.press("Enter");
   const confirm = page.getByRole("button", { name: /Confirm card/ }).first();
-  await expect(confirm).toBeVisible();
+  if (readyPointer) await confirm.waitFor({ state: "visible", timeout: 12_000 });
+  else await expect(confirm).toBeVisible();
   await confirm.press("Enter");
 }
 
@@ -2135,16 +2138,17 @@ test("five consecutive rituals do not degrade", async ({ page }, testInfo) => {
         sessionStorage.removeItem(`hint_active_tarot_reading_v2:${localStorage.getItem("hint_anon_id")}`);
       });
     }
+    // Browser visibility waits enforce the same states without assertion polling backoff.
     const startedAt = Date.now();
     await enterWash(page, true);
     await clickReadyControl(page, page.getByRole("button", { name: "Auto Wash" }));
-    await expect(page.getByRole("heading", { name: "Pick Cards" })).toBeVisible({ timeout: 20_000 });
-    await chooseArcCard(page);
-    await expect(page.getByText("One card - 1 of 1 chosen", { exact: true })).toBeVisible();
+    await page.getByRole("heading", { name: "Pick Cards" }).waitFor({ state: "visible", timeout: 20_000 });
+    await chooseArcCard(page, true);
+    await page.getByText("One card - 1 of 1 chosen", { exact: true }).waitFor({ state: "visible", timeout: 12_000 });
     await clickReadyControl(page, page.getByRole("button", { name: /Reveal Reading/i }));
-    await expect(page.getByText("The cards are open.", { exact: true })).toBeVisible();
+    await page.getByText("The cards are open.", { exact: true }).waitFor({ state: "visible", timeout: 12_000 });
     await clickReadyControl(page, page.getByRole("button", { name: "Read my Hint" }));
-    await expect(page.getByText(READING_SUMMARY, { exact: true })).toBeVisible();
+    await page.getByText(READING_SUMMARY, { exact: true }).waitFor({ state: "visible", timeout: 12_000 });
     durations.push(Date.now() - startedAt);
   }
 
