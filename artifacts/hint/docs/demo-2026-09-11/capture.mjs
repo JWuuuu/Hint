@@ -1,9 +1,9 @@
 // Isolated video production only. Never connects to a live API or edits app source.
-import { webkit, expect } from '/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/index.mjs';
+import { webkit, expect } from "@playwright/test";
 import { mkdir, writeFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 
-const out = '/Users/jwu/Documents/Hint-main/artifacts/hint/docs/demo-2026-09-11';
+const out = new URL(".", import.meta.url).pathname;
 await mkdir(`${out}/raw`, { recursive: true });
 const browser = await webkit.launch();
 const owner = 'hint-demo-film-fictional-amelia';

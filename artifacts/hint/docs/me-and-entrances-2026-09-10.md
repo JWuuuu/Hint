@@ -15,9 +15,9 @@ Me 已改為更有層次的個人空間；首頁、Rooms 與 Me 的功能入口�
 | 支援與法律 | 收入可展開區，保留 About、聯絡、隱私、條款與免責聲明入口。 |
 | 手機閱讀 | 自適應高度、長字串換行、至少 44px 的主要觸控範圍、底部導航留白，保留五語系。 |
 
-![Me — SE 明色](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-top.png)
+![Me — SE 明色](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-top.png)
 
-![Me — SE 深色](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-dark-top.png)
+![Me — SE 深色](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-dark-top.png)
 
 **入口動效**
 
@@ -42,12 +42,12 @@ App 或系統任一開啟減少動態時，改為 **90ms 淡出**，不縮放、
 
 | 問題與重現 | 原行為 | 修正與證據 |
 |---|---|---|
-| 提交資料 A 後繼續輸入 B，或返回再重開輸入 B；此時 A 才完成 | A 的回應關閉新編輯器，B 與焦點消失 | 增加編輯工作階段及輸入版本檢查。舊實作的 3 個元件回歸先失敗，修正後通過；兩個手機均通過「原表單續寫」和「返回後重開」延遲 POST 案例。[前測](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/me-save-races-before.log)／[後測](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/me-save-races-after.log) |
-| 首次快速從 Home 點進 Tarot | 房間入口上方又出現 App 啟動動畫 | 路由前進時結束未完成啟動動畫。舊實作兩個手機均重現 `launchVisible=true`；最終 E2E 均確認不重疊。[前測](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/launch-before.json) |
-| 語言選單浮在設定文字上 | 半透明浮層降低文字辨識度 | Me 使用獨立、不透明的浮層色面；保留位置避讓、方向鍵、Escape、點外關閉與焦點返回。五語系／兩主題／兩手機測試及截圖核對。[深色選單](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-dark-languages.png) |
+| 提交資料 A 後繼續輸入 B，或返回再重開輸入 B；此時 A 才完成 | A 的回應關閉新編輯器，B 與焦點消失 | 增加編輯工作階段及輸入版本檢查。舊實作的 3 個元件回歸先失敗，修正後通過；兩個手機均通過「原表單續寫」和「返回後重開」延遲 POST 案例。[前測](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/me-save-races-before.log)／[後測](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/me-save-races-after.log) |
+| 首次快速從 Home 點進 Tarot | 房間入口上方又出現 App 啟動動畫 | 路由前進時結束未完成啟動動畫。舊實作兩個手機均重現 `launchVisible=true`；最終 E2E 均確認不重疊。[前測](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/launch-before.json) |
+| 語言選單浮在設定文字上 | 半透明浮層降低文字辨識度 | Me 使用獨立、不透明的浮層色面；保留位置避讓、方向鍵、Escape、點外關閉與焦點返回。五語系／兩主題／兩手機測試及截圖核對。[深色選單](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-dark-languages.png) |
 | Me 選擇深色外觀 | 舊 cream route 外框與背景仍覆蓋深色設定 | 覆蓋 Me 專用頁面、文字、背景、導航與浮層色彩；外部偏好事件也更新選中狀態。明暗矩陣與設定同步元件測試通過。 |
 
-保存仍區分「已存本機」與「已同步」。儲存空間不足時保留表單、顯示錯誤並可重試；離線成功保存只顯示已存本機。修改出生地使舊座標與時區失效，未知時間不補值。[儲存失敗畫面](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-storage-failure.png)
+保存仍區分「已存本機」與「已同步」。儲存空間不足時保留表單、顯示錯誤並可重試；離線成功保存只顯示已存本機。修改出生地使舊座標與時區失效，未知時間不補值。[儲存失敗畫面](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-storage-failure.png)
 
 **同版本覆蓋表**
 
@@ -65,7 +65,7 @@ SE 375×667 與 Pro Max 440×956 使用虛構身份、隔離 API 回應及獨立
 | 非 Tarot 路由／手機盤點 | 2 | 0 | 兩手機的既有頁面與入口盤點。 |
 | **合計** | **166** | **10** | 其餘 1 個 skip 是僅針對 SE 的西文 200% 壓力案例在 Pro Max 不重跑。 |
 
-幾何斷言包含觸控中心／邊緣是否被覆蓋、完整文字行、可到達的最後內容與導航間距；**沒有橫向溢出不等於視覺驗收完成**。主流程截圖、選單及 SE 200% 畫面已由主代理查看；補充入口與落地畫面亦完成審查，包含明暗 Tarot；本輪未發現新的已確認遮擋或文字裁切。[200% 頂部](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-es-200text-top.png)／[200% 展開底部](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-es-200text-expanded-bottom.png)
+幾何斷言包含觸控中心／邊緣是否被覆蓋、完整文字行、可到達的最後內容與導航間距；**沒有橫向溢出不等於視覺驗收完成**。主流程截圖、選單及 SE 200% 畫面已由主代理查看；補充入口與落地畫面亦完成審查，包含明暗 Tarot；本輪未發現新的已確認遮擋或文字裁切。[200% 頂部](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-es-200text-top.png)／[200% 展開底部](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/me-se-es-200text-expanded-bottom.png)
 
 **效能與發布限制**
 
@@ -76,7 +76,7 @@ SE 375×667 與 Pro Max 440×956 使用虛構身份、隔離 API 回應及獨立
 | Pro Max 440×956 | 6 | 24–26ms | 43ms | 0 |
 | SE 375×667 | 6 | 18–24ms | 54ms | 0 |
 
-[原始效能資料](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/performance-samples.json)／[執行日誌](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/performance-e2e.log)。這是短時間桌面瀏覽器幀間隔樣本，不包含真實手機 CPU、冷啟動、輸入回饋 p95 或長時間熱降頻，也不把 p95 合併成未量測的全 App 指標。
+[原始效能資料](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/performance-samples.json)／[執行日誌](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/performance-e2e.log)。這是短時間桌面瀏覽器幀間隔樣本，不包含真實手機 CPU、冷啟動、輸入回饋 p95 或長時間熱降頻，也不把 p95 合併成未量測的全 App 指標。
 - 初始主 JS chunk 約 919.34kB，建置保留大於 500kB 的提示；本輪沒有將此提示解讀成已證實卡頓，也沒有擴充到全 App bundle 重構。
 - 原生鍵盤／輸入法、iOS 動態字體、實體 iPhone 幀率、原生背景恢復與互動返回仍未驗證。WebKit 模擬與文字放大是瀏覽器證據。
 - 正式 API／公開／下載網址、Apple Team ID、完整 Xcode／SDK、簽章及實機驗收仍待設定或取得證據。這輪未部署或上傳 TestFlight。
@@ -86,16 +86,16 @@ SE 375×667 與 Pro Max 440×956 使用虛構身份、隔離 API 回應及獨立
 
 | 項目 | 位置 |
 |---|---|
-| Me 實作 | [MeView.tsx](/Users/jwu/Documents/Hint-main/artifacts/hint/src/modules/me/MeView.tsx)、[SettingsList.tsx](/Users/jwu/Documents/Hint-main/artifacts/hint/src/modules/me/components/SettingsList.tsx)、[me.css](/Users/jwu/Documents/Hint-main/artifacts/hint/src/modules/me/me.css) |
-| 入口實作 | [RoomTransitions.tsx](/Users/jwu/Documents/Hint-main/artifacts/hint/src/components/app/RoomTransitions.tsx)、[roomEntrance.ts](/Users/jwu/Documents/Hint-main/artifacts/hint/src/components/app/roomEntrance.ts) |
-| 手機測試 | [me-redesign.spec.ts](/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/me-redesign.spec.ts)、[room-entrances.spec.ts](/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts) |
-| 測試完整結果 | [E2E JSON](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/final-e2e.json)、[E2E 日誌](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/final-e2e.log)、[590 個前端測試](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/unit-final.log)、[建置](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/build-final.log) |
-| 來源版本 | [375 份來源檔雜湊清單](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/source-final.json)，本報告建立時逐檔相符。清單本身 SHA-256：`d867770000cc510ccfc1b68c3f1d68ed6e7939a74197dfd318e36f6eb137f01c`。這是本輪來源清單，不冒稱全 repository release manifest。 |
-| 截圖 | [21 張截圖的來源與 SHA-256](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screenshots.json)。包含頂／中／底、明暗、選單、200% 長文字、保存錯誤與轉場。截圖僅含虛構資料。 |
+| Me 實作 | [MeView.tsx](<repository>/artifacts/hint/src/modules/me/MeView.tsx)、[SettingsList.tsx](<repository>/artifacts/hint/src/modules/me/components/SettingsList.tsx)、[me.css](<repository>/artifacts/hint/src/modules/me/me.css) |
+| 入口實作 | [RoomTransitions.tsx](<repository>/artifacts/hint/src/components/app/RoomTransitions.tsx)、[roomEntrance.ts](<repository>/artifacts/hint/src/components/app/roomEntrance.ts) |
+| 手機測試 | [me-redesign.spec.ts](<repository>/artifacts/hint/e2e/me-redesign.spec.ts)、[room-entrances.spec.ts](<repository>/artifacts/hint/e2e/room-entrances.spec.ts) |
+| 測試完整結果 | [E2E JSON](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/final-e2e.json)、[E2E 日誌](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/final-e2e.log)、[590 個前端測試](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/unit-final.log)、[建置](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/logs/build-final.log) |
+| 來源版本 | [375 份來源檔雜湊清單](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/source-final.json)，本報告建立時逐檔相符。清單本身 SHA-256：`d867770000cc510ccfc1b68c3f1d68ed6e7939a74197dfd318e36f6eb137f01c`。這是本輪來源清單，不冒稱全 repository release manifest。 |
+| 截圖 | [21 張截圖的來源與 SHA-256](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screenshots.json)。包含頂／中／底、明暗、選單、200% 長文字、保存錯誤與轉場。截圖僅含虛構資料。 |
 
 
 **本機查看**
 
 [設計預覽](http://127.0.0.1:5205/design-preview.html) 由本輪隔離伺服器提供。預覽的虛構資料啟動頁僅位於暫存目錄，未加入正式來源；不寫入假憑證，不覆寫既有資料，API 維持離線隔離。
 
-[Tarot 明色入口](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-entrance.png)／[明色落地](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-destination.png)；[Tarot 深色入口](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-dark-entrance.png)／[深色落地](/Users/jwu/Documents/Hint-main/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-dark-destination.png)。靜態截圖用於檢查畫面；動效時長與清理由瀏覽器觀測及回歸測試另行驗證。
+[Tarot 明色入口](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-entrance.png)／[明色落地](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-destination.png)；[Tarot 深色入口](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-dark-entrance.png)／[深色落地](<repository>/artifacts/hint/docs/me-and-entrances-2026-09-10/screens/tarot-dark-destination.png)。靜態截圖用於檢查畫面；動效時長與清理由瀏覽器觀測及回歸測試另行驗證。

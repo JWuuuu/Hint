@@ -1,8 +1,8 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/cli.js",
+      "<local-home>/local-runtime/node/bin/node",
+      "<repository>/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "--config",
       "/tmp/hint-shuffle-20260912/playwright.config.mjs",
@@ -12,7 +12,7 @@
       "manual wash uses|release reaches|post-cut shuffle visibly|reduced motion \\(|wash and cut meet|stationary hand|delayed|real manual wash release|rapid Auto Wash|backgrounded cut|cancelled wash gesture"
     ],
     "configFile": "/tmp/hint-shuffle-20260912/playwright.config.mjs",
-    "rootDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+    "rootDir": "<repository>/artifacts/hint/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -36,7 +36,7 @@
         },
         "id": "iphone-17-pro-max",
         "name": "iphone-17-pro-max",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -52,7 +52,7 @@
         },
         "id": "iphone-se",
         "name": "iphone-se",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"

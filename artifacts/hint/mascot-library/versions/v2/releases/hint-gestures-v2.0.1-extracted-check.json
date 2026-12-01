@@ -33,7 +33,7 @@
     }
   ],
   "build": {
-    "output": "/Users/jwu/Documents/Hint-main/artifacts/hint/mascot-library/versions/v2/iterations/release-check-v2.0.1/hint-gestures-v2.0.1/preview/hint-gestures.html",
+    "output": "<repository>/artifacts/hint/mascot-library/versions/v2/iterations/release-check-v2.0.1/hint-gestures-v2.0.1/preview/hint-gestures.html",
     "bytes": 971536
   }
 }

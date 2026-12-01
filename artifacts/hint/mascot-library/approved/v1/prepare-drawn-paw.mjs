@@ -1,6 +1,6 @@
 import {createRequire} from 'node:module';
 import {readFile,writeFile} from 'node:fs/promises';
-const sharp=createRequire('/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json')('sharp');
+const sharp=createRequire(import.meta.url)('sharp');
 const dir=new URL('./',import.meta.url).pathname;
 const shapes=[
   {center:[208,401],outline:[[188,362],[178,376],[169,392],[168,409],[175,423],[191,433],[207,434],[225,428],[241,415],[247,400],[242,390],[229,382],[213,378],[200,369]]},
@@ -40,7 +40,9 @@ for(let i=0;i<shapes.length;i++){
 }
 await writeFile(dir+'paw-poses/geometry.json',JSON.stringify({root,segments,poses:data}));
 const original=await sharp(dir+'paw-poses/original.png').ensureAlpha().raw().toBuffer();
-const clean=await sharp('/Users/jwu/.codex/generated_images/01a11972-38ff-7360-8a73-4ebb1d5f6577/exec-484f2767-9bc5-4f22-880c-fef2702cafe6.png').resize(640,640).ensureAlpha().raw().toBuffer();
+const cleanSource=process.env.HINT_ART_CLEAN_SOURCE;
+if (!cleanSource) throw new Error("Set HINT_ART_CLEAN_SOURCE to the retained clean artwork input.");
+const clean=await sharp(cleanSource).resize(640,640).ensureAlpha().raw().toBuffer();
 const patch=Buffer.from('<svg width="640" height="640" xmlns="http://www.w3.org/2000/svg"><defs><filter id="b"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M145 356 L211 354 Q229 368 249 379 L263 405 L246 447 L146 452 Z" fill="white" filter="url(#b)"/></svg>');
 const alpha=await sharp(patch).ensureAlpha().raw().toBuffer();const body=Buffer.alloc(original.length);
 for(let n=0;n<body.length;n+=4){const t=alpha[n+3]/255,a=original[n+3]/255*(1-t),b=clean[n+3]/255*t,total=a+b;for(let c=0;c<3;c++)body[n+c]=total?(original[n+c]*a+clean[n+c]*b)/total:0;body[n+3]=total*255;}

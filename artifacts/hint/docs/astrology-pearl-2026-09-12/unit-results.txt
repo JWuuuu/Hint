@@ -1,5 +1,5 @@
 
- RUN  v3.2.7 /Users/jwu/Documents/Hint-main/artifacts/hint
+ RUN  v3.2.7 <repository>/artifacts/hint
 
  ✓ src/modules/tarot/components/TarotRoomFlow.motion.test.tsx (1 test) 2646ms
    ✓ stops manual table-current work on native background and recovers one loop after resume  2646ms

@@ -1,5 +1,5 @@
 
- RUN  v3.2.7 /Users/jwu/Documents/Hint-main/artifacts/api-server
+ RUN  v3.2.7 <repository>/artifacts/api-server
 
  ✓ src/lib/requestContext.test.ts (1 test) 1ms
  ✓ src/modules/astrology/synastryGeometry.test.ts (11 tests) 9ms
@@ -368,8 +368,8 @@
       "message": "failed with status code 500",
       "stack":
           Error: failed with status code 500
-              at onResFinished (/Users/jwu/Documents/Hint-main/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:115:39)
-              at ServerResponse.onResponseComplete (/Users/jwu/Documents/Hint-main/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:178:14)
+              at onResFinished (<repository>/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:115:39)
+              at ServerResponse.onResponseComplete (<repository>/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:178:14)
               at ServerResponse.emit (node:events:521:24)
               at onFinish (node:_http_outgoing:1079:10)
               at callback (node:internal/streams/writable:764:21)
@@ -416,8 +416,8 @@
       "message": "failed with status code 503",
       "stack":
           Error: failed with status code 503
-              at onResFinished (/Users/jwu/Documents/Hint-main/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:115:39)
-              at ServerResponse.onResponseComplete (/Users/jwu/Documents/Hint-main/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:178:14)
+              at onResFinished (<repository>/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:115:39)
+              at ServerResponse.onResponseComplete (<repository>/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:178:14)
               at ServerResponse.emit (node:events:521:24)
               at onFinish (node:_http_outgoing:1079:10)
               at callback (node:internal/streams/writable:764:21)
@@ -450,8 +450,8 @@
       "message": "failed with status code 503",
       "stack":
           Error: failed with status code 503
-              at onResFinished (/Users/jwu/Documents/Hint-main/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:115:39)
-              at ServerResponse.onResponseComplete (/Users/jwu/Documents/Hint-main/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:178:14)
+              at onResFinished (<repository>/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:115:39)
+              at ServerResponse.onResponseComplete (<repository>/node_modules/.pnpm/pino-http@10.5.0/node_modules/pino-http/logger.js:178:14)
               at ServerResponse.emit (node:events:521:24)
               at onFinish (node:_http_outgoing:1079:10)
               at callback (node:internal/streams/writable:764:21)

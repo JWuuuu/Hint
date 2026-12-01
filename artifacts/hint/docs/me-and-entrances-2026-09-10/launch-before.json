@@ -1,8 +1,8 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/cli.js",
+      "<local-home>/local-runtime/node/bin/node",
+      "<repository>/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "--config",
       "/tmp/hint-me-entrances-20260910/playwright.dev.config.ts",
@@ -11,7 +11,7 @@
       "quick first"
     ],
     "configFile": "/tmp/hint-me-entrances-20260910/playwright.dev.config.ts",
-    "rootDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+    "rootDir": "<repository>/artifacts/hint/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -35,7 +35,7 @@
         },
         "id": "iphone-17-pro-max",
         "name": "iphone-17-pro-max",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -51,7 +51,7 @@
         },
         "id": "iphone-se",
         "name": "iphone-se",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -110,9 +110,9 @@
                   "duration": 2007,
                   "error": {
                     "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m",
-                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:125:51",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:125:51",
                     "location": {
-                      "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                      "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                       "column": 51,
                       "line": 125
                     },
@@ -121,11 +121,11 @@
                   "errors": [
                     {
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                         "column": 51,
                         "line": 125
                       },
-                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n  123 |   await page.locator('.reference-home-crisp a[href$=\"/app/tarot\"]').click();\n  124 |   await assertEntrance(page, \"tarot\");\n> 125 |   expect((await records(page))[0]!.launchVisible).toBe(false);\n      |                                                   ^\n  126 |   await expect(page.getByPlaceholder(\"Type your question...\")).toBeVisible();\n  127 | });\n  128 |\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:125:51"
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n  123 |   await page.locator('.reference-home-crisp a[href$=\"/app/tarot\"]').click();\n  124 |   await assertEntrance(page, \"tarot\");\n> 125 |   expect((await records(page))[0]!.launchVisible).toBe(false);\n      |                                                   ^\n  126 |   await expect(page.getByPlaceholder(\"Type your question...\")).toBeVisible();\n  127 | });\n  128 |\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:125:51"
                     }
                   ],
                   "stdout": [],
@@ -151,7 +151,7 @@
                     }
                   ],
                   "errorLocation": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                     "column": 51,
                     "line": 125
                   }
@@ -184,9 +184,9 @@
                   "duration": 1521,
                   "error": {
                     "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m",
-                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:125:51",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:125:51",
                     "location": {
-                      "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                      "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                       "column": 51,
                       "line": 125
                     },
@@ -195,11 +195,11 @@
                   "errors": [
                     {
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                         "column": 51,
                         "line": 125
                       },
-                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n  123 |   await page.locator('.reference-home-crisp a[href$=\"/app/tarot\"]').click();\n  124 |   await assertEntrance(page, \"tarot\");\n> 125 |   expect((await records(page))[0]!.launchVisible).toBe(false);\n      |                                                   ^\n  126 |   await expect(page.getByPlaceholder(\"Type your question...\")).toBeVisible();\n  127 | });\n  128 |\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:125:51"
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n  123 |   await page.locator('.reference-home-crisp a[href$=\"/app/tarot\"]').click();\n  124 |   await assertEntrance(page, \"tarot\");\n> 125 |   expect((await records(page))[0]!.launchVisible).toBe(false);\n      |                                                   ^\n  126 |   await expect(page.getByPlaceholder(\"Type your question...\")).toBeVisible();\n  127 | });\n  128 |\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:125:51"
                     }
                   ],
                   "stdout": [],
@@ -225,7 +225,7 @@
                     }
                   ],
                   "errorLocation": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                     "column": 51,
                     "line": 125
                   }

@@ -1,9 +1,10 @@
 import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
-const sharp=createRequire('/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json')('sharp');
+const sharp=createRequire(import.meta.url)('sharp');
 const dir=new URL('./',import.meta.url).pathname;
-const original='/Users/jwu/.codex/generated_images/01a11972-38ff-7360-8a73-4ebb1d5f6577/exec-8cc96d07-7790-41f6-b00d-2aa97ea65b6d.png';
-const sheet='/Users/jwu/.codex/generated_images/01a11972-38ff-7360-8a73-4ebb1d5f6577/exec-4de060e1-6e5f-4b9f-a8b2-86155918cb97.png';
+const original=process.env.HINT_ART_ORIGINAL;
+const sheet=process.env.HINT_ART_POSE_SHEET;
+if (!original || !sheet) throw new Error("Set HINT_ART_ORIGINAL and HINT_ART_POSE_SHEET to the retained artwork inputs.");
 await mkdir(dir+'paw-poses',{recursive:true});
 const size=640;
 const {data:reference}=await sharp(original).resize(size,size).ensureAlpha().raw().toBuffer({resolveWithObject:true});

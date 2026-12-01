@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
-const {chromium}=createRequire('/Users/jwu/Documents/Hint-main/artifacts/hint/package.json')('@playwright/test');
-const sharp=createRequire('/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json')('sharp');
+const {chromium}=createRequire(import.meta.url)('@playwright/test');
+const sharp=createRequire(import.meta.url)('sharp');
 const dir=new URL('./',import.meta.url).pathname;
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:740,height:920},reducedMotion:'reduce'});

@@ -1,8 +1,8 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/cli.js",
+      "<local-home>/local-runtime/node/bin/node",
+      "<repository>/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "--config",
       "/tmp/hint-wash-20260911/playwright.config.mjs",
@@ -12,7 +12,7 @@
       "manual wash|wash and cut|stationary hand|delayed squaring|release reaches|reduced motion keeps|wash has accessible|tap without|wash table stops|rapid Auto|interrupted automatic|backgrounded cut|cancelled wash|reduced motion completes|Auto Wash avoids|completes and restores|spread .* remains contained|five consecutive rituals|receipt preview and exported"
     ],
     "configFile": "/tmp/hint-wash-20260911/playwright.config.mjs",
-    "rootDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+    "rootDir": "<repository>/artifacts/hint/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -36,7 +36,7 @@
         },
         "id": "iphone-17-pro-max",
         "name": "iphone-17-pro-max",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -52,7 +52,7 @@
         },
         "id": "iphone-se",
         "name": "iphone-se",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -1294,7 +1294,7 @@
                   "type": "skip",
                   "description": "One primary-device frame pacing gate",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-room.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-room.spec.ts",
                     "line": 1611,
                     "column": 8
                   }
@@ -1319,7 +1319,7 @@
                       "type": "skip",
                       "description": "One primary-device frame pacing gate",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-room.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-room.spec.ts",
                         "line": 1611,
                         "column": 8
                       }
@@ -1348,7 +1348,7 @@
                   "type": "skip",
                   "description": "One primary-device soak run",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-room.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-room.spec.ts",
                     "line": 2026,
                     "column": 8
                   }
@@ -1373,7 +1373,7 @@
                       "type": "skip",
                       "description": "One primary-device soak run",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-room.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-room.spec.ts",
                         "line": 2026,
                         "column": 8
                       }
@@ -1812,9 +1812,9 @@
                   "duration": 3216,
                   "error": {
                     "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Cutting the deck.' })\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Cutting the deck.' })\u001b[22m\n",
-                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Cutting the deck.' })\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Cutting the deck.' })\u001b[22m\n\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-wash-refinement.spec.ts:112:74",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Cutting the deck.' })\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Cutting the deck.' })\u001b[22m\n\n    at <repository>/artifacts/hint/e2e/tarot-wash-refinement.spec.ts:112:74",
                     "location": {
-                      "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-wash-refinement.spec.ts",
+                      "file": "<repository>/artifacts/hint/e2e/tarot-wash-refinement.spec.ts",
                       "column": 74,
                       "line": 112
                     },
@@ -1823,11 +1823,11 @@
                   "errors": [
                     {
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-wash-refinement.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-wash-refinement.spec.ts",
                         "column": 74,
                         "line": 112
                       },
-                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Cutting the deck.' })\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Cutting the deck.' })\u001b[22m\n\n\n  110 |   const startedAt = Date.now();\n  111 |   await page.getByRole(\"button\", { name: \"Auto Wash\", exact: true }).click();\n> 112 |   await expect(page.getByRole(\"heading\", { name: \"Cutting the deck.\" })).toBeVisible({ timeout: 1200 });\n      |                                                                          ^\n  113 |   expect(Date.now() - startedAt).toBeLessThan(1200);\n  114 | });\n  115 |\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-wash-refinement.spec.ts:112:74"
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: 'Cutting the deck.' })\nExpected: visible\nTimeout: 1200ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 1200ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: 'Cutting the deck.' })\u001b[22m\n\n\n  110 |   const startedAt = Date.now();\n  111 |   await page.getByRole(\"button\", { name: \"Auto Wash\", exact: true }).click();\n> 112 |   await expect(page.getByRole(\"heading\", { name: \"Cutting the deck.\" })).toBeVisible({ timeout: 1200 });\n      |                                                                          ^\n  113 |   expect(Date.now() - startedAt).toBeLessThan(1200);\n  114 | });\n  115 |\n    at <repository>/artifacts/hint/e2e/tarot-wash-refinement.spec.ts:112:74"
                     }
                   ],
                   "stdout": [],
@@ -1853,7 +1853,7 @@
                     }
                   ],
                   "errorLocation": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-wash-refinement.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-wash-refinement.spec.ts",
                     "column": 74,
                     "line": 112
                   }

@@ -18,7 +18,7 @@ The final registry combines 208 main cases, all 16 rerun locale-surface cases, 1
 
 Earlier isolated evidence must not be added together as one final-source pass count. It includes 17 focused motion unit tests, 30 motion WebKit cases, nine complete Tarot-spread journeys, 18 sharing cases, and 12 long-receipt cases. The sharing suite now contains 20 cases: it gained an actual Japanese PNG case and an English word-boundary assertion after exported Personality artwork visibly split “Avoider” and “Olympic.” That new assertion deliberately failed on the previous built assets; the minimal word-aware wrapping fix passed unit checks and actual RC3 English/Japanese PNG downloads. All 20 sharing scenarios and six shared-touch scenarios passed in RC3.
 
-All file paths below are relative to `/Users/jwu/Documents/Hint-main`. `E2E` means browser UI exercised against intercepted fixture APIs; `unit/component` means logic or mounted UI with mocks. Neither proves production provider correctness or physical iPhone behavior. No real invitations were sent, paid calculations performed, or deployment attempted.
+All file paths below are relative to `<repository>`. `E2E` means browser UI exercised against intercepted fixture APIs; `unit/component` means logic or mounted UI with mocks. Neither proves production provider correctness or physical iPhone behavior. No real invitations were sent, paid calculations performed, or deployment attempted.
 
 ## Whole-app coverage
 

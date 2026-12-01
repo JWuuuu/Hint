@@ -1,4 +1,4 @@
-import { webkit } from '/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/index.mjs';
+import { webkit } from "@playwright/test";
 import { writeFile } from 'node:fs/promises';
 
 const browser = await webkit.launch();

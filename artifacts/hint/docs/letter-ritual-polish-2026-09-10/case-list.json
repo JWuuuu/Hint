@@ -1,8 +1,8 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/cli.js",
+      "<local-home>/local-runtime/node/bin/node",
+      "<repository>/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "--config",
       "/tmp/hint-letter-20260910/playwright.final.config.ts",
@@ -20,7 +20,7 @@
       "me-redesign.spec.ts"
     ],
     "configFile": "/tmp/hint-letter-20260910/playwright.final.config.ts",
-    "rootDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+    "rootDir": "<repository>/artifacts/hint/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -40,7 +40,7 @@
         "metadata": {},
         "id": "iphone-17-pro-max",
         "name": "iphone-17-pro-max",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -54,7 +54,7 @@
         "metadata": {},
         "id": "iphone-se",
         "name": "iphone-se",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"

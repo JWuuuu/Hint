@@ -1,7 +1,7 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "<local-home>/local-runtime/node/bin/node",
       "/private/tmp/hint-testflight-candidate-20260909-211052/work-rc3/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "e2e/motion-performance.spec.ts",

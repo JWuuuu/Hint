@@ -1,8 +1,8 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/cli.js",
+      "<local-home>/local-runtime/node/bin/node",
+      "<repository>/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "--config",
       "/tmp/hint-me-entrances-20260910/playwright.final.config.ts",
@@ -19,7 +19,7 @@
       "app-audit.spec.ts"
     ],
     "configFile": "/tmp/hint-me-entrances-20260910/playwright.final.config.ts",
-    "rootDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+    "rootDir": "<repository>/artifacts/hint/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -43,7 +43,7 @@
         },
         "id": "iphone-17-pro-max",
         "name": "iphone-17-pro-max",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -59,7 +59,7 @@
         },
         "id": "iphone-se",
         "name": "iphone-se",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -1691,7 +1691,7 @@
                   "type": "skip",
                   "description": "200% text stress is targeted at the smaller phone; both sizes cover all locales and themes above.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/me-redesign.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/me-redesign.spec.ts",
                     "line": 244,
                     "column": 8
                   }
@@ -1716,7 +1716,7 @@
                       "type": "skip",
                       "description": "200% text stress is targeted at the smaller phone; both sizes cover all locales and themes above.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/me-redesign.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/me-redesign.spec.ts",
                         "line": 244,
                         "column": 8
                       }
@@ -6145,7 +6145,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6170,7 +6170,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6199,7 +6199,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6224,7 +6224,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6253,7 +6253,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6278,7 +6278,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6307,7 +6307,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6332,7 +6332,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6361,7 +6361,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6386,7 +6386,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6415,7 +6415,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6440,7 +6440,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6469,7 +6469,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6494,7 +6494,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6523,7 +6523,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6548,7 +6548,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }
@@ -6577,7 +6577,7 @@
                   "type": "skip",
                   "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                   "location": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                     "line": 40,
                     "column": 10
                   }
@@ -6602,7 +6602,7 @@
                       "type": "skip",
                       "description": "Complete nine-spread journey on ProMax; both phone sizes retain the existing nine-layout regressions.",
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/tarot-all-spreads.spec.ts",
                         "line": 40,
                         "column": 10
                       }

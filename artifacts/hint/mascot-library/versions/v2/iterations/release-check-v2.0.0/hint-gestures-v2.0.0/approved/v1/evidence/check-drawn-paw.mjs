@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const require=createRequire('/Users/jwu/Documents/Hint-main/artifacts/hint/package.json');
+const require=createRequire(import.meta.url);
 const {chromium,webkit}=require('@playwright/test');
 const dir=new URL('./',import.meta.url).pathname;
 const results=[];

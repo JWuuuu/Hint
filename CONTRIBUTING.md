@@ -47,7 +47,7 @@ pnpm run build:web
 pnpm run build:api
 ```
 
-Run API tests against a separately initialized local PostgreSQL fixture, never a production database. Set `HINT_ISOLATED_DB=1` and its loopback `DATABASE_URL`; run migrations twice, `pnpm --filter @workspace/db run migrate:check`, and the API suite. On the current accepted baseline, suites sharing this fixture can contend when files run in parallel; use `pnpm --filter @workspace/api-server exec vitest run --no-file-parallelism` for the isolated fixture and also run `pnpm --filter @workspace/api-server exec node --test build.provenance.test.mjs`. Report serial execution explicitly. The separate maintenance proposal changes that configuration and is not implicitly accepted here.
+Run API tests against a separately initialized local PostgreSQL fixture, never a production database. Set `HINT_ISOLATED_DB=1` and its loopback `DATABASE_URL`; run migrations twice, `pnpm --filter @workspace/db run migrate:check`, and `pnpm --filter @workspace/api-server test`. The isolated-fixture configuration runs test files serially because they share database state. Also run `pnpm --filter @workspace/api-server exec node --test build.provenance.test.mjs`. Keep fixture credentials outside Git and stop the local database after verification.
 
 Run the production Playwright suite and gesture checks for affected user journeys. Record failures and skips as well as passes. Browser phone emulation is separate from physical-device acceptance. Mobile configuration and asset-copy checks do not establish Xcode compilation, signing, installation or a successful device journey. A Mac owner must perform the frozen install and native checks at the exact approved revision.
 

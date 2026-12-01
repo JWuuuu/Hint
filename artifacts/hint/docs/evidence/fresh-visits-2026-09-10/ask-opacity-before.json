@@ -1,8 +1,8 @@
 {
   "config": {
     "argv": [
-      "/Users/jwu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node",
-      "/Users/jwu/Documents/Hint-main/artifacts/hint/node_modules/@playwright/test/cli.js",
+      "<local-home>/local-runtime/node/bin/node",
+      "<repository>/artifacts/hint/node_modules/@playwright/test/cli.js",
       "test",
       "-c",
       "/tmp/hint-room-visits-20260911/playwright.ask-before.config.ts",
@@ -12,7 +12,7 @@
       "--workers=1"
     ],
     "configFile": "/tmp/hint-room-visits-20260911/playwright.ask-before.config.ts",
-    "rootDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+    "rootDir": "<repository>/artifacts/hint/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -36,7 +36,7 @@
         },
         "id": "iphone-17-pro-max",
         "name": "iphone-17-pro-max",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -52,7 +52,7 @@
         },
         "id": "iphone-se",
         "name": "iphone-se",
-        "testDir": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e",
+        "testDir": "<repository>/artifacts/hint/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -111,9 +111,9 @@
                   "duration": 1445,
                   "error": {
                     "message": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
-                    "stack": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:309:138",
+                    "stack": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:309:138",
                     "location": {
-                      "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                      "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                       "column": 138,
                       "line": 309
                     },
@@ -122,11 +122,11 @@
                   "errors": [
                     {
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                         "column": 138,
                         "line": 309
                       },
-                      "message": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  307 |         return values;\n  308 |       });\n> 309 |       expect(opacity.every(value => value === 1), \"The incoming Ask heading is readable immediately, without a second opacity ceremony\").toBe(true);\n      |                                                                                                                                          ^\n  310 |     }\n  311 |     await assertEntrance(page, entry.feature);\n  312 |     await expect(entry.ready(page)).toBeVisible();\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:309:138"
+                      "message": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  307 |         return values;\n  308 |       });\n> 309 |       expect(opacity.every(value => value === 1), \"The incoming Ask heading is readable immediately, without a second opacity ceremony\").toBe(true);\n      |                                                                                                                                          ^\n  310 |     }\n  311 |     await assertEntrance(page, entry.feature);\n  312 |     await expect(entry.ready(page)).toBeVisible();\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:309:138"
                     }
                   ],
                   "stdout": [],
@@ -152,7 +152,7 @@
                     }
                   ],
                   "errorLocation": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                     "column": 138,
                     "line": 309
                   }
@@ -185,9 +185,9 @@
                   "duration": 1376,
                   "error": {
                     "message": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
-                    "stack": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:309:138",
+                    "stack": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:309:138",
                     "location": {
-                      "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                      "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                       "column": 138,
                       "line": 309
                     },
@@ -196,11 +196,11 @@
                   "errors": [
                     {
                       "location": {
-                        "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                        "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                         "column": 138,
                         "line": 309
                       },
-                      "message": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  307 |         return values;\n  308 |       });\n> 309 |       expect(opacity.every(value => value === 1), \"The incoming Ask heading is readable immediately, without a second opacity ceremony\").toBe(true);\n      |                                                                                                                                          ^\n  310 |     }\n  311 |     await assertEntrance(page, entry.feature);\n  312 |     await expect(entry.ready(page)).toBeVisible();\n    at /Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts:309:138"
+                      "message": "Error: The incoming Ask heading is readable immediately, without a second opacity ceremony\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  307 |         return values;\n  308 |       });\n> 309 |       expect(opacity.every(value => value === 1), \"The incoming Ask heading is readable immediately, without a second opacity ceremony\").toBe(true);\n      |                                                                                                                                          ^\n  310 |     }\n  311 |     await assertEntrance(page, entry.feature);\n  312 |     await expect(entry.ready(page)).toBeVisible();\n    at <repository>/artifacts/hint/e2e/room-entrances.spec.ts:309:138"
                     }
                   ],
                   "stdout": [],
@@ -226,7 +226,7 @@
                     }
                   ],
                   "errorLocation": {
-                    "file": "/Users/jwu/Documents/Hint-main/artifacts/hint/e2e/room-entrances.spec.ts",
+                    "file": "<repository>/artifacts/hint/e2e/room-entrances.spec.ts",
                     "column": 138,
                     "line": 309
                   }
