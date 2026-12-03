@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      diagnostic:
+        description: Verification mode
+        type: choice
+        required: true
+        default: standard
+        options: [standard, mars-touch]
   workflow_call:
     inputs:
       mobile:
@@ -20,6 +27,7 @@ jobs:
   # Pinned to ubuntu-24.04: on ubuntu-26.04 (what ubuntu-latest became in Nov 2026) WebKit exports
   # blank Tarot receipts, even on code that passed on 24.04. Move on once WebKit on 26.04 renders them.
   verify:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.diagnostic != 'mars-touch' }}
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -167,3 +175,50 @@ jobs:
           path: dist/
           if-no-files-found: error
           include-hidden-files: true
+
+  mars-touch:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.diagnostic == 'mars-touch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      HINT_MARS_OUTPUT: ${{ runner.temp }}/hint-mars-observations
+      HINT_MARS_BUILD: ${{ runner.temp }}/hint-mars-tested-build
+      API_PROXY_TARGET: http://127.0.0.1:1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify retained build artifact identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/JWuuuu/Hint/actions/artifacts/15750510188 --jq .digest)" = "sha256:94bfd3c6b1930c87ddc780b866a41f73b2db6986562851bb0756a53d2ed37b6e"
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15750510188
+          run-id: 47146192402
+          github-token: ${{ github.token }}
+          path: ${{ env.HINT_MARS_BUILD }}
+      - run: pnpm --filter @workspace/hint exec playwright install --with-deps webkit
+      - name: Record exact checkout and bounded receiver observations
+        run: |
+          test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          node artifacts/hint/scripts/mars-touch-diagnostic.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mars-receiver-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ env.HINT_MARS_OUTPUT }}
+          if-no-files-found: error
+          retention-days: 30
