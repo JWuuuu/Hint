@@ -11,6 +11,11 @@ on:
         required: true
         default: standard
         options: [standard, mars-touch]
+      expected_sha:
+        description: Approved full commit SHA required for Mars diagnostics
+        type: string
+        required: false
+        default: ""
   workflow_call:
     inputs:
       mobile:
@@ -177,17 +182,18 @@ jobs:
           include-hidden-files: true
 
   mars-touch:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.diagnostic == 'mars-touch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.diagnostic == 'mars-touch' && inputs.expected_sha == github.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
       actions: read
     env:
-      HINT_MARS_OUTPUT: ${{ runner.temp }}/hint-mars-observations
-      HINT_MARS_BUILD: ${{ runner.temp }}/hint-mars-tested-build
       API_PROXY_TARGET: http://127.0.0.1:1
     steps:
+      - name: Set diagnostic directories
+        run: |
+          printf '%s\n' "HINT_MARS_OUTPUT=$RUNNER_TEMP/hint-mars-observations" "HINT_MARS_BUILD=$RUNNER_TEMP/hint-mars-tested-build" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -199,22 +205,23 @@ jobs:
           node-version: 24.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Verify retained build artifact identity
+      - name: Verify retained artifact metadata and downloaded bytes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh api repos/JWuuuu/Hint/actions/artifacts/15750510188 --jq .digest)" = "sha256:94bfd3c6b1930c87ddc780b866a41f73b2db6986562851bb0756a53d2ed37b6e"
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15750510188
-          run-id: 47146192402
-          merge-multiple: true
-          github-token: ${{ github.token }}
-          path: ${{ env.HINT_MARS_BUILD }}
+          gh api repos/JWuuuu/Hint/actions/artifacts/15750510188 > "$RUNNER_TEMP/hint-mars-artifact.json"
+          jq -e '.id == 15750510188 and .expired == false and .workflow_run.id == 47146192402 and .workflow_run.head_sha == "76a1111e149179b35fd1f3544cb34224b25edb7c" and .digest == "sha256:94bfd3c6b1930c87ddc780b866a41f73b2db6986562851bb0756a53d2ed37b6e"' "$RUNNER_TEMP/hint-mars-artifact.json" > /dev/null
+          gh api repos/JWuuuu/Hint/actions/artifacts/15750510188/zip > "$RUNNER_TEMP/hint-mars-build.zip"
+          printf '%s  %s\n' '94bfd3c6b1930c87ddc780b866a41f73b2db6986562851bb0756a53d2ed37b6e' "$RUNNER_TEMP/hint-mars-build.zip" | sha256sum --check --strict
+          mkdir "$HINT_MARS_BUILD"
+          unzip -q "$RUNNER_TEMP/hint-mars-build.zip" -d "$HINT_MARS_BUILD"
       - run: pnpm --filter @workspace/hint exec playwright install --with-deps webkit
       - name: Record exact checkout and bounded receiver observations
+        env:
+          APPROVED_SHA: ${{ inputs.expected_sha }}
         run: |
-          test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          test "$APPROVED_SHA" = "$(git rev-parse HEAD)"
           node artifacts/hint/scripts/mars-touch-diagnostic.mjs
       - uses: actions/upload-artifact@v4
         if: always()
