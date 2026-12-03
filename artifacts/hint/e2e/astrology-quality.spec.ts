@@ -93,7 +93,15 @@ for (const language of languages) for (const [app, os] of policies) for (const t
     await expect(page.getByTestId("astrology-screen")).toHaveAttribute("data-motion", app || os ? "off" : "on");
     const nav = page.getByRole("navigation", { name: at(language, "sections") });
     for (const control of await nav.getByRole("button").all()) await reachable(control);
-    await reachable(page.locator(".astro-natal-details-trigger"));
+    const chartDetails = page.locator(".astro-natal-details-trigger");
+    // Measure static touch geometry after its finite entrance, without changing the motion.
+    await chartDetails.evaluate(async element => {
+      const entrance = element.closest(".astro-page-enter");
+      await Promise.allSettled((entrance?.getAnimations() ?? [])
+        .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity))
+        .map(animation => animation.finished));
+    });
+    await reachable(chartDetails);
     const sun = page.getByTestId("astro-wheel").getByRole("button", { name: bodyName("sun", language), exact: true });
     await reachable(sun); await sun.click();
     const dialog = page.getByRole("dialog");

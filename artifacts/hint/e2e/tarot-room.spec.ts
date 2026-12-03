@@ -732,8 +732,16 @@ for (const reduced of [false, true]) {
     const cards = page.getByRole("list", { name: "Cards", exact: true });
     await expect(cards.getByRole("button")).toHaveCount(3);
     for (const row of await cards.getByRole("listitem").all()) {
-      const art = await row.getByRole("button").boundingBox();
-      const title = await row.getByRole("heading").boundingBox();
+      await expect(row.getByRole("button")).toBeVisible();
+      await expect(row.getByRole("heading")).toBeVisible();
+      // Both elements share entrance motion; compare their positions in one browser task.
+      const { art, title } = await row.evaluate(element => {
+        const bounds = (selector: string) => {
+          const rect = element.querySelector(selector)?.getBoundingClientRect();
+          return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+        };
+        return { art: bounds("button"), title: bounds("h3") };
+      });
       expect(art).not.toBeNull();
       expect(title).not.toBeNull();
       expect(title!.x).toBeGreaterThanOrEqual(art!.x + art!.width);
