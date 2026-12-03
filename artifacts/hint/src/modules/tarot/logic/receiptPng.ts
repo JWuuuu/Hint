@@ -23,20 +23,36 @@ export function createReceiptPng(canvas: HTMLCanvasElement, signal?: AbortSignal
 
     const bitmapEncoder = typeof OffscreenCanvas !== "undefined"
       && typeof OffscreenCanvas.prototype.convertToBlob === "function" && typeof createImageBitmap === "function";
-    if (typeof Worker === "undefined" || (!bitmapEncoder && typeof CompressionStream === "undefined")) {
-      // Older browsers retain a cancellable, full-resolution export.
+    let nativeStarted = false;
+    const nativeEncode = () => {
+      if (settled || nativeStarted) return;
+      nativeStarted = true;
+      if (worker) {
+        worker.onmessage = worker.onerror = worker.onmessageerror = null;
+        worker.terminate(); worker = undefined;
+      }
       try { canvas.toBlob(blob => finish(undefined, blob ?? undefined), "image/png"); }
       catch (error) { finish(error); }
+    };
+    const workerFailed = () => {
+      // The raw-pixel route supplements browsers that previously used toBlob.
+      // Keep that export if a module worker is blocked or fails to load.
+      if (!bitmapEncoder) nativeEncode();
+      else finish(new Error("Receipt export failed"));
+    };
+    if (typeof Worker === "undefined" || (!bitmapEncoder && typeof CompressionStream === "undefined")) {
+      nativeEncode();
       return;
     }
 
     try {
       worker = new Worker(new URL("./receiptPng.worker.ts", import.meta.url), { type: "module" });
       worker.onmessage = ({ data }: MessageEvent<{ blob?: Blob; error?: string }>) => {
-        finish(data.error ? new Error("Receipt export failed") : undefined, data.blob);
+        if (data.error) workerFailed();
+        else finish(undefined, data.blob);
       };
-      worker.onerror = event => { event.preventDefault(); finish(new Error("Receipt export failed")); };
-      worker.onmessageerror = () => finish(new Error("Receipt export failed"));
+      worker.onerror = event => { event.preventDefault(); workerFailed(); };
+      worker.onmessageerror = workerFailed;
       if (!bitmapEncoder) {
         const context = canvas.getContext("2d");
         if (!context) throw new Error("Canvas unavailable");
@@ -49,6 +65,6 @@ export function createReceiptPng(canvas: HTMLCanvasElement, signal?: AbortSignal
         try { worker!.postMessage({ bitmap }, [bitmap]); }
         catch (error) { bitmap.close(); finish(error); }
       }, error => finish(error));
-    } catch (error) { finish(error); }
+    } catch { workerFailed(); }
   });
 }

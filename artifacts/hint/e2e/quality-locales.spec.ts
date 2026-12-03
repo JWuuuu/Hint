@@ -18,7 +18,7 @@ async function inFront(page: Page, testId: string) {
 }
 
 for (const [locale, theme] of [["ja", "bright"], ["ko", "dark"]]) {
-  test(`${locale} ${theme}: a pending document navigation cancels the old Daily retry`, async ({ page }) => {
+  test(`${locale} ${theme}: a pending document navigation defers the old Daily retry`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(({ locale, theme }) => {
@@ -44,11 +44,43 @@ for (const [locale, theme] of [["ja", "bright"], ["ko", "dark"]]) {
     try {
       await navigationStarted;
       // Deliberately keep the replacement document pending across the existing
-      // 1-second retry deadline. The old document must cancel, not attempt fetch.
+      // 1-second retry deadline. The old document must not attempt fetch.
       await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 1600)));
       expect(requests).toBe(1);
       expect(errors).toEqual([]);
     } finally { release(); await navigation; }
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test(`${locale} ${theme}: Daily keeps its retry when document navigation returns no content`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem("hint_onboarding_complete_v3", "1");
+      localStorage.setItem("hint-language", locale);
+      localStorage.setItem("hint-theme", theme);
+    }, { locale, theme });
+    await page.route("**/api/profile**", route => route.fulfill({ json: null }));
+    let requests = 0;
+    await page.route("**/api/reading-days?**", route => route.fulfill(++requests === 1
+      ? { status: 503, json: { error: "Isolated calendar unavailable" } }
+      : { json: ["2026-12-03"] }));
+    const first = page.waitForResponse(response => response.url().includes("/api/reading-days"));
+    await page.goto("/app/daily?hintPreview=embedded");
+    await first;
+    const successfulRetry = page.waitForResponse(response => response.url().includes("/api/reading-days") && response.status() === 200);
+    await page.route("**/app/astrology?**", async route => {
+      // Keep the same visible document and focus after the browser began leaving.
+      await new Promise(resolve => setTimeout(resolve, 200));
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto("/app/astrology?tab=signs&hintPreview=embedded").catch(error => {
+      expect(String(error)).toMatch(/aborted|ERR_ABORTED/i);
+    });
+    expect(await (await successfulRetry).json()).toEqual(["2026-12-03"]);
+    expect(requests).toBe(2);
+    await expect(page).toHaveURL(/\/app\/daily\?/);
     await expect(page.getByRole("heading").first()).toBeVisible();
     expect(errors).toEqual([]);
   });

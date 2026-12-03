@@ -117,3 +117,38 @@ it("still falls back when neither worker encoder is supported", async () => {
   await expect(createReceiptPng(canvas)).resolves.toBeInstanceOf(Blob);
   expect(canvas.toBlob).toHaveBeenCalledOnce();
 });
+
+it.each(["constructor", "load"])("preserves native encoding when the raw-pixel worker fails at %s", async mode => {
+  vi.stubGlobal("OffscreenCanvas", undefined);
+  vi.stubGlobal("CompressionStream", class {});
+  if (mode === "constructor") vi.stubGlobal("Worker", class { constructor() { throw new DOMException("Unsupported", "NotSupportedError"); } });
+  const blob = new Blob(["native png"], { type: "image/png" });
+  const source = {
+    width: 3, height: 2,
+    getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(24) }) }),
+    toBlob: vi.fn((callback: BlobCallback) => callback(blob)),
+  } as unknown as HTMLCanvasElement;
+  const pending = createReceiptPng(source);
+  if (mode === "load") EncodingWorker.current.onerror!({ preventDefault: vi.fn() });
+  await expect(pending).resolves.toBe(blob);
+  expect(source.toBlob).toHaveBeenCalledOnce();
+  expect([source.width, source.height]).toEqual([3, 2]);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("keeps cancellation and the original timeout authoritative during native fallback", async () => {
+  vi.stubGlobal("OffscreenCanvas", undefined);
+  vi.stubGlobal("CompressionStream", class {});
+  vi.stubGlobal("Worker", class { constructor() { throw new Error("Blocked worker"); } });
+  for (const mode of ["cancel", "timeout"]) {
+    const controller = new AbortController();
+    let late!: BlobCallback;
+    vi.mocked(canvas.toBlob).mockImplementationOnce(callback => { late = callback; });
+    const pending = createReceiptPng(canvas, controller.signal);
+    const rejected = expect(pending).rejects.toMatchObject(mode === "cancel" ? { name: "AbortError" } : { message: "Receipt export timed out" });
+    if (mode === "cancel") controller.abort(); else await vi.advanceTimersByTimeAsync(5000);
+    late(new Blob(["late"], { type: "image/png" }));
+    await rejected;
+    expect(vi.getTimerCount()).toBe(0);
+  }
+});

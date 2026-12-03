@@ -1,14 +1,44 @@
-import { useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { apiFetch, apiUrl } from "./api";
 import { getAnonId } from "./identity";
 
+function nextDocumentFrame(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const cancel = () => {
+      cancelAnimationFrame(frame);
+      signal.removeEventListener("abort", cancel);
+      reject(signal.reason);
+    };
+    const frame = requestAnimationFrame(() => {
+      signal.removeEventListener("abort", cancel);
+      resolve();
+    });
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+}
+
 export function useReadingDays() {
   const owner = getAnonId();
-  const client = useQueryClient();
-  const query = useQuery<string[]>({
+  const departing = useRef(false);
+  useEffect(() => {
+    const leaving = () => { departing.current = true; };
+    window.addEventListener("beforeunload", leaving);
+    return () => window.removeEventListener("beforeunload", leaving);
+  }, []);
+  return useQuery<string[]>({
     queryKey: ["reading-days", owner],
     queryFn: async ({ signal }) => {
+      if (departing.current) {
+        // WebKit pauses this document's frames during provisional navigation,
+        // but its retry timer still runs. Wait until the old document can draw
+        // again (including a 204/abandoned navigation), rather than losing the
+        // retry or starting a fetch from a document being replaced.
+        await nextDocumentFrame(signal);
+        departing.current = false;
+      }
+      signal.throwIfAborted();
       const response = await apiFetch(apiUrl(`/api/reading-days?anonId=${encodeURIComponent(owner)}`), { signal });
       if (!response.ok) throw new Error("Reading dates unavailable");
       return response.json();
@@ -16,37 +46,4 @@ export function useReadingDays() {
     staleTime: 30_000,
     retry: 1,
   });
-  useEffect(() => {
-    const queryKey = ["reading-days", owner];
-    let departureTimer: ReturnType<typeof setTimeout> | undefined;
-    let departed = false;
-    let cancellation = Promise.resolve();
-    const cancel = () => { departed = true; cancellation = client.cancelQueries({ queryKey, exact: true }); };
-    const leaving = (event: BeforeUnloadEvent) => {
-      // A replacement document can be pending before pagehide. Stop its old
-      // calendar retry, but keep it if another handler prevents departure.
-      // WebKit may drain microtasks between native event listeners. Check in
-      // the next task so every beforeunload handler has had a chance to object.
-      clearTimeout(departureTimer);
-      departureTimer = setTimeout(() => { if (!event.defaultPrevented) cancel(); }, 0);
-    };
-    const restored = () => {
-      if (!departed) return;
-      departed = false;
-      clearTimeout(departureTimer);
-      void cancellation.then(() => client.refetchQueries({ queryKey, exact: true, type: "active" }));
-    };
-    window.addEventListener("beforeunload", leaving);
-    window.addEventListener("pagehide", cancel);
-    window.addEventListener("pageshow", restored);
-    window.addEventListener("focus", restored);
-    return () => {
-      clearTimeout(departureTimer);
-      window.removeEventListener("beforeunload", leaving);
-      window.removeEventListener("pagehide", cancel);
-      window.removeEventListener("pageshow", restored);
-      window.removeEventListener("focus", restored);
-    };
-  }, [client, owner]);
-  return query;
 }
