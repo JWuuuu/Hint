@@ -208,6 +208,7 @@ jobs:
         with:
           artifact-ids: 15750510188
           run-id: 47146192402
+          merge-multiple: true
           github-token: ${{ github.token }}
           path: ${{ env.HINT_MARS_BUILD }}
       - run: pnpm --filter @workspace/hint exec playwright install --with-deps webkit
