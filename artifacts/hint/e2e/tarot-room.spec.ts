@@ -1519,7 +1519,10 @@ test("voice completion keeps the transcript usable in the phone sheet", async ({
 
 test("voice completion sheet matches its pixel golden", async ({ page }) => {
   const sheet = await openCompletedVoiceSheet(page);
-  await expect(sheet).toHaveScreenshot("voice-ready.png", { animations: "disabled" });
+  // Text rasterization differs on the hosted Linux renderer. Both references
+  // preserve the same approved design and use the unchanged pixel comparison.
+  const reference = process.platform === "linux" ? ["linux", "voice-ready.png"] : "voice-ready.png";
+  await expect(sheet).toHaveScreenshot(reference, { animations: "disabled" });
 });
 
 test("cancelling receipt sharing stays quiet and allows sharing again", async ({ page }) => {
@@ -1799,15 +1802,21 @@ test("a stalled follow-up keeps the composer editable and preserves the unanswer
   }
 });
 
-test("leaving a pending follow-up cancels its request before History resumes", async ({ page }) => {
+test("leaving a pending follow-up cancels its request before History resumes", async ({ page }, info) => {
   await seedReadingSession(page, VISUAL_CASES[1]);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  const lifecycle: Array<{ event: string; at: number; detail?: string }> = [];
+  page.on("crash", () => lifecycle.push({ event: "crash", at: Date.now() }));
+  page.on("close", () => lifecycle.push({ event: "close", at: Date.now() }));
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
   let cancelled = false;
   page.on("requestfailed", (request) => {
-    if (request.url().endsWith("/api/tarot/chat")) cancelled = true;
+    if (request.url().endsWith("/api/tarot/chat")) {
+      cancelled = true;
+      lifecycle.push({ event: "follow-up-cancelled", at: Date.now(), detail: request.failure()?.errorText });
+    }
   });
   const holdReply = async (route: import("@playwright/test").Route) => {
     await held;
@@ -1826,7 +1835,9 @@ test("leaving a pending follow-up cancels its request before History resumes", a
     const leaveDialog = page.getByRole("dialog", { name: "Leave this space?" });
     await expect(leaveDialog).toBeVisible();
     expect(cancelled).toBe(false);
+    lifecycle.push({ event: "leave-confirmation-visible", at: Date.now() });
     await leaveDialog.getByRole("button", { name: "Leave and start fresh", exact: true }).click();
+    lifecycle.push({ event: "leave-click-completed", at: Date.now() });
     await expect.poll(() => cancelled).toBe(true);
     release();
     await page.unroute("**/api/tarot/chat", holdReply);
@@ -1843,6 +1854,7 @@ test("leaving a pending follow-up cancels its request before History resumes", a
     expect(errors).toEqual([]);
   } finally {
     release();
+    await info.attach("follow-up-lifecycle", { body: JSON.stringify(lifecycle, null, 2), contentType: "application/json" });
   }
 });
 

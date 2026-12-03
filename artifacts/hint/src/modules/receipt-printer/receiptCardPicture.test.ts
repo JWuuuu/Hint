@@ -1,5 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createReceiptPng } from "../tarot/logic/receiptPng";
+vi.mock("../tarot/logic/receiptPng", () => ({ createReceiptPng: vi.fn() }));
 
 let encodes = 0, failing = false;
 type Picture = typeof import("./receiptCardPicture");
@@ -14,7 +16,10 @@ beforeEach(async () => {
     set src(_value: string) { const fail = failing; setTimeout(() => (fail ? this.onerror : this.onload)?.(), 5); }
   });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage() {} } as unknown as CanvasRenderingContext2D);
-  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(() => `data:image/png;base64,encode-${++encodes}`);
+  vi.mocked(createReceiptPng).mockImplementation(async canvas => {
+    expect([canvas.width, canvas.height]).toEqual([768, 1152]);
+    return new Blob([`encode-${++encodes}`], { type: "image/png" });
+  });
   vi.resetModules();
   ({ embeddedCardPicture } = await import("./receiptCardPicture"));
 });
@@ -24,7 +29,7 @@ it("encodes a card picture once for the saved image, the paper on screen and a r
   const [saved, paper] = await Promise.all([embeddedCardPicture("/cards/star.jpg"), embeddedCardPicture("/cards/star.jpg")]);
   const reprint = await embeddedCardPicture("/cards/star.jpg");
   expect(encodes).toBe(1);
-  expect(new Set([saved, paper, reprint])).toEqual(new Set(["data:image/png;base64,encode-1"]));
+  expect(new Set([saved, paper, reprint])).toEqual(new Set([`data:image/png;base64,${btoa("encode-1")}`]));
 });
 
 it("encodes different pictures separately", async () => {
@@ -36,7 +41,7 @@ it("tries again after a picture failed to load", async () => {
   failing = true;
   await expect(embeddedCardPicture("/cards/star.jpg")).rejects.toThrow("Receipt image did not load");
   failing = false;
-  await expect(embeddedCardPicture("/cards/star.jpg")).resolves.toBe("data:image/png;base64,encode-1");
+  await expect(embeddedCardPicture("/cards/star.jpg")).resolves.toBe(`data:image/png;base64,${btoa("encode-1")}`);
 });
 
 it("lets one caller cancel without cancelling the other", async () => {
@@ -44,7 +49,7 @@ it("lets one caller cancel without cancelling the other", async () => {
   const cancelled = embeddedCardPicture("/cards/star.jpg", closing.signal), kept = embeddedCardPicture("/cards/star.jpg");
   closing.abort();
   await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
-  await expect(kept).resolves.toBe("data:image/png;base64,encode-1");
+  await expect(kept).resolves.toBe(`data:image/png;base64,${btoa("encode-1")}`);
   await expect(embeddedCardPicture("/cards/star.jpg", closing.signal)).rejects.toMatchObject({ name: "AbortError" });
 });
 

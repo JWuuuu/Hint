@@ -17,6 +17,43 @@ async function inFront(page: Page, testId: string) {
   })).toBe(true);
 }
 
+for (const [locale, theme] of [["ja", "bright"], ["ko", "dark"]]) {
+  test(`${locale} ${theme}: a pending document navigation cancels the old Daily retry`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem("hint_onboarding_complete_v3", "1");
+      localStorage.setItem("hint-language", locale);
+      localStorage.setItem("hint-theme", theme);
+      localStorage.setItem("hint.preferences.v1", JSON.stringify({ reduceMotion: false, soundAndHaptics: false }));
+    }, { locale, theme });
+    await page.route("**/api/profile**", route => route.fulfill({ json: null }));
+    let requests = 0;
+    await page.route("**/api/reading-days?**", route => {
+      requests++;
+      return route.fulfill({ status: 503, json: { error: "Isolated calendar unavailable" } });
+    });
+    const first = page.waitForResponse(response => response.url().includes("/api/reading-days"));
+    await page.goto("/app/daily?hintPreview=embedded");
+    await first;
+    let release!: () => void, entered!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const navigationStarted = new Promise<void>(resolve => { entered = resolve; });
+    await page.route("**/app/astrology?**", async route => { entered(); await held; await route.continue(); });
+    const navigation = page.goto("/app/astrology?tab=signs&hintPreview=embedded");
+    try {
+      await navigationStarted;
+      // Deliberately keep the replacement document pending across the existing
+      // 1-second retry deadline. The old document must cancel, not attempt fetch.
+      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 1600)));
+      expect(requests).toBe(1);
+      expect(errors).toEqual([]);
+    } finally { release(); await navigation; }
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
 for (const locale of ["en", "zh", "es", "ja", "ko"]) for (const theme of ["bright", "dark"]) for (const reducedMotion of [false, true]) for (const systemReduced of [false, true]) {
   test(`${locale} ${theme} appMotion=${reducedMotion} systemMotion=${systemReduced}: quiz edit, preview and mobile layout`, async ({ page }, info) => {
     const errors: string[] = [];

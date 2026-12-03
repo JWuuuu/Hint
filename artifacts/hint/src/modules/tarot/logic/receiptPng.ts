@@ -21,9 +21,10 @@ export function createReceiptPng(canvas: HTMLCanvasElement, signal?: AbortSignal
     if (signal?.aborted) { cancel(); return; }
     signal?.addEventListener("abort", cancel, { once: true });
 
-    if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined"
-      || typeof OffscreenCanvas.prototype.convertToBlob !== "function" || typeof createImageBitmap !== "function") {
-      // Older browsers retain a cancellable export; supported iOS uses the worker.
+    const bitmapEncoder = typeof OffscreenCanvas !== "undefined"
+      && typeof OffscreenCanvas.prototype.convertToBlob === "function" && typeof createImageBitmap === "function";
+    if (typeof Worker === "undefined" || (!bitmapEncoder && typeof CompressionStream === "undefined")) {
+      // Older browsers retain a cancellable, full-resolution export.
       try { canvas.toBlob(blob => finish(undefined, blob ?? undefined), "image/png"); }
       catch (error) { finish(error); }
       return;
@@ -36,6 +37,13 @@ export function createReceiptPng(canvas: HTMLCanvasElement, signal?: AbortSignal
       };
       worker.onerror = event => { event.preventDefault(); finish(new Error("Receipt export failed")); };
       worker.onmessageerror = () => finish(new Error("Receipt export failed"));
+      if (!bitmapEncoder) {
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas unavailable");
+        const { data: pixels } = context.getImageData(0, 0, canvas.width, canvas.height);
+        worker.postMessage({ pixels, width: canvas.width, height: canvas.height }, [pixels.buffer]);
+        return;
+      }
       void createImageBitmap(canvas).then(bitmap => {
         if (settled) { bitmap.close(); return; }
         try { worker!.postMessage({ bitmap }, [bitmap]); }

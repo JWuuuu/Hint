@@ -1,7 +1,7 @@
-// A receipt's SVG can only show a card picture that is written into it as a data URL. Encoding one picture
-// as PNG holds the page still for tens of milliseconds, and a receipt needs the same picture for the saved
-// image, for the paper on screen and again for every reprint. Each picture is encoded once and shared.
+// The receipt SVG embeds each card as a data URL. Encode it off the page thread
+// where supported, then share it between the saved image, paper and reprints.
 import { inReceiptWorkLine } from "./receiptWorkLine";
+import { createReceiptPng } from "../tarot/logic/receiptPng";
 
 /** More than the largest spread, so one receipt never encodes a picture twice. */
 const KEPT_PICTURES = 12;
@@ -26,14 +26,20 @@ function load(src: string, timeoutMs = 2_500): Promise<HTMLImageElement> {
 async function encode(src: string): Promise<string> {
   const image = await load(src);
   // Encoding is one of the heavy steps of preparing a receipt, so it waits its turn.
-  return inReceiptWorkLine(() => {
+  const blob = await inReceiptWorkLine(() => {
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas unavailable");
     context.drawImage(image, 0, 0);
-    return canvas.toDataURL("image/png");
+    return createReceiptPng(canvas);
+  });
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Receipt picture unavailable"));
+    reader.readAsDataURL(blob);
   });
 }
 

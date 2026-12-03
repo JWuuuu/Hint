@@ -92,3 +92,28 @@ it("retains a cancellable full-resolution export when workers are unavailable", 
   expect(canvas.width).toBe(1800);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("transfers unscaled RGBA to the worker when this browser lacks OffscreenCanvas encoding", async () => {
+  vi.stubGlobal("OffscreenCanvas", undefined);
+  vi.stubGlobal("CompressionStream", class {});
+  const pixels = new Uint8ClampedArray(3 * 2 * 4);
+  const getImageData = vi.fn(() => ({ data: pixels }));
+  const source = { width: 3, height: 2, getContext: vi.fn(() => ({ getImageData })), toBlob: vi.fn() } as unknown as HTMLCanvasElement;
+  const pending = createReceiptPng(source);
+  const worker = EncodingWorker.current;
+  expect(getImageData).toHaveBeenCalledWith(0, 0, 3, 2);
+  expect(worker.postMessage).toHaveBeenCalledWith({ pixels, width: 3, height: 2 }, [pixels.buffer]);
+  expect(source.toBlob).not.toHaveBeenCalled();
+  const blob = new Blob(["png"], { type: "image/png" });
+  worker.onmessage!({ data: { blob } });
+  await expect(pending).resolves.toBe(blob);
+  expect(worker.terminate).toHaveBeenCalledOnce();
+});
+
+it("still falls back when neither worker encoder is supported", async () => {
+  vi.stubGlobal("OffscreenCanvas", undefined);
+  vi.stubGlobal("CompressionStream", undefined);
+  vi.mocked(canvas.toBlob).mockImplementationOnce(callback => callback(new Blob(["png"], { type: "image/png" })));
+  await expect(createReceiptPng(canvas)).resolves.toBeInstanceOf(Blob);
+  expect(canvas.toBlob).toHaveBeenCalledOnce();
+});

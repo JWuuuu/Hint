@@ -1,5 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
-import { apiFetch, apiUrl } from "../../lib/api";
+import { useReadingDays } from "../../lib/useReadingDays";
 import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../lib/useDailyTarotDay";
@@ -701,14 +700,7 @@ export function DailyPullView() {
   const activePullDateRef = useRef("");
   const { language, t } = useLanguage();
   const { profile } = useProfile();
-  const { data: serverDays = [] } = useQuery<string[]>({
-    queryKey: ["reading-days", getAnonId()],
-    queryFn: async ({ signal }) => {
-      const response = await apiFetch(apiUrl(`/api/reading-days?anonId=${encodeURIComponent(getAnonId())}`), { signal });
-      if (!response.ok) throw new Error("Reading dates unavailable");
-      return response.json();
-    }, staleTime: 30_000, retry: 1,
-  });
+  const { data: serverDays = [] } = useReadingDays();
   const [birthProfile, setBirthProfile] = useState(() => readBirthProfile());
   const [historyVersion, setHistoryVersion] = useState(0);
   const activeBirthDetails = profile?.birthDate || birthProfile

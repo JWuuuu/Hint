@@ -10,7 +10,7 @@ vi.mock("@workspace/api-client-react", () => ({
   useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPull) => void }) => state.draws.push(callbacks.onSuccess) }),
   useUpdateDailyPull: () => ({ mutateAsync: state.update, isPending: false }),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: state.days }) }));
+vi.mock("../../lib/useReadingDays", () => ({ useReadingDays: () => ({ data: state.days }) }));
 vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }));
 vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => "2026-09-10" }));
 vi.mock("../../lib/dailyReceipts", () => ({
