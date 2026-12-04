@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // Bounded receiver observations; the production wheel and its regression test stay unchanged.
+const generateOnly = process.argv.includes('--generate-only');
 const localSmoke = process.argv.includes('--local-smoke');
 if (process.platform !== 'linux' && !localSmoke) throw new Error('Linux is required; --local-smoke is explicitly non-Linux evidence');
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -31,152 +32,66 @@ const sourceFile = path.join(app, 'e2e/astrology-wheel-touch.spec.ts');
 const source = (await readFile(sourceFile, 'utf8')).replaceAll('\r\n', '\n');
 const sourceHash = createHash('sha256').update(source).digest('hex');
 if (sourceHash !== 'aa4ad4af44221f216fffccccdd22902791b57f3d236c441b5d239d0285c15cdd') throw new Error('The original wheel test changed');
-let spec = source.split('for (const reduced of [false, true])')[0];
-const replaceOnce = (from, to) => {
-  if (spec.split(from).length !== 2) throw new Error('Diagnostic instrumentation anchor changed');
-  spec = spec.replace(from, to);
-};
-// These windows observe natural progress; no animation control APIs are used.
+const localControls = process.argv.includes('--local-controls');
+if (localControls && !localSmoke) throw new Error('Synthetic detector controls require --local-smoke');
+const helper = path.join(app, 'e2e/support/touch-frame.ts');
+const frameHelperSha256 = createHash('sha256').update(await readFile(helper)).digest('hex');
 const phases = [
   { name: 'early', min: 0.1, max: 0.3 },
   { name: 'middle', min: 0.4, max: 0.6 },
   { name: 'late', min: 0.7, max: 0.9 },
   { name: 'settled-control', min: 1, max: 1 },
 ];
-const animationState = `(svg: Element) => {
-  const entrance = svg.closest('.astro-page-enter');
-  const animations = (entrance?.getAnimations() ?? []).map(a => ({
-    name: (a as CSSAnimation).animationName ?? null, currentTime: a.currentTime,
-    startTime: a.startTime, playbackRate: a.playbackRate, playState: a.playState,
-    timing: a.effect?.getComputedTiming(),
-  }));
-  const candidates = animations.filter(a => a.name === 'astro-page-appear' &&
-    Number.isFinite(a.timing?.endTime) && Number.isFinite(a.timing?.activeDuration) && Number(a.timing?.activeDuration) > 0);
-  const active = candidates.length === 1 ? candidates[0] : null;
-  return { time: performance.now(), transform: entrance ? getComputedStyle(entrance).transform : null,
-    phase: active?.timing?.progress ?? null, entrance: active, animations };
-}`;
-const inWindow = `(state: ReturnType<typeof stateOf>, requested: {name:string,min:number,max:number}) =>
-  state.phase !== null && state.phase >= requested.min && state.phase <= requested.max &&
-  (requested.name === 'settled-control' ? state.entrance?.playState === 'finished' :
-    state.entrance?.playState === 'running' && state.entrance.playbackRate === 1)`;
-replaceOnce('function measure(wheel: Locator) {', 'function measure(wheel: Locator, requested: {name:string,min:number,max:number}) {');
-replaceOnce('return wheel.evaluate(svg => {', `return wheel.evaluate(async (svg, requested) => {
-    const stateOf = ${animationState};
-    const inWindow = ${inWindow};
-    const waitStarted = performance.now(), waitLimitMs = 5000;
-    const phaseObservations: ReturnType<typeof stateOf>[] = [];
-    // Synchronize in this evaluation so no protocol round trip intervenes before center capture.
-    const phaseWait = await new Promise<{captured:boolean,reason:string}>(resolve => {
-      let frame = 0, done = false;
-      const finish = (captured:boolean,reason:string) => {
-        if(done)return; done=true; cancelAnimationFrame(frame); clearTimeout(deadline);
-        resolve({captured,reason});
-      };
-      const deadline = setTimeout(()=>finish(false,'phase-wait-expired'),waitLimitMs);
-      const poll = () => {
-        const current = stateOf(svg); phaseObservations.push(current);
-        if(performance.now()-waitStarted >= waitLimitMs) return finish(false,'phase-wait-expired');
-        if(inWindow(current,requested)) return finish(true,'requested-phase-observed');
-        if(current.phase !== null && current.phase > requested.max) return finish(false,'requested-phase-already-passed');
-        frame=requestAnimationFrame(poll);
-      };
-      poll();
-    });
-    const wait = { ...phaseWait, requested, waitStarted, waitFinished:performance.now(), waitLimitMs, phaseObservations };
-    const axial: any[] = [], hitTests: any[] = [], centerCaptures: any[] = [];
-    const diagnostic = { wait, measuredAt:performance.now(), axial, hitTests, centerCaptures };
-    if(!phaseWait.captured)return {diagnostic,strays:[],buttons:[]};
-    let lastHit: any = null;
-    const describe = (el: Element | null) => el ? { tag: el.tagName, class: el.getAttribute('class'), body: el.closest('[data-body]')?.getAttribute('data-body') ?? null, label: el.closest('[role="button"]')?.getAttribute('aria-label') ?? null } : null;
-    const geometry = (el: Element) => {
-      const circle=el.querySelector('.astro-wheel-hit') as SVGCircleElement | null;
-      const matrix=circle?.getScreenCTM();
-      return {box:el.getBoundingClientRect().toJSON(),circleBox:circle?.getBoundingClientRect().toJSON(),
-        ctm:matrix ? {a:matrix.a,b:matrix.b,c:matrix.c,d:matrix.d,e:matrix.e,f:matrix.f} : null,
-        radius:circle?.r.baseVal.value,
-        ancestors:[el,el.parentElement,svg,svg.closest('.astro-page-enter')].filter(Boolean).map(node=>({tag:node!.tagName,class:node!.getAttribute('class'),transform:getComputedStyle(node!).transform}))};
-    };`);
-replaceOnce('      const box = el.getBoundingClientRect();', `      const captureStarted = performance.now(), captureState = stateOf(svg);
-      const box = el.getBoundingClientRect();`);
-replaceOnce('      return { el, body, name:', `      centerCaptures.push({body,started:captureStarted,finished:performance.now(),state:captureState,box:box.toJSON(),center:{x:box.x+box.width/2,y:box.y+box.height/2},geometry:body==='mars'?geometry(el):null});
-      return { el, body, name:`);
-replaceOnce('const receiver = (x: number, y: number) => {', `const receiver = (x: number, y: number, role='original') => {`);
-replaceOnce('      const top = document.elementFromPoint(x, y);', `      const started=performance.now(), state=stateOf(svg);
-      const top = document.elementFromPoint(x, y);
-      lastHit={role,x,y,started,hitAt:performance.now(),state,actualReceiver:describe(top)};
-      hitTests.push(lastHit);`);
-replaceOnce('const got = receiver(button.x + dx * d, button.y + dy * d);', `const got = receiver(button.x + dx * d, button.y + dy * d);
-        if (button.body === 'mars') {
-          const originalHit=lastHit, started=performance.now();
-          const currentGeometry=geometry(button.el), box=currentGeometry.box;
-          const currentCenter={x:box.x+box.width/2,y:box.y+box.height/2};
-          let comparison=null;
-          if(got.body!=='mars') {
-            const x=currentCenter.x+dx*d,y=currentCenter.y+dy*d;
-            const result=receiver(x,y,'current-center-comparison');
-            comparison={center:currentCenter,geometry:currentGeometry,x,y,result,hit:lastHit};
-          }
-          axial.push({distance:d,dx,dy,x:button.x+dx*d,y:button.y+dy*d,
-            capturedCenter:{x:button.x,y:button.y},originalSize:{width:button.width,height:button.height},
-            originalReceiver:got,originalHit,currentGeometry,currentCenter,comparison,
-            receiverStackAfterOriginalHit:document.elementsFromPoint(button.x+dx*d,button.y+dy*d).slice(0,5).map(describe),
-            stateAfter:stateOf(svg),
-            neighbours:buttons.filter(other=>other!==button).map(other=>{
-              const box=other.el.getBoundingClientRect();return {body:other.body,capturedCenter:{x:other.x,y:other.y},currentBox:box.toJSON(),distance:Math.hypot(other.x-button.x,other.y-button.y)};
-            }).sort((a,b)=>a.distance-b.distance).slice(0,3),
-            captureCostMs:performance.now()-started});
-        }`);
-replaceOnce('      strays,\n      buttons:', '      diagnostic,\n      strays,\n      buttons:');
-replaceOnce('  });\n}\n\n/** Check the existing axial thresholds;', '  }, requested);\n}\n\n/** Check the existing axial thresholds;');
-replaceOnce('async function expectTouchReach(wheel: Locator, info: TestInfo, label: string) {', 'async function expectTouchReach(wheel: Locator, info: TestInfo, label: string, observation: Awaited<ReturnType<typeof measure>>) {');
-replaceOnce('const { buttons, strays } = await measure(wheel);', 'const { buttons, strays } = observation;');
-spec = spec.replace('from "./fixtures"', `from ${JSON.stringify(path.join(app, 'e2e/fixtures').replaceAll('\\', '/'))}`);
+// Reuse the original fictional fixture and opening sequence verbatim. The sampler
+// is armed before navigation so visibility/font/protocol waits cannot hide early phases.
+const marker = '/** Measures real hit-testing, not only boxes:';
+if (source.split(marker).length !== 2) throw new Error('Original fixture boundary changed');
+let spec = source.split(marker)[0].replace('from "./fixtures"', `from ${JSON.stringify(path.join(app, 'e2e/fixtures').replaceAll('\\', '/'))}`);
 spec += `
+import { armTouchFrame, touchFrameFailures } from ${JSON.stringify(helper.replaceAll('\\', '/'))};
 for (const requested of ${JSON.stringify(phases)}) {
- test('Mars receiver '+requested.name, async ({page}, info) => {
-  const wheel = await openChart(page, 'spread', {theme:'bright',reduced:false});
-  const observed = await measure(wheel,requested);
-  const stateOf = ${animationState};
-  const inWindow = ${inWindow};
-  const marsCapture=observed.diagnostic.centerCaptures.find((c:any)=>c.body==='mars');
-  const axial=observed.diagnostic.axial;
-  const coverage={requested,wait:observed.diagnostic.wait.captured,
-    center:!!marsCapture&&inWindow(marsCapture.state,requested),
-    axialHitCount:axial.length,
-    axialHitsInWindow:axial.filter((p:any)=>inWindow(p.originalHit.state,requested)).length};
-  const complete=coverage.wait&&coverage.center&&coverage.axialHitCount>0&&coverage.axialHitsInWindow===coverage.axialHitCount;
-  const misses=axial.filter((p:any)=>p.originalReceiver.body!=='mars');
-  const outcome=!complete?'uncaptured-phase':misses.length?'captured-with-original-miss':'captured-without-original-miss';
-  await info.attach('mars-receiver-observations',{contentType:'application/json',body:JSON.stringify({mode:requested.name,outcome,coverage,observation:observed,instrumentation:'Original opening and measurement order retained. A bounded natural-phase wait is inserted immediately before center capture in the same evaluation. Every original hit records timing/phase; each missed Mars axial sample retains a separate synchronous current-center receiver. Reads and rAF synchronization perturb timing. No pause, seek, slowdown, reopening or synthetic failure.'})});
-  const miss=misses[0];
-  if(miss){
-    await page.evaluate(()=>{
-      (window as any).__marsTapEvents=[];
-      for(const type of ['pointerdown','pointerup','touchstart','click'])document.addEventListener(type,event=>{
-        const e=event as PointerEvent;const target=event.target as Element;
-        const touch=(event as TouchEvent).changedTouches?.[0];
-        (window as any).__marsTapEvents.push({time:performance.now(),type,isTrusted:event.isTrusted,x:touch?.clientX??e.clientX,y:touch?.clientY??e.clientY,tag:target.tagName,class:target.getAttribute('class'),body:target.closest('[data-body]')?.getAttribute('data-body'),label:target.closest('[role="button"]')?.getAttribute('aria-label')});
-      },{capture:true});
-    });
-    const beforeTap=await wheel.evaluate((svg,{x,y})=>{
-      const stateOf=${animationState};
-      const state=stateOf(svg),target=document.elementFromPoint(x,y);
-      return {time:performance.now(),state,receiver:{tag:target?.tagName,class:target?.getAttribute('class'),body:target?.closest('[data-body]')?.getAttribute('data-body')}};
-    },{x:miss.x,y:miss.y});
-    let error:string|null=null;
-    try{await page.touchscreen.tap(miss.x,miss.y);}catch(e){error=String(e);}
-    const events=await page.evaluate(()=>(window as any).__marsTapEvents);
-    await info.attach('mars-trusted-tap',{contentType:'application/json',body:JSON.stringify({performed:true,coordinate:{x:miss.x,y:miss.y},originalHit:miss.originalHit,beforeTap,events,error,note:'First original missed coordinate only. Browser-evaluation and protocol boundaries permit motion before the trusted tap. beforeTap is the last observed phase, not an atomic tap-time phase. No event cancellation or synthetic dispatch.'})});
-    if(error)throw new Error(error);
-  }else await info.attach('mars-trusted-tap',{contentType:'application/json',body:JSON.stringify({performed:false,reason:observed.diagnostic.wait.captured?'No original Mars axial sample missed; tap path unexercised':'Phase uncaptured; measurement and tap paths unexercised'})});
-  test.skip(!observed.diagnostic.wait.captured,'uncaptured-phase: '+observed.diagnostic.wait.reason);
-  // Always assert the retained original observations before coverage; comparison cannot erase a miss.
-  const {buttons}=await expectTouchReach(wheel,info,'spread',observed);
-  const roomy=buttons.filter(button=>button.nearest>=45);
-  expect(roomy.length).toBeGreaterThan(0);
-  for(const button of roomy)expect(Math.min(button.horizontalAxisOwnedSpanPx,button.verticalAxisOwnedSpanPx),button.name+' owned span on both axes').toBeGreaterThanOrEqual(44);
-  expect(complete,'uncaptured-phase: capture and every original Mars axial hit must be in the requested window').toBe(true);
+ test('Mars current-frame '+requested.name, async ({page}, info) => {
+  await page.addInitScript(armTouchFrame, {requested});
+  await openChart(page, 'spread', {theme:'bright',reduced:false});
+  await page.waitForFunction(() => !!(window as any).__touchFrameResult, undefined, {timeout:6000});
+  const observed=await page.evaluate(() => (window as any).__touchFrameResult);
+  const failures=touchFrameFailures(observed);
+  await info.attach('mars-current-frame',{contentType:'application/json',body:JSON.stringify({mode:requested.name,observed,failures})});
+  // Uncaptured or invalid timing is a failure, not a skipped/passing phase.
+  // A current-center miss remains a failure; no retry/reopen or fallback center.
+  expect(failures, 'Strict 44 px current-frame touch coverage').toEqual([]);
+ });
+}
+`;
+if (localControls) spec += `
+for(const control of ['full-size','undersized','obstructed','moving-geometry']) {
+ test('Isolated receiver detector '+control, async({page},info)=>{
+  // These mutations affect a synthetic document only, never the application.
+  const radius=control==='undersized'?21.75:22.25;
+  await page.setContent('<style>body{margin:0}</style><svg data-testid="astro-wheel" width="375" height="667"><g data-body="mars"><g role="button" aria-label="Mars"><circle class="astro-wheel-hit" cx="180" cy="300" r="'+radius+'" fill="transparent" pointer-events="all"/></g></g>'+(control==='obstructed'?'<rect x="201.75" y="290" width="5" height="20" fill="transparent" pointer-events="all"/>':'')+'</svg>');
+  if(control==='moving-geometry')await page.evaluate(()=>{
+   const target=document.querySelector('[role="button"]')!;
+   const original=target.getBoundingClientRect.bind(target);let reads=0;
+   target.getBoundingClientRect=()=>{if(++reads===3)target.setAttribute('transform','translate(0 -1)');return original();};
+  });
+  await page.evaluate(armTouchFrame,{requested:{name:'settled-control',min:1,max:1},synthetic:true});
+  await page.waitForFunction(() => !!(window as any).__touchFrameResult, undefined, {timeout:6000});
+  const observed=await page.evaluate(() => (window as any).__touchFrameResult);
+  const failures=touchFrameFailures(observed);
+  await info.attach('isolated-detector-control',{contentType:'application/json',body:JSON.stringify({control,observed,failures})});
+  if(control==='full-size')expect(failures).toEqual([]);
+  else if(control==='undersized'){
+   expect(failures).toContain('target dimensions below 44 px');
+   expect(observed.horizontal).toBeLessThan(44);expect(observed.vertical).toBeLessThan(44);
+  }else if(control==='obstructed'){
+   expect(observed.hits[0].pre.box.width).toBeGreaterThanOrEqual(44);
+   expect(observed.centerOwned).toBe(true);
+   expect(observed.horizontal).toBeLessThan(44);
+   expect(failures.some((failure:string)=>failure.startsWith('horizontal owned reach'))).toBe(true);
+  }else{
+   expect(observed.reasons).toContain('geometry-changed-during-frame');
+   expect(failures.some((failure:string)=>failure.startsWith('coverage: inconclusive'))).toBe(true);
+  }
  });
 }
 `;
@@ -189,6 +104,11 @@ reporter:[['list'],['json',{outputFile:${JSON.stringify(path.join(out, 'results.
 webServer:{...original.webServer,url:'http://127.0.0.1:${port}',cwd:app,command:${JSON.stringify(`"${process.execPath}" "${path.join(app, 'node_modules/vite/bin/vite.js')}" preview --host 127.0.0.1 --strictPort --outDir "${path.join(build, 'public')}"`)},env:{...process.env,PORT:'${port}',API_PROXY_TARGET:'http://127.0.0.1:1'}}};`;
 await writeFile(path.join(generated, 'config.cjs'), config);
 const args = [path.join(app, 'node_modules/@playwright/test/cli.js'), 'test', '--config', path.join(generated, 'config.cjs')];
+if (generateOnly) {
+  if (!localSmoke) throw new Error('Generation-only checks require --local-smoke');
+  console.log(JSON.stringify({ generated, diagnosticScriptSha256, frameHelperSha256, browserInvocations: 0 }));
+  process.exit(0);
+}
 const started = new Date().toISOString();
 const child = spawn(process.execPath, args, {cwd:app,env:{...process.env,HINT_E2E_PORT:port},stdio:['ignore','pipe','pipe'],windowsHide:true,detached:process.platform==='linux'});
 let log = '', timedOut = false;
@@ -204,5 +124,5 @@ const timer=setTimeout(()=>{
 },480_000);
 const exitCode=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);});clearTimeout(timer);clearTimeout(forceTimer);
 await writeFile(path.join(out,'console.log'),log);
-await writeFile(path.join(out,'execution.json'),JSON.stringify({head,diagnosticScriptSha256,runtimeBaseline:baseline,platform:process.platform,node:process.version,localSmoke,expectedInputs:expected,originalTestSha256:sourceHash,bound:{phases,invocations:4,workers:1,retries:0,repeatEach:1,phaseWaitMs:5000,seconds:480,terminationGraceSeconds:5},started,finished:new Date().toISOString(),exitCode,timedOut,command:[process.execPath,...args]},null,2));
+await writeFile(path.join(out,'execution.json'),JSON.stringify({head,diagnosticScriptSha256,frameHelperSha256,runtimeBaseline:baseline,platform:process.platform,node:process.version,localSmoke,localControls,expectedInputs:expected,originalTestSha256:sourceHash,bound:{phases,invocations:localControls?8:4,workers:1,retries:0,repeatEach:1,phaseWaitMs:5000,seconds:480,terminationGraceSeconds:5},started,finished:new Date().toISOString(),exitCode,timedOut,command:[process.execPath,...args]},null,2));
 process.exitCode=timedOut?124:(exitCode??1);
