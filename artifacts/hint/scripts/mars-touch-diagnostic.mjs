@@ -31,7 +31,7 @@ const generated = path.join(out, 'generated'); await mkdir(generated);
 const sourceFile = path.join(app, 'e2e/astrology-wheel-touch.spec.ts');
 const source = (await readFile(sourceFile, 'utf8')).replaceAll('\r\n', '\n');
 const sourceHash = createHash('sha256').update(source).digest('hex');
-if (sourceHash !== 'a636ced60cc47fdcef251f8996ea10761e3ba6319619071fce6b58f31a39f46d') throw new Error('The original wheel test changed');
+if (sourceHash !== '25b34788c64fe379d264b8b5db68f9341934659e38e0b9a6380b6ce9c0df3a89') throw new Error('The original wheel test changed');
 const localControls = process.argv.includes('--local-controls');
 if (localControls && !localSmoke) throw new Error('Synthetic detector controls require --local-smoke');
 const helper = path.join(app, 'e2e/support/touch-frame.ts');

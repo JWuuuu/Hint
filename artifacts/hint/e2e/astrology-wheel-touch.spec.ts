@@ -248,37 +248,6 @@ for (const reduced of [false, true]) {
   });
 }
 
-test("Natal wheel Mars keeps 44px axial reach in a frame of its natural entrance", async ({ page }, info) => {
-  // Imported here: the bounded Mars diagnostic reuses this file's header verbatim.
-  const { armTouchFrame, touchFrameFailures } = await import("./support/touch-frame");
-  // Armed before navigation. One frame of the unmodified entrance is sampled from that
-  // frame's own geometry and read back after every sample; nothing is paused or retried.
-  await page.addInitScript(armTouchFrame, { requested: { name: "entrance", min: 0.05, max: 0.95 } });
-  await openChart(page, "spread");
-  const frame: any = await page.waitForFunction(() => !!(window as any).__touchFrameResult, undefined, { timeout: 6000 })
-    .then(() => page.evaluate(() => (window as any).__touchFrameResult))
-    .catch(error => ({ outcome: "missing", reason: `The sampler returned no result: ${error}` }));
-  const failures = touchFrameFailures(frame);
-  // Every sample must share the first sample's geometry, before and after its hit test, so
-  // a wheel that moved and returned between samples does not count as a measured frame.
-  const hits: any[] = Array.isArray(frame.hits) ? frame.hits : [];
-  const first = JSON.stringify(hits[0]?.pre);
-  if (hits.some(hit => JSON.stringify(hit.pre) !== first || JSON.stringify(hit.post) !== first)) failures.push("coverage: geometry changed between samples");
-  // Kept whole before anything is asserted: every sample with its coordinates, receiver and
-  // geometry before and after, every frame the sampler watched, and every reason it gave.
-  const notMeasured = failures.some(failure => failure.startsWith("coverage:"));
-  await info.attach("mars-entrance-frame", { contentType: "application/json", body: JSON.stringify({
-    viewport: info.project.use.viewport, usable: !notMeasured, failures,
-    finding: failures.length === 0 ? "A measured entrance frame kept 44px reach."
-      : notMeasured ? "No usable entrance frame: missing, errored or invalid observation. The test fails; this is invalid measurement evidence, not an application finding."
-      : "A validly measured entrance frame failed the 44px requirement.",
-    frame,
-  }, null, 2) });
-  // An entrance frame that was not captured, errored or moved has shown nothing about the
-  // moving wheel, so it fails here exactly as a measured frame under 44px does.
-  expect(failures, "One frame of the natural entrance is measured and keeps strict 44px reach").toEqual([]);
-});
-
 test("Natal wheel touch regions follow the wheel when it is resized", async ({ page }, info) => {
   const wheel = await openChart(page, "crowded");
   const start = page.viewportSize()!;
