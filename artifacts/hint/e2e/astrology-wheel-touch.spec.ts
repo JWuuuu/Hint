@@ -49,9 +49,21 @@ function measure(wheel: Locator) {
     const buttons = [...svg.querySelectorAll('[role="button"]')].map(el => {
       const box = el.getBoundingClientRect();
       const body = el.closest(".astro-traditional-point")?.getAttribute("data-body") ?? "rising";
-      return { el, body, name: el.getAttribute("aria-label") ?? "", width: box.width, height: box.height, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      return { el, body, name: el.getAttribute("aria-label") ?? "", width: box.width, height: box.height, x: box.x + box.width / 2, y: box.y + box.height / 2, at: [box.x, box.y, box.width, box.height].join() };
     });
     const frame = svg.getBoundingClientRect();
+    // Every sample below is placed from the centres read above. Once a target has moved,
+    // those centres are stale and the samples describe the movement, not the touch area.
+    // Each readback that differs is kept, with where in the measurement it was noticed.
+    const movement: { noticedAfter: string; moved: { name: string; capturedBox: string; boxNow: string }[] }[] = [];
+    const stillWhereCaptured = (noticedAfter: string) => {
+      const moved = buttons.flatMap(({ el, name, at }) => {
+        const box = el.getBoundingClientRect();
+        const boxNow = [box.x, box.y, box.width, box.height].join();
+        return boxNow === at ? [] : [{ name, capturedBox: at, boxNow }];
+      });
+      if (moved.length) movement.push({ noticedAfter, moved });
+    };
     const receiver = (x: number, y: number) => {
       const top = document.elementFromPoint(x, y);
       // A longitude dot selects its actual body, which may differ from the nearest glyph.
@@ -71,14 +83,19 @@ function measure(wheel: Locator) {
       // Intended dot selections are reported separately below, not nearest-glyph failures.
       if (!got.dot && got.body !== ranked[0].body) strays.push(`${reach}px from ${button.name} at bearing ${step * 22.5}°: expected ${ranked[0].name}, got ${got.body}`);
     }
+    stillWhereCaptured("bearing samples");
     // Continuous owned reach along each screen axis only, sampled every 0.5px.
     // Another body's dot interrupts that reach; matching-body dots count as owned.
     // These spans do not establish ownership of points off the axes.
+    // The sample that ends each reach is kept: where it was and who received it.
+    const reachEndedAt: { name: string; dx: number; dy: number; distancePx: number; x: number; y: number; receivedBy: string | null; dot: boolean }[] = [];
     const reach = (button: (typeof buttons)[number], dx: number, dy: number) => {
       let owned = 0;
       for (let d = 0.5; d <= 22; d += 0.5) {
-        const got = receiver(button.x + dx * d, button.y + dy * d);
-        if (got.body !== button.body) break;
+        const x = button.x + dx * d;
+        const y = button.y + dy * d;
+        const got = receiver(x, y);
+        if (got.body !== button.body) { reachEndedAt.push({ name: button.name, dx, dy, distancePx: d, x, y, receivedBy: got.body, dot: got.dot }); break; }
         owned = d;
       }
       return owned;
@@ -101,23 +118,88 @@ function measure(wheel: Locator) {
       }
       return { matchingBody, otherBodies };
     };
-    return {
-      strays,
-      buttons: buttons.map(button => ({
+    const measured = buttons.map(button => {
+      const point = {
         name: button.name, body: button.body, width: button.width, height: button.height, x: button.x, y: button.y,
         ownsCentre: receiver(button.x, button.y).body === button.body,
         horizontalAxisOwnedSpanPx: reach(button, -1, 0) + reach(button, 1, 0),
         verticalAxisOwnedSpanPx: reach(button, 0, -1) + reach(button, 0, 1),
         longitudeDotSamples: dotSamples(button),
         nearest: Math.min(...buttons.filter(other => other !== button).map(other => Math.hypot(other.x - button.x, other.y - button.y))),
-      })),
-    };
+        capturedBox: button.at,
+      };
+      // Checked after each point, so a wheel that moves and returns is still caught.
+      stillWhereCaptured(button.name);
+      return point;
+    });
+    return { strays, buttons: measured, reachEndedAt, movement, geometryHeld: movement.length === 0 };
   });
+}
+
+/**
+ * Touch areas are measured on a wheel at rest. The page entrance carries the wheel 5px, and
+ * a 44.5px area has only 0.25px to spare at ±22px: a centre read before that travel ends
+ * puts the outermost samples outside an area that never shrank. Wait for the wheel's finite
+ * animations, then for every point to hold its place across consecutive frames. This only
+ * waits for the approved motion; it never pauses, seeks, shortens or disables it.
+ */
+function comeToRest(wheel: Locator) {
+  return wheel.evaluate(async svg => {
+    const started = performance.now();
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const pause = (ms: number) => new Promise<boolean>(resolve => setTimeout(() => resolve(false), ms));
+    const finite = document.getAnimations().filter(animation => {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      return !!target && (target.contains(svg) || svg.contains(target)) && Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity);
+    });
+    // A paused or cancelled animation never finishes; the frame comparison below decides.
+    const finiteAnimationsFinished = await Promise.race([Promise.allSettled(finite.map(animation => animation.finished)).then(() => true), pause(3000)]);
+    const position = () => [svg, ...svg.querySelectorAll('[role="button"]')].map(el => { const box = el.getBoundingClientRect(); return [box.x, box.y, box.width, box.height].join(); }).join(";");
+    const firstPosition = position();
+    let lastPosition = firstPosition, same = 0, framesCompared = 0, framesThatMoved = 0;
+    for (const deadline = performance.now() + 3000; same < 3 && performance.now() < deadline;) {
+      await frame();
+      const now = position();
+      framesCompared++;
+      if (now === lastPosition) same++;
+      else { same = 0; framesThatMoved++; }
+      lastPosition = now;
+    }
+    return { rested: same >= 3, finiteAnimations: finite.length, finiteAnimationsFinished, framesCompared, framesThatMoved, firstPosition, lastPosition, waitedMs: Math.round(performance.now() - started) };
+  });
+}
+
+/**
+ * A measurement taken while the wheel moved says nothing about its touch areas, whatever it
+ * found: set it aside, wait for rest and measure again, at most three times. A measurement of
+ * a wheel that held still is final. No result is ever retried for being under 44px.
+ * Every attempt is attached in full before it is set aside, retried or asserted, so neither
+ * a later passing measurement nor a terminal failure can replace what an attempt found.
+ */
+async function measureAtRest(wheel: Locator, info: TestInfo, label: string) {
+  for (let attempt = 1; ; attempt++) {
+    const rest = await comeToRest(wheel);
+    const measurement = rest.rested ? await measure(wheel) : null;
+    const usable = !!measurement?.geometryHeld;
+    await info.attach(`touch-measurement-${label}-attempt-${attempt}`, { contentType: "application/json", body: JSON.stringify({
+      viewport: info.project.use.viewport, label, attempt, usable,
+      notUsedBecause: usable ? null
+        : measurement ? "A target moved while it was being measured, so the samples were placed from stale centres. This is invalid measurement evidence, not an application finding."
+        : "The wheel did not come to rest, so nothing was measured. This is invalid measurement evidence, not an application finding.",
+      rest, measurement,
+    }, null, 2) });
+    expect(rest.rested, "The wheel comes to rest after its entrance").toBe(true);
+    if (usable) {
+      const { geometryHeld, movement, ...measured } = measurement!;
+      return { ...measured, discardedForMovement: attempt - 1 };
+    }
+    expect(attempt, "The wheel holds still for one complete measurement within three attempts").toBeLessThan(3);
+  }
 }
 
 /** Check the existing axial thresholds; record dot interception without claiming full areas. */
 async function expectTouchReach(wheel: Locator, info: TestInfo, label: string) {
-  const { buttons, strays } = await measure(wheel);
+  const { buttons, strays, discardedForMovement } = await measureAtRest(wheel, info, label);
   // Ten glyphs plus the Ascendant label, which stands in for the rising glyph.
   expect(buttons.map(button => button.name).sort()).toEqual(["Ascendant", "Jupiter", "Mars", "Mercury", "Moon", "Neptune", "Pluto", "Saturn", "Sun", "Uranus", "Venus"]);
   for (const button of buttons) {
@@ -137,6 +219,7 @@ async function expectTouchReach(wheel: Locator, info: TestInfo, label: string) {
     viewport: info.project.use.viewport, label,
     measurement: "Continuous axial spans at 0.5px steps; longitude-dot samples on a 1px grid within radius 22px. Neither proves exclusive ownership of a full region.",
     bothAxisSpansAtLeast44px: buttons.length - belowAxial44.length, below44pxOnAnAxis: belowAxial44.length,
+    measuredAtRest: true, measurementsDiscardedForMovement: discardedForMovement,
     points: buttons.map(({ name, body, horizontalAxisOwnedSpanPx, verticalAxisOwnedSpanPx, longitudeDotSamples, nearest }) => ({ name, body, horizontalAxisOwnedSpanPx, verticalAxisOwnedSpanPx, longitudeDotSamples, nearestNeighbourPx: Math.round(nearest * 10) / 10 })),
   }, null, 2) });
   return { buttons, belowAxial44 };
@@ -165,6 +248,37 @@ for (const reduced of [false, true]) {
   });
 }
 
+test("Natal wheel Mars keeps 44px axial reach in a frame of its natural entrance", async ({ page }, info) => {
+  // Imported here: the bounded Mars diagnostic reuses this file's header verbatim.
+  const { armTouchFrame, touchFrameFailures } = await import("./support/touch-frame");
+  // Armed before navigation. One frame of the unmodified entrance is sampled from that
+  // frame's own geometry and read back after every sample; nothing is paused or retried.
+  await page.addInitScript(armTouchFrame, { requested: { name: "entrance", min: 0.05, max: 0.95 } });
+  await openChart(page, "spread");
+  const frame: any = await page.waitForFunction(() => !!(window as any).__touchFrameResult, undefined, { timeout: 6000 })
+    .then(() => page.evaluate(() => (window as any).__touchFrameResult))
+    .catch(error => ({ outcome: "missing", reason: `The sampler returned no result: ${error}` }));
+  const failures = touchFrameFailures(frame);
+  // Every sample must share the first sample's geometry, before and after its hit test, so
+  // a wheel that moved and returned between samples does not count as a measured frame.
+  const hits: any[] = Array.isArray(frame.hits) ? frame.hits : [];
+  const first = JSON.stringify(hits[0]?.pre);
+  if (hits.some(hit => JSON.stringify(hit.pre) !== first || JSON.stringify(hit.post) !== first)) failures.push("coverage: geometry changed between samples");
+  // Kept whole before anything is asserted: every sample with its coordinates, receiver and
+  // geometry before and after, every frame the sampler watched, and every reason it gave.
+  const notMeasured = failures.some(failure => failure.startsWith("coverage:"));
+  await info.attach("mars-entrance-frame", { contentType: "application/json", body: JSON.stringify({
+    viewport: info.project.use.viewport, usable: !notMeasured, failures,
+    finding: failures.length === 0 ? "A measured entrance frame kept 44px reach."
+      : notMeasured ? "No usable entrance frame: missing, errored or invalid observation. The test fails; this is invalid measurement evidence, not an application finding."
+      : "A validly measured entrance frame failed the 44px requirement.",
+    frame,
+  }, null, 2) });
+  // An entrance frame that was not captured, errored or moved has shown nothing about the
+  // moving wheel, so it fails here exactly as a measured frame under 44px does.
+  expect(failures, "One frame of the natural entrance is measured and keeps strict 44px reach").toEqual([]);
+});
+
 test("Natal wheel touch regions follow the wheel when it is resized", async ({ page }, info) => {
   const wheel = await openChart(page, "crowded");
   const start = page.viewportSize()!;
@@ -183,9 +297,10 @@ test("Natal wheel touch regions follow the wheel when it is resized", async ({ p
   }
 });
 
-test("Natal wheel crowded points open the one that was touched", async ({ page }) => {
+test("Natal wheel crowded points open the one that was touched", async ({ page }, info) => {
   const wheel = await openChart(page, "crowded");
-  const { buttons } = await measure(wheel);
+  // The taps below land on these coordinates, so they are read from the wheel at rest.
+  const { buttons } = await measureAtRest(wheel, info, "crowded-tap-coordinates");
   const sun = buttons.find(button => button.name === "Sun")!;
   const neighbour = buttons.filter(button => button !== sun).sort((a, b) => Math.hypot(a.x - sun.x, a.y - sun.y) - Math.hypot(b.x - sun.x, b.y - sun.y))[0];
   expect(Math.hypot(neighbour.x - sun.x, neighbour.y - sun.y), "The fixture really is crowded").toBeLessThan(44);
