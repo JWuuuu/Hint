@@ -19,6 +19,7 @@ import { getInitialHintTheme } from "../../components/app/theme";
 import { HINT_PREFERENCES_UPDATED_EVENT } from "../../lib/preferences";
 import { TarotReceiptPaper } from "./TarotReceiptPaper";
 import { ReceiptReadingLetter } from "./ReceiptReadingLetter";
+import { warmReceiptPrinterPictures } from "./receiptPrinterPictures";
 
 function subscribeTheme(listener: () => void) {
   window.addEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener);
@@ -228,5 +229,8 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
 export function DailyReceiptButton({ report, disabled = false, compact = false }: { report: DailyReport; disabled?: boolean; compact?: boolean }) {
   const { language } = useLanguage();
   const [source, setSource] = useState<ReceiptSource | null>(null);
+  // Decode the printer's pictures while the button waits to be tapped, so opening the share screen stays light.
+  const theme = useSyncExternalStore(subscribeTheme, getInitialHintTheme, () => "dark" as const);
+  useEffect(() => disabled ? undefined : warmReceiptPrinterPictures(theme), [disabled, theme]);
   return <><button type="button" className={`receipt-share-trigger${compact ? " receipt-share-trigger--compact" : ""}`} aria-label={compact ? receiptText(language, "share") : undefined} title={compact ? receiptText(language, "share") : undefined} disabled={disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setSource({ kind: "daily", report: structuredClone(report) }); }}><Share2 size={16} aria-hidden="true" />{!compact && receiptText(language, "share")}</button>{source && <ReceiptShareDialog source={source} onClose={() => setSource(null)} />}</>;
 }
