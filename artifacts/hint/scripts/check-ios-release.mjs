@@ -63,6 +63,15 @@ if (!deploymentTargets.length || deploymentTargets.some(([, value]) => {
   const [major, minor = 0] = value.split(".").map(Number);
   return major < 16 || (major === 16 && minor < 4);
 })) failures.push("The Tailwind 4 interface requires every app deployment target to be iOS 16.4 or later");
+// Hint is an iPhone app. Declaring iPad support makes iPad screenshots mandatory for the store listing.
+const deviceFamilies = [...read("ios/App/App.xcodeproj/project.pbxproj").matchAll(/TARGETED_DEVICE_FAMILY\s*=\s*"?([\d,]+)"?;/g)];
+if (!deviceFamilies.length || deviceFamilies.some(([, value]) => value !== "1")) {
+  failures.push("Every app build setting must target iPhone only (TARGETED_DEVICE_FAMILY = 1)");
+}
+// Hint uses only the system's HTTPS. Saying so in Info.plist answers the export question on every upload.
+if (!/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(read("ios/App/App/Info.plist"))) {
+  failures.push("Info.plist must declare ITSAppUsesNonExemptEncryption as false");
+}
 
 if (failures.length > 0) {
   console.error("iOS release source preflight failed:");
