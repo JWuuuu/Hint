@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { RouteLoader } from "./RouteLoader";
 import { loadTarotRoom, loadAstrologyRoom, getPreloadedTarotRoom, getPreloadedAstrologyRoom } from "./roomPreload";
 import { RedirectTo } from "../shared/navigation/RedirectTo";
+import { profileAccessEnabled } from "../lib/releaseFeatures";
 
 const HomeDashboard = lazy(() => import("../modules/home/components/HomeDashboard").then(module => ({ default: module.HomeDashboard })));
 const AskHint = lazy(() => import("../modules/ask").then(module => ({ default: module.AskHint })));
@@ -112,7 +113,7 @@ function ProductPage() {
   if (path === "/rooms") return <RoomsLibrary />;
   if (path.startsWith("/readings/")) return <ReadingDetailView />;
   if (path === "/readings") return <ReadingsView />;
-  if (path === "/login" || path === "/signup") return <LoginView />;
+  if (path === "/login" || path === "/signup") return profileAccessEnabled() ? <LoginView /> : <RedirectTo to="/app/profile" />;
   if (path === "/compatibility" || path.startsWith("/compatibility/")) return <CompatibilityView />;
   if (path === "/dream") return <DreamView />;
   if (path === "/journal") return <JournalView />;

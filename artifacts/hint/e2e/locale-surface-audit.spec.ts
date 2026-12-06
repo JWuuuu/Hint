@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures";
 import { writeFile } from "node:fs/promises";
 
-const routes = ["/app", "/app/daily", "/app/astrology", "/app/animal-tarot", "/app/collection", "/app/personalities", "/app/ask", "/app/readings", "/app/profile", "/app/rooms", "/app/journal", "/app/dream", "/app/compatibility", "/app/login", "/about", "/privacy", "/terms", "/disclaimer", "/contact"];
+const routes = ["/app", "/app/daily", "/app/astrology", "/app/animal-tarot", "/app/collection", "/app/personalities", "/app/ask", "/app/readings", "/app/profile", "/app/rooms", "/app/journal", "/app/dream", "/app/compatibility", "/about", "/privacy", "/terms", "/disclaimer", "/contact"];
 
 type Navigation = { from: string; to: string; startedAt: number };
 type RuntimeError = { kind: "error" | "unhandledrejection"; message: string; stack?: string; url: string };

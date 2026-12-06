@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { writeFile } from "node:fs/promises";
 
-const routes = ["/app", "/app/daily", "/app/astrology", "/app/collection", "/app/personalities", "/app/ask", "/app/readings", "/app/readings/missing", "/app/profile", "/app/rooms", "/app/journal", "/app/dream", "/app/compatibility", "/app/login", "/app/not-a-real-page", "/about", "/privacy", "/terms", "/disclaimer", "/contact"];
+const routes = ["/app", "/app/daily", "/app/astrology", "/app/collection", "/app/personalities", "/app/ask", "/app/readings", "/app/readings/missing", "/app/profile", "/app/rooms", "/app/journal", "/app/dream", "/app/compatibility", "/app/not-a-real-page", "/about", "/privacy", "/terms", "/disclaimer", "/contact"];
 
 test("non-Tarot route and phone layout inventory", async ({ page }, testInfo) => {
   test.setTimeout(120_000);

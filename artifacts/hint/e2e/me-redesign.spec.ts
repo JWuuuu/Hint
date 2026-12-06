@@ -99,7 +99,7 @@ async function capturePositions(page: Page, info: TestInfo, label: string) {
 
 async function expandDeviceAndHelp(page: Page, language: Language) {
   const copy = ME_COPY[language];
-  // Device plumbing (local profiles, profile access, beta note) lives one step away from the personal page.
+  // Device plumbing (local profiles, beta note) lives one step away from the personal page.
   const storage = page.getByTestId("button-open-storage");
   await reachable(storage); await storage.click();
   await expect(page.locator("#me-storage-heading")).toHaveText(copy.device);
@@ -109,12 +109,9 @@ async function expandDeviceAndHelp(page: Page, language: Language) {
   await reachable(localProfiles.getByRole("button", { name: QUALITY_COPY[language]["quality.newLocalProfile"], exact: true }));
   await expect(page.locator(".me-beta-note")).toHaveText(copy.beta);
 
-  const access = page.locator(".me-access");
-  await reachable(access.locator("summary")); await access.locator("summary").click();
-  for (const [name, href] of [[copy.create, "/app/signup"], [copy.open, "/app/login?mode=login"]]) {
-    const link = access.getByRole("link", { name });
-    await reachable(link); await expect(link).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
-  }
+  // The sign-in preview is left out of the build, so nothing here leads to it.
+  await expect(page.locator(".me-access")).toHaveCount(0);
+  await expect(page.locator('.me-storage-page a[href*="/login"], .me-storage-page a[href*="/signup"]')).toHaveCount(0);
   const back = page.locator(".me-back");
   await reachable(back); await back.click();
   await expect(page.locator(".me-heading h1")).toHaveText(copy.title);

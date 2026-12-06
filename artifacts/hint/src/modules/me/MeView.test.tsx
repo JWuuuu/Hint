@@ -32,7 +32,7 @@ beforeEach(() => {
   state.save.mockReset(); state.deleteHistory.mockReset(); state.setPreference.mockReset(); state.setTheme.mockReset();
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 const READINGS_KEY = "hint_local_tarot_readings_v1";
 
@@ -85,6 +85,24 @@ it("keeps device storage one step away and returns focus when leaving it", () =>
   expect(screen.getByText(ME_COPY.en.beta)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.back }));
   expect(document.activeElement).toBe(screen.getByTestId("button-open-storage"));
+});
+
+it("leaves the local sign-in preview off the storage page unless a build asks for it", () => {
+  vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", undefined);
+  render(<MeView />);
+  fireEvent.click(screen.getByTestId("button-open-storage"));
+  expect(screen.queryByText(ME_COPY.en.account)).toBeNull();
+  expect(document.querySelector('a[href*="/app/signup"], a[href*="/app/login"]')).toBeNull();
+  // The rest of the storage page stays: local profiles and the note about where things are kept.
+  expect(screen.getByText("Local profiles")).toBeTruthy();
+  expect(screen.getByText(ME_COPY.en.beta)).toBeTruthy();
+  cleanup();
+
+  vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1");
+  render(<MeView />);
+  fireEvent.click(screen.getByTestId("button-open-storage"));
+  expect(screen.getByRole("link", { name: ME_COPY.en.create }).getAttribute("href")).toBe("/app/signup");
+  expect(screen.getByRole("link", { name: ME_COPY.en.open }).getAttribute("href")).toBe("/app/login?mode=login");
 });
 
 it("preserves failed edits and restores focus when the user returns", async () => {

@@ -28,10 +28,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/profile**", route => route.fulfill({ json: null }));
 });
 
-test("Login mode and method controls and Profile edit have reachable 44px targets", async ({ page }) => {
-  await page.goto("/app/login?hintPreview=embedded");
-  await settled(page);
-  for (const name of ["Sign up", "Log in", "Email", "Phone"]) await usableTarget(page.getByRole("button", { name, exact: true }));
+test("Profile edit has reachable 44px targets", async ({ page }) => {
   await page.goto("/app/profile?hintPreview=embedded");
   await settled(page);
   await usableTarget(page.getByTestId("button-edit-profile"));

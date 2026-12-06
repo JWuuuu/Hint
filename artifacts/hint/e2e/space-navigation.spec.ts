@@ -38,7 +38,7 @@ for (const [index, routes] of [
   ["/app/astrology", "/app/animal-tarot", "/app/collection", "/app/compatibility"],
   ["/app/daily", "/app/readings", "/app/profile", "/app/rooms"],
   ["/app/tarot", "/app/ask", "/app/personalities"],
-  ["/app/journal", "/app/dream", "/app/login", "/app/readings/missing"],
+  ["/app/journal", "/app/dream", "/app/readings/missing"],
   ["/about", "/privacy", "/terms", "/disclaimer", "/contact"],
 ].entries()) {
   test(`Every space has a visible direct Home exit: group ${index + 1}`, async ({ page }, info) => {
@@ -51,7 +51,6 @@ test("Nested spaces keep a named parent alongside Home after refresh", async ({ 
     ["/app/readings/missing", "/app/readings"],
     ["/app/journal", "/app/rooms"],
     ["/app/dream", "/app/rooms"],
-    ["/app/login", "/app/profile"],
     ["/privacy", "/app/profile"],
     ["/app/compatibility/invite/missing", "/app/compatibility"],
     ["/app/compatibility/missing", "/app/compatibility"],
@@ -65,6 +64,14 @@ test("Nested spaces keep a named parent alongside Home after refresh", async ({ 
     await expect(back).toBeVisible();
     await back.click();
     await expect(page).toHaveURL(new RegExp(`${parent.replaceAll("/", "\\/")}$`));
+  }
+});
+
+test("The sign-in preview is left out: its addresses open Your space", async ({ page }) => {
+  for (const route of ["/app/login", "/app/signup"]) {
+    await page.goto(`${route}?hintPreview=embedded`);
+    await expect(page).toHaveURL(/\/app\/profile$/);
+    await expect(page.locator(".me-heading h1")).toHaveText("Your space");
   }
 });
 

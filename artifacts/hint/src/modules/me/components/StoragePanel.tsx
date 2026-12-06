@@ -2,13 +2,15 @@ import { ArrowLeft, ChevronDown, ChevronRight, Lock, UserRound } from "lucide-re
 import { Link } from "wouter";
 import { useLanguage } from "../../../lib/i18n";
 import { useLocalAccount } from "../../../lib/auth";
+import { profileAccessEnabled } from "../../../lib/releaseFeatures";
 import { DeviceConnectionStatus } from "../../../components/app/DeviceConnectionStatus";
 import { LocalProfileSwitcher } from "../../../components/app/LocalProfileSwitcher";
 import { ME_COPY } from "../meCopy";
 
 /**
  * Device plumbing lives one step away from the personal page: connection
- * state, local profiles, profile access and the beta storage note.
+ * state, local profiles and the beta storage note. Profile access joins them
+ * only in a build that includes the sign-in preview.
  */
 export function StoragePanel({ onBack }: { onBack: () => void }) {
   const { language } = useLanguage();
@@ -24,7 +26,7 @@ export function StoragePanel({ onBack }: { onBack: () => void }) {
     <div className="me-device-content me-group">
       <DeviceConnectionStatus />
       <LocalProfileSwitcher />
-      {!account && <details className="me-access">
+      {profileAccessEnabled() && !account && <details className="me-access">
         <summary className="me-disclosure-summary">
           <span className="me-setting-icon" aria-hidden="true"><UserRound size={18} strokeWidth={1.5} /></span>
           <span><strong>{copy.account}</strong><span>{copy.accountDetail}</span></span>
