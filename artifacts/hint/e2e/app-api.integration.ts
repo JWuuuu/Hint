@@ -12,6 +12,7 @@ test.afterAll(async () => { await pool.end(); });
 async function setup(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("hint_onboarding_complete_v3", "1");
+    localStorage.setItem("hint_service_consent_v1", JSON.stringify({ version: 1, granted: true, at: "2026-01-01T00:00:00.000Z" }));
     localStorage.setItem("hint_launch_seen_v2", "1");
     localStorage.setItem("hint-language", "en");
     localStorage.setItem("hint-theme", "dark");
@@ -65,8 +66,9 @@ test("real API: profile, same daily card, note reload, failed clear rollback and
   await pool.query(`CREATE TRIGGER ${triggerName} BEFORE DELETE ON daily_pulls FOR EACH ROW EXECUTE FUNCTION ${triggerName}()`);
   try {
     await page.locator(".me-data-disclosure > summary").click();
-    page.on("dialog", dialog => dialog.accept());
+    // Clearing is confirmed inside the page, not in a browser dialog.
     await page.getByTestId("button-clear-history").click();
+    await page.getByTestId("button-confirm-clear-history").click();
     await expect(page.locator(".me-error")).toBeVisible();
     expect(await rows("SELECT note FROM daily_pulls WHERE anon_id=$1", ownerId)).toHaveLength(1);
     expect(await rows("SELECT owner_id FROM history_clears WHERE owner_id=$1", ownerId)).toHaveLength(0);

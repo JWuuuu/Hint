@@ -191,14 +191,15 @@ test("history errors retain local records and provide retry", async ({ page }) =
 test("history deletion failure preserves data and successful retry keeps preferences", async ({ page }) => {
   let fail = true;
   await page.route("**/api/history?**", route => route.fulfill({ status: fail ? 503 : 204, body: "" }));
-  page.on("dialog", dialog => dialog.accept());
   await page.goto("/app/me?hintPreview=embedded");
   await page.evaluate(() => localStorage.setItem("hint_text_draft_v1:fixture:ask:", "keep-other-owner"));
   // The app creates the identity after the first render; wait for it before keeping a copy.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("hint_anon_id"))).toBeTruthy();
   const identity = await page.evaluate(() => localStorage.getItem("hint_anon_id"));
   await page.locator("summary").filter({ hasText: "Manage saved history" }).click();
+  // Clearing is confirmed inside the page, not in a browser dialog.
   await page.getByTestId("button-clear-history").click();
+  await page.getByTestId("button-confirm-clear-history").click();
   await expect(page.getByRole("alert")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("hint_anon_id"))).toBe(identity);
   fail = false;

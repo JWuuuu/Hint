@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "./fixtures";
 import { ME_COPY } from "../src/modules/me/meCopy";
 import { QUALITY_COPY } from "../src/lib/qualityCopy";
+import { SERVICE_CONSENT_COPY } from "../src/lib/serviceConsentCopy";
 
 type Language = keyof typeof ME_COPY;
 const languages: Language[] = ["en", "zh", "es", "ja", "ko"];
@@ -116,11 +117,28 @@ async function expandDeviceAndHelp(page: Page, language: Language) {
   await reachable(back); await back.click();
   await expect(page.locator(".me-heading h1")).toHaveText(copy.title);
 
+  // The sharing choice has its own page: both services, the state, and one control to change it.
+  const services = page.getByTestId("button-open-services");
+  await reachable(services); await expect(services.locator('[role="status"]')).toHaveText(SERVICE_CONSENT_COPY[language].allowed);
+  await services.click();
+  await expect(page.locator("#me-services-heading")).toHaveText(SERVICE_CONSENT_COPY[language].label);
+  await expect(page.locator(".me-service")).toHaveCount(2);
+  await reachable(page.locator(".me-choice-action button"));
+  await reachable(page.locator(".me-back")); await page.locator(".me-back").click();
+  await expect(page.locator(".me-heading h1")).toHaveText(copy.title);
+
   const history = page.locator(".me-data-disclosure");
   await expect(history).not.toHaveAttribute("open", "");
   await reachable(history.locator("summary")); await history.locator("summary").click();
   const clear = page.getByTestId("button-clear-history");
   await reachable(clear); await expect(clear).toContainText(copy.clearDetail);
+  // Clearing is asked about inside the page; the answer that keeps everything closes the question.
+  await clear.click();
+  const keep = page.locator(".me-confirm .me-secondary");
+  await reachable(page.getByTestId("button-confirm-clear-history")); await reachable(keep);
+  await keep.click();
+  await expect(page.locator(".me-confirm")).toHaveCount(0);
+  await expect(clear).toBeFocused();
 
   // Help links are always listed now; there is no disclosure to open.
   const help = page.locator(".me-help");

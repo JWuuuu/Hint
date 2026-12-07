@@ -319,14 +319,14 @@ test("clearing history commits before deleting stored letters and keeps birth de
   // reload after a successful clear would lose the embedded flag and land in the dev preview frame.
   await page.goto("/app/profile?hintPreview=embedded");
   await page.locator(".me-data-disclosure > summary").click();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: /Clear Local History/ }).click();
+  // Clearing is confirmed inside the page, not in a browser dialog.
+  await page.getByTestId("button-clear-history").click();
+  await page.getByTestId("button-confirm-clear-history").click();
   await expect(
     page.locator(".me-data-disclosure").getByRole("alert"),
   ).toBeVisible();
   expect(await count()).toBe(1);
   fail = false;
-  page.once("dialog", (dialog) => dialog.accept());
   const reload = page.waitForEvent("framenavigated", frame => frame === page.mainFrame());
   await page
     .locator(".me-data-disclosure")

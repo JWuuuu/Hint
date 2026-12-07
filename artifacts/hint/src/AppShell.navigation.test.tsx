@@ -6,6 +6,7 @@ import { Route, Router, Switch, useLocation } from "wouter";
 import { AppShell } from "./AppShell";
 import { OnboardingGate } from "./components/app/OnboardingGate";
 import { saveLocalAccount } from "./lib/auth";
+import { setServiceConsent } from "./lib/serviceConsent";
 
 vi.mock("./lib/auth", () => {
   const account = { provider: "email", identifier: "returning@hint.test", email: "returning@hint.test", name: "Fixture" };
@@ -88,6 +89,8 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   localStorage.setItem("hint_launch_seen_v2", "1");
+  // These readers have already agreed to share with the reading and chart services.
+  setServiceConsent(true);
   vi.mocked(saveLocalAccount).mockClear();
   // Finishing through a saved account belongs to the sign-in preview.
   vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1");
@@ -166,4 +169,19 @@ it("hides the navigation when a replay is opened in-app and restores it when the
 
   act(() => go("/app"));
   await waitFor(() => expect(appNav()).toBeTruthy());
+});
+
+it("keeps the app navigation away while the permission page is showing, except on Profile", async () => {
+  localStorage.setItem(COMPLETE_KEY, "1");
+  setServiceConsent(false);
+  window.history.replaceState({}, "", "/app");
+  render(<TestApp />);
+  expect(appNav()).toBeNull();
+  // Profile opens without permission, with its navigation, so the choice and saved history stay reachable.
+  act(() => go("/app/profile"));
+  expect(appNav()).not.toBeNull();
+  act(() => go("/app/daily"));
+  expect(appNav()).toBeNull();
+  act(() => { setServiceConsent(true); });
+  expect(appNav()).not.toBeNull();
 });

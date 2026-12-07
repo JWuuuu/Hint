@@ -35,6 +35,12 @@ export const test = base.extend<{ quarantine: void }>({
         if (key.startsWith("hint_device_session_v1:") && originalGet.call(this, key) === null) {
           originalSet.call(this, key, JSON.stringify({ token: "isolated-fixture-token-000000000000000000000000000000", ownerId: "isolated-server-owner", expiresAt: "2099-01-01T00:00:00Z" }));
         }
+        // Every fictional reader has already agreed to share with the reading and chart
+        // services, so specs open the app itself. A spec about the permission page sets
+        // "hint_e2e_ask_permission" first and is asked like a new person.
+        if (key === "hint_service_consent_v1" && this === window.localStorage && originalGet.call(this, key) === null && originalGet.call(this, "hint_e2e_ask_permission") === null) {
+          originalSet.call(this, key, JSON.stringify({ version: 1, granted: true, at: "2026-01-01T00:00:00.000Z" }));
+        }
         return originalGet.call(this, key);
       };
     });

@@ -1,0 +1,79 @@
+/* The permission page: asked once, before any reading or chart. It borrows
+   the welcome steps' sky and button so it reads as the last of them, and the
+   Profile envelope's wax seal so the two pages that hold this choice match. */
+.hint-consent {
+  --consent-ink: #30252f;
+  --consent-body: #6f626b;
+  --consent-faint: #85767f;
+  --consent-link: #6d4f62;
+  --consent-line: rgba(116, 84, 104, .18);
+  --consent-plate: rgba(255, 252, 248, .62);
+  --consent-icon: #8a6a45;
+}
+[data-hint-theme="dark"] .hint-consent {
+  --consent-ink: var(--hint-night-pearl, #f3e9ed);
+  --consent-body: var(--hint-night-body, #d6c9d8);
+  --consent-faint: var(--hint-night-faint, #b9a9bd);
+  --consent-link: var(--hint-night-lavender, #d9c4ea);
+  --consent-line: var(--hint-night-line, rgba(226, 202, 226, .2));
+  --consent-plate: var(--hint-night-surface, rgba(66, 56, 88, .7));
+  --consent-icon: var(--hint-night-candle, #dcc08e);
+}
+.hint-consent-page {
+  display: flex; flex-direction: column; min-height: 100%;
+  padding: calc(var(--hint-safe-top, 0px) + 2.6rem) 1.5rem calc(var(--hint-safe-bottom, 0px) + 1.6rem);
+  color: var(--consent-ink);
+}
+.hint-consent-seal {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; flex-shrink: 0;
+  background: radial-gradient(circle at 34% 28%, #fbecce 0%, #ead0a2 34%, #cfab73 74%, #b48d58 100%);
+  box-shadow: 0 0 0 5px rgba(196, 160, 110, .14), 0 10px 20px rgba(110, 74, 40, .2), inset 0 -4px 7px rgba(112, 76, 36, .36), inset 0 2px 3px rgba(255, 250, 236, .65);
+}
+.hint-consent-seal > span {
+  display: grid; place-items: center; width: 2.55rem; height: 2.55rem; border-radius: 50%;
+  border: 1px solid rgba(106, 74, 38, .4); color: #5a3d20; text-shadow: 0 1px 0 rgba(255, 244, 222, .6);
+  font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: 1.55rem; line-height: 1;
+}
+.hint-consent-page h1 {
+  margin: 1.6rem 0 0; max-width: 20rem; font-family: var(--font-serif); font-size: 2.35rem; font-weight: 400;
+  line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; outline: none;
+}
+[data-hint-theme="dark"] .hint-consent-page h1 { text-shadow: 0 0 1px var(--hint-night), 0 0 2px var(--hint-night), 0 0 3px var(--hint-night); }
+.hint-consent-body { margin: 1rem 0 0; max-width: 22rem; color: var(--consent-body); font-size: .9375rem; line-height: 1.6; text-wrap: pretty; }
+.hint-consent-list {
+  display: grid; margin: 1.15rem 0 0; padding: 0; list-style: none; border: 1px solid var(--consent-line); border-radius: 1.15rem;
+  background: var(--consent-plate); overflow: hidden;
+}
+.hint-consent-list li { display: flex; align-items: flex-start; gap: .8rem; padding: .95rem 1rem; font-size: .9375rem; line-height: 1.45; }
+.hint-consent-list li + li { border-top: 1px solid var(--consent-line); }
+.hint-consent-list svg { flex-shrink: 0; margin-top: .15rem; color: var(--consent-icon); }
+.hint-consent-list span { min-width: 0; text-wrap: pretty; }
+.hint-consent-note { margin: 1.1rem 0 0; max-width: 22rem; color: var(--consent-body); font-size: .8125rem; line-height: 1.6; text-wrap: pretty; }
+.hint-consent-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: .35rem 0 0; }
+.hint-consent-links a {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--consent-link); font-size: .8125rem; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.hint-consent-actions { display: grid; margin-top: auto; padding-top: 1.6rem; }
+.hint-consent-later {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: .5rem; border-radius: 8px;
+  color: var(--consent-link); font-size: .8125rem; font-weight: 700;
+}
+.hint-consent-later:active { opacity: .7; }
+.hint-consent-later-detail { margin: 0; color: var(--consent-faint); font-size: .75rem; line-height: 1.55; text-align: center; text-wrap: pretty; }
+.hint-consent :is(a, button):focus-visible { outline: 2px solid var(--consent-link); outline-offset: 3px; }
+/* Short phones (iPhone SE): the seal steps aside and the page tightens, so
+   both answers are on the first screen without scrolling. */
+@media (max-height: 700px) {
+  .hint-consent-page { padding-top: calc(var(--hint-safe-top, 0px) + 1.5rem); padding-bottom: calc(var(--hint-safe-bottom, 0px) + .9rem); }
+  .hint-consent-seal { display: none; }
+  .hint-consent-page h1 { margin-top: 0; font-size: 2.05rem; }
+  .hint-consent-body { margin-top: .7rem; font-size: .875rem; line-height: 1.5; }
+  .hint-consent-list { margin-top: .85rem; }
+  .hint-consent-list li { padding: .7rem .9rem; font-size: .875rem; }
+  .hint-consent-note { margin-top: .8rem; }
+  .hint-consent-links { margin-top: .1rem; }
+  .hint-consent-actions { padding-top: .7rem; }
+  .hint-consent-actions .hint-onboarding-primary { min-height: 50px; }
+  .hint-consent-later { min-height: 44px; margin-top: .25rem; }
+}

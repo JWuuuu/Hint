@@ -25,6 +25,7 @@ import { HintGuideSlot, useHintGuideEnabled } from "./components/mascot/HintGuid
 import dockRest from "../mascot-library/versions/v3.2/assets/empty-rest.png";
 import "./components/app/mascot-dock.css";
 import { useOnboardingOwnsScreen } from "./components/app/onboardingState";
+import { permissionPageOwns, useServiceConsent } from "./lib/serviceConsent";
 
 /** Full-screen flows own their navigation, so the global bottom nav is hidden there. */
 const NAV_HIDDEN_ROUTES = ["/tarot", "/ask", "/login", "/app/tarot", "/app/ask", "/app/login"];
@@ -86,7 +87,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const creamStyleRoute = !referenceHomeRoute && isCreamStyleRoute(routePath);
   // Reactive: finishing or replaying onboarding changes storage/search without a reload.
   const onboardingActive = useOnboardingOwnsScreen();
-  const showNav = isProductRoute && !onboardingActive && !NAV_HIDDEN_ROUTES.some(
+  // The permission page covers the app until someone agrees; its dock would only lead back to it.
+  const { granted: servicesAllowed } = useServiceConsent();
+  const permissionActive = permissionPageOwns(routePath, servicesAllowed);
+  const showNav = isProductRoute && !onboardingActive && !permissionActive && !NAV_HIDDEN_ROUTES.some(
     (r) => routePath === r || routePath.startsWith(r + "/"),
   );
 

@@ -41,6 +41,7 @@
   --me-pocket-overlap: 3.2rem;
   --me-star-glow: rgba(206, 158, 82, .5);
   --me-gilt-ink: #82602e;
+  --me-danger: #9a505f;
   color: var(--me-ink);
   font-family: var(--font-sans);
   padding: .3rem .15rem 0;
@@ -72,6 +73,8 @@
   --me-flap-base: #31293f;
   --me-star-glow: rgba(246, 214, 150, .62);
   --me-gilt-ink: #e4cb9f;
+  --me-sky: var(--hint-night, #2e253c);
+  --me-danger: #f2adc2;
 }
 .me-page :is(button, a, summary) { -webkit-tap-highlight-color: transparent; }
 .me-page :is(button, a, summary):focus-visible { outline: 2px solid var(--me-accent); outline-offset: 4px; }
@@ -305,8 +308,7 @@
 .me-settings-row:active { background: var(--me-soft); }
 .me-row-copy { min-width: 0; flex: 1; }
 .me-settings-row > svg { flex-shrink: 0; color: var(--me-muted); }
-.me-settings-row[data-danger="true"] { color: #9a505f; }
-[data-hint-theme="dark"] .me-settings-row[data-danger="true"] { color: #f2adc2; }
+.me-settings-row[data-danger="true"] { color: var(--me-danger); }
 .me-settings-row[data-danger="true"] .me-setting-icon { color: inherit; }
 
 /* Your data and the storage page */
@@ -339,8 +341,35 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-footer { padding: 0 0 .6rem; }
 .me-help .me-settings-row { min-height: 56px; }
 .me-signoff { margin-top: 2.6rem; padding: .7rem .35rem .8rem; border-radius: 1.15rem; text-align: center; color: var(--me-muted); }
-.me-signoff > span { font-size: 1.25rem; color: var(--me-star); }
-.me-signoff p { font-family: var(--font-serif); font-size: 1.05rem; font-style: italic; line-height: 1.6; margin: .55rem 0 0; }
+.me-signoff-seal {
+  display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fbecce 0%, #ead0a2 34%, #cfab73 74%, #b48d58 100%);
+  box-shadow: 0 0 0 4px rgba(196, 160, 110, .13), 0 8px 16px rgba(60, 38, 30, .2), inset 0 -3px 5px rgba(112, 76, 36, .36), inset 0 2px 3px rgba(255, 250, 236, .65);
+}
+.me-signoff-seal > span {
+  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid rgba(106, 74, 38, .4);
+  color: #5a3d20; text-shadow: 0 1px 0 rgba(255, 244, 222, .6); font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: 1.15rem; line-height: 1;
+}
+.me-signoff p { font-family: var(--font-serif); font-size: 1.05rem; font-style: italic; line-height: 1.6; margin: .8rem 0 0; }
+
+/* A question asked in the page before something that cannot be undone. */
+.me-confirm { padding: .9rem 1rem 1rem; border-top: 1px solid var(--me-line); }
+.me-confirm > p { margin: 0; font-size: .8125rem; line-height: 1.6; text-wrap: pretty; }
+.me-confirm-actions { display: grid; gap: .55rem; margin-top: .85rem; }
+.me-confirm-actions > button { width: 100%; min-height: 48px; padding: .6rem 1rem; border-radius: 999px; font-size: .875rem; font-weight: 600; line-height: 1.3; }
+.me-confirm-danger { border: 1px solid color-mix(in srgb, var(--me-danger) 55%, transparent); background: color-mix(in srgb, var(--me-danger) 12%, transparent); color: var(--me-danger); }
+.me-confirm-danger:active { background: color-mix(in srgb, var(--me-danger) 20%, transparent); }
+.me-secondary[data-danger="true"] { border-color: color-mix(in srgb, var(--me-danger) 55%, transparent); color: var(--me-danger); }
+
+/* The sharing page: what each service receives, then the choice. */
+.me-service { display: flex; align-items: flex-start; gap: .7rem; padding: .85rem 1rem; }
+.me-service .me-setting-icon { margin-top: .1rem; }
+.me-choice { margin-top: 1rem; }
+.me-choice-state { display: grid; gap: .1rem; margin: 0; padding: .85rem 1rem; }
+.me-choice-state > strong { font-family: var(--font-serif); font-size: 1.3rem; font-weight: 500; line-height: 1.25; }
+.me-choice-state > span { color: var(--me-muted); font-size: .8125rem; line-height: 1.6; text-wrap: pretty; }
+.me-choice-action { display: grid; padding: .85rem 1rem 1rem; }
+.me-choice-action > button { width: 100%; }
 
 /* Edit and storage pages */
 .me-back { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .8125rem; margin: 0 .35rem 1rem; color: var(--me-ink); }
@@ -353,8 +382,12 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-form input::placeholder { color: var(--me-muted); opacity: 1; }
 .me-form form > div:last-child > button { font-size: .8125rem; line-height: 1.6; letter-spacing: .04em; padding: .85rem 1rem; min-height: 48px; height: auto; }
 
-/* Local ink backing keeps the shared stars visible around account copy. */
-[data-hint-theme="dark"] .me-page :is(.me-heading, .me-kept-head, .me-section-heading, .me-signoff, .me-beta-note) { background: rgba(46, 37, 60, .9); }
+/* Evening plum: titles and loose lines sit straight on the shared sky. A soft
+   halo in the sky's own colour keeps a star behind a letter from breaking the
+   word, the way the welcome titles do, with no box drawn behind the text. */
+[data-hint-theme="dark"] .me-page :is(.me-heading, .me-kept-head, .me-section-heading, .me-signoff, .me-beta-note, .me-back) {
+  text-shadow: 0 0 1px var(--me-sky), 0 0 2px var(--me-sky), 0 0 4px var(--me-sky), 0 0 9px var(--me-sky), 0 0 16px var(--me-sky);
+}
 .hint-cream-route:not([data-hint-theme="dark"]) .me-primary { background: linear-gradient(rgba(51, 37, 63, .42), rgba(51, 37, 63, .42)), var(--hint-special-action-bg); }
 
 /* Polish, Nov 7: titles wrap into even lines, body text avoids a lone last

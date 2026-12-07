@@ -5,6 +5,8 @@ import type { Profile } from "@workspace/api-client-react";
 import type { HintLanguage } from "../../lib/i18n";
 import { MeView } from "./MeView";
 import { ME_COPY } from "./meCopy";
+import { SERVICE_CONSENT_COPY } from "../../lib/serviceConsentCopy";
+import { serviceConsentGranted, setServiceConsent } from "../../lib/serviceConsent";
 
 const state = vi.hoisted(() => ({
   language: "en" as HintLanguage, profile: null as Profile | null,
@@ -29,6 +31,7 @@ beforeEach(() => {
   state.language = "en"; state.profile = null; state.storageStatus = "local"; state.reduced = false;
   window.localStorage.removeItem("hint-theme");
   window.localStorage.removeItem("hint_local_tarot_readings_v1");
+  window.localStorage.removeItem("hint_service_consent_v1");
   state.save.mockReset(); state.deleteHistory.mockReset(); state.setPreference.mockReset(); state.setTheme.mockReset();
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
@@ -254,13 +257,20 @@ it("updates the selected theme when another surface changes the saved preference
   expect(screen.getByRole("button", { name: ME_COPY.en.dark }).getAttribute("aria-pressed")).toBe("true");
 });
 
-it("does not duplicate a history deletion and exposes a retry after failure", async () => {
+it("asks inside the page before clearing history, then clears once and offers a retry after failure", async () => {
   let fail!: (error: Error) => void;
   state.deleteHistory.mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
   render(<MeView />);
   fireEvent.click(screen.getByText(ME_COPY.en.clearLabel));
-  const clear = screen.getByTestId("button-clear-history");
-  fireEvent.click(clear); fireEvent.click(clear);
+  fireEvent.click(screen.getByTestId("button-clear-history"));
+  // Nothing is deleted by the first tap: the page states what goes and waits for an answer.
+  expect(state.deleteHistory).not.toHaveBeenCalled();
+  expect(window.confirm).not.toHaveBeenCalled();
+  const question = screen.getByRole("group", { name: /Delete your readings/ });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.keepHistory }));
+  const confirm = screen.getByTestId("button-confirm-clear-history");
+  expect(question.contains(confirm)).toBe(true);
+  fireEvent.click(confirm); fireEvent.click(confirm);
   expect(state.deleteHistory).toHaveBeenCalledTimes(1);
   expect(state.deleteHistory).toHaveBeenCalledWith("fictional-me-owner");
   fail(new Error("offline"));
@@ -269,12 +279,55 @@ it("does not duplicate a history deletion and exposes a retry after failure", as
   expect((screen.getByTestId("button-clear-history") as HTMLButtonElement).disabled).toBe(false);
 });
 
-it("cancelling history confirmation never sends a request", () => {
-  vi.mocked(window.confirm).mockReturnValue(false);
+it("Keep everything closes the question, sends nothing and returns to the row", () => {
   render(<MeView />);
   fireEvent.click(screen.getByText(ME_COPY.en.clearLabel));
   fireEvent.click(screen.getByTestId("button-clear-history"));
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.keepHistory }));
   expect(state.deleteHistory).not.toHaveBeenCalled();
+  expect(screen.queryByTestId("button-confirm-clear-history")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByTestId("button-clear-history"));
+});
+
+it("shows the sharing choice on the page and opens it with focus on its title", () => {
+  render(<MeView />);
+  const row = screen.getByTestId("button-open-services");
+  expect(row.textContent).toContain(SERVICE_CONSENT_COPY.en.label);
+  expect(row.querySelector('[role="status"]')?.textContent).toBe(SERVICE_CONSENT_COPY.en.notAllowed);
+  fireEvent.click(row);
+  expect(document.activeElement?.id).toBe("me-services-heading");
+  expect(screen.getByRole("heading", { level: 1, name: SERVICE_CONSENT_COPY.en.label })).toBeTruthy();
+  expect(screen.getByText("OpenAI")).toBeTruthy();
+  expect(screen.getByText("AstrologyAPI")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.back }));
+  expect(document.activeElement).toBe(screen.getByTestId("button-open-services"));
+});
+
+it("allows sharing from the page, and withdraws only after the question is answered", () => {
+  render(<MeView />);
+  fireEvent.click(screen.getByTestId("button-open-services"));
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.allow }));
+  expect(serviceConsentGranted()).toBe(true);
+  expect(screen.getByText(/^Allowed on /)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.withdraw }));
+  expect(serviceConsentGranted()).toBe(true);
+  expect(screen.getByRole("group", { name: SERVICE_CONSENT_COPY.en.withdrawConfirm })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.keep }));
+  expect(serviceConsentGranted()).toBe(true);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.withdraw }));
+
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.withdraw }));
+  fireEvent.click(screen.getByTestId("button-confirm-withdraw"));
+  expect(serviceConsentGranted()).toBe(false);
+  expect(screen.getByText(SERVICE_CONSENT_COPY.en.offNote)).toBeTruthy();
+  expect(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.allow })).toBeTruthy();
+});
+
+it("says Allowed on the row once sharing is allowed", () => {
+  setServiceConsent(true);
+  render(<MeView />);
+  expect(screen.getByTestId("button-open-services").querySelector('[role="status"]')?.textContent).toBe(SERVICE_CONSENT_COPY.en.allowed);
 });
 
 for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
@@ -291,6 +344,11 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     const data = screen.getByRole("heading", { level: 2, name: ME_COPY[language].dataHeading }).closest("section")!;
     expect(data.querySelector('[data-testid="button-open-storage"] [role="status"]')?.getAttribute("data-status")).toBe("local");
     expect(data.querySelector(".me-data-disclosure summary")?.textContent).toContain(ME_COPY[language].clearLabel);
+    // The sharing choice sits between where things are kept and clearing them.
+    const order = [...data.querySelectorAll('.me-data-rows > :is(button, details)')].map(item => item.getAttribute("data-testid") ?? item.className);
+    expect(order).toEqual(["button-open-storage", "button-open-services", "me-data-disclosure"]);
+    expect(data.querySelector('[data-testid="button-open-services"] strong')?.textContent).toBe(SERVICE_CONSENT_COPY[language].label);
+    expect(data.querySelector('[data-testid="button-open-services"] [role="status"]')?.textContent).toBe(SERVICE_CONSENT_COPY[language].notAllowed);
     expect(screen.getByRole("heading", { level: 2, name: ME_COPY[language].help })).toBeTruthy();
     const help = screen.getByRole("navigation", { name: ME_COPY[language].help });
     const rows = [...help.querySelectorAll<HTMLAnchorElement>("a")];

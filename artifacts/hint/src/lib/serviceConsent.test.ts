@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  SERVICE_CONSENT_VERSION, readServiceConsent, serviceConsentGranted, setServiceConsent, subscribeServiceConsent,
+} from "./serviceConsent";
+
+const KEY = "hint_service_consent_v1";
+beforeEach(() => { window.localStorage.clear(); });
+afterEach(() => { vi.restoreAllMocks(); window.localStorage.clear(); setServiceConsent(false); window.localStorage.clear(); });
+
+it("has no permission until the person gives one", () => {
+  expect(readServiceConsent()).toBeNull();
+  expect(serviceConsentGranted()).toBe(false);
+});
+
+it("keeps an allowed choice with its date across a fresh read", () => {
+  setServiceConsent(true, new Date("2026-12-06T18:00:00Z"));
+  expect(serviceConsentGranted()).toBe(true);
+  expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ version: SERVICE_CONSENT_VERSION, granted: true, at: "2026-12-06T18:00:00.000Z" });
+});
+
+it("records a withdrawal instead of forgetting the choice", () => {
+  setServiceConsent(true);
+  setServiceConsent(false, new Date("2026-12-07T09:00:00Z"));
+  expect(serviceConsentGranted()).toBe(false);
+  expect(readServiceConsent()).toEqual({ version: SERVICE_CONSENT_VERSION, granted: false, at: "2026-12-07T09:00:00.000Z" });
+});
+
+it("asks again when the saved permission was for an earlier version", () => {
+  window.localStorage.setItem(KEY, JSON.stringify({ version: SERVICE_CONSENT_VERSION - 1, granted: true, at: "2026-01-01T00:00:00.000Z" }));
+  expect(serviceConsentGranted()).toBe(false);
+});
+
+it("treats a damaged record as no permission", () => {
+  for (const raw of ["{", "null", "true", JSON.stringify({ granted: "yes" }), JSON.stringify({ version: 1, granted: true })]) {
+    window.localStorage.setItem(KEY, raw);
+    expect(serviceConsentGranted(), raw).toBe(false);
+  }
+});
+
+it("holds the choice for this session when the device cannot save it", () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+  setServiceConsent(true);
+  expect(serviceConsentGranted()).toBe(true);
+  setServiceConsent(false);
+  expect(serviceConsentGranted()).toBe(false);
+});
+
+it("tells listeners when the choice changes, and stops after they leave", () => {
+  const listener = vi.fn();
+  const stop = subscribeServiceConsent(listener);
+  setServiceConsent(true);
+  expect(listener).toHaveBeenCalledTimes(1);
+  stop();
+  setServiceConsent(false);
+  expect(listener).toHaveBeenCalledTimes(1);
+});

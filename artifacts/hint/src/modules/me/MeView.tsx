@@ -8,6 +8,7 @@ import { ProfileCard, type SkySigns } from "./components/ProfileCard";
 import { SettingsList } from "./components/SettingsList";
 import { LetterClose } from "./components/Postscript";
 import { StoragePanel } from "./components/StoragePanel";
+import { ServicesPanel } from "./components/ServicesPanel";
 import { useLanguage } from "../../lib/i18n";
 import { useMotionPolicy } from "../../lib/motionPolicy";
 import { ME_COPY } from "./meCopy";
@@ -23,7 +24,13 @@ import { clearHelpReturn, helpReturnTarget } from "./helpReturn";
 import "./me.css";
 
 type Practice = { entries: PracticeEntry[]; letters: KeptLetter[]; personality: string | null };
-type View = "home" | "edit" | "storage";
+type View = "home" | "edit" | "storage" | "services";
+/** Each inner page: the title that takes focus on arrival, and the control that gets it back. */
+const INNER_PAGE: Record<Exclude<View, "home">, { title: string; opener: string }> = {
+  edit: { title: "#me-edit-heading", opener: '[data-testid="button-edit-profile"]' },
+  storage: { title: "#me-storage-heading", opener: '[data-testid="button-open-storage"]' },
+  services: { title: "#me-services-heading", opener: '[data-testid="button-open-services"]' },
+};
 
 function attempt<T>(read: () => T, fallback: T): T {
   try { return read(); } catch { return fallback; }
@@ -104,11 +111,10 @@ export function MeView() {
   useEffect(() => {
     const root = container.current;
     if (view !== "home") {
-      root?.querySelector<HTMLElement>(view === "edit" ? "#me-edit-heading" : "#me-storage-heading")?.focus();
+      root?.querySelector<HTMLElement>(INNER_PAGE[view].title)?.focus();
       root?.closest(".hint-app-scroll")?.scrollTo?.({ top: 0, behavior: "instant" });
     } else if (previousView.current !== "home") {
-      const target = previousView.current === "edit" ? '[data-testid="button-edit-profile"]' : '[data-testid="button-open-storage"]';
-      root?.querySelector<HTMLElement>(target)?.focus();
+      root?.querySelector<HTMLElement>(INNER_PAGE[previousView.current].opener)?.focus();
     }
     previousView.current = view;
   }, [view]);
@@ -156,13 +162,14 @@ export function MeView() {
         <button type="button" onClick={finishEditing} className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</button>
         <header className="me-heading"><p className="me-kicker">{copy.localProfile}</p><h1 id="me-edit-heading" tabIndex={-1}>{t("me.editProfile")}</h1><p>{copy.editIntro}</p></header>
         <div className="me-surface me-form" onChangeCapture={() => { editRevision.current += 1; }}><ProfileForm initial={profile} submitLabel={t("me.saveChanges")} onSubmit={handleSave} isSaving={isSaving} onCancel={finishEditing} /></div>
-      </section> : view === "storage" ? <StoragePanel onBack={() => setView("home")} /> : <>
+      </section> : view === "storage" ? <StoragePanel onBack={() => setView("home")} />
+        : view === "services" ? <ServicesPanel onBack={() => setView("home")} /> : <>
         <SpaceNavigation />
         <header className="me-heading"><h1>{copy.title}</h1></header>
         <ProfileCard profile={profile} onEdit={beginEditing} signs={signs} rhythm={practice.entries.length ? rhythm : null} reveal={reveal} />
         <PracticeLedger entries={practice.entries} letters={practice.letters} personality={practice.personality} />
         <div id="me-settings" className="scroll-mt-6"><SettingsList /></div>
-        <LetterClose onOpenStorage={() => setView("storage")} storageStatus={storageStatus} />
+        <LetterClose onOpenStorage={() => setView("storage")} onOpenServices={() => setView("services")} storageStatus={storageStatus} />
       </>}
     </div>
   </AppScreen>;
