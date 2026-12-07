@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { QUALITY_COPY } from "./qualityCopy";
+import { RELEASE_COPY } from "./releaseCopy";
 import { FLOW_COPY } from "./flowTranslations";
 
 export type HintLanguage = "en" | "zh" | "es" | "ja" | "ko";
@@ -5374,6 +5375,8 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export const TRANSLATIONS = Object.fromEntries(LANGUAGE_OPTIONS.map(({ code }) => [code, {
   ...COPY[code], ...SUPPLEMENTAL_COPY[code], ...TRANSLATION_PATCH[code],
   ...COMPONENT_COPY[code], ...FLOW_COPY[code], ...QUALITY_COPY[code],
+  // The current wording for the help pages wins over the older lines above.
+  ...RELEASE_COPY[code],
 }])) as Record<HintLanguage, Record<string, string>>;
 
 function getInitialLanguage(): HintLanguage {

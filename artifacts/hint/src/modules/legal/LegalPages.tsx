@@ -138,7 +138,9 @@ export function PrivacyPolicyView() {
               t("legal.privacy.item2"),
               t("legal.privacy.item5"),
               t("legal.privacy.item6"),
+              t("legal.privacy.item7"),
               t("legal.privacy.item3"),
+              t("legal.privacy.item8"),
               t("legal.privacy.item4"),
             ]}
           />
