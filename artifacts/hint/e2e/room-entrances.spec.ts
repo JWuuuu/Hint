@@ -280,7 +280,7 @@ for (const entry of meEntries) {
       { id: "room-entrance-daily", anonId: owner, source: "daily-pull", cardId: "17-star", cardName: "The Star", whisper: "Fictional daily reflection.", spreadType: "daily-pull", createdAt: "2026-09-08T12:00:00.000Z" },
     ])), meOwner);
     await page.goto("/app/profile?hintPreview=embedded");
-    await expect(page.getByRole("heading", { name: "Your space", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
     const link = page.locator(entry.link);
     await link.scrollIntoViewIfNeeded();
     await installProbe(page);
@@ -299,7 +299,7 @@ for (const entry of meEntries) {
 const dockEntries = [
   { feature: "ask", ready: (page: Page) => page.getByRole("textbox") },
   { feature: "daily", ready: (page: Page) => page.getByTestId("input-pull-note") },
-  { feature: "profile", ready: (page: Page) => page.getByRole("heading", { name: "Your space", exact: true }) },
+  { feature: "profile", ready: (page: Page) => page.getByRole("heading", { name: "Profile", exact: true }) },
 ] as const;
 
 for (const entry of dockEntries) {
@@ -453,7 +453,7 @@ test("rapid room changes settle only the current room and keep navigation fixed"
   const nav = page.locator("[data-app-tabbar]");
   const before = await nav.boundingBox();
   await page.locator('[data-app-tabbar] a[href$="/app/profile"]').click();
-  await expect(page.getByRole("heading", { name: "Your space", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
   await page.locator('[data-app-tabbar] a[href$="/app/daily"]').click();
   await expect(page.getByTestId("input-pull-note")).toBeVisible();
   await expect.poll(async () => (await records(page)).map(record => record.feature)).toEqual(["collection", "profile", "daily"]);

@@ -67,11 +67,11 @@ test("Nested spaces keep a named parent alongside Home after refresh", async ({ 
   }
 });
 
-test("The sign-in preview is left out: its addresses open Your space", async ({ page }) => {
+test("The sign-in preview is left out: its addresses open Profile", async ({ page }) => {
   for (const route of ["/app/login", "/app/signup"]) {
     await page.goto(`${route}?hintPreview=embedded`);
     await expect(page).toHaveURL(/\/app\/profile$/);
-    await expect(page.locator(".me-heading h1")).toHaveText("Your space");
+    await expect(page.locator(".me-heading h1")).toHaveText("Profile");
   }
 });
 

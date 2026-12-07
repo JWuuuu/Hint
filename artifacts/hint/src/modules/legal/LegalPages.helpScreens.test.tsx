@@ -43,9 +43,9 @@ for (const [id, Page] of pages) {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it(`${id}: Back goes to Your space and names the row to return to`, () => {
+  it(`${id}: Back goes to Profile and names the row to return to`, () => {
     const view = render(<Page />);
-    const back = screen.getByRole("link", { name: "Me" });
+    const back = screen.getByRole("link", { name: "Profile" });
     expect(back.getAttribute("href")).toBe("/app/profile");
     expect(helpReturnTarget()).toBeNull();
     back.addEventListener("click", event => event.preventDefault());

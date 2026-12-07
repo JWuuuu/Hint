@@ -159,7 +159,7 @@ test("Personality keeps the preview and retries when browser download initiation
 test("Personality ignores a late English export after changing language and creating a new preview", async ({ page }, info) => {
   await quizResult(page);
   await deferExport(page);
-  await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Me", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Profile", exact: true }).click();
   await page.getByRole("button", { name: "Leave and start fresh", exact: true }).click();
   await page.getByTestId("button-language-toggle").first().click();
   await page.getByRole("option", { name: "日本語", exact: true }).click();

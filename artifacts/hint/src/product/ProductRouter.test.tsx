@@ -6,16 +6,16 @@ import { ProductRouter } from "./ProductRouter";
 vi.mock("../lib/i18n", () => ({ useLanguage: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../lib/LocalizedText", () => ({ LocalizedText: ({ text }: { text: string }) => <>{text}</> }));
 vi.mock("../modules/auth", () => ({ LoginView: () => <p>Sign-in preview</p> }));
-vi.mock("../modules/me", () => ({ MeView: () => <p>Your space</p> }));
+vi.mock("../modules/me", () => ({ MeView: () => <p>Profile page</p> }));
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); window.history.replaceState(null, "", "/"); });
 
 for (const address of ["/app/login", "/app/signup", "/app/login?mode=login"]) {
-  it(`sends ${address} to Your space while the sign-in preview is left out`, async () => {
+  it(`sends ${address} to Profile while the sign-in preview is left out`, async () => {
     vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", undefined);
     window.history.replaceState(null, "", address);
     render(<ProductRouter />);
-    expect(await screen.findByText("Your space")).toBeTruthy();
+    expect(await screen.findByText("Profile page")).toBeTruthy();
     expect(window.location.pathname).toBe("/app/profile");
     expect(screen.queryByText("Sign-in preview")).toBeNull();
   });
