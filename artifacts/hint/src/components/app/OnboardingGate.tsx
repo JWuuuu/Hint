@@ -24,6 +24,7 @@ import { LocalProfileSwitcher } from "./LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideGesture, useHintGuideFrames } from "../mascot/HintGuide";
 import { HintOnboardingBackdrop, HintOnboardingWelcome, onboardingGuideContext } from "../mascot/HintOnboarding";
 import { markOnboardingComplete, onboardingIsComplete, useOnboardingResetRequested, withoutOnboardingReset } from "./onboardingState";
+import { profileAccessEnabled } from "../../lib/releaseFeatures";
 
 const ONBOARDING_PREFERENCES_KEY = "hint_onboarding_preferences_v1";
 
@@ -92,6 +93,9 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const savingIdentity = useRef(false);
   const codeInput = useRef<HTMLInputElement>(null);
   const [codeRequests, setCodeRequests] = useState(0);
+  // The email step makes a profile on this device only; builds leave it out with the rest of the sign-in preview.
+  const accountStep = profileAccessEnabled();
+  const steps = accountStep ? STEPS : STEPS.filter(item => item !== "account");
 
   const shouldShow = !isStandaloneAuth && !finished && (forceReset || !localAstrologyJourney && !onboardingIsComplete());
 
@@ -133,8 +137,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     setError(null);
     setPendingCode(null);
     setCode("");
-    const index = STEPS.indexOf(step);
-    setStep(STEPS[Math.max(0, index - 1)] ?? "welcome");
+    const index = steps.indexOf(step);
+    setStep(steps[Math.max(0, index - 1)] ?? "welcome");
   }
 
   function continueFromWelcome() {
@@ -189,6 +193,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       return;
     }
     setError(null);
+    if (!accountStep) { finishOnboarding(""); return; }
     setStep("account");
   }
 
@@ -235,7 +240,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   }
 
   if (!shouldShow) return <>{children}</>;
-  const stepIndex = STEPS.indexOf(step);
+  const stepIndex = steps.indexOf(step);
 
   return (
     <div ref={root} className={`hint-onboarding fixed inset-0 z-[80] overflow-hidden${leavingWelcome ? " hint-guide-form-arrival" : ""}`} data-testid="onboarding-flow"
@@ -254,7 +259,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
               <ArrowLeft size={18} />
             </button>
             <div className="flex items-center gap-1.5" role="group" aria-label={t("quality.onboardingStep").replace("{step}", String(stepIndex))}>
-              {[1, 2, 3].map((item) => (
+              {steps.slice(1).map((_, index) => index + 1).map((item) => (
                 <span key={item} className="h-1 rounded-full transition-all" style={{ width: item === stepIndex ? 28 : 7, background: item <= stepIndex ? "var(--hint-onboarding-progress-on, #7d596f)" : "var(--hint-onboarding-progress-off, rgba(74,54,68,0.16))" }} />
               ))}
             </div>

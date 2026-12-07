@@ -89,8 +89,10 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.setItem("hint_launch_seen_v2", "1");
   vi.mocked(saveLocalAccount).mockClear();
+  // Finishing through a saved account belongs to the sign-in preview.
+  vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1");
 });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 it("shows the app navigation as soon as first-run onboarding finishes, without a reload", async () => {
   window.history.replaceState({}, "", "/app");

@@ -25,8 +25,9 @@ vi.mock('../mascot/HintOnboarding', () => ({
   onboardingGuideContext: () => 'onboarding',
 }));
 
-beforeEach(() => { localStorage.clear(); window.history.replaceState({}, '', '/app'); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); saveLocalAccount.mockClear(); });
+// The account step belongs to the sign-in preview, which only a build that asks for it includes.
+beforeEach(() => { localStorage.clear(); window.history.replaceState({}, '', '/app'); vi.stubEnv('VITE_HINT_SHOW_PROFILE_ACCESS', '1'); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); saveLocalAccount.mockClear(); });
 
 const emailField = () => screen.getByTestId('onboarding-email') as HTMLInputElement;
 const codeField = () => screen.getByTestId('onboarding-code') as HTMLInputElement;

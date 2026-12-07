@@ -11,8 +11,9 @@ vi.mock("../../lib/i18n", () => ({ useLanguage: () => ({ language: "en", t: (key
 vi.mock("../../lib/LocalizedText", () => ({ translateText: (text: string) => text, LocalizedText: ({ text }: { text: string }) => <>{text}</> }));
 vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ anonId: "fixture", profile: { name: "Fixture", birthDate: "2000-02-29" }, saveProfile: mocks.save, isSaving: false }) }));
 vi.mock("./AppChrome", () => ({ AppScreen: ({ children }: { children: ReactNode }) => <div>{children}</div>, GlassPanel: ({ children }: { children: ReactNode }) => <div>{children}</div>, SectionLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>, ScreenHeader: () => null }));
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); mocks.save.mockReset().mockResolvedValue({}); mocks.navigate.mockReset(); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+// These flows belong to the sign-in preview, which only a build that asks for it includes.
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); mocks.save.mockReset().mockResolvedValue({}); mocks.navigate.mockReset(); vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1"); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 it("opens different-email input from a saved account during onboarding", async () => {
   saveLocalAccount({ provider: "email", identifier: "first@hint.test", name: "Fixture" });
