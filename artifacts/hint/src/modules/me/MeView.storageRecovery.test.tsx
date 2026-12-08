@@ -8,7 +8,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { MeView } from "./MeView";
 import { LanguageProvider } from "../../lib/i18n";
 import { captureIdentityContext, getAnonId } from "../../lib/identity";
-import { readBirthProfile } from "../../lib/astro/userBirthProfile";
+import { readBirthProfile, saveBirthProfile } from "../../lib/astro/userBirthProfile";
 
 // The actual Me page, ProfileForm, useProfile, generated API client and browser
 // storage participate. Only API responses/authentication are synthetic fixtures.
@@ -121,4 +121,11 @@ it("keeps real denied profile writes in the editor, then explicitly saves and re
   reloaded.unmount();
   render(<QueryClientProvider client={reloaded.client}><LanguageProvider><MeView section="settings" /></LanguageProvider></QueryClientProvider>);
   expect(document.querySelector('[data-testid="button-open-storage"] [data-status="synced"]')).not.toBeNull();
+
+  // Changed afterwards somewhere that saves on this device only (Astrology): the server has not seen that.
+  cleanup();
+  saveBirthProfile({ ...readBirthProfile()!, birthTime: "07:45" });
+  render(<QueryClientProvider client={reloaded.client}><LanguageProvider><MeView section="settings" /></LanguageProvider></QueryClientProvider>);
+  expect(document.querySelector('[data-testid="button-open-storage"] [data-status="synced"]')).toBeNull();
+  expect(document.querySelector('[data-testid="button-open-storage"] [data-status="local"]')).not.toBeNull();
 });

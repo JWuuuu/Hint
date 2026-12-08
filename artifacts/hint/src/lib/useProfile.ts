@@ -58,12 +58,21 @@ type StorageStatus = "synced" | "local" | "unsaved";
  * Profile and the row that reports where details are kept is on Settings, a
  * separate page, so the answer has to outlive the page that made the save.
  */
-const lastSave = new Map<string, StorageStatus>();
+const lastSave = new Map<string, { status: StorageStatus; details: string }>();
+/** The birth details a status describes: a later change saved elsewhere on the device is not "synced". */
+function savedDetails(): string {
+  const current = readBirthProfile();
+  return current ? `${current.name ?? ""}\u0000${birthInputFingerprint(current)}` : "";
+}
 
 export function useProfile() {
   const anonId = getAnonId();
-  const [storageStatus, setStatus] = useState<StorageStatus>(() => readBirthProfile() ? lastSave.get(anonId) ?? "local" : "unsaved");
-  const setStorageStatus = (status: StorageStatus) => { lastSave.set(anonId, status); setStatus(status); };
+  const [storageStatus, setStatus] = useState<StorageStatus>(() => {
+    if (!readBirthProfile()) return "unsaved";
+    const last = lastSave.get(anonId);
+    return last && last.details === savedDetails() ? last.status : "local";
+  });
+  const setStorageStatus = (status: StorageStatus) => { lastSave.set(anonId, { status, details: savedDetails() }); setStatus(status); };
   const queryClient = useQueryClient();
   const queryKey = getGetProfileQueryKey({ anonId });
 
