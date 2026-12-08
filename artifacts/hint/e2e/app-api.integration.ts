@@ -33,6 +33,9 @@ async function saveProfile(page: Page, name: string) {
   await page.getByTestId("input-birthtime").fill("");
   await page.getByTestId("input-birthplace").fill("");
   await page.getByTestId("button-save-profile").click();
+  await expect(page.locator("#me-sky-name")).toHaveText(name);
+  // Where the details are kept is reported on Settings, behind the gear.
+  await page.getByTestId("link-open-settings").click();
   await expect(page.locator('[data-testid="button-open-storage"] [role="status"]')).toHaveAttribute("data-status", "synced");
   return credentials(page);
 }
@@ -57,7 +60,7 @@ test("real API: profile, same daily card, note reload, failed clear rollback and
   await page.reload();
   await expect(note).toHaveValue("A fictional reflection that must survive reload.");
   expect((await rows("SELECT card_id FROM daily_pulls WHERE anon_id=$1", ownerId))[0].card_id).toBe(card);
-  await page.goto("/app/profile?hintPreview=embedded");
+  await page.goto("/app/profile/settings?hintPreview=embedded");
   const localOwner = await page.evaluate(() => localStorage.getItem("hint_anon_id"));
   const triggerName = `qa_clear_${ownerId.replaceAll("-", "")}`;
   // A database failure, not an HTTP mock: the real transaction must roll back
@@ -82,7 +85,8 @@ test("real API: profile, same daily card, note reload, failed clear rollback and
   // Reload reads the canonical local profile, so the truthful label is local.
   // The SQL assertion independently proves the server profile was preserved.
   await expect(page.locator('[data-testid="button-open-storage"] [role="status"]')).toHaveAttribute("data-status", "local");
-  await expect(page.locator("#me-envelope-name")).toHaveText(profile.name);
+  await page.locator(".me-settings-page > .me-back").click();
+  await expect(page.locator("#me-sky-name")).toHaveText(profile.name);
   expect((await rows("SELECT name, birth_date, birth_time, latitude, longitude FROM profiles WHERE anon_id=$1", ownerId))[0]).toEqual(profile);
   expect(await page.evaluate(() => localStorage.getItem("hint_anon_id"))).toBe(localOwner);
   await expect(page.locator("html")).toHaveAttribute("data-hint-theme", "dark");
