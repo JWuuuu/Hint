@@ -8,16 +8,6 @@ export async function createCompatibilityInvite(ownerId: string, creatorInput: B
     token: crypto.randomBytes(24).toString("base64url"), expiresAt: new Date(Date.now() + 7 * 86400000) }).returning();
   return row!;
 }
-/**
- * The creator withdrew permission to share with the chart service. Every invitation of theirs that could
- * still start a calculation expires now, by the database's clock: unanswered or failed ones, and ones whose
- * calculation stopped and could be claimed again. A calculation already running is not interrupted.
- */
-export async function withdrawCompatibilityInvites(ownerId: string) {
-  const rows = await db.update(invites).set({ expiresAt: sql`now()` }).where(and(eq(invites.ownerId, ownerId), sql`${invites.expiresAt} > now()`,
-    or(eq(invites.status, "pending"), eq(invites.status, "failed"), and(eq(invites.status, "processing"), sql`${invites.leaseUntil} < now()`)))).returning({ id: invites.id });
-  return rows.length;
-}
 export async function findCompatibilityInvite(token: string) {
   const [row] = await db.select().from(invites).where(eq(invites.token, token)).limit(1);
   if (!row) throw new InviteError(404, "Invite not found.");
@@ -54,8 +44,6 @@ export async function completeCompatibilityInvite(token: string, friend: BirthPr
     if (cleared && requestStartedAt <= cleared.clearedAt) throw new InviteError(409, "History was cleared while accepting this invitation.");
     const [row] = await tx.update(invites).set({ status: "processing", jobId, leaseUntil: new Date(Date.now() + 120000),
     friendInput: { ...friend }, consentAt: new Date(), accepterOwnerId }).where(and(eq(invites.id, found.id),
-    // Checked again here: the creator may have withdrawn after the invitation was read above.
-    sql`${invites.expiresAt} > now()`,
     or(eq(invites.accepterOwnerId, accepterOwnerId), sql`${invites.accepterOwnerId} IS NULL`),
     or(eq(invites.status, "pending"), eq(invites.status, "failed"), and(eq(invites.status, "processing"), lt(invites.leaseUntil, new Date()))))).returning();
     return row;

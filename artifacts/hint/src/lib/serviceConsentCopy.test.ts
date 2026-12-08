@@ -12,6 +12,11 @@ it("has every permission line in all five languages, with its placeholders", () 
   }
 });
 
+it("says before withdrawing that Together invitations already sent stay open", () => {
+  const together = { en: "Together", zh: "合盘", es: "Juntos", ja: "ふたり", ko: "함께" } as const;
+  for (const language of ["en", "zh", "es", "ja", "ko"] as const) expect(SERVICE_CONSENT_COPY[language].withdrawConfirm, language).toContain(together[language]);
+});
+
 it("names both services wherever the request is made", () => {
   for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     expect(SERVICE_CONSENT_COPY[language].body).toContain("OpenAI");

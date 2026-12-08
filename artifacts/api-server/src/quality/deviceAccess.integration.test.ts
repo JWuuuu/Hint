@@ -97,28 +97,6 @@ describe.skipIf(!enabled)("isolated installation access boundary", () => {
     expect(repeated.status).toBe(200);
     expect(((await repeated.json()) as { result: { people: { friend: { name: string } } } }).result.people.friend.name).toBe("Friend");
   });
-  it("closes the withdrawing installation's unanswered invitations, by the server's clock, and no one else's", async () => {
-    const store = await import("../modules/astrology/compatibilityStore");
-    const create = async (credential: Credential) => (await (await request("/api/compatibility/invite", credential, { birthProfile: { name: "Creator", birthday: "2000-01-01" } }, "POST")).json() as { token: string }).token;
-    const open = await create(a);
-    const stalled = await create(a);
-    const others = await create(outsider);
-    // A calculation that stopped part way leaves its invitation claimable once the lease runs out.
-    await database.pool.query("UPDATE compatibility_invites SET status='processing', accepter_owner_id=$2, lease_until=now() - interval '1 minute' WHERE token=$1", [stalled, b.ownerId]);
-    expect((await request("/api/compatibility/invites/withdraw", undefined, {}, "POST")).status).toBe(401);
-    // A time sent by the device is ignored: a slow or fast clock cannot spare an invitation.
-    const withdrawn = await request("/api/compatibility/invites/withdraw", a, { before: "2000-01-01T00:00:00.000Z" }, "POST");
-    expect(withdrawn.status).toBe(200);
-    expect(await withdrawn.json()).toMatchObject({ withdrawn: 2 });
-    const later = await create(a);
-    for (const token of [open, stalled]) {
-      expect((await request(`/api/compatibility/invite/${token}`)).status).toBe(410);
-      await expect(store.completeCompatibilityInvite(token, { name: "Friend", birthday: "2001-01-01" }, true, async () => { throw new Error("must not compute"); }, b.ownerId)).rejects.toMatchObject({ status: 410 });
-    }
-    expect((await request(`/api/compatibility/invite/${later}`)).status).toBe(200);
-    expect((await request(`/api/compatibility/invite/${others}`)).status).toBe(200);
-  });
-
   it("revokes and expires credentials without deleting or reassigning server records", async () => {
     expect((await request("/api/device-session", outsider, undefined, "DELETE")).status).toBe(204);
     expect((await request("/api/device-session", outsider)).status).toBe(401);

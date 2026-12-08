@@ -19,12 +19,10 @@ const rows = [
   ["since", "Allowed on {date}", "已于 {date} 允许", "Permitido el {date}", "{date}に許可", "{date}에 허용함"],
   ["offNote", "Hint will ask again before your next reading or chart.", "下次解读或计算星盘前，Hint 会再次询问。", "Hint volverá a preguntar antes de tu próxima lectura o carta.", "次のリーディングや出生図の前に、Hintがもう一度確認します。", "다음 리딩이나 차트 전에 Hint가 다시 확인합니다."],
   ["withdraw", "Withdraw permission", "撤回同意", "Retirar el permiso", "同意を取り消す", "동의 철회"],
-  ["withdrawConfirm", "Stop sharing with these services? Hint will ask again before your next reading or chart. Your saved history stays until you clear it.", "要停止与这些服务分享吗？下次解读或计算星盘前，Hint 会再次询问。已保存的历史会保留，直到你清除。", "¿Dejar de compartir con estos servicios? Hint volverá a preguntar antes de tu próxima lectura o carta. Tu historial guardado se conserva hasta que lo borres.", "これらのサービスとの共有を停止しますか？次のリーディングや出生図の前に、Hintがもう一度確認します。保存した履歴は、消去するまで残ります。", "이 서비스들과의 공유를 중단할까요? 다음 리딩이나 차트 전에 Hint가 다시 확인합니다. 저장된 기록은 삭제하기 전까지 유지됩니다."],
+  ["withdrawConfirm", "Stop sharing with these services? Hint will ask again before your next reading or chart. Your saved history stays until you clear it, and Together invitations you already sent stay open until they expire.", "要停止与这些服务分享吗？下次解读或计算星盘前，Hint 会再次询问。已保存的历史会保留，直到你清除；你已发出的合盘邀请在到期前仍然有效。", "¿Dejar de compartir con estos servicios? Hint volverá a preguntar antes de tu próxima lectura o carta. Tu historial guardado se conserva hasta que lo borres, y las invitaciones de Juntos que ya enviaste siguen abiertas hasta que caduquen.", "これらのサービスとの共有を停止しますか？次のリーディングや出生図の前に、Hintがもう一度確認します。保存した履歴は消去するまで残り、すでに送った「ふたり」の招待は期限が切れるまで有効です。", "이 서비스들과의 공유를 중단할까요? 다음 리딩이나 차트 전에 Hint가 다시 확인합니다. 저장된 기록은 삭제하기 전까지 유지되고, 이미 보낸 함께 초대는 만료될 때까지 열려 있습니다."],
   ["keep", "Keep allowed", "保持允许", "Mantener permitido", "許可したままにする", "허용 유지"],
   ["allow", "Allow", "允许", "Permitir", "許可する", "허용"],
   ["keepHistory", "Keep everything", "全部保留", "Conservar todo", "すべて残す", "모두 유지"],
-  ["invitesPending", "Your open Together invitations are not closed yet. Until they are, someone could still answer one.", "你发出的合盘邀请尚未关闭。关闭之前，对方仍可能回应。", "Tus invitaciones abiertas de Juntos aún no están cerradas. Hasta entonces, alguien podría responder a una.", "送った「ふたり」の招待はまだ閉じていません。閉じるまでは、相手が回答できる場合があります。", "보낸 함께 초대가 아직 닫히지 않았어요. 닫히기 전까지는 상대가 응답할 수 있어요."],
-  ["invitesRetry", "Try again", "重试", "Reintentar", "もう一度試す", "다시 시도"],
 ] as const;
 
 export type ServiceConsentCopyKey = typeof rows[number][0];

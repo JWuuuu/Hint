@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Orbit, PenLine } from "lucide-react";
 import { useLanguage } from "../../../lib/i18n";
 import { useServiceConsent } from "../../../lib/serviceConsent";
-import { inviteWithdrawalPending, resumeInviteWithdrawal, withdrawServiceConsent } from "../../../lib/serviceConsentSync";
 import { SERVICE_CONSENT_COPY } from "../../../lib/serviceConsentCopy";
 import { ME_COPY } from "../meCopy";
 import { ConfirmQuestion } from "./ConfirmQuestion";
@@ -16,19 +15,8 @@ export function ServicesPanel({ onBack }: { onBack: () => void }) {
   const { language } = useLanguage();
   const copy = ME_COPY[language];
   const words = SERVICE_CONSENT_COPY[language];
-  const { consent, granted, allow } = useServiceConsent();
+  const { consent, granted, allow, withdraw } = useServiceConsent();
   const [asking, setAsking] = useState(false);
-  // Shown until the server confirms this profile's Together invitations are closed.
-  const [invitesOpen, setInvitesOpen] = useState(inviteWithdrawalPending);
-  const [retrying, setRetrying] = useState(false);
-  const retry = async () => {
-    setRetrying(true);
-    const closed = await resumeInviteWithdrawal();
-    setRetrying(false);
-    setInvitesOpen(closed === false);
-  };
-  // Opening Settings is one of the moments a waiting withdrawal is sent again.
-  useEffect(() => { if (inviteWithdrawalPending()) void retry(); }, []);
   const withdrawButton = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
   useEffect(() => {
@@ -54,17 +42,13 @@ export function ServicesPanel({ onBack }: { onBack: () => void }) {
       <p className="me-choice-state" role="status"><strong>{granted ? words.allowed : words.notAllowed}</strong><span>{since}</span></p>
       {asking
         ? <ConfirmQuestion question={words.withdrawConfirm} confirmLabel={words.withdraw} cancelLabel={words.keep} confirmTestId="button-confirm-withdraw"
-            onConfirm={() => { setAsking(false); void withdrawServiceConsent().then(closed => setInvitesOpen(!closed)); }}
+            onConfirm={() => { withdraw(); setAsking(false); }}
             onCancel={() => { returnFocus.current = true; setAsking(false); }} />
         : <div className="me-choice-action">
             {granted
               ? <button type="button" ref={withdrawButton} className="me-secondary" data-danger="true" onClick={() => setAsking(true)}>{words.withdraw}</button>
-              : <button type="button" className="me-primary" onClick={() => { allow(); setInvitesOpen(false); }} data-testid="button-allow-services">{words.allow}</button>}
+              : <button type="button" className="me-primary" onClick={allow} data-testid="button-allow-services">{words.allow}</button>}
           </div>}
-      {invitesOpen && !granted && <div className="me-choice-alert" role="alert">
-        <p>{words.invitesPending}</p>
-        <button type="button" className="me-secondary" disabled={retrying} onClick={() => void retry()}>{words.invitesRetry}</button>
-      </div>}
     </div>
   </section>;
 }

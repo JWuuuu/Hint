@@ -17,6 +17,7 @@ vi.mock("../../components/app/AppChrome", () => ({
   ScreenHeader: ({ title }: { title: string }) => <header><h1>{title}</h1></header>,
 }));
 afterEach(() => { cleanup(); state.language = "en"; });
+const TOGETHER = { en: "Together", zh: "合盘", es: "Juntos", ja: "ふたり", ko: "함께" } as const;
 
 for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
   it(`${language}: the privacy page says permission is asked first, how to withdraw it and how long things are kept`, () => {
@@ -29,6 +30,9 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     expect(permission).toContain("OpenAI");
     expect(permission).toContain("AstrologyAPI");
     expect(kept).toContain("mydailyhint@gmail.com");
+    // Withdrawing stops this device; an invitation already sent can still be answered until it expires.
+    expect(permission).toContain(TOGETHER[language]);
+    expect(permission).toMatch(/7|seven|siete/);
   });
 }
 
