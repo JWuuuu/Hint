@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, eq, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, lt, lte, or, sql } from "drizzle-orm";
 import { db, compatibilityInvitesTable as invites, deviceSessionsTable, historyClearsTable } from "@workspace/db";
 import type { BirthProfileInput, CompatibilityResult } from "./astrologyApiClient.js";
 export class InviteError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -7,6 +7,16 @@ export async function createCompatibilityInvite(ownerId: string, creatorInput: B
   const [row] = await db.insert(invites).values({ ownerId, creatorInput: { ...creatorInput }, relationshipType,
     token: crypto.randomBytes(24).toString("base64url"), expiresAt: new Date(Date.now() + 7 * 86400000) }).returning();
   return row!;
+}
+/**
+ * The creator withdrew permission to share with the chart service: invitations they sent before then,
+ * and nobody has answered yet, expire now, so no later answer calculates a chart from their details.
+ */
+export async function withdrawCompatibilityInvites(ownerId: string, before: Date) {
+  const now = new Date();
+  const rows = await db.update(invites).set({ expiresAt: now }).where(and(eq(invites.ownerId, ownerId), lte(invites.createdAt, before),
+    gt(invites.expiresAt, now), or(eq(invites.status, "pending"), eq(invites.status, "failed")))).returning({ id: invites.id });
+  return rows.length;
 }
 export async function findCompatibilityInvite(token: string) {
   const [row] = await db.select().from(invites).where(eq(invites.token, token)).limit(1);

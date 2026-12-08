@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Orbit, PenLine } from "lucide-react";
 import { useLanguage } from "../../../lib/i18n";
 import { useServiceConsent } from "../../../lib/serviceConsent";
+import { withdrawServiceConsent } from "../../../lib/serviceConsentSync";
 import { SERVICE_CONSENT_COPY } from "../../../lib/serviceConsentCopy";
 import { ME_COPY } from "../meCopy";
 import { ConfirmQuestion } from "./ConfirmQuestion";
@@ -15,7 +16,7 @@ export function ServicesPanel({ onBack }: { onBack: () => void }) {
   const { language } = useLanguage();
   const copy = ME_COPY[language];
   const words = SERVICE_CONSENT_COPY[language];
-  const { consent, granted, allow, withdraw } = useServiceConsent();
+  const { consent, granted, allow } = useServiceConsent();
   const [asking, setAsking] = useState(false);
   const withdrawButton = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
@@ -42,7 +43,7 @@ export function ServicesPanel({ onBack }: { onBack: () => void }) {
       <p className="me-choice-state" role="status"><strong>{granted ? words.allowed : words.notAllowed}</strong><span>{since}</span></p>
       {asking
         ? <ConfirmQuestion question={words.withdrawConfirm} confirmLabel={words.withdraw} cancelLabel={words.keep} confirmTestId="button-confirm-withdraw"
-            onConfirm={() => { withdraw(); setAsking(false); }}
+            onConfirm={() => { void withdrawServiceConsent(); setAsking(false); }}
             onCancel={() => { returnFocus.current = true; setAsking(false); }} />
         : <div className="me-choice-action">
             {granted

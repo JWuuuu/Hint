@@ -96,6 +96,8 @@ test("withdrawing permission in Profile closes the app behind the question again
   await page.getByTestId("button-confirm-withdraw").click();
   await expect(page.locator(".me-choice-state strong")).toHaveText("Not allowed");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hint_service_consent_v1")!).granted)).toBe(false);
+  // Together invitations sent before the withdrawal are closed by the server; until it confirms, the device keeps the time.
+  expect(await page.evaluate(() => localStorage.getItem("hint_invite_withdrawal_v1"))).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
   await page.locator(".me-back").click();
   await expect(row.locator('[role="status"]')).toHaveText("Not allowed");
@@ -107,6 +109,15 @@ test("withdrawing permission in Profile closes the app behind the question again
   await page.getByTestId("button-open-services").click();
   await page.getByTestId("button-allow-services").click();
   await expect(page.locator(".me-choice-state strong")).toHaveText("Allowed");
+});
+
+test("the old sign-in addresses go on to Profile without the question", async ({ page }) => {
+  await newReader(page);
+  for (const address of ["/app/login", "/app/signup", "/login"]) {
+    await page.goto(`${address}?hintPreview=embedded`);
+    await expect(page).toHaveURL(/\/app\/profile(\?|$)/);
+    await expect(page.getByTestId("service-consent")).toHaveCount(0);
+  }
 });
 
 for (const language of ["zh", "es", "ja", "ko"]) {
