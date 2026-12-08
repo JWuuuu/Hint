@@ -96,8 +96,9 @@ test("withdrawing permission in Profile closes the app behind the question again
   await page.getByTestId("button-confirm-withdraw").click();
   await expect(page.locator(".me-choice-state strong")).toHaveText("Not allowed");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hint_service_consent_v1")!).granted)).toBe(false);
-  // Together invitations sent before the withdrawal are closed by the server; until it confirms, the device keeps the time.
-  expect(await page.evaluate(() => localStorage.getItem("hint_invite_withdrawal_v1"))).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  // No server here: the withdrawal waits for this profile, and the page says its Together invitations are not closed yet.
+  expect(await page.evaluate(() => localStorage.getItem("hint_invite_withdrawal_v2:permission-fictional-reader"))).toBe("1");
+  await expect(page.locator(".me-choice [role=\"alert\"]")).toContainText("Together invitations");
 
   await page.locator(".me-back").click();
   await expect(row.locator('[role="status"]')).toHaveText("Not allowed");

@@ -544,3 +544,7 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-page .me-settings-page .me-group { margin-top: .2rem; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
 .me-settings-page :is(.me-settings-row, .me-control-row, .me-mood, .me-disclosure-summary) { padding-left: .35rem; padding-right: .35rem; }
 .me-settings-page .me-signoff { margin-top: 2rem; }
+/* Settings: a withdrawal the server has not confirmed yet. */
+.me-choice-alert { display: grid; gap: .6rem; margin-top: .9rem; padding-top: .85rem; border-top: 1px solid var(--me-line, var(--hint-border)); }
+.me-choice-alert p { margin: 0; font-size: .86rem; line-height: 1.45; color: var(--hint-text); }
+.me-choice-alert .me-secondary { justify-self: start; min-height: 44px; }

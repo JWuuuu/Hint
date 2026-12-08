@@ -2,43 +2,68 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const apiFetch = vi.fn();
+let owner = "owner-a";
 vi.mock("./api", () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args), apiUrl: (path: string) => path }));
-const { resumeInviteWithdrawal, withdrawServiceConsent } = await import("./serviceConsentSync");
+vi.mock("./identity", () => ({ captureIdentityContext: () => ({ owner, signal: new AbortController().signal, assertCurrent: () => {} }) }));
+const { inviteWithdrawalPending, resumeInviteWithdrawal, startInviteWithdrawalRetries, withdrawServiceConsent } = await import("./serviceConsentSync");
 const { serviceConsentGranted, setServiceConsent } = await import("./serviceConsent");
 
-const PENDING = "hint_invite_withdrawal_v1";
-beforeEach(() => { window.localStorage.clear(); apiFetch.mockReset(); });
+const waiting = (id: string) => window.localStorage.getItem(`hint_invite_withdrawal_v2:${id}`);
+const ok = () => new Response(JSON.stringify({ withdrawn: 1 }), { status: 200 });
+beforeEach(() => { window.localStorage.clear(); apiFetch.mockReset(); owner = "owner-a"; });
 afterEach(() => { window.localStorage.clear(); });
 
-it("withdraws permission and closes the invitations sent before it", async () => {
+it("withdraws permission and has the server close this profile's open invitations", async () => {
   setServiceConsent(true);
-  apiFetch.mockResolvedValue(new Response(JSON.stringify({ withdrawn: 1 }), { status: 200 }));
-  await withdrawServiceConsent(new Date("2026-12-08T22:00:00Z"));
+  apiFetch.mockResolvedValue(ok());
+  expect(await withdrawServiceConsent()).toBe(true);
   expect(serviceConsentGranted()).toBe(false);
-  expect(apiFetch).toHaveBeenCalledTimes(1);
   const [url, init] = apiFetch.mock.calls[0] as [string, RequestInit];
-  expect(url).toMatch(/\/api\/compatibility\/invites\/withdraw$/);
+  expect(url).toBe("/api/compatibility/invites/withdraw");
   expect(init.method).toBe("POST");
-  expect(JSON.parse(String(init.body))).toEqual({ before: "2026-12-08T22:00:00.000Z" });
-  expect(window.localStorage.getItem(PENDING)).toBeNull();
+  // The server decides which invitations are older than the withdrawal: the device's clock is not asked.
+  expect(JSON.parse(String(init.body))).toEqual({});
+  expect(waiting("owner-a")).toBeNull();
+  expect(inviteWithdrawalPending()).toBe(false);
 });
 
-it("keeps trying until the server has closed the invitations", async () => {
+it("says when the invitations could not be closed, and retries only for the profile that withdrew", async () => {
   setServiceConsent(true);
   apiFetch.mockRejectedValueOnce(new TypeError("offline"));
-  await withdrawServiceConsent(new Date("2026-12-08T22:00:00Z"));
-  expect(serviceConsentGranted()).toBe(false);
-  expect(window.localStorage.getItem(PENDING)).toBe("2026-12-08T22:00:00.000Z");
+  expect(await withdrawServiceConsent()).toBe(false);
+  expect(waiting("owner-a")).toBe("1");
+  expect(inviteWithdrawalPending()).toBe(true);
+  owner = "owner-b";
+  expect(inviteWithdrawalPending()).toBe(false);
+  await resumeInviteWithdrawal();
+  expect(apiFetch).toHaveBeenCalledTimes(1);
+  owner = "owner-a";
   apiFetch.mockResolvedValueOnce(new Response("{}", { status: 503 }));
-  await resumeInviteWithdrawal();
-  expect(window.localStorage.getItem(PENDING)).toBe("2026-12-08T22:00:00.000Z");
-  apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ withdrawn: 0 }), { status: 200 }));
-  await resumeInviteWithdrawal();
-  expect(window.localStorage.getItem(PENDING)).toBeNull();
-  expect(JSON.parse(String((apiFetch.mock.calls[2] as [string, RequestInit])[1].body))).toEqual({ before: "2026-12-08T22:00:00.000Z" });
+  expect(await resumeInviteWithdrawal()).toBe(false);
+  expect(waiting("owner-a")).toBe("1");
+  apiFetch.mockResolvedValueOnce(ok());
+  expect(await resumeInviteWithdrawal()).toBe(true);
+  expect(waiting("owner-a")).toBeNull();
+});
+
+it("drops a waiting withdrawal once sharing is allowed again", async () => {
+  window.localStorage.setItem("hint_invite_withdrawal_v2:owner-a", "1");
+  setServiceConsent(true);
+  expect(await resumeInviteWithdrawal()).toBeNull();
+  expect(apiFetch).not.toHaveBeenCalled();
+  expect(waiting("owner-a")).toBeNull();
 });
 
 it("asks nothing of the server when no withdrawal is waiting", async () => {
-  await resumeInviteWithdrawal();
+  expect(await resumeInviteWithdrawal()).toBeNull();
   expect(apiFetch).not.toHaveBeenCalled();
+});
+
+it("tries again when the device comes back online", async () => {
+  window.localStorage.setItem("hint_invite_withdrawal_v2:owner-a", "1");
+  apiFetch.mockResolvedValue(ok());
+  const stop = startInviteWithdrawalRetries();
+  window.dispatchEvent(new Event("online"));
+  await vi.waitFor(() => expect(waiting("owner-a")).toBeNull());
+  stop();
 });

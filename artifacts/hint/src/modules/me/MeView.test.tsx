@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   language: "en" as HintLanguage, profile: null as Profile | null,
   storageStatus: "local" as "local" | "unsaved" | "synced",
   save: vi.fn(), deleteHistory: vi.fn(), setPreference: vi.fn(), setTheme: vi.fn(), reduced: false,
+  closeInvites: true, invitesPending: false, retries: 0,
 }));
 vi.mock("../../lib/i18n", async importOriginal => {
   const original = await importOriginal<typeof import("../../lib/i18n")>();
@@ -26,9 +27,18 @@ vi.mock("../../lib/preferences", () => ({ HINT_PREFERENCES_UPDATED_EVENT: "hint:
 vi.mock("../../components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language selector</button> }));
 vi.mock("../../components/app/LocalProfileSwitcher", () => ({ LocalProfileSwitcher: () => <details><summary>Local profiles</summary></details> }));
 vi.mock("../../components/app/DeviceConnectionStatus", () => ({ DeviceConnectionStatus: () => null }));
+vi.mock("../../lib/serviceConsentSync", async () => {
+  const consent = await import("../../lib/serviceConsent");
+  return {
+    withdrawServiceConsent: async () => { consent.setServiceConsent(false); state.invitesPending = !state.closeInvites; return state.closeInvites; },
+    resumeInviteWithdrawal: async () => { state.retries++; if (state.closeInvites) state.invitesPending = false; return state.invitesPending ? false : true; },
+    inviteWithdrawalPending: () => state.invitesPending,
+  };
+});
 
 beforeEach(() => {
   state.language = "en"; state.profile = null; state.storageStatus = "local"; state.reduced = false;
+  state.closeInvites = true; state.invitesPending = false; state.retries = 0;
   window.localStorage.removeItem("hint-theme");
   window.localStorage.removeItem("hint_local_tarot_readings_v1");
   window.localStorage.removeItem("hint_service_consent_v1");
@@ -348,6 +358,30 @@ it("allows sharing from the page, and withdraws only after the question is answe
   expect(serviceConsentGranted()).toBe(false);
   expect(screen.getByText(SERVICE_CONSENT_COPY.en.offNote)).toBeTruthy();
   expect(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.allow })).toBeTruthy();
+});
+
+it("says when open Together invitations could not be closed, and tries again", async () => {
+  setServiceConsent(true);
+  state.closeInvites = false;
+  render(<MeView section="settings" />);
+  fireEvent.click(screen.getByTestId("button-open-services"));
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.withdraw }));
+  fireEvent.click(screen.getByTestId("button-confirm-withdraw"));
+  expect(serviceConsentGranted()).toBe(false);
+  const note = await screen.findByText(SERVICE_CONSENT_COPY.en.invitesPending);
+  expect(note.closest('[role="alert"]')).toBeTruthy();
+  state.closeInvites = true;
+  fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.invitesRetry }));
+  await waitFor(() => expect(screen.queryByText(SERVICE_CONSENT_COPY.en.invitesPending)).toBeNull());
+  expect(state.retries).toBe(1);
+});
+
+it("shows a withdrawal the server has not confirmed when the page opens again", async () => {
+  state.closeInvites = false; state.invitesPending = true;
+  render(<MeView section="settings" />);
+  fireEvent.click(screen.getByTestId("button-open-services"));
+  expect(await screen.findByText(SERVICE_CONSENT_COPY.en.invitesPending)).toBeTruthy();
+  expect(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.invitesRetry })).toBeTruthy();
 });
 
 it("says Allowed on the row once sharing is allowed", () => {

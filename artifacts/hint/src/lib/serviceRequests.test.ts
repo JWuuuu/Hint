@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { sendTarotChatMessage, setRequestGuard } from "@workspace/api-client-react";
-import { apiFetch } from "./api";
+import { sendTarotChatMessage, setAuthTokenGetter, setRequestGuard } from "@workspace/api-client-react";
+
+// The credential arrives when the test says so, to withdraw while a request waits for it.
+let releaseToken: (token: string) => void = () => {};
+const token = vi.fn(() => new Promise<string>(resolve => { releaseToken = resolve; }));
+vi.mock("./deviceSession", () => ({ getDeviceSessionToken: () => token(), invalidateDeviceSession: () => {} }));
+const { apiFetch } = await import("./api");
 import { ServiceConsentRequiredError, assertServiceRequestAllowed, sendsToServices, setServiceConsent } from "./serviceConsent";
 
 const reply = () => new Response(JSON.stringify({ message: "A fictional reply.", source: "api" }), { status: 200, headers: { "content-type": "application/json" } });
@@ -12,7 +17,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", sent);
   setRequestGuard(assertServiceRequestAllowed);
 });
-afterEach(() => { setRequestGuard(null); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.localStorage.clear(); });
+afterEach(() => { setRequestGuard(null); setAuthTokenGetter(null); token.mockClear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.localStorage.clear(); });
 
 it("does not send a reading question that was waiting when sharing was turned off", async () => {
   setServiceConsent(true);
@@ -27,6 +32,28 @@ it("does not send a reading question that was waiting when sharing was turned of
 
 it("refuses a direct service request without permission before asking for a credential", async () => {
   await expect(apiFetch("/api/speech", { method: "POST", body: "{}" })).rejects.toBeInstanceOf(ServiceConsentRequiredError);
+  expect(token).not.toHaveBeenCalled();
+  expect(sent).not.toHaveBeenCalled();
+});
+
+it("does not send a direct request when sharing is withdrawn while it waits for its credential", async () => {
+  setServiceConsent(true);
+  const request = apiFetch("/api/speech", { method: "POST", body: "{}" });
+  await vi.waitFor(() => expect(token).toHaveBeenCalled());
+  setServiceConsent(false);
+  releaseToken("a-fictional-credential");
+  await expect(request).rejects.toBeInstanceOf(ServiceConsentRequiredError);
+  expect(sent).not.toHaveBeenCalled();
+});
+
+it("does not send a reading question when sharing is withdrawn while it waits for its credential", async () => {
+  setServiceConsent(true);
+  setAuthTokenGetter(() => token());
+  const request = sendTarotChatMessage({ message: "A fictional question?" } as never);
+  await vi.waitFor(() => expect(token).toHaveBeenCalled());
+  setServiceConsent(false);
+  releaseToken("a-fictional-credential");
+  await expect(request).rejects.toBeInstanceOf(ServiceConsentRequiredError);
   expect(sent).not.toHaveBeenCalled();
 });
 

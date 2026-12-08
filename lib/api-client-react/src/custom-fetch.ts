@@ -407,7 +407,8 @@ export async function customFetch<T = unknown>(
     checkCancelled();
 
     const method = resolveMethod(input, init.method);
-    _requestGuard?.(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, method);
+    const guardUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    _requestGuard?.(guardUrl, method);
 
     if (init.body != null && (method === "GET" || method === "HEAD")) {
       throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
@@ -439,6 +440,8 @@ export async function customFetch<T = unknown>(
     const requestInfo = { method, url: resolveUrl(input) };
 
     checkCancelled();
+    // Again at the last moment: the guard's answer may have changed while the credential was fetched.
+    _requestGuard?.(guardUrl, method);
     const response = await waitFor(fetch(input, { ...init, signal, method, headers, redirect: "error", credentials: "omit" }));
     checkCancelled();
 

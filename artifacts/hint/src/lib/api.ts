@@ -42,6 +42,8 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     signal?.throwIfAborted(); identity.assertCurrent();
     const headers = new Headers(init.headers);
     headers.set("Authorization", `Bearer ${token}`);
+    // Again at the last moment: sharing may have been withdrawn while the credential was fetched.
+    assertServiceRequestAllowed(target.href, init.method ?? "GET");
     const response = await waitFor(fetch(input, { ...init, signal, headers, credentials: "omit", redirect: "error" }));
     signal?.throwIfAborted(); identity.assertCurrent();
     if (response.status === 401) invalidateDeviceSession(token);

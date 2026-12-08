@@ -23,6 +23,8 @@ const rows = [
   ["keep", "Keep allowed", "保持允许", "Mantener permitido", "許可したままにする", "허용 유지"],
   ["allow", "Allow", "允许", "Permitir", "許可する", "허용"],
   ["keepHistory", "Keep everything", "全部保留", "Conservar todo", "すべて残す", "모두 유지"],
+  ["invitesPending", "Your open Together invitations are not closed yet. Until they are, someone could still answer one.", "你发出的合盘邀请尚未关闭。关闭之前，对方仍可能回应。", "Tus invitaciones abiertas de Juntos aún no están cerradas. Hasta entonces, alguien podría responder a una.", "送った「ふたり」の招待はまだ閉じていません。閉じるまでは、相手が回答できる場合があります。", "보낸 함께 초대가 아직 닫히지 않았어요. 닫히기 전까지는 상대가 응답할 수 있어요."],
+  ["invitesRetry", "Try again", "重试", "Reintentar", "もう一度試す", "다시 시도"],
 ] as const;
 
 export type ServiceConsentCopyKey = typeof rows[number][0];

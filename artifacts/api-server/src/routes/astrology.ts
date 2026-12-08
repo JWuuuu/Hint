@@ -215,13 +215,9 @@ router.post("/astrology/recalculate-chart", withAstrologyBudget(async (req, res)
   }
 }));
 
-const inviteWithdrawalSchema = z.object({ before: z.string().datetime() });
 // Sent by the app when its owner withdraws permission; only that owner's invitations are touched.
 router.post("/compatibility/invites/withdraw", async (req, res) => {
-  const parsed = inviteWithdrawalSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ error: "Invalid withdrawal." }); return; }
-  const before = new Date(Math.min(Date.parse(parsed.data.before), Date.now()));
-  res.json({ withdrawn: await withdrawCompatibilityInvites(authenticatedOwner(req), before) });
+  res.json({ withdrawn: await withdrawCompatibilityInvites(authenticatedOwner(req)) });
 });
 router.post("/compatibility/invite", async (req, res) => {
   const parsed = inviteSchema.safeParse(req.body);
