@@ -7,8 +7,8 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "Draft is only on this screen. Local storage is unavailable.",
     "quality.retry": "Retry",
     "quality.historyError": "History could not be loaded. Available local records are shown below.",
-    "quality.clearConfirm": "Delete your readings, journal entries, drafts, collection and compatibility records? Shared compatibility links you created will stop working. Your account, birth details, language, appearance and today’s card remain.",
-    "quality.clearError": "Could not finish clearing history. Retry to complete; your account and preferences are preserved.",
+    "quality.clearConfirm": "Delete your readings, journal entries, drafts, collection and compatibility records? Shared compatibility links you created will stop working. Your profile, birth details, language, appearance and today’s card remain.",
+    "quality.clearError": "Could not finish clearing history. Retry to complete; your profile and preferences are preserved.",
     "quality.birthConflict": "Birth details disagree between saved profiles. Review and save the correct details before calculating a chart. Both original records are preserved."
   },
   "zh": {
@@ -18,8 +18,8 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "草稿仅保留在此画面。本机存储不可用。",
     "quality.retry": "重试",
     "quality.historyError": "无法加载历史。下方显示可用的本机记录。",
-    "quality.clearConfirm": "删除阅读、日记、草稿、收藏和合盘记录？你创建的合盘分享链接将失效。账号、出生资料、语言、外观和今日牌保持不变。",
-    "quality.clearError": "未能完成历史清除。请重试；账号和偏好设置已保留。",
+    "quality.clearConfirm": "删除阅读、日记、草稿、收藏和合盘记录？你创建的合盘分享链接将失效。档案、出生资料、语言、外观和今日牌保持不变。",
+    "quality.clearError": "未能完成历史清除。请重试；档案和偏好设置已保留。",
     "quality.birthConflict": "保存的出生资料不一致。请确认并保存正确资料后再计算星盘。原始记录均已保留。"
   },
   "es": {
@@ -29,8 +29,8 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "El borrador solo está en esta pantalla. El almacenamiento local no está disponible.",
     "quality.retry": "Reintentar",
     "quality.historyError": "No se pudo cargar el historial. Abajo se muestran los registros locales disponibles.",
-    "quality.clearConfirm": "¿Eliminar lecturas, diario, borradores, colección y compatibilidades? Tus enlaces de compatibilidad dejarán de funcionar. Se conservan cuenta, datos de nacimiento, idioma, apariencia y carta de hoy.",
-    "quality.clearError": "No se pudo completar el borrado. Reintenta; tu cuenta y preferencias se conservan.",
+    "quality.clearConfirm": "¿Eliminar lecturas, diario, borradores, colección y compatibilidades? Tus enlaces de compatibilidad dejarán de funcionar. Se conservan perfil, datos de nacimiento, idioma, apariencia y carta de hoy.",
+    "quality.clearError": "No se pudo completar el borrado. Reintenta; tu perfil y preferencias se conservan.",
     "quality.birthConflict": "Los perfiles guardados tienen datos de nacimiento distintos. Revisa y guarda los datos correctos antes de calcular la carta. Se conservan ambos originales."
   },
   "ja": {
@@ -40,8 +40,8 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "下書きはこの画面にのみ残っています。端末に保存できません。",
     "quality.retry": "再試行",
     "quality.historyError": "履歴を読み込めませんでした。利用可能な端末の記録を表示しています。",
-    "quality.clearConfirm": "リーディング、日記、下書き、コレクション、相性記録を削除しますか？作成した相性共有リンクは無効になります。アカウント、出生情報、言語、外観、今日のカードは保持されます。",
-    "quality.clearError": "履歴の削除が完了しませんでした。再試行してください。アカウントと設定は保持されています。",
+    "quality.clearConfirm": "リーディング、日記、下書き、コレクション、相性記録を削除しますか？作成した相性共有リンクは無効になります。プロフィール、出生情報、言語、外観、今日のカードは保持されます。",
+    "quality.clearError": "履歴の削除が完了しませんでした。再試行してください。プロフィールと設定は保持されています。",
     "quality.birthConflict": "保存された出生情報が一致しません。正しい情報を確認して保存してから計算してください。元の記録は両方保持されています。"
   },
   "ko": {
@@ -51,8 +51,8 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "초안은 이 화면에만 남아 있습니다. 기기 저장소를 사용할 수 없습니다.",
     "quality.retry": "다시 시도",
     "quality.historyError": "기록을 불러오지 못했습니다. 이용 가능한 기기 기록을 아래에 표시합니다.",
-    "quality.clearConfirm": "리딩, 일기, 초안, 컬렉션 및 궁합 기록을 삭제할까요? 생성한 궁합 공유 링크는 사용할 수 없게 됩니다. 계정, 출생 정보, 언어, 외관 및 오늘의 카드는 유지됩니다.",
-    "quality.clearError": "기록 삭제를 완료하지 못했습니다. 다시 시도하세요. 계정과 설정은 유지됩니다.",
+    "quality.clearConfirm": "리딩, 일기, 초안, 컬렉션 및 궁합 기록을 삭제할까요? 생성한 궁합 공유 링크는 사용할 수 없게 됩니다. 프로필, 출생 정보, 언어, 외관 및 오늘의 카드는 유지됩니다.",
+    "quality.clearError": "기록 삭제를 완료하지 못했습니다. 다시 시도하세요. 프로필과 설정은 유지됩니다.",
     "quality.birthConflict": "저장된 출생 정보가 서로 다릅니다. 올바른 정보를 확인하고 저장한 후 차트를 계산하세요. 원본 기록은 모두 보존됩니다."
   }
 };
