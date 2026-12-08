@@ -62,3 +62,19 @@ it("keeps the Settings page open without permission, where the choice is made", 
   expect(permissionPageOwns("/app/profile/settings?from=help", false)).toBe(false);
   expect(permissionPageOwns("/app/profile/other", false)).toBe(true);
 });
+
+it("keeps a withdrawal after a restart even when the device cannot save the new choice", async () => {
+  setServiceConsent(true);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+  setServiceConsent(false);
+  expect(serviceConsentGranted()).toBe(false);
+  // A restart reads only what the device kept.
+  vi.resetModules();
+  const restarted = await import("./serviceConsent");
+  expect(restarted.serviceConsentGranted()).toBe(false);
+});
+
+it("lets the old sign-in addresses go on to Profile without asking", () => {
+  for (const path of ["/app/login", "/app/signup", "/app/login?next=x"]) expect(permissionPageOwns(path, false), path).toBe(false);
+})
+

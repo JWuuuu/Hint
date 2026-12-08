@@ -8,6 +8,8 @@ export type BodyType<T> = T;
 
 export type AuthTokenGetter = () => Promise<string | null> | string | null;
 export type RequestIdentityContext = { signal: AbortSignal; assertCurrent: () => void };
+/** Runs before a request is sent, including one that was queued earlier; throwing stops it. */
+export type RequestGuard = (url: string, method: string) => void;
 
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
@@ -20,6 +22,11 @@ let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
 let _authFailureHandler: ((token: string) => void) | null = null;
 let _requestIdentityGetter: (() => RequestIdentityContext) | null = null;
+let _requestGuard: RequestGuard | null = null;
+
+export function setRequestGuard(guard: RequestGuard | null): void {
+  _requestGuard = guard;
+}
 
 export function setRequestIdentityGetter(getter: (() => RequestIdentityContext) | null): void {
   _requestIdentityGetter = getter;
@@ -400,6 +407,7 @@ export async function customFetch<T = unknown>(
     checkCancelled();
 
     const method = resolveMethod(input, init.method);
+    _requestGuard?.(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, method);
 
     if (init.body != null && (method === "GET" || method === "HEAD")) {
       throw new TypeError(`customFetch: ${method} requests cannot have a body.`);

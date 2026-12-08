@@ -43,18 +43,46 @@ export function setServiceConsent(granted: boolean, now = new Date()): ServiceCo
   const consent: ServiceConsent = { version: SERVICE_CONSENT_VERSION, granted, at: now.toISOString() };
   const raw = JSON.stringify(consent);
   try { window.localStorage.setItem(KEY, raw); unsaved = null; }
-  catch { unsaved = raw; }
+  catch {
+    unsaved = raw;
+    // A withdrawal must outlast a restart. Removing the saved permission needs no space, so a full
+    // device still forgets the earlier yes, and Hint asks again instead of acting on it.
+    if (!granted) try { window.localStorage.removeItem(KEY); } catch { /* nothing saved can be read either */ }
+  }
   window.dispatchEvent(new Event(CHANGED));
   return consent;
 }
 
 /** Profile stays open without permission: it is where the choice, and saved history, are managed. */
-const OPEN_WITHOUT_PERMISSION = new Set(["/app/profile", "/app/profile/settings", "/app/me", "/app/settings"]);
+// The old sign-in addresses only lead on to Profile in builds, so they stay open too.
+const OPEN_WITHOUT_PERMISSION = new Set(["/app/profile", "/app/profile/settings", "/app/me", "/app/settings", "/app/login", "/app/signup"]);
 
 /** Whether the permission page stands in for the page at this address. */
 export function permissionPageOwns(path: string, granted: boolean): boolean {
   const page = (path.split(/[?#]/, 1)[0] ?? "").replace(/\/+$/, "");
   return !granted && !OPEN_WITHOUT_PERMISSION.has(page);
+}
+
+export class ServiceConsentRequiredError extends Error {
+  constructor() { super("Sharing with the reading and chart services is turned off."); this.name = "ServiceConsentRequiredError"; }
+}
+
+/** The server routes that pass what a person wrote, said or was born with to OpenAI or AstrologyAPI. */
+const SERVICE_ROUTE = /\/api\/(?:tarot|hint|speech|transcribe|astro|astrology|ai)(?:\/|$)|\/api\/compatibility\/invite(?:\/[^/]+\/complete)?$/;
+
+export function sendsToServices(url: string, method = "GET"): boolean {
+  if (/^(?:GET|HEAD|OPTIONS)$/i.test(method)) return false;
+  let path: string;
+  try { path = new URL(url, "https://hint.invalid").pathname; } catch { return true; }
+  return SERVICE_ROUTE.test(path.replace(/\/+$/, ""));
+}
+
+/**
+ * Checked when a request is about to be sent, not when it was asked for, so a question queued
+ * before a withdrawal (offline, or after its page closed) is not sent after it.
+ */
+export function assertServiceRequestAllowed(url: string, method = "GET"): void {
+  if (sendsToServices(url, method) && !serviceConsentGranted()) throw new ServiceConsentRequiredError();
 }
 
 export function subscribeServiceConsent(listener: () => void): () => void {

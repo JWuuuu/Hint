@@ -1,7 +1,8 @@
-import { createRequestLifetime, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestIdentityGetter } from "@workspace/api-client-react";
+import { createRequestLifetime, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestGuard, setRequestIdentityGetter } from "@workspace/api-client-react";
 import { isNativeShell } from "./mobile";
 import { getDeviceSessionToken, invalidateDeviceSession } from "./deviceSession";
 import { captureIdentityContext, startIdentityCoordination } from "./identity";
+import { assertServiceRequestAllowed } from "./serviceConsent";
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "") ?? "";
 
@@ -10,6 +11,7 @@ export function configureApiClient() {
   setAuthTokenGetter(getDeviceSessionToken);
   setAuthFailureHandler(invalidateDeviceSession);
   setRequestIdentityGetter(captureIdentityContext);
+  setRequestGuard(assertServiceRequestAllowed);
   startIdentityCoordination();
 
   if (isNativeShell() && !apiBaseUrl) {
@@ -31,6 +33,7 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   if (target.origin !== expected.origin || target.protocol !== expected.protocol || target.host !== expected.host ||
       target.username || target.password || !target.pathname.startsWith(prefix)) throw new Error("Invalid API destination");
   init.signal?.throwIfAborted();
+  assertServiceRequestAllowed(target.href, init.method ?? "GET");
   const identity = captureIdentityContext();
   const { signal, dispose, waitFor } = createRequestLifetime(init.signal, identity.signal);
   try {
