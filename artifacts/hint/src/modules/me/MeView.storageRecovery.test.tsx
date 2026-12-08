@@ -67,7 +67,6 @@ it("keeps real denied profile writes in the editor, then explicitly saves and re
   const page = mountPage();
   await waitFor(() => expect(page.client.getQueryState(getGetProfileQueryKey({ anonId: owner }))?.status).toBe("success"));
   expect(getRequests).toBe(1);
-  expect(document.querySelector('[data-status="unsaved"]')).not.toBeNull();
   fireEvent.click(screen.getByTestId("button-edit-profile"));
   fireEvent.change(screen.getByTestId("input-name"), { target: { value: "Storage Recovery Reader" } });
   fireEvent.change(screen.getByTestId("input-birthdate"), { target: { value: "2000-02-29" } });
@@ -100,7 +99,6 @@ it("keeps real denied profile writes in the editor, then explicitly saves and re
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({ anonId: owner, name: "Storage Recovery Reader", birthDate: "2000-02-29" });
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(document.querySelector('[data-status="synced"]')).not.toBeNull();
   expect(readBirthProfile()).toMatchObject({ id: owner, name: "Storage Recovery Reader", birthDate: "2000-02-29" });
 
   fireEvent.click(screen.getByTestId("button-edit-profile"));
@@ -113,9 +111,14 @@ it("keeps real denied profile writes in the editor, then explicitly saves and re
   const reloaded = mountPage();
   await waitFor(() => expect(reloaded.client.getQueryState(getGetProfileQueryKey({ anonId: owner }))?.status).toBe("success"));
   expect(fetch).toHaveBeenCalledTimes(callsBeforeReload);
-  expect(document.querySelector('[data-status="local"]')).not.toBeNull();
   fireEvent.click(screen.getByTestId("button-edit-profile"));
   expect((screen.getByTestId("input-name") as HTMLInputElement).value).toBe("Storage Recovery Reader");
   expect((screen.getByTestId("input-birthdate") as HTMLInputElement).value).toBe("2000-02-29");
   expect(writes).toHaveLength(1);
+
+  // Settings is a separate page from the editor. Mounted later, it still
+  // reports how the last save of this page load ended: it reached the server.
+  reloaded.unmount();
+  render(<QueryClientProvider client={reloaded.client}><LanguageProvider><MeView section="settings" /></LanguageProvider></QueryClientProvider>);
+  expect(document.querySelector('[data-testid="button-open-storage"] [data-status="synced"]')).not.toBeNull();
 });

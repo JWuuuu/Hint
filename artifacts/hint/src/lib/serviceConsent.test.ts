@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   SERVICE_CONSENT_VERSION, readServiceConsent, serviceConsentGranted, setServiceConsent, subscribeServiceConsent,
+  permissionPageOwns,
 } from "./serviceConsent";
 
 const KEY = "hint_service_consent_v1";
@@ -54,4 +55,10 @@ it("tells listeners when the choice changes, and stops after they leave", () => 
   stop();
   setServiceConsent(false);
   expect(listener).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the Settings page open without permission, where the choice is made", () => {
+  expect(permissionPageOwns("/app/profile/settings", false)).toBe(false);
+  expect(permissionPageOwns("/app/profile/settings?from=help", false)).toBe(false);
+  expect(permissionPageOwns("/app/profile/other", false)).toBe(true);
 });

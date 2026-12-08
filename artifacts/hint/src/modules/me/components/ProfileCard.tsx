@@ -20,7 +20,7 @@ const fill = (template: string, values: Record<string, string>) =>
 /** Text presentation, so phones draw the glyph rather than an emoji. */
 const glyph = (sign: ZodiacSign) => `${SIGN_SYMBOLS[SIGN_ORDER.indexOf(sign)] ?? ""}︎`;
 
-function birthTimeLabel(time: string, locale: string): string {
+export function birthTimeLabel(time: string, locale: string): string {
   const match = /^(\d{1,2}):(\d{2})/.exec(time);
   if (!match) return time;
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" })

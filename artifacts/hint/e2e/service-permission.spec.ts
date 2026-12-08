@@ -52,7 +52,12 @@ test("a new reader is asked before anything opens, can decline into Profile, and
   await page.getByTestId("button-consent-later").click();
   await expect(page).toHaveURL(/\/app\/profile$/);
   await expect(page.locator(".me-heading h1")).toHaveText("Profile");
+  // Settings, behind the gear, is open too: it is where the choice is shown and changed.
+  await page.getByTestId("link-open-settings").click();
+  await expect(page).toHaveURL(/\/app\/profile\/settings$/);
   await expect(page.getByTestId("button-open-services").locator('[role="status"]')).toHaveText("Not allowed");
+  await page.locator(".me-settings-page > .me-back").click();
+  await expect(page).toHaveURL(/\/app\/profile$/);
   const dock = page.getByRole("navigation", { name: "Main navigation", exact: true });
   await dock.getByRole("link", { name: "Today", exact: true }).click();
   await expect(permission).toBeVisible();
@@ -78,7 +83,7 @@ test("withdrawing permission in Profile closes the app behind the question again
     localStorage.setItem("hint.preferences.v1", JSON.stringify({ reduceMotion: true, soundAndHaptics: false }));
   });
   await page.route("**/api/profile**", route => route.fulfill({ status: 404, json: { error: "PROFILE_NOT_FOUND" } }));
-  await page.goto("/app/profile?hintPreview=embedded");
+  await page.goto("/app/profile/settings?hintPreview=embedded");
   const row = page.getByTestId("button-open-services");
   await expect(row.locator('[role="status"]')).toHaveText("Allowed");
   await row.click();
@@ -98,6 +103,7 @@ test("withdrawing permission in Profile closes the app behind the question again
   await expect(page.getByTestId("service-consent")).toBeVisible();
   // Profile lets the reader allow it again without going through the question.
   await page.getByTestId("button-consent-later").click();
+  await page.getByTestId("link-open-settings").click();
   await page.getByTestId("button-open-services").click();
   await page.getByTestId("button-allow-services").click();
   await expect(page.locator(".me-choice-state strong")).toHaveText("Allowed");

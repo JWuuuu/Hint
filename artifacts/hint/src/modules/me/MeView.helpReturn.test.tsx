@@ -26,7 +26,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 for (const id of HELP_DESTINATIONS) {
   it(`returns to the ${id} row after that help page is left`, async () => {
     noteHelpLeft(id);
-    render(<MeView />);
+    render(<MeView section="settings" />);
     await waitFor(() => expect(document.activeElement).toBe(row(id)));
     // Read once: a later visit to Your space starts at the top again.
     expect(helpReturnTarget()).toBeNull();
@@ -34,7 +34,7 @@ for (const id of HELP_DESTINATIONS) {
 }
 
 it("leaves focus alone on an ordinary visit", async () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   await frames();
   expect(document.activeElement).toBe(document.body);
 });
@@ -44,13 +44,13 @@ it("ignores a help visit that ended a while ago", async () => {
   vi.spyOn(Date, "now").mockReturnValue(now - 60_000);
   noteHelpLeft("terms");
   vi.mocked(Date.now).mockReturnValue(now);
-  render(<MeView />);
+  render(<MeView section="settings" />);
   await frames();
   expect(document.activeElement).toBe(document.body);
 });
 
 it("notes which help page a row opens, so that page can place focus on its title", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(row("privacy"));
   expect(openedFromApp("privacy")).toBe(true);
   expect(openedFromApp("terms")).toBe(false);

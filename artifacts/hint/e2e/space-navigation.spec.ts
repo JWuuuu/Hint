@@ -51,7 +51,7 @@ test("Nested spaces keep a named parent alongside Home after refresh", async ({ 
     ["/app/readings/missing", "/app/readings"],
     ["/app/journal", "/app/rooms"],
     ["/app/dream", "/app/rooms"],
-    ["/privacy", "/app/profile"],
+    ["/privacy", "/app/profile/settings"],
     ["/app/compatibility/invite/missing", "/app/compatibility"],
     ["/app/compatibility/missing", "/app/compatibility"],
   ]) {

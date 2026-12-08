@@ -81,7 +81,10 @@ async function assertContentWidth(page: Page) {
   expect(overflow, "No visible text or controls exceed the phone content frame").toEqual([]);
 }
 
-async function capturePositions(page: Page, info: TestInfo, label: string) {
+/** Profile ends with its last place; Settings ends with the sign-off. */
+const LAST = { profile: ".me-sky-places li:last-child a", settings: ".me-footer .me-signoff" } as const;
+
+async function capturePositions(page: Page, info: TestInfo, label: string, where: keyof typeof LAST = "settings") {
   const scroll = page.locator(".hint-app-scroll").last();
   for (const [position, fraction] of [["top", 0], ["middle", .5], ["bottom", 1]] as const) {
     await scroll.evaluate((element, fraction) => { element.scrollTop = (element.scrollHeight - element.clientHeight) * fraction; }, fraction);
@@ -91,11 +94,35 @@ async function capturePositions(page: Page, info: TestInfo, label: string) {
   // Help now uses separate full-width rows, followed by the sign-off. At 200%
   // text the entire help group can exceed a viewport; each link is checked by
   // expandDeviceAndHelp, and the actual final content must clear the dock.
-  const last = await page.locator(".me-footer .me-signoff").boundingBox();
+  const last = await page.locator(LAST[where]).boundingBox();
   const dock = await page.locator("[data-app-tabbar]").boundingBox();
   expect(last, "Last page content exists").not.toBeNull();
   expect(last!.y, "The final row is inside the reachable scroll viewport").toBeGreaterThanOrEqual(0);
   expect(last!.y + last!.height, "The complete final row clears the navigation").toBeLessThanOrEqual(dock?.y ?? page.viewportSize()!.height);
+}
+
+/** Profile to Settings through the gear. */
+async function openSettings(page: Page, language: Language) {
+  const gear = page.getByTestId("link-open-settings");
+  await reachable(gear); await gear.click();
+  await expect(page).toHaveURL(/\/app\/profile\/settings/);
+  await expect(page.locator("#me-settings-heading")).toHaveText(ME_COPY[language].settings);
+}
+
+/** Settings back to Profile. */
+async function backToProfile(page: Page, language: Language) {
+  const back = page.locator(".me-settings-page > .me-back");
+  await reachable(back); await back.click();
+  await expect(page).toHaveURL(/\/app\/profile(\?|$)/);
+  await expect(page.locator(".me-heading h1")).toHaveText(ME_COPY[language].title);
+}
+
+/** Where the details are kept is reported on Settings: look there, then come back. */
+async function expectSaved(page: Page, status: "synced" | "local", text?: string) {
+  await openSettings(page, "en");
+  await expect(saveStatus(page)).toHaveAttribute("data-status", status);
+  if (text) await expect(saveStatus(page)).toHaveText(text);
+  await backToProfile(page, "en");
 }
 
 async function expandDeviceAndHelp(page: Page, language: Language) {
@@ -115,7 +142,7 @@ async function expandDeviceAndHelp(page: Page, language: Language) {
   await expect(page.locator('.me-storage-page a[href*="/login"], .me-storage-page a[href*="/signup"]')).toHaveCount(0);
   const back = page.locator(".me-back");
   await reachable(back); await back.click();
-  await expect(page.locator(".me-heading h1")).toHaveText(copy.title);
+  await expect(page.locator(".me-heading h1")).toHaveText(copy.settings);
 
   // The sharing choice has its own page: both services, the state, and one control to change it.
   const services = page.getByTestId("button-open-services");
@@ -125,7 +152,7 @@ async function expandDeviceAndHelp(page: Page, language: Language) {
   await expect(page.locator(".me-service")).toHaveCount(2);
   await reachable(page.locator(".me-choice-action button"));
   await reachable(page.locator(".me-back")); await page.locator(".me-back").click();
-  await expect(page.locator(".me-heading h1")).toHaveText(copy.title);
+  await expect(page.locator(".me-heading h1")).toHaveText(copy.settings);
 
   const history = page.locator(".me-data-disclosure");
   await expect(history).not.toHaveAttribute("open", "");
@@ -148,7 +175,7 @@ async function expandDeviceAndHelp(page: Page, language: Language) {
   }
 }
 
-/** The profile's save state now sits on the device row in Settings. */
+/** The profile's save state sits on the device row in Settings. */
 const saveStatus = (page: Page) => page.locator('[data-testid="button-open-storage"] [role="status"]');
 
 // Ten locale/theme definitions run on both configured phone projects: 20 combinations.
@@ -161,19 +188,27 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     await page.goto("/app/me?hintPreview=embedded");
     await expect(page).toHaveURL(/\/app\/profile/);
     await expect(page.locator(".me-heading h1")).toHaveText(copy.title);
-    await expect(page.locator("#me-envelope-name")).toHaveText(profile.name);
-    await expect(page.locator(".me-address span").last()).toHaveText(profile.birthPlace);
+    await expect(page.locator("#me-sky-name")).toHaveText(profile.name);
+    await expect(page.locator(".me-sky-born span").last()).toHaveText(profile.birthPlace);
     await settle(page);
-    await capturePositions(page, info, `me-${language}-${theme}`);
+    await capturePositions(page, info, `me-${language}-${theme}`, "profile");
     await reachable(page.getByTestId("button-edit-profile"));
-    // The envelope opens the chart; with nothing kept yet, Me offers one invitation
-    // to the first daily card instead of empty History and Collection links.
-    for (const [link, href] of [
-      [page.locator(".me-envelope-actions a"), "/app/astrology?tab=chart"],
-      [page.locator(".me-invite a"), "/app/daily"],
-    ] as const) {
-      await reachable(link); await expect(link).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
+    // Nothing on Profile is a boxed group, and the sign is drawn, never written.
+    await expect(page.locator(".me-page :is(.me-group, .me-envelope, .me-surface)")).toHaveCount(0);
+    await expect(page.locator(".me-medallion .me-constellation")).toHaveAttribute("data-sign", "taurus");
+    // One thread runs from the portrait through a star beside each of the three places.
+    const places = page.locator(".me-sky-places a");
+    await expect(places).toHaveCount(3);
+    for (const [index, href] of ["/app/astrology?tab=chart", "/app/readings", "/app/collection"].entries()) {
+      await reachable(places.nth(index)); await expect(places.nth(index)).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
     }
+    const thread = await page.locator(".me-thread-line").evaluate(line => (line as unknown as SVGPolylineElement).points.numberOfItems);
+    expect(thread, "The thread passes two small stars and the three places").toBe(6);
+    const stars = await page.locator(".me-sky-star").evaluateAll(nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
+    const words = await page.locator(".me-sky-place-copy").evaluateAll(nodes => Math.min(...nodes.map(node => node.getBoundingClientRect().left)));
+    expect(Math.max(...stars.map(([x]) => x!)), "Every star, and so the thread, stays left of the words").toBeLessThan(words - 8);
+    await assertContentWidth(page);
+    await openSettings(page, language);
 
     const alternate = theme === "bright" ? "dark" : "bright";
     const themeButton = page.locator(`.me-theme-button[data-theme="${alternate}"]`);
@@ -203,9 +238,11 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     await capturePositions(page, info, `me-${language}-${theme}-expanded`);
     // These reversible settings survive a fresh mount without a profile/API mutation.
     await page.reload();
-    await expect(page.locator("#me-envelope-name")).toHaveText(profile.name);
+    await expect(page.locator("#me-settings-heading")).toHaveText(copy.settings);
     await expect(page.locator(".me-page")).toHaveAttribute("data-reduced-motion", "true");
     expect(await page.evaluate(() => localStorage.getItem("hint-language"))).toBe(language);
+    await backToProfile(page, language);
+    await expect(page.locator("#me-sky-name")).toHaveText(profile.name);
     expect(errors).toEqual([]);
   });
 }
@@ -248,17 +285,17 @@ test("Me editor retains failed local saves, retries, and returns focus on cancel
 
   await page.evaluate(() => (window as any).__restoreMeStorage());
   await save.click();
-  await expect(page.locator("#me-envelope-name")).toHaveText("Mira — a retained fictional edit");
-  await expect(saveStatus(page)).toHaveAttribute("data-status", "synced");
+  await expect(page.locator("#me-sky-name")).toHaveText("Mira — a retained fictional edit");
   await expect(edit).toBeFocused(); expect(saves).toBe(1);
+  await expectSaved(page, "synced");
   const saved = await page.evaluate(owner => JSON.parse(localStorage.getItem(`hint_profile_v2_${owner}`)!), owner);
   expect(saved.birthTime).toBeNull(); expect(saved.latitude).toBeNull(); expect(saved.longitude).toBeNull(); expect(saved.timezone).toBeNull();
   await edit.click(); await name.fill("Discard this unsaved edit");
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   await reachable(cancel); await cancel.click();
-  await expect(edit).toBeFocused(); await expect(page.locator("#me-envelope-name")).toHaveText("Mira — a retained fictional edit");
+  await expect(edit).toBeFocused(); await expect(page.locator("#me-sky-name")).toHaveText("Mira — a retained fictional edit");
   expect(saves).toBe(1);
-  await page.reload(); await expect(page.locator("#me-envelope-name")).toHaveText("Mira — a retained fictional edit");
+  await page.reload(); await expect(page.locator("#me-sky-name")).toHaveText("Mira — a retained fictional edit");
   await edit.click(); await expect(page.getByTestId("input-birthtime")).toHaveValue("");
   await page.getByRole("button", { name: ME_COPY.en.back, exact: true }).click(); await expect(edit).toBeFocused();
 });
@@ -270,12 +307,11 @@ test("Me editor identifies an offline save as local and keeps it after reload", 
   await page.getByTestId("button-edit-profile").click();
   await page.getByTestId("input-name").fill("Mira — locally saved fictional reader");
   await page.getByTestId("button-save-profile").click();
-  await expect(page.locator("#me-envelope-name")).toHaveText("Mira — locally saved fictional reader");
-  await expect(saveStatus(page)).toHaveAttribute("data-status", "local");
-  await expect(saveStatus(page)).toHaveText(QUALITY_COPY.en["quality.savedLocal"]);
+  await expect(page.locator("#me-sky-name")).toHaveText("Mira — locally saved fictional reader");
+  await expectSaved(page, "local", QUALITY_COPY.en["quality.savedLocal"]);
   await page.reload();
-  await expect(page.locator("#me-envelope-name")).toHaveText("Mira — locally saved fictional reader");
-  await expect(saveStatus(page)).toHaveAttribute("data-status", "local");
+  await expect(page.locator("#me-sky-name")).toHaveText("Mira — locally saved fictional reader");
+  await expectSaved(page, "local");
 });
 
 test("Me Spanish SE 200% text retains long names, places and expanded details", async ({ page }, info) => {
@@ -285,21 +321,27 @@ test("Me Spanish SE 200% text retains long names, places and expanded details", 
   const longPlace = "San Cristóbal de las Casas, Chiapas — https://fictional.example/" + "longbirthplace".repeat(6);
   await seed(page, "es", "bright", { ...profile, name: longName, birthPlace: longPlace });
   await page.goto("/app/profile?hintPreview=embedded");
-  await expect(page.locator("#me-envelope-name")).toHaveText(longName); await settle(page);
+  await expect(page.locator("#me-sky-name")).toHaveText(longName); await settle(page);
   // Text-only web reflow: this is not a substitute for physical iOS Dynamic Type.
-  await page.locator(".me-page, [data-app-tabbar]").evaluateAll(roots => {
-    const elements = roots.flatMap(root => [...root.querySelectorAll<HTMLElement>("p,h1,h2,h3,strong,span,summary,button,a,dt,dd,input")]).filter(element => !element.closest("svg"));
+  const doubleText = () => page.locator(".me-page, [data-app-tabbar]").evaluateAll(roots => {
+    const elements = roots.flatMap(root => [...root.querySelectorAll<HTMLElement>("p,h1,h2,h3,strong,span,summary,button,a,dt,dd,input")]).filter(element => !element.closest("svg") && !element.dataset.doubled);
     const sizes = elements.map(element => [element, parseFloat(getComputedStyle(element).fontSize)] as const);
-    for (const [element, size] of sizes) element.style.fontSize = `${size * 2}px`;
+    for (const [element, size] of sizes) { element.style.fontSize = `${size * 2}px`; element.dataset.doubled = "1"; }
   });
+  await doubleText();
   await assertContentWidth(page);
-  await capturePositions(page, info, "me-es-200text");
+  await capturePositions(page, info, "me-es-200text", "profile");
   await reachable(page.getByTestId("button-edit-profile"));
+  for (const place of await page.locator(".me-sky-places a").all()) await reachable(place);
+  await openSettings(page, "es");
+  await doubleText();
   await expandDeviceAndHelp(page, "es");
+  await doubleText();
   await assertContentWidth(page);
   await capturePositions(page, info, "me-es-200text-expanded");
-  await expect(page.locator("#me-envelope-name")).toHaveText(longName);
-  await expect(page.locator(".me-address span").last()).toHaveText(longPlace);
+  await backToProfile(page, "es");
+  await expect(page.locator("#me-sky-name")).toHaveText(longName);
+  await expect(page.locator(".me-sky-born span").last()).toHaveText(longPlace);
 });
 
 for (const reopen of [false, true]) {
@@ -325,7 +367,7 @@ for (const reopen of [false, true]) {
     await expect(save).toBeDisabled();
     if (reopen) {
       await page.getByRole("button", { name: ME_COPY.en.back, exact: true }).click();
-      await expect(page.locator("#me-envelope-name")).toHaveText(firstName);
+      await expect(page.locator("#me-sky-name")).toHaveText(firstName);
       await edit.click();
       await expect(page.locator("#me-edit-heading")).toBeFocused();
       await expect(name).toHaveValue(firstName);
@@ -340,10 +382,10 @@ for (const reopen of [false, true]) {
     expect(submittedNames).toEqual([firstName]);
     expect(await page.evaluate(owner => JSON.parse(localStorage.getItem(`hint_profile_v2_${owner}`)!).name, owner)).toBe(firstName);
     await save.click();
-    await expect(page.locator("#me-envelope-name")).toHaveText(newerName);
-    await expect(saveStatus(page)).toHaveAttribute("data-status", "synced");
+    await expect(page.locator("#me-sky-name")).toHaveText(newerName);
     await expect(edit).toBeFocused();
     expect(submittedNames).toEqual([firstName, newerName]);
-    await page.reload(); await expect(page.locator("#me-envelope-name")).toHaveText(newerName);
+    await expectSaved(page, "synced");
+    await page.reload(); await expect(page.locator("#me-sky-name")).toHaveText(newerName);
   });
 }

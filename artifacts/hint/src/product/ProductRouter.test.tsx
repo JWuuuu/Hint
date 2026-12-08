@@ -6,7 +6,7 @@ import { ProductRouter } from "./ProductRouter";
 vi.mock("../lib/i18n", () => ({ useLanguage: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../lib/LocalizedText", () => ({ LocalizedText: ({ text }: { text: string }) => <>{text}</> }));
 vi.mock("../modules/auth", () => ({ LoginView: () => <p>Sign-in preview</p> }));
-vi.mock("../modules/me", () => ({ MeView: () => <p>Profile page</p> }));
+vi.mock("../modules/me", () => ({ MeView: ({ section }: { section?: string }) => <p>{section === "settings" ? "Settings page" : "Profile page"}</p> }));
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); window.history.replaceState(null, "", "/"); });
 
@@ -27,4 +27,18 @@ it("still opens the sign-in preview in a build that asks for it", async () => {
   render(<ProductRouter />);
   expect(await screen.findByText("Sign-in preview")).toBeTruthy();
   expect(window.location.pathname).toBe("/app/signup");
+});
+
+it("opens Settings as its own page under Profile", async () => {
+  window.history.replaceState(null, "", "/app/profile/settings");
+  render(<ProductRouter />);
+  expect(await screen.findByText("Settings page")).toBeTruthy();
+  expect(window.location.pathname).toBe("/app/profile/settings");
+});
+
+it("sends the old settings address to the Settings page", async () => {
+  window.history.replaceState(null, "", "/app/settings");
+  render(<ProductRouter />);
+  expect(await screen.findByText("Settings page")).toBeTruthy();
+  expect(window.location.pathname).toBe("/app/profile/settings");
 });

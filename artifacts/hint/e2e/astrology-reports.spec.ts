@@ -317,7 +317,7 @@ test("clearing history commits before deleting stored letters and keeps birth de
     );
   // Me lives at /app/profile. The old /app/me alias redirects there without its query, so the
   // reload after a successful clear would lose the embedded flag and land in the dev preview frame.
-  await page.goto("/app/profile?hintPreview=embedded");
+  await page.goto("/app/profile/settings?hintPreview=embedded");
   await page.locator(".me-data-disclosure > summary").click();
   // Clearing is confirmed inside the page, not in a browser dialog.
   await page.getByTestId("button-clear-history").click();

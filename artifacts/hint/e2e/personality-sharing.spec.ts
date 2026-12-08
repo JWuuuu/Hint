@@ -161,9 +161,14 @@ test("Personality ignores a late English export after changing language and crea
   await deferExport(page);
   await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Profile", exact: true }).click();
   await page.getByRole("button", { name: "Leave and start fresh", exact: true }).click();
+  // The language choice lives in Settings, behind the gear on Profile.
+  await page.getByTestId("link-open-settings").click();
   await page.getByTestId("button-language-toggle").first().click();
   await page.getByRole("option", { name: "日本語", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  // Back twice: Settings to Profile, then Profile to the quiz that was left.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app\/profile(\?|$)/);
   await page.goBack();
   await expect(page.getByTestId("personality-share")).toHaveCount(0);
   await page.getByRole("button", { name: "前の診断に戻る", exact: true }).click();

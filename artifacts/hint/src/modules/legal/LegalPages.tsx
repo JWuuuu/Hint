@@ -12,7 +12,7 @@ import { clearHelpOpened, noteHelpLeft, noteHelpOpened, openedFromApp, type Help
 
 function useLegalLanguage() {
   const { t, language } = useLanguage();
-  return { t: (key: string) => RELEASE_COPY[language][key] ?? t(key) };
+  return { t: (key: string) => RELEASE_COPY[language][key] ?? t(key), settings: ME_COPY[language].settings };
 }
 
 function LegalText({ children }: { children: string }) {
@@ -62,7 +62,7 @@ function LegalScreen({ id, children }: { id: HelpDestination; children: ReactNod
         ref={root}
         className="hint-help-screen"
         data-help-screen={id}
-        onClickCapture={event => { if (event.target instanceof Element && event.target.closest('a[href$="/app/profile"]')) noteHelpLeft(id); }}
+        onClickCapture={event => { if (event.target instanceof Element && event.target.closest('a[href$="/app/profile/settings"]')) noteHelpLeft(id); }}
       >
         <HelpPage.Provider value={id}>{children}</HelpPage.Provider>
       </div>
@@ -115,7 +115,7 @@ function DisclaimerPanel() {
 }
 
 export function PrivacyPolicyView() {
-  const { t } = useLegalLanguage();
+  const { t, settings } = useLegalLanguage();
   return (
     <LegalScreen id="privacy">
       <div className="hint-legal-reading">
@@ -124,8 +124,8 @@ export function PrivacyPolicyView() {
         title={t("me.privacyPolicy")}
         subtitle={t("legal.privacySubtitle")}
         sigil={ShieldCheck}
-        backHref="/app/profile"
-        backLabel={t("nav.me")}
+        backHref="/app/profile/settings"
+        backLabel={settings}
       />
       <DisclaimerPanel />
 
@@ -154,7 +154,7 @@ export function PrivacyPolicyView() {
 }
 
 export function AboutView() {
-  const { t } = useLegalLanguage();
+  const { t, settings } = useLegalLanguage();
   return (
     <LegalScreen id="about">
       <div className="hint-legal-reading hint-legal-about">
@@ -163,8 +163,8 @@ export function AboutView() {
         title={t("legal.aboutTitle")}
         subtitle={t("legal.aboutSubtitle")}
         sigil={Info}
-        backHref="/app/profile"
-        backLabel={t("nav.me")}
+        backHref="/app/profile/settings"
+        backLabel={settings}
       />
       <DisclaimerPanel />
 
@@ -189,7 +189,7 @@ export function AboutView() {
 }
 
 export function TermsView() {
-  const { t } = useLegalLanguage();
+  const { t, settings } = useLegalLanguage();
   return (
     <LegalScreen id="terms">
       <div className="hint-legal-reading">
@@ -198,8 +198,8 @@ export function TermsView() {
         title={t("me.terms")}
         subtitle={t("legal.termsSubtitle")}
         sigil={ScrollText}
-        backHref="/app/profile"
-        backLabel={t("nav.me")}
+        backHref="/app/profile/settings"
+        backLabel={settings}
       />
       <DisclaimerPanel />
 
@@ -224,7 +224,7 @@ export function TermsView() {
 }
 
 export function DisclaimerView() {
-  const { t } = useLegalLanguage();
+  const { t, settings } = useLegalLanguage();
   return (
     <LegalScreen id="disclaimer">
       <div className="hint-legal-reading">
@@ -233,8 +233,8 @@ export function DisclaimerView() {
         title={t("legal.disclaimerTitle")}
         subtitle={t("legal.disclaimerSubtitle")}
         sigil={ShieldCheck}
-        backHref="/app/profile"
-        backLabel={t("nav.me")}
+        backHref="/app/profile/settings"
+        backLabel={settings}
       />
       <DisclaimerPanel />
 
@@ -259,7 +259,7 @@ export function DisclaimerView() {
 }
 
 export function ContactView() {
-  const { t } = useLegalLanguage();
+  const { t, settings } = useLegalLanguage();
   return (
     <LegalScreen id="contact">
       <ScreenHeader
@@ -267,8 +267,8 @@ export function ContactView() {
         title={t("me.contact")}
         subtitle={t("legal.contactSubtitle")}
         sigil={Mail}
-        backHref="/app/profile"
-        backLabel={t("nav.me")}
+        backHref="/app/profile/settings"
+        backLabel={settings}
       />
       <DisclaimerPanel />
 

@@ -43,10 +43,10 @@ for (const [id, Page] of pages) {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it(`${id}: Back goes to Profile and names the row to return to`, () => {
+  it(`${id}: Back goes to Settings and names the row to return to`, () => {
     const view = render(<Page />);
-    const back = screen.getByRole("link", { name: "Profile" });
-    expect(back.getAttribute("href")).toBe("/app/profile");
+    const back = screen.getByRole("link", { name: "Settings" });
+    expect(back.getAttribute("href")).toBe("/app/profile/settings");
     expect(helpReturnTarget()).toBeNull();
     back.addEventListener("click", event => event.preventDefault());
     fireEvent.click(back);

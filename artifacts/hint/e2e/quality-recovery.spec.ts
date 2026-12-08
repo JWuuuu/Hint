@@ -129,7 +129,7 @@ test("a new local beta profile returns to the invitation after onboarding", asyn
 });
 
 test("language options escape the settings card and support dismissal", async ({ page }) => {
-  await page.goto("/app/me?hintPreview=embedded");
+  await page.goto("/app/profile/settings?hintPreview=embedded");
   const toggle = page.getByTestId("button-language-toggle").last();
   await toggle.click();
   const menu = page.getByRole("listbox");
@@ -191,7 +191,7 @@ test("history errors retain local records and provide retry", async ({ page }) =
 test("history deletion failure preserves data and successful retry keeps preferences", async ({ page }) => {
   let fail = true;
   await page.route("**/api/history?**", route => route.fulfill({ status: fail ? 503 : 204, body: "" }));
-  await page.goto("/app/me?hintPreview=embedded");
+  await page.goto("/app/profile/settings?hintPreview=embedded");
   await page.evaluate(() => localStorage.setItem("hint_text_draft_v1:fixture:ask:", "keep-other-owner"));
   // The app creates the identity after the first render; wait for it before keeping a copy.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("hint_anon_id"))).toBeTruthy();

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Settings } from "lucide-react";
+import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
 import { AppScreen, SpaceNavigation } from "../../components/app/AppChrome";
 import { useProfile } from "../../lib/useProfile";
 import { ProfileForm } from "../../components/app/ProfileForm";
-import { ProfileCard, type SkySigns } from "./components/ProfileCard";
+import type { SkySigns } from "./components/ProfileCard";
+import { ProfileSky } from "./components/ProfileSky";
 import { SettingsList } from "./components/SettingsList";
 import { LetterClose } from "./components/Postscript";
 import { StoragePanel } from "./components/StoragePanel";
@@ -12,8 +14,8 @@ import { ServicesPanel } from "./components/ServicesPanel";
 import { useLanguage } from "../../lib/i18n";
 import { useMotionPolicy } from "../../lib/motionPolicy";
 import { ME_COPY } from "./meCopy";
-import { PracticeLedger, type KeptLetter } from "./components/PracticeLedger";
-import { practiceRhythm, type PracticeEntry } from "./utils";
+import type { KeptLetter } from "./components/PracticeLedger";
+import type { PracticeEntry } from "./utils";
 import { getAnonId } from "../../lib/identity";
 import { verifiedBirthProfile } from "../../lib/astro/verifiedBirthChart";
 import { readChart } from "../astrology/chartState";
@@ -25,6 +27,8 @@ import "./me.css";
 
 type Practice = { entries: PracticeEntry[]; letters: KeptLetter[]; personality: string | null };
 type View = "home" | "edit" | "storage" | "services";
+/** Profile is the person; Settings is the everyday choices, their data and help. */
+export type MeSection = "profile" | "settings";
 /** Each inner page: the title that takes focus on arrival, and the control that gets it back. */
 const INNER_PAGE: Record<Exclude<View, "home">, { title: string; opener: string }> = {
   edit: { title: "#me-edit-heading", opener: '[data-testid="button-edit-profile"]' },
@@ -79,11 +83,12 @@ function readSigns(profile: Profile | null): SkySigns | null {
 }
 
 /**
- * A personal page: the envelope addressed to you, postmarked with the days you
- * came back; the letters you kept; then the everyday choices, your data and
- * help as plain groups, and a sign-off. Device plumbing lives one step away.
+ * Profile is one sky: the person drawn as their constellation, their birth
+ * details, and a thread through the places that are theirs. Settings, a step
+ * away behind the gear, holds the everyday choices, your data and help, with
+ * device plumbing one step further.
  */
-export function MeView() {
+export function MeView({ section = "profile" }: { section?: MeSection }) {
   const { profile, saveProfile, isSaving, storageStatus } = useProfile();
   const [view, setView] = useState<View>("home");
   const { language, t } = useLanguage();
@@ -95,8 +100,7 @@ export function MeView() {
   const editRevision = useRef(0);
   const [practice, setPractice] = useState(readPractice);
   const signs = useMemo(() => attempt(() => readSigns(profile), null), [profile, practice]);
-  const rhythm = useMemo(() => practiceRhythm(practice.entries), [practice]);
-  // The letter rises and its constellation draws in once per app session.
+  // The constellation and its thread draw in once per app session.
   const [reveal] = useState(() => !reduced && !attempt(() => sessionStorage.getItem(REVEAL_KEY) === "1", true));
   useEffect(() => { if (reveal) attempt(() => sessionStorage.setItem(REVEAL_KEY, "1"), undefined); }, [reveal]);
 
@@ -163,13 +167,19 @@ export function MeView() {
         <header className="me-heading"><p className="me-kicker">{copy.localProfile}</p><h1 id="me-edit-heading" tabIndex={-1}>{t("me.editProfile")}</h1><p>{copy.editIntro}</p></header>
         <div className="me-surface me-form" onChangeCapture={() => { editRevision.current += 1; }}><ProfileForm initial={profile} submitLabel={t("me.saveChanges")} onSubmit={handleSave} isSaving={isSaving} onCancel={finishEditing} /></div>
       </section> : view === "storage" ? <StoragePanel onBack={() => setView("home")} />
-        : view === "services" ? <ServicesPanel onBack={() => setView("home")} /> : <>
-        <SpaceNavigation />
-        <header className="me-heading"><h1>{copy.title}</h1></header>
-        <ProfileCard profile={profile} onEdit={beginEditing} signs={signs} rhythm={practice.entries.length ? rhythm : null} reveal={reveal} />
-        <PracticeLedger entries={practice.entries} letters={practice.letters} personality={practice.personality} />
-        <div id="me-settings" className="scroll-mt-6"><SettingsList /></div>
-        <LetterClose onOpenStorage={() => setView("storage")} onOpenServices={() => setView("services")} storageStatus={storageStatus} />
+        : view === "services" ? <ServicesPanel onBack={() => setView("home")} />
+        : section === "settings" ? <section className="me-settings-page" aria-labelledby="me-settings-heading">
+          <Link href="/app/profile" className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</Link>
+          <header className="me-heading"><h1 id="me-settings-heading">{copy.settings}</h1></header>
+          <div id="me-settings"><SettingsList /></div>
+          <LetterClose onOpenStorage={() => setView("storage")} onOpenServices={() => setView("services")} storageStatus={storageStatus} />
+        </section> : <>
+        <header className="me-heading me-sky-bar">
+          <SpaceNavigation />
+          <h1>{copy.title}</h1>
+          <Link href="/app/profile/settings" className="me-gear" aria-label={copy.settings} data-testid="link-open-settings"><Settings size={20} strokeWidth={1.6} aria-hidden="true" /></Link>
+        </header>
+        <ProfileSky profile={profile} onEdit={beginEditing} sun={signs?.sun ?? null} lettersKept={practice.entries.length} reveal={reveal} />
       </>}
     </div>
   </AppScreen>;

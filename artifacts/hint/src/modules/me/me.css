@@ -463,3 +463,84 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
   --hint-surface-soft: #50445f;
   --hint-rose: #d7aac5;
 }
+
+/* ── Profile on one sky ─────────────────────────────────────────────────────
+   Nothing here is a plate. The person is drawn as their Sun constellation in a
+   round portrait; their name and birth details sit straight on the sky; one
+   thread leaves the portrait and runs through three stars, each a place that
+   is theirs. Gold stays with the stars, as on Today. */
+.me-page {
+  --me-medal: radial-gradient(circle at 36% 28%, #fff 0%, #f7f0fa 60%, #ede2f3 100%);
+  --me-medal-line: rgba(120, 96, 140, .26);
+  --me-halo: rgba(196, 168, 224, .36);
+  --me-thread: rgba(110, 86, 134, .5);
+}
+[data-hint-theme="dark"] .me-page {
+  --me-medal: radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .06) 62%, rgba(255, 255, 255, .02) 100%);
+  --me-medal-line: rgba(255, 255, 255, .22);
+  --me-halo: rgba(205, 185, 232, .28);
+  --me-thread: rgba(238, 226, 246, .5);
+}
+/* One bar, like a native title bar: Home on the left, the page name in the middle, the gear on the right. */
+.me-heading.me-sky-bar { position: relative; z-index: 1; min-height: 44px; padding: 0 .1rem; }
+.me-sky-bar [data-space-navigation] { margin: 0; }
+.me-heading.me-sky-bar h1 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--font-sans); font-size: .6875rem; font-weight: 600; letter-spacing: .14em; line-height: 44px; text-transform: uppercase; white-space: nowrap; color: var(--me-muted); }
+.me-gear { position: absolute; right: .1rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--me-line); background: var(--me-soft); color: var(--me-ink); }
+.me-gear:active { background: var(--me-accent-soft); }
+
+.me-sky { position: relative; padding: 1.1rem .35rem 4.5rem; }
+.me-thread { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
+.me-thread-line, .me-thread-tail { fill: none; stroke: var(--me-thread); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.me-thread-tail { stroke-dasharray: 1.5 6; }
+.me-thread-dot { fill: var(--me-ink); opacity: .8; }
+
+.me-sky-you { position: relative; z-index: 1; isolation: isolate; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.me-medallion { position: relative; display: grid; place-items: center; width: 7.75rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--me-medal-line); background: var(--me-medal); }
+.me-medallion::before { content: ""; position: absolute; inset: -3rem; z-index: -1; border-radius: 50%; background: radial-gradient(circle, var(--me-halo) 0%, transparent 68%); pointer-events: none; }
+.me-medallion .me-constellation { width: 88%; margin: 0; filter: drop-shadow(0 0 3px var(--me-star-glow)); }
+.me-sky-name { margin: .95rem 0 0; font-family: var(--font-serif); font-size: 2.5rem; font-weight: 400; letter-spacing: -.012em; line-height: 1.15; text-wrap: balance; }
+.me-sky-born { margin: .4rem 0 0; font-family: var(--font-serif); font-style: italic; font-size: 1.125rem; line-height: 1.45; text-wrap: balance; }
+.me-sky-born:lang(zh), .me-sky-born:lang(ja), .me-sky-born:lang(ko) { font-style: normal; }
+.me-sky-born[data-prompt="true"] { max-width: 19rem; font-family: var(--font-sans); font-style: normal; font-size: .875rem; line-height: 1.6; color: var(--me-muted); }
+.me-sky-note { margin: .15rem 0 0; font-size: .8125rem; line-height: 1.5; color: var(--me-muted); }
+.me-sky-edit { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; margin-top: .2rem; padding: 0 .9rem; font-family: var(--font-serif); font-size: 1.0625rem; color: var(--me-ink); }
+.me-sky-edit:active { opacity: .7; }
+.me-page .me-sky-add { margin-top: 1rem; }
+
+.me-sky-places { position: relative; z-index: 1; display: grid; gap: 1.35rem; margin: 2.4rem 0 0; padding: 0; list-style: none; }
+.me-sky-place { position: relative; display: block; min-height: 3.25rem; padding-left: 6.25rem; color: var(--me-ink); }
+.me-sky-place:active { opacity: .7; }
+.me-sky-star { position: absolute; left: var(--x, 36px); top: .95rem; width: 1.25rem; height: 1.25rem; transform: translate(-50%, -50%); }
+.me-sky-star svg { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--me-star); filter: drop-shadow(0 0 5px var(--me-star-glow)) drop-shadow(0 0 12px var(--me-star-glow)); }
+.me-sky-place-copy { display: block; min-width: 0; }
+.me-sky-place strong { display: flex; align-items: center; gap: .5rem; font-family: var(--font-serif); font-size: 1.5rem; font-weight: 400; line-height: 1.25; }
+.me-sky-place strong svg { flex-shrink: 0; color: var(--me-muted); }
+.me-sky-place-copy > span { display: block; margin-top: .12rem; font-size: .8125rem; line-height: 1.5; color: var(--me-muted); text-wrap: pretty; }
+
+/* Arrival, once a session: the constellation, then the thread, then each star in turn. */
+.me-medallion .me-constellation[data-reveal] .me-constellation-line { animation-delay: calc(320ms + var(--i) * 110ms); }
+.me-medallion .me-constellation[data-reveal] .me-constellation-star { animation-delay: calc(120ms + var(--i) * 70ms); }
+.me-sky[data-reveal] .me-thread-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: me-line-draw 1300ms ease-in-out 900ms forwards; }
+.me-sky[data-reveal] :is(.me-thread-dot, .me-thread-tail) { opacity: 0; animation: me-thread-in 500ms ease-out 2300ms forwards; }
+.me-sky[data-reveal] .me-sky-star { opacity: 0; animation: me-sky-star-in 520ms ease-out forwards; animation-delay: calc(1500ms + var(--i) * 300ms); }
+@keyframes me-thread-in { to { opacity: .8; } }
+@keyframes me-sky-star-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.35); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+/* A small phone keeps the same page, a little closer together. */
+@media (max-height: 700px) {
+  .me-medallion { width: 6.25rem; }
+  .me-sky-name { margin-top: .7rem; font-size: 2.125rem; }
+  .me-sky-places { gap: 1rem; margin-top: 1.5rem; }
+}
+
+/* ── Settings, one step from Profile ───────────────────────────────────────
+   The same rows and controls as before, laid straight on the sky: a small
+   label over each group and a hairline between rows, no plates. */
+.me-settings-page .me-heading { padding-bottom: .3rem; }
+.me-settings-page .me-heading h1 { font-size: 2.25rem; }
+.me-settings-page .me-section { margin-top: 1.7rem; }
+.me-settings-page .me-section-heading { margin-bottom: 0; }
+.me-settings-page .me-section-heading h2 { font-family: var(--font-sans); font-size: .6875rem; font-weight: 600; letter-spacing: .14em; line-height: 1.5; text-transform: uppercase; color: var(--me-muted); }
+.me-page .me-settings-page .me-group { margin-top: .2rem; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
+.me-settings-page :is(.me-settings-row, .me-control-row, .me-mood, .me-disclosure-summary) { padding-left: .35rem; padding-right: .35rem; }
+.me-settings-page .me-signoff { margin-top: 2rem; }

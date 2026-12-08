@@ -49,7 +49,7 @@ export function setServiceConsent(granted: boolean, now = new Date()): ServiceCo
 }
 
 /** Profile stays open without permission: it is where the choice, and saved history, are managed. */
-const OPEN_WITHOUT_PERMISSION = new Set(["/app/profile", "/app/me", "/app/settings"]);
+const OPEN_WITHOUT_PERMISSION = new Set(["/app/profile", "/app/profile/settings", "/app/me", "/app/settings"]);
 
 /** Whether the permission page stands in for the page at this address. */
 export function permissionPageOwns(path: string, granted: boolean): boolean {

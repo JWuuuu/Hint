@@ -108,7 +108,9 @@ function ProductPage() {
   if (path === "/astrology") return <AstrologyView />;
   if (path === "/collection") return <CardCollectionView />;
   if (path === "/profile") return <MeView />;
-  if (path === "/me" || path === "/settings") return <RedirectTo to="/app/profile" />;
+  if (path === "/profile/settings") return <MeView section="settings" />;
+  if (path === "/settings") return <RedirectTo to="/app/profile/settings" />;
+  if (path === "/me") return <RedirectTo to="/app/profile" />;
   if (path === "/ask") return <AskHint />;
   if (path === "/rooms") return <RoomsLibrary />;
   if (path.startsWith("/readings/")) return <ReadingDetailView />;

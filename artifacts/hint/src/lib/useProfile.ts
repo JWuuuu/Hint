@@ -52,9 +52,18 @@ function writeLocalProfile(anonId: string, input: Omit<ProfileInput, "anonId">):
   return profile;
 }
 
+type StorageStatus = "synced" | "local" | "unsaved";
+/**
+ * How the last save in this page load ended, per owner. The editor is on
+ * Profile and the row that reports where details are kept is on Settings, a
+ * separate page, so the answer has to outlive the page that made the save.
+ */
+const lastSave = new Map<string, StorageStatus>();
+
 export function useProfile() {
   const anonId = getAnonId();
-  const [storageStatus, setStorageStatus] = useState<"synced" | "local" | "unsaved">(() => readBirthProfile() ? "local" : "unsaved");
+  const [storageStatus, setStatus] = useState<StorageStatus>(() => readBirthProfile() ? lastSave.get(anonId) ?? "local" : "unsaved");
+  const setStorageStatus = (status: StorageStatus) => { lastSave.set(anonId, status); setStatus(status); };
   const queryClient = useQueryClient();
   const queryKey = getGetProfileQueryKey({ anonId });
 

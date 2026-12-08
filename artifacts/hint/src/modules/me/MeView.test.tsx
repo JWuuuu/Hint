@@ -39,20 +39,31 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 const READINGS_KEY = "hint_local_tarot_readings_v1";
 
-it("invites a first reading and birth details instead of showing empty counts", () => {
+it("opens on one sky: an invitation to add birth details, three places, and the way to Settings", () => {
   render(<MeView />);
-  expect(screen.getByText(ME_COPY.en.firstLetterTitle)).toBeTruthy();
-  expect(screen.getByRole("link", { name: ME_COPY.en.firstLetterAction }).getAttribute("href")).toBe("/app/daily");
+  expect(screen.getByRole("heading", { level: 1, name: ME_COPY.en.title })).toBeTruthy();
   expect(screen.getByTestId("button-edit-profile").textContent).toBe(ME_COPY.en.addBirth);
+  expect(screen.getByText(ME_COPY.en.birthPrompt)).toBeTruthy();
+  const places = [...document.querySelectorAll<HTMLAnchorElement>(".me-sky-places a")];
+  expect(places.map(place => place.getAttribute("href"))).toEqual(["/app/astrology?tab=chart", "/app/readings", "/app/collection"]);
+  expect(places.map(place => place.querySelector("strong")?.textContent)).toEqual([ME_COPY.en.chart, ME_COPY.en.keptHeading, ME_COPY.en.collection]);
+  // Nothing kept yet: an invitation, never an empty count.
+  expect(places[1]!.textContent).toContain(ME_COPY.en.readingsNone);
+  expect(places[2]!.textContent).toContain(ME_COPY.en.collectionDetail);
   expect(screen.queryByText(/\b0 of\b/)).toBeNull();
-  // Nothing kept yet, so the envelope carries no postmark.
-  expect(document.querySelector(".me-postmark")).toBeNull();
-  expect(screen.queryByRole("link", { name: /See all/ })).toBeNull();
-  expect(screen.getByRole("link", { name: /Find your type/ }).getAttribute("href")).toBe("/app/personalities");
+  expect(screen.queryByText(/See all/)).toBeNull();
+  // Each place hangs on its own star, and one thread runs through them.
+  expect(document.querySelectorAll(".me-sky-places .me-sky-star")).toHaveLength(3);
+  expect(document.querySelector(".me-thread")?.getAttribute("aria-hidden")).toBe("true");
+  expect(screen.getByRole("link", { name: ME_COPY.en.settings }).getAttribute("href")).toBe("/app/profile/settings");
+  // Settings, your data and help live one step away, and nothing here is a boxed group.
+  expect(screen.queryByTestId("button-open-storage")).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(document.querySelector(".me-group, .me-envelope, .me-letter-stack, .me-footer")).toBeNull();
   expect(screen.queryByRole("textbox", { name: /email/i })).toBeNull();
 });
 
-it("shows the newest kept reading on a stack of letters, opens history and postmarks the days kept", () => {
+it("says how many letters were kept on their star and opens history", () => {
   const card = (cardId: string, name: string, orientation: "upright" | "reversed") => ({ cardId, name, orientation, positionLabel: "Now", keywords: [] });
   const reading = (id: string, question: string, createdAt: string) => ({
     schemaVersion: 2, id, anonId: "fictional-me-owner", source: "tarot", spreadType: "three", spreadLabel: "Three cards", question,
@@ -65,23 +76,38 @@ it("shows the newest kept reading on a stack of letters, opens history and postm
     reading("newer", "What is opening for me?", new Date(Date.now() - 3600000).toISOString()),
   ]));
   render(<MeView />);
-  expect(screen.getByText("“What is opening for me?”")).toBeTruthy();
-  expect(screen.queryByText("“An older fictional question?”")).toBeNull();
-  expect(screen.getByText("The Star, Two of Cups, Page of Pentacles")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "See all 2" }).getAttribute("href")).toBe("/app/readings");
-  // Two letters kept: the newest on top with one older edge beneath it.
-  expect(document.querySelector(".me-letter-stack")?.getAttribute("data-depth")).toBe("2");
-  // Both readings fall inside the last 14 days, on two different days.
-  expect(screen.getByRole("img", { name: `${ME_COPY.en.rhythm}: 2 of the last 14 days` })).toBeTruthy();
-  expect(document.querySelectorAll(".me-postmark-day")).toHaveLength(14);
-  expect(document.querySelectorAll(".me-postmark-day[data-on]")).toHaveLength(2);
-  // The rhythm and deck tiles are gone: rhythm moved to the postmark, and the deck led to Collection.
-  expect(screen.queryByRole("link", { name: new RegExp(ME_COPY.en.deck) })).toBeNull();
-  expect(screen.queryByText(ME_COPY.en.firstLetterTitle)).toBeNull();
+  const letters = screen.getByRole("link", { name: new RegExp(ME_COPY.en.keptHeading) });
+  expect(letters.getAttribute("href")).toBe("/app/readings");
+  expect(letters.textContent).toContain("See all 2");
+  expect(screen.queryByText(ME_COPY.en.readingsNone)).toBeNull();
 });
 
-it("keeps device storage one step away and returns focus when leaving it", () => {
+it("draws the person from their Sun constellation and never writes the sign under it", () => {
+  state.profile = { anonId: "fictional-me-owner", name: "Fictional Reader", birthDate: "1995-05-15", birthTime: "10:20", birthPlace: "Fictional City", createdAt: "2026-01-01" };
   render(<MeView />);
+  expect(screen.getByRole("heading", { level: 2, name: "Fictional Reader" })).toBeTruthy();
+  expect(document.querySelector(".me-medallion .me-constellation")?.getAttribute("data-sign")).toBe("taurus");
+  expect(document.querySelector(".me-sky")?.getAttribute("data-sign")).toBe("taurus");
+  expect(screen.queryByText("Taurus")).toBeNull();
+  expect(screen.getByText(/^May 15, 1995 at 10:20\sAM$/)).toBeTruthy();
+  expect(screen.getByTestId("button-edit-profile").textContent).toBe(ME_COPY.en.edit);
+});
+
+for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
+  it(`${language} opens Settings as its own page, with the way back to Profile`, () => {
+    state.language = language;
+    render(<MeView section="settings" />);
+    expect(screen.getByRole("heading", { level: 1, name: ME_COPY[language].settings })).toBeTruthy();
+    expect(screen.getByRole("link", { name: ME_COPY[language].back }).getAttribute("href")).toBe("/app/profile");
+    expect(screen.getByRole("heading", { level: 2, name: ME_COPY[language].preferences })).toBeTruthy();
+    // The person and their places stay on Profile.
+    expect(document.querySelector(".me-sky")).toBeNull();
+    expect(screen.queryByTestId("button-edit-profile")).toBeNull();
+  });
+}
+
+it("keeps device storage one step away and returns focus when leaving it", () => {
+  render(<MeView section="settings" />);
   expect(screen.queryByText(ME_COPY.en.beta)).toBeNull();
   fireEvent.click(screen.getByTestId("button-open-storage"));
   expect(document.activeElement?.id).toBe("me-storage-heading");
@@ -92,7 +118,7 @@ it("keeps device storage one step away and returns focus when leaving it", () =>
 
 it("leaves the local sign-in preview off the storage page unless a build asks for it", () => {
   vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", undefined);
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(screen.getByTestId("button-open-storage"));
   expect(screen.queryByText(ME_COPY.en.account)).toBeNull();
   expect(document.querySelector('a[href*="/app/signup"], a[href*="/app/login"]')).toBeNull();
@@ -102,7 +128,7 @@ it("leaves the local sign-in preview off the storage page unless a build asks fo
   cleanup();
 
   vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1");
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(screen.getByTestId("button-open-storage"));
   expect(screen.getByRole("link", { name: ME_COPY.en.create }).getAttribute("href")).toBe("/app/signup");
   expect(screen.getByRole("link", { name: ME_COPY.en.open }).getAttribute("href")).toBe("/app/login?mode=login");
@@ -208,8 +234,8 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     expect(screen.getByRole("heading", { name: ME_COPY[language].title })).toBeTruthy();
     expect(screen.getByText(ME_COPY[language].unknownTime)).toBeTruthy();
     expect(screen.getByText("Fictional City")).toBeTruthy();
-    expect(screen.getByRole("link", { name: ME_COPY[language].openChart }).getAttribute("href")).toBe("/app/astrology?tab=chart");
-    for (const status of screen.getAllByRole("status")) expect(status.textContent).not.toMatch(/undefined|quality\./);
+    expect(screen.getByRole("link", { name: new RegExp(ME_COPY[language].chart) }).getAttribute("href")).toBe("/app/astrology?tab=chart");
+    for (const status of screen.queryAllByRole("status")) expect(status.textContent).not.toMatch(/undefined|quality\./);
     // No calculated chart: no Sun/Moon/Rising placements are shown. February 29
     // is far from a sign change, so the letter shows the Sun constellation the
     // date alone decides.
@@ -225,7 +251,7 @@ it("leaves the constellation unwritten on the days around a sign change until a 
     state.profile = { anonId: "fictional-me-owner", name: "Fictional Reader", birthDate, birthTime: null, birthPlace: null, createdAt: "2026-01-01" };
     const view = render(<MeView />);
     expect(document.querySelector(".me-constellation")?.hasAttribute("data-sign")).toBe(false);
-    expect(screen.getAllByText(ME_COPY.en.unwrittenSky).length).toBeGreaterThan(0);
+    expect(screen.getByRole("img", { name: ME_COPY.en.unwrittenSky })).toBeTruthy();
     view.unmount();
   }
   for (const [birthDate, sign] of [["1997-03-22", "aries"], ["1990-08-02", "leo"], ["2001-12-23", "capricorn"]] as const) {
@@ -237,7 +263,7 @@ it("leaves the constellation unwritten on the days around a sign change until a 
 });
 
 it("connects appearance and accessible preference controls to the existing settings", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.bright }));
   expect(state.setTheme).toHaveBeenCalledWith("bright");
   fireEvent.click(screen.getByRole("switch", { name: ME_COPY.en.feedback }));
@@ -247,7 +273,7 @@ it("connects appearance and accessible preference controls to the existing setti
 });
 
 it("updates the selected theme when another surface changes the saved preference", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   expect(screen.getByRole("button", { name: ME_COPY.en.dark }).getAttribute("aria-pressed")).toBe("true");
   window.localStorage.setItem("hint-theme", "bright");
   fireEvent(window, new StorageEvent("storage", { key: "hint-theme", newValue: "bright" }));
@@ -260,7 +286,7 @@ it("updates the selected theme when another surface changes the saved preference
 it("asks inside the page before clearing history, then clears once and offers a retry after failure", async () => {
   let fail!: (error: Error) => void;
   state.deleteHistory.mockImplementation(() => new Promise((_, reject) => { fail = reject; }));
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(screen.getByText(ME_COPY.en.clearLabel));
   fireEvent.click(screen.getByTestId("button-clear-history"));
   // Nothing is deleted by the first tap: the page states what goes and waits for an answer.
@@ -280,7 +306,7 @@ it("asks inside the page before clearing history, then clears once and offers a 
 });
 
 it("Keep everything closes the question, sends nothing and returns to the row", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(screen.getByText(ME_COPY.en.clearLabel));
   fireEvent.click(screen.getByTestId("button-clear-history"));
   fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.keepHistory }));
@@ -290,7 +316,7 @@ it("Keep everything closes the question, sends nothing and returns to the row", 
 });
 
 it("shows the sharing choice on the page and opens it with focus on its title", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   const row = screen.getByTestId("button-open-services");
   expect(row.textContent).toContain(SERVICE_CONSENT_COPY.en.label);
   expect(row.querySelector('[role="status"]')?.textContent).toBe(SERVICE_CONSENT_COPY.en.notAllowed);
@@ -304,7 +330,7 @@ it("shows the sharing choice on the page and opens it with focus on its title", 
 });
 
 it("allows sharing from the page, and withdraws only after the question is answered", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   fireEvent.click(screen.getByTestId("button-open-services"));
   fireEvent.click(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.allow }));
   expect(serviceConsentGranted()).toBe(true);
@@ -326,14 +352,14 @@ it("allows sharing from the page, and withdraws only after the question is answe
 
 it("says Allowed on the row once sharing is allowed", () => {
   setServiceConsent(true);
-  render(<MeView />);
+  render(<MeView section="settings" />);
   expect(screen.getByTestId("button-open-services").querySelector('[role="status"]')?.textContent).toBe(SERVICE_CONSENT_COPY.en.allowed);
 });
 
 for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
   it(`${language} closes the page with your data, one app row per help page, then the sign-off`, () => {
     state.language = language;
-    render(<MeView />);
+    render(<MeView section="settings" />);
     const footer = document.querySelector(".me-footer")!;
     expect(footer.nextElementSibling).toBeNull();
     // The sign-off is the last line. The P.S. and its inline links are gone.
@@ -364,6 +390,6 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
 }
 
 it("labels the motion switch in sentence case", () => {
-  render(<MeView />);
+  render(<MeView section="settings" />);
   expect(screen.getByRole("switch", { name: "Reduce motion" })).toBeTruthy();
 });

@@ -79,7 +79,7 @@ test("production preview switches phones without losing the current room or ques
 
 test("Me Tarot setup has a visible bounded entrance into the ready room", async ({ page }, info) => {
   await seed(page);
-  await page.goto("/app/profile?hintPreview=embedded");
+  await page.goto("/app/profile/settings?hintPreview=embedded");
   const link = page.getByRole("link", { name: /Tarot room setup/ });
   await link.scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);

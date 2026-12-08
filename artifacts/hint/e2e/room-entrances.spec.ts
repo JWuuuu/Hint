@@ -261,8 +261,8 @@ for (const entry of roomsEntries) {
 // so these journeys seed one fictional profile and one daily reading. Me no
 // longer links to Collection (Nov 4 redesign): the deck tile was removed.
 const meEntries = [
-  { space: "chart", feature: "astrology", link: ".me-envelope-actions a[href$=\"/app/astrology?tab=chart\"]", ready: (page: Page) => page.getByRole("navigation", { name: "Astrology sections" }) },
-  { space: "history", feature: "readings", link: "a.me-see-all", ready: (page: Page) => page.locator(".hr-ledger") },
+  { space: "chart", feature: "astrology", link: ".me-sky-places a[href$=\"/app/astrology?tab=chart\"]", ready: (page: Page) => page.getByRole("navigation", { name: "Astrology sections" }) },
+  { space: "history", feature: "readings", link: ".me-sky-places a[href$=\"/app/readings\"]", ready: (page: Page) => page.locator(".hr-ledger") },
 ] as const;
 
 const meOwner = "room-entrance-fictional-reader";
