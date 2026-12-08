@@ -111,7 +111,7 @@ test("withdrawing permission in Profile closes the app behind the question again
 
 test("the old sign-in addresses go on to Profile without the question", async ({ page }) => {
   await newReader(page);
-  for (const address of ["/app/login", "/app/signup", "/login"]) {
+  for (const address of ["/app/login", "/app/signup", "/login", "/signup"]) {
     await page.goto(`${address}?hintPreview=embedded`);
     await expect(page).toHaveURL(/\/app\/profile(\?|$)/);
     await expect(page.getByTestId("service-consent")).toHaveCount(0);

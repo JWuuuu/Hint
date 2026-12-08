@@ -17,7 +17,13 @@ vi.mock("../../components/app/AppChrome", () => ({
   ScreenHeader: ({ title }: { title: string }) => <header><h1>{title}</h1></header>,
 }));
 afterEach(() => { cleanup(); state.language = "en"; });
-const TOGETHER = { en: "Together", zh: "合盘", es: "Juntos", ja: "ふたり", ko: "함께" } as const;
+const FACTS = {
+  en: { together: "Together", history: "history", birth: "birth", device: "device", settings: "Settings" },
+  zh: { together: "合盘", history: "历史", birth: "出生", device: "设备", settings: "设置" },
+  es: { together: "Juntos", history: "historial", birth: "nacimiento", device: "dispositivo", settings: "Ajustes" },
+  ja: { together: "ふたり", history: "履歴", birth: "出生", device: "端末", settings: "設定" },
+  ko: { together: "함께", history: "기록", birth: "출생", device: "기기", settings: "설정" },
+} as const;
 
 for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
   it(`${language}: the privacy page says permission is asked first, how to withdraw it and how long things are kept`, () => {
@@ -31,8 +37,8 @@ for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     expect(permission).toContain("AstrologyAPI");
     expect(kept).toContain("mydailyhint@gmail.com");
     // Withdrawing stops this device; an invitation already sent can still be answered until it expires.
-    expect(permission).toContain(TOGETHER[language]);
-    expect(permission).toMatch(/7|seven|siete/);
+    const facts = FACTS[language];
+    for (const fact of [facts.together, "7", facts.history, facts.birth, facts.device, facts.settings]) expect(permission, `${language}: ${fact}`).toContain(fact);
   });
 }
 
