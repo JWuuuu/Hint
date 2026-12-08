@@ -19,7 +19,13 @@ beforeEach(() => {
   vi.spyOn(sharing, "createTarotReceiptBlob").mockResolvedValue(new Blob(["png"]));
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) { return this.parentElement?.classList.contains("receipt-share-footer") ? rowWidth : 0; });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(async () => {
+  cleanup();
+  // The dialog's focus scope hands focus back in a timer after it unmounts. Let that timer run while this
+  // file's document still exists: run after the file ends, it throws on CI and fails the whole run.
+  await new Promise(resolve => setTimeout(resolve, 0));
+  vi.restoreAllMocks(); vi.unstubAllGlobals();
+});
 
 function open(language: "en" | "es", width: number) {
   rowWidth = width; localStorage.setItem("hint-language", language);
