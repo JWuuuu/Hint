@@ -57,7 +57,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["available": recognizer?.isAvailable == true])
     }
 
-    @objc public func requestPermissions(_ call: CAPPluginCall) {
+    @objc override public func requestPermissions(_ call: CAPPluginCall) {
         SFSpeechRecognizer.requestAuthorization { speechStatus in
             AVAudioSession.sharedInstance().requestRecordPermission { microphoneGranted in
                 let speechGranted = speechStatus == .authorized
