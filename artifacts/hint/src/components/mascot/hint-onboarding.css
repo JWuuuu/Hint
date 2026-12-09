@@ -23,3 +23,10 @@
 [data-hint-theme="dark"] .hint-guide-welcome-bubble::after{background:#3f374f;box-shadow:1px 1px 0 rgba(232,222,238,.14)}
 [data-hint-theme="dark"] .hint-guide-welcome-actions p{color:rgba(222,212,228,.7)}
 [data-hint-theme="dark"] .hint-guide-welcome-header button:focus-visible{outline:2px solid #bcb2e2;outline-offset:2px}
+/* The opening plays alone. Begin and the profile list arrive after Hint's greeting, one after the other. */
+.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition-property:opacity,transform;transition-duration:.46s;transition-timing-function:cubic-bezier(.22,.8,.3,1)}
+.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>details{transition-delay:.16s}
+.hint-guide-welcome[data-actions="waiting"] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){opacity:0;transform:translateY(10px);pointer-events:none;transition:none}
+@media(prefers-reduced-motion:reduce){.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition:none}}
+/* Until the opening's first frame is drawn, its sky holds the launch screen's night, so the page's own plum never shows in between. */
+.hint-onboarding:has(.hint-guide-welcome[data-actions="waiting"]:not([data-phase])) .hint-onboarding-guide-sky{opacity:1;background:linear-gradient(180deg,#14111d,#1d1923)}
