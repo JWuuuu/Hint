@@ -327,3 +327,8 @@
 [data-hint-theme="dark"] .hint-home-page .hint-home-space-description { color: var(--hint-night-faint); }
 [data-hint-theme="dark"] .hint-home-page button:focus-visible,
 [data-hint-theme="dark"] .hint-home-page a:focus-visible { outline-color: var(--hint-night-lavender); }
+
+/* Before today's card is turned, the energy block keeps its place but shows no values. */
+.hint-home-energy[data-sealed="true"] :is(.hint-home-energy-value, .hint-home-score-number) { opacity: .42; }
+.hint-home-energy :is(.hint-home-energy-value, .hint-home-score-number) { transition: opacity 420ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .hint-home-energy :is(.hint-home-energy-value, .hint-home-score-number) { transition: none; } }

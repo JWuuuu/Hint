@@ -28,20 +28,38 @@ it.each([false, true])("does not publish a provisional theme before authoritativ
   const pending = deferred(); state.restore.mockReturnValue(pending.promise); const view = mount();
   expect(theme()).toBe(""); expect(view.getByText("Checking today's signal...")).toBeTruthy();
   await act(async () => pending.resolve(receipt(opened)));
+  // An unturned card keeps its theme to itself; see the sealed-energy test below.
+  if (!opened) { expect(theme()).toBe(""); return; }
   expect(theme()).toBe("Hope"); expect(document.querySelector(".hint-home-theme-copy")!.textContent).toBe("Let one hopeful action be enough.");
 });
+it("shows no energy, theme or scores until today's card is turned", async () => {
+  state.restore.mockResolvedValue(receipt(false)); const view = mount();
+  await view.findByText("Flip today’s card to see your energy.");
+  expect(theme()).toBe("");
+  expect(document.querySelector(".hint-home-energy")!.getAttribute("data-sealed")).toBe("true");
+  expect(document.querySelector(".hint-home-energy-value")!.textContent).toBe("–/100");
+  expect([...document.querySelectorAll(".hint-home-score-number")].map(node => node.textContent)).toEqual(["–", "–", "–", "–", "–"]);
+  expect((view.getByRole("button", { name: "See details" }) as HTMLButtonElement).disabled).toBe(true);
+});
+it("shows the energy once the card has been turned", async () => {
+  state.restore.mockResolvedValue(receipt(true)); const view = mount();
+  await waitFor(() => expect(theme()).toBe("Hope"));
+  expect(document.querySelector(".hint-home-energy")!.hasAttribute("data-sealed")).toBe(false);
+  expect(document.querySelector(".hint-home-energy-value")!.textContent).toMatch(/^\d+\/100$/);
+  expect((view.getByRole("button", { name: "See details" }) as HTMLButtonElement).disabled).toBe(false);
+});
 it("keeps unavailable copy accurate and restores the theme after reconnect", async () => {
-  state.restore.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(receipt()); const view = mount();
+  state.restore.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(receipt(true)); const view = mount();
   await view.findByText("We couldn't connect to Today's Hint. Reconnect to load your card."); expect(theme()).toBe("");
   await act(async () => window.dispatchEvent(new Event("online"))); await waitFor(() => expect(theme()).toBe("Hope"));
 });
 it("uses the first Japanese keyword for the compact theme without changing the full card copy", async () => {
-  localStorage.setItem("hint-language", "ja"); state.restore.mockResolvedValue(receipt());
+  localStorage.setItem("hint-language", "ja"); state.restore.mockResolvedValue(receipt(true));
   mount(); await waitFor(() => expect(theme()).toBe("希望"));
   expect(getDailyPullById("17-star", "ja")!.keyword).toBe("希望・再生・ひらめき");
 });
 it("does not expose yesterday's theme during rollover or accept its late response", async () => {
-  state.restore.mockResolvedValueOnce(receipt()); const view = mount(); await waitFor(() => expect(theme()).toBe("Hope"));
+  state.restore.mockResolvedValueOnce(receipt(true)); const view = mount(); await waitFor(() => expect(theme()).toBe("Hope"));
   const pending = deferred(); state.restore.mockReturnValue(pending.promise); state.day = "2026-11-11";
   view.rerender(<LanguageProvider><HomeDashboard /></LanguageProvider>); expect(theme()).toBe("");
   await act(async () => pending.resolve(receipt(false, "2026-11-10"))); expect(theme()).toBe("");

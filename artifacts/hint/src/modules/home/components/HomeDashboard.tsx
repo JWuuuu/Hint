@@ -3230,7 +3230,10 @@ function ReferenceHero({
   );
 }
 
-function ReferenceScoreItem({ score }: { score: DailyScore }) {
+/** Shown where a number will be once today's card is turned. */
+const SEALED_VALUE = "–";
+
+function ReferenceScoreItem({ score, sealed = false }: { score: DailyScore; sealed?: boolean }) {
   const Icon = REFERENCE_SCORE_ICONS[score.key];
   return (
     <div className="hint-home-score">
@@ -3238,23 +3241,25 @@ function ReferenceScoreItem({ score }: { score: DailyScore }) {
         <Icon size={16} strokeWidth={1.35} style={{ color: score.tone }} aria-hidden />
         <span>{score.label}</span>
       </div>
-      <span className="hint-home-score-number font-serif">{score.score}</span>
+      <span className="hint-home-score-number font-serif" aria-hidden={sealed || undefined}>{sealed ? SEALED_VALUE : score.score}</span>
     </div>
   );
 }
 
-function ReferenceEnergyValue({ score }: { score: number }) {
+function ReferenceEnergyValue({ score, sealed = false }: { score: number; sealed?: boolean }) {
   return (
-    <div className="hint-home-energy-value">
-      <span className="font-serif" style={{ color: REFERENCE_TYPE.score }}>{score}</span>
+    <div className="hint-home-energy-value" aria-hidden={sealed || undefined}>
+      <span className="font-serif" style={{ color: REFERENCE_TYPE.score }}>{sealed ? SEALED_VALUE : score}</span>
       <span className="hint-home-energy-total">/100</span>
     </div>
   );
 }
 
-function ReferenceEnergyPanel({ report, receiptReady }: { report: DailyReport; receiptReady: boolean }) {
+function ReferenceEnergyPanel({ report, receiptReady, revealed }: { report: DailyReport; receiptReady: boolean; revealed: boolean }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const scores = report.scores;
+  // Today's energy, theme and scores belong to today's card: nothing of them shows until it is turned.
+  const sealed = !revealed;
 
   function toggleDetails() {
     triggerFeedback("select");
@@ -3262,34 +3267,34 @@ function ReferenceEnergyPanel({ report, receiptReady }: { report: DailyReport; r
   }
 
   return (
-    <section id="today-summary" className="hint-home-energy" aria-label={translateText("Today’s energy", report.language)}>
+    <section id="today-summary" className="hint-home-energy" data-sealed={sealed ? "true" : undefined} aria-label={translateText("Today’s energy", report.language)}>
       <div className="hint-home-energy-summary">
         <div>
           <p className="hint-home-eyebrow"><LocalizedText text="Today’s energy" /></p>
-          <ReferenceEnergyValue score={report.overallScore} />
+          <ReferenceEnergyValue score={report.overallScore} sealed={sealed} />
         </div>
         <div className="hint-home-theme">
           <p className="hint-home-eyebrow"><LocalizedText text="Today’s theme" /></p>
-          <p className="hint-home-theme-title font-serif" aria-hidden={!receiptReady || undefined}>{receiptReady ? referenceThemeTitle(report) : "\u00a0"}</p>
-          <p className="hint-home-theme-copy font-serif" role={receiptReady ? undefined : "status"}>{receiptReady ? referenceThemeLine(report) : <LocalizedText text="Checking today's signal..." />}</p>
+          <p className="hint-home-theme-title font-serif" aria-hidden={!receiptReady || sealed || undefined}>{receiptReady && !sealed ? referenceThemeTitle(report) : "\u00a0"}</p>
+          <p className="hint-home-theme-copy font-serif" role={receiptReady ? undefined : "status"}>{!receiptReady ? <LocalizedText text="Checking today's signal..." /> : sealed ? <LocalizedText text="Flip today’s card to see your energy." /> : referenceThemeLine(report)}</p>
         </div>
       </div>
       <div className="hint-home-scores">
-        {scores.map((score) => <ReferenceScoreItem key={score.key} score={score} />)}
+        {scores.map((score) => <ReferenceScoreItem key={score.key} score={score} sealed={sealed} />)}
       </div>
       <button
         type="button"
         onClick={toggleDetails}
         aria-expanded={detailsOpen}
         aria-controls="hint-home-energy-details"
-        disabled={!receiptReady}
+        disabled={!receiptReady || sealed}
         className="hint-pressable hint-home-details-link font-serif"
       >
         <span><LocalizedText text="See details" /></span>
         <ArrowRight size={16} strokeWidth={1.5} aria-hidden
           style={{ transform: detailsOpen ? "rotate(90deg)" : undefined, transition: "transform 180ms ease" }} />
       </button>
-      {detailsOpen && receiptReady ? (
+      {detailsOpen && receiptReady && !sealed ? (
         <div id="hint-home-energy-details" className="hint-home-energy-details hint-home-detail-content">
           <ReferenceEnergyDetails report={report} />
         </div>
@@ -3681,7 +3686,7 @@ function ReferenceHomePage({
             onReveal={onReveal}
             statusMessage={receiptStatusMessage}
           />
-          <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} />
+          <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} revealed={dailyCardRevealed} />
           <ReferenceSpaces cards={roomShortcuts} />
         </div>
       </div>
