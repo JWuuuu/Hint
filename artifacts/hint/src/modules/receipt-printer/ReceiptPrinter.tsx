@@ -116,7 +116,7 @@ export function ReceiptPrinter({ children, theme = "dark", started = false, skip
   } as CSSProperties}>
     <div className="receipt-printer__interaction">
       <motion.div className="receipt-printer__machine-layer receipt-printer__machine-layer--back" animate={tapMotion}><div className="receipt-printer__reference-frame">
-      <img className="receipt-printer__reference-image" src={publicAsset(`receipt-printer/hint-printer-${theme === "bright" ? "blush-soft-base" : "midnight"}.png`)} alt="" draggable={false} />
+      <img className="receipt-printer__reference-image" src={publicAsset(`receipt-printer/hint-printer-${theme === "bright" ? "lavender" : "lavender-night"}.png`)} alt="" draggable={false} />
       <span className="receipt-printer__lower-reflection" aria-hidden />
       <button type="button" className="receipt-printer__tap-zone" aria-label={receiptText(language, "machineTouch")} disabled={disabled || !invitationReady || (phase !== "idle" && phase !== "complete")} onClick={tapMachine} />
       <span className="receipt-printer__slot-frame" aria-hidden />

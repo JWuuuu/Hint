@@ -21,9 +21,9 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-it("the bright printer paints two pictures and the dark printer one", () => {
-  expect(receiptPrinterPictures("bright")).toEqual(["/receipt-printer/hint-printer-blush-soft-base.png", "/receipt-printer/hint-printer-midnight.png"]);
-  expect(receiptPrinterPictures("dark")).toEqual(["/receipt-printer/hint-printer-midnight.png"]);
+it("each theme paints its own lavender printer", () => {
+  expect(receiptPrinterPictures("bright")).toEqual(["/receipt-printer/hint-printer-lavender.png"]);
+  expect(receiptPrinterPictures("dark")).toEqual(["/receipt-printer/hint-printer-lavender-night.png"]);
 });
 
 it("decodes the printer's pictures after a short wait, not while the page is busy showing the card", () => {
@@ -52,7 +52,7 @@ it("decodes each picture once, however many share buttons ask", () => {
   vi.advanceTimersByTime(600);
   warmReceiptPrinterPictures("bright");
   vi.advanceTimersByTime(600);
-  expect(asked.map(picture => picture.src)).toEqual(["/receipt-printer/hint-printer-midnight.png", "/receipt-printer/hint-printer-blush-soft-base.png"]);
+  expect(asked.map(picture => picture.src)).toEqual(["/receipt-printer/hint-printer-lavender-night.png", "/receipt-printer/hint-printer-lavender.png"]);
 });
 
 it("decodes nothing when it is called off before the wait is over", () => {
@@ -71,5 +71,5 @@ it("tries a picture again after it failed to decode", async () => {
   decodeFails = false;
   warmReceiptPrinterPictures("dark");
   vi.advanceTimersByTime(600);
-  expect(asked.map(picture => picture.src)).toEqual(["/receipt-printer/hint-printer-midnight.png", "/receipt-printer/hint-printer-midnight.png"]);
+  expect(asked.map(picture => picture.src)).toEqual(["/receipt-printer/hint-printer-lavender-night.png", "/receipt-printer/hint-printer-lavender-night.png"]);
 });

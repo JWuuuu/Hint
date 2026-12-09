@@ -743,7 +743,8 @@
   --receipt-button-shadow: rgba(133, 52, 78, .24);
   --receipt-button-cast: rgba(121, 51, 68, .30);
   --receipt-button-glow: rgba(255, 155, 185, .30);
-  /* Native coordinates of the transparent 1434 × 1097 midnight printer. */
+  /* The lavender printer sits on a 1434 × 1097 unit canvas (docs/receipt-printer-lavender): paper slot at
+     x 229–1201, y 773–822; button at 1235, 631; feet end at 1012. */
   --receipt-asset-width: min(300px, calc(100vw - 40px), var(--receipt-fitted-width, 300px));
   --receipt-source-unit-y: calc(var(--receipt-asset-width) / 1434);
   --receipt-image-height: calc(var(--receipt-source-unit-y) * 1097);
@@ -751,7 +752,7 @@
   --receipt-roll-left: calc(var(--receipt-source-unit-y) * 239);
   --receipt-roll-width: calc(var(--receipt-source-unit-y) * 952);
   --receipt-tear-height: 0px;
-  --receipt-machine-mask: url("/receipt-printer/hint-printer-midnight.png");
+  --receipt-machine-mask: url("/receipt-printer/hint-printer-lavender-night.png");
 }
 /* Reserve the completed height once; only the paper moves during a print. */
 .receipt-printer--share,
@@ -770,7 +771,7 @@
   position: absolute;
   z-index: -1;
   left: 18%;
-  top: calc(var(--receipt-source-unit-y) * 1020);
+  top: calc(var(--receipt-source-unit-y) * 986);
   width: 68%;
   height: calc(var(--receipt-source-unit-y) * 65);
   border-radius: 50%;
@@ -783,7 +784,7 @@
   position: absolute;
   z-index: -1;
   left: 14%;
-  top: calc(var(--receipt-source-unit-y) * 1000);
+  top: calc(var(--receipt-source-unit-y) * 966);
   width: 72%;
   height: calc(var(--receipt-source-unit-y) * 155);
   border-radius: 50%;
@@ -1001,8 +1002,8 @@
 .receipt-printer__print-button {
   position: absolute;
   z-index: 6;
-  left: calc(var(--receipt-source-unit-y) * 1212 - 22px);
-  top: calc(var(--receipt-source-unit-y) * 614 - 22px);
+  left: calc(var(--receipt-source-unit-y) * 1235 - 22px);
+  top: calc(var(--receipt-source-unit-y) * 631 - 22px);
   display: grid;
   place-items: center;
   width: 44px;
@@ -1173,19 +1174,15 @@
 .receipt-share-dialog[data-hint-theme="dark"] .receipt-share-footer button { background: #705374; color: #fff8f4; }
 
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer--share {
-  --receipt-machine-mask: url("/receipt-printer/hint-printer-blush-soft-base.png");
+  --receipt-machine-mask: url("/receipt-printer/hint-printer-lavender.png");
   --receipt-case-shadow: rgba(113, 69, 80, .08);
   --receipt-resting-shadow: rgba(113, 69, 80, .12);
 }
-.receipt-share-dialog[data-hint-theme="bright"] :is(.receipt-printer__reference-image, .receipt-printer__slot-occluder) {
-  mask: url("/receipt-printer/hint-printer-midnight.png") center / 100% 100% no-repeat;
-}
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__lower-reflection {
-  mask-image: url("/receipt-printer/hint-printer-midnight.png");
   background: linear-gradient(180deg, transparent 84%, rgba(255, 246, 232, .1) 89%, transparent 93%);
 }
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer--share::before {
-  top: calc(var(--receipt-source-unit-y) * 1034);
+  top: calc(var(--receipt-source-unit-y) * 1000);
   height: calc(var(--receipt-source-unit-y) * 42);
   filter: blur(4px);
 }
@@ -1199,7 +1196,3 @@
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__invitation-star { color: #bb6b86; }
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__invitation-arrow { background-image: linear-gradient(#bb6b86, #bb6b86); }
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__invitation-arrow::after { border-color: #bb6b86; }
-.receipt-share-dialog[data-hint-theme="bright"] .receipt-printer:is([data-phase="warming"], [data-phase="printing"], [data-intro="true"]) .receipt-printer__button-cap::after {
-  background: radial-gradient(ellipse at 40% 30%, #fffef5 0 24%, #fff0f3 48%, rgba(255, 204, 221, .96) 76%, rgba(241, 147, 179, .65));
-  box-shadow: 0 0 7px 3px rgba(255, 246, 239, .96), 0 0 19px 7px rgba(255, 165, 196, .78), 0 0 30px 10px rgba(244, 152, 185, .22);
-}

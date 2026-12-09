@@ -189,12 +189,12 @@ it("follows appearance changes for both the machine and prepared receipt", async
   setHintThemePreference("bright");
   mount(); await ready();
   expect(screen.getByTestId("receipt-share-dialog").dataset.hintTheme).toBe("bright");
-  expect(document.querySelector('.receipt-printer__reference-image')?.getAttribute('src')).toContain("blush-soft-base.png");
+  expect(document.querySelector('.receipt-printer__reference-image')?.getAttribute('src')).toContain("hint-printer-lavender.png");
   expect(vi.mocked(sharing.createTarotReceiptBlob).mock.calls.at(-1)?.[0].theme).toBe("bright");
   act(() => setHintThemePreference("dark"));
   await ready();
   expect(screen.getByTestId("receipt-share-dialog").dataset.hintTheme).toBe("dark");
-  expect(document.querySelector('.receipt-printer__reference-image')?.getAttribute('src')).toContain("midnight.png");
+  expect(document.querySelector('.receipt-printer__reference-image')?.getAttribute('src')).toContain("hint-printer-lavender-night.png");
   expect(vi.mocked(sharing.createTarotReceiptBlob).mock.calls.at(-1)?.[0].theme).toBe("dark");
 });
 it("saves the prepared image once and locks competing actions until Photos confirms", async () => {

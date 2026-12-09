@@ -12,8 +12,8 @@ const kept = new Map<string, HTMLImageElement>();
 /** The large pictures the share screen's printer paints in `theme`. */
 export function receiptPrinterPictures(theme: HintTheme): string[] {
   const picture = (name: string) => publicAsset(`receipt-printer/hint-printer-${name}.png`);
-  // The bright printer is the blush picture cut to the midnight picture's outline (receipt-printer.css).
-  return theme === "bright" ? [picture("blush-soft-base"), picture("midnight")] : [picture("midnight")];
+  // One picture per theme: the lavender printer, and the same printer in the night's plum.
+  return [picture(theme === "bright" ? "lavender" : "lavender-night")];
 }
 
 /**
