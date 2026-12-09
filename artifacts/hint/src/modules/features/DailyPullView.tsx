@@ -464,7 +464,10 @@ function CalendarJumpMenu({
       className="hint-liquid-panel rounded-[28px] p-2"
       style={{
         position: "absolute",
+        // Centred under the date row: on phones wider than the panel it used to hug the left edge.
         left: 0,
+        right: 0,
+        marginInline: "auto",
         top: "2.75rem",
         zIndex: 40,
         width: "100%",
