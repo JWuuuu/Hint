@@ -58,6 +58,15 @@ export function TesterInviteGate({ children }: { children: ReactNode }) {
     else if (failure === null) setOpen(false);
   }, [failure, needsCode]);
 
+  // While this gate is checking or asking, it stands in for the app, so the dock steps aside
+  // (as it does for the permission page) instead of showing over an empty sky.
+  const owns = granted && (!checked || ((needsCode || open) && !dismissed));
+  useEffect(() => {
+    if (!owns) return;
+    document.documentElement.dataset.hintTesterGate = "true";
+    return () => { delete document.documentElement.dataset.hintTesterGate; };
+  }, [owns]);
+
   // Without permission only Profile is open; the permission page comes first.
   if (!granted) return <>{children}</>;
   if (!checked) return null;
@@ -73,12 +82,6 @@ function TesterInviteScreen({ failure, onNotNow }: { failure: ReturnType<typeof 
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
-  // This page stands in for the app, so the dock behind it steps aside (as it does for the permission page).
-  useEffect(() => {
-    document.documentElement.dataset.hintTesterGate = "true";
-    return () => { delete document.documentElement.dataset.hintTesterGate; };
-  }, []);
-
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (busy || !code.trim()) return;
