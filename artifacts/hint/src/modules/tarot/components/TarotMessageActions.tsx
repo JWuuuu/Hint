@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, LoaderCircle, Square, Volume2 } from "lucide-react";
+import { Check, Copy, LoaderCircle, Share2, Square, Volume2 } from "lucide-react";
 import { useLanguage } from "../../../lib/i18n";
 import type { useTarotSpeechPlayback } from "../logic/useTarotSpeechPlayback";
 
-export function TarotMessageActions({ text, id, playback, beforePlay }: {
+export function TarotMessageActions({ text, id, playback, beforePlay, onShareReceipt, shareReceiptDisabled = false }: {
   text: string;
   id: string;
   playback: ReturnType<typeof useTarotSpeechPlayback>;
   beforePlay: () => void;
+  /** The reading itself can be printed and shared as a receipt, right beside Copy and Listen. */
+  onShareReceipt?: () => void;
+  shareReceiptDisabled?: boolean;
 }) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
@@ -33,6 +36,9 @@ export function TarotMessageActions({ text, id, playback, beforePlay }: {
       }} className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#796582]/8">
       {active && playback.status === "loading" ? <LoaderCircle size={16} className="animate-spin" /> : playing ? <Square size={15} /> : <Volume2 size={17} />}
     </button>
+    {onShareReceipt && <button type="button" aria-label={t("tarot.flow.chat.shareReceipt")} title={t("tarot.flow.chat.shareReceipt")} disabled={shareReceiptDisabled}
+      data-testid="tarot-message-share-receipt" onClick={onShareReceipt}
+      className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#796582]/8 disabled:opacity-40"><Share2 size={16} /></button>}
     {(error || copyError) && <p role="alert" className="w-full px-2 text-[12px] leading-5">{t(error ? "tarot.chatVoice.playbackError" : "tarot.chatVoice.copyError")}</p>}
   </div>;
 }

@@ -1234,7 +1234,7 @@ export function TarotHintReadingChat({
                 </section>}
                 <p data-testid="tarot-next-step" className="tarot-reading-copy font-sans text-[15px] leading-7 text-[var(--reading-ink)]">{reading.final_action_advice}</p>
                 <TarotMessageActions id="initial-reading" text={[reading.overall_summary, ...reading.cards.map(card => `${card.card_name}. ${card.meaning}`), reading.cards_connection, reading.final_action_advice].filter(Boolean).join("\n\n")}
-                  playback={playback} beforePlay={dictation.stop} />
+                  playback={playback} beforePlay={dictation.stop} onShareReceipt={openReceipt} shareReceiptDisabled={!savedReadingRef.current} />
                 {showDeepReading && <section ref={deepReadingRef} tabIndex={-1} className="relative scroll-mt-5">
                   <button type="button" aria-label={t("tarot.flow.chat.closeDeep")}
                     onClick={() => setShowDeepReading(false)} className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-full text-[var(--reading-accent)]"><X size={16} /></button>
