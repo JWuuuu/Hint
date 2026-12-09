@@ -22,6 +22,19 @@ export function getMobilePlatform(): string {
   return window.Capacitor?.getPlatform?.() ?? (isNativeShell() ? "native" : "web");
 }
 
+/**
+ * iPhone zooms the page in when a field under 16px takes focus and never zooms
+ * back out. Inside the app there is no pinch-zoom to protect (text size follows
+ * the phone's own setting), so the app pins the scale. The website keeps zoom.
+ */
+export function lockNativeViewportScale(doc: Document = document) {
+  const viewport = doc.querySelector('meta[name="viewport"]');
+  if (!viewport) return;
+  const kept = (viewport.getAttribute("content") ?? "").split(",").map(part => part.trim())
+    .filter(part => part && !/^(?:maximum-scale|user-scalable)\s*=/i.test(part));
+  viewport.setAttribute("content", [...kept, "maximum-scale=1", "user-scalable=no"].join(", "));
+}
+
 export function configureMobileRuntime() {
   if (typeof window === "undefined") return;
 
@@ -40,6 +53,7 @@ export function configureMobileRuntime() {
 
   root.dataset.hintPlatform = getMobilePlatform();
   root.dataset.hintNative = isNativeShell() ? "true" : "false";
+  if (isNativeShell()) lockNativeViewportScale();
   syncViewport();
 
   window.addEventListener("resize", syncViewport, { passive: true });
