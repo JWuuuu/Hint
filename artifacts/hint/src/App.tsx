@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppShell } from "./AppShell";
 import { OnboardingGate } from "./components/app/OnboardingGate";
 import { ServiceConsentGate } from "./components/app/ServiceConsentGate";
+import { TesterInviteGate } from "./components/app/TesterInviteGate";
 import { PublicInvitationLanding, shouldShowPublicInvitationLanding } from "./components/app/PublicInvitationLanding";
 import { LanguageProvider } from "./lib/i18n";
 import { AboutView, ContactView, DisclaimerView, PrivacyPolicyView, TermsView } from "./modules/legal";
@@ -19,7 +20,9 @@ function ProductRouteBoundary() {
   return (
     <OnboardingGate>
       <ServiceConsentGate>
-        <ProductRouter />
+        <TesterInviteGate>
+          <ProductRouter />
+        </TesterInviteGate>
       </ServiceConsentGate>
     </OnboardingGate>
   );

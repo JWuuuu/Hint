@@ -1,0 +1,20 @@
+/* The tester-code page: the step after the permission page, in the same sky,
+   seal and button. Only the code field is its own. */
+.hint-tester-field { display: grid; gap: .5rem; margin-top: 1.5rem; }
+.hint-tester-field > span { color: var(--consent-body); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; }
+.hint-tester-field input {
+  width: 100%; min-height: 56px; padding: 0 1rem; border: 1px solid var(--consent-line); border-radius: 1.15rem;
+  background: var(--consent-plate); color: var(--consent-ink); outline: none;
+  /* 16px or more: a smaller field makes iPhone zoom the page in on focus. */
+  font-size: 1.25rem; font-weight: 600; letter-spacing: .14em; font-variant-numeric: tabular-nums; text-transform: uppercase;
+  transition-property: border-color, box-shadow; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.hint-tester-field input:focus-visible { border-color: var(--consent-link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--consent-link) 22%, transparent); }
+.hint-tester-field input[aria-invalid="true"] { border-color: var(--hint-rose, #a8506a); }
+.hint-tester-problem { min-height: 1.4rem; margin: .6rem 0 0; color: var(--hint-rose, #a8506a); font-size: .8125rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+[data-hint-theme="dark"] .hint-tester-problem { color: #f0b6c4; }
+[data-hint-theme="dark"] .hint-tester-field input[aria-invalid="true"] { border-color: #f0b6c4; }
+.hint-tester { animation: hint-tester-in 260ms ease-out both; }
+@keyframes hint-tester-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hint-tester { animation: none; } }
+[data-hint-tester-gate="true"] [data-app-tabbar] { display: none; }
