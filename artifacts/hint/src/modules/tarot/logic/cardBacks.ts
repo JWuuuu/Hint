@@ -3,7 +3,7 @@ import { publicAsset } from "../../../lib/publicAsset";
 export type TarotCardBackStyle = "nocturne" | "ivory" | "rose";
 
 const TAROT_CARD_BACK_BASE_PATH = publicAsset("brand/tarot/card-backs");
-const TAROT_CARD_BACK_ASSET_VERSION = "20260625-sky-deck-borderless";
+const TAROT_CARD_BACK_ASSET_VERSION = "20261209-full-bleed-recrop";
 
 export const TAROT_CARD_BACK_FILES = [
   "00_Hint_Sky_Deck/01_Sky_Deck_Celestial_Navy_Gold.png",
