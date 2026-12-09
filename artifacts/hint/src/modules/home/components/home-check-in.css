@@ -113,3 +113,52 @@
 @media (prefers-reduced-motion: reduce) {
   .hint-home-checkin-star { transition: none; }
 }
+
+/* Night: the check-in bar and its calendar sheet take the page's plum glass instead of a bright pill. */
+[data-hint-theme="dark"] .hint-home-checkin {
+  border-color: var(--hint-night-line, rgba(226, 202, 226, .2));
+  color: var(--hint-night-body, #d6c9d8);
+  background: linear-gradient(110deg, rgba(92, 78, 122, .42), rgba(64, 54, 90, .34));
+}
+[data-hint-theme="dark"] .hint-home-checkin button:focus-visible,
+[data-hint-theme="dark"] .hint-home-checkin-dialog button:focus-visible { outline-color: var(--hint-night-lavender, #d9c4ea); }
+[data-hint-theme="dark"] .hint-home-checkin-label { color: var(--hint-night-pearl, #f3e9ed); }
+[data-hint-theme="dark"] .hint-home-checkin-label svg { color: var(--hint-night-lavender, #d9c4ea); }
+[data-hint-theme="dark"] .hint-home-checkin-trail { color: var(--hint-night-faint, #b9a9bd); }
+[data-hint-theme="dark"] .hint-home-checkin-orbit { stroke: rgba(217, 196, 234, .3); }
+[data-hint-theme="dark"] .hint-home-checkin-orbit-done { stroke: var(--hint-night-candle, #dcc08e); }
+[data-hint-theme="dark"] .hint-home-checkin-star { fill: #3b3150; stroke: #b7a2cb; }
+[data-hint-theme="dark"] .hint-home-checkin-star[data-lit="true"] { fill: #cdb7e0; stroke: #cdb7e0; }
+[data-hint-theme="dark"] .hint-home-checkin-star[data-current="true"] { stroke: var(--hint-night-candle, #dcc08e); }
+[data-hint-theme="dark"] .hint-home-checkin-star[data-current="true"][data-lit="true"] { fill: #e3c47e; stroke: #e3c47e; filter: drop-shadow(0 0 2px rgba(227, 196, 126, .55)); }
+[data-hint-theme="dark"] .hint-home-checkin-action {
+  border-color: rgba(217, 196, 234, .3);
+  background: rgba(217, 196, 234, .13);
+  color: var(--hint-night-pearl, #f3e9ed);
+}
+[data-hint-theme="dark"] .hint-home-checkin-dialog {
+  border-color: var(--hint-night-line, rgba(226, 202, 226, .2));
+  color: var(--hint-night-body, #d6c9d8);
+  background: linear-gradient(150deg, #3a3049, #2e253c);
+}
+[data-hint-theme="dark"] .hint-home-checkin-dialog [data-slot="dialog-title"],
+[data-hint-theme="dark"] .hint-home-checkin-dialog h2 { color: var(--hint-night-pearl, #f3e9ed); }
+[data-hint-theme="dark"] .hint-home-checkin-dialog [data-slot="dialog-description"],
+[data-hint-theme="dark"] .hint-home-checkin-dialog h2 + p { color: var(--hint-night-faint, #b9a9bd); }
+[data-hint-theme="dark"] .hint-home-checkin-stats > div { background: rgba(217, 196, 234, .1); }
+[data-hint-theme="dark"] .hint-home-checkin-stats strong { color: var(--hint-night-lavender, #d9c4ea); }
+[data-hint-theme="dark"] .hint-home-checkin-stats span { color: var(--hint-night-faint, #b9a9bd); }
+[data-hint-theme="dark"] .hint-home-checkin-month button { color: var(--hint-night-lavender, #d9c4ea); }
+[data-hint-theme="dark"] .hint-home-checkin-weekday { color: var(--hint-night-faint, #b9a9bd); }
+[data-hint-theme="dark"] .hint-home-checkin-date { color: var(--hint-night-body, #d6c9d8); }
+[data-hint-theme="dark"] .hint-home-checkin-date[data-today="true"] { border-color: #b7a2cb; }
+[data-hint-theme="dark"] .hint-home-checkin-date[data-completed="true"] { color: var(--hint-night-pearl, #f3e9ed); background: rgba(217, 196, 234, .16); }
+[data-hint-theme="dark"] .hint-home-checkin-date[aria-pressed="true"] { border-color: var(--hint-night-lavender, #d9c4ea); background: rgba(217, 196, 234, .22); }
+[data-hint-theme="dark"] .hint-home-checkin-date[data-future="true"] { color: rgba(185, 169, 189, .55); }
+[data-hint-theme="dark"] .hint-home-checkin-date-dot { background: rgba(217, 196, 234, .34); }
+[data-hint-theme="dark"] .hint-home-checkin-day-details { border-color: var(--hint-night-line, rgba(226, 202, 226, .2)); }
+[data-hint-theme="dark"] .hint-home-checkin-day-details p,
+[data-hint-theme="dark"] .hint-home-checkin-day-details > span { color: var(--hint-night-faint, #b9a9bd); }
+[data-hint-theme="dark"] .hint-home-checkin-day-details strong { color: var(--hint-night-lavender, #d9c4ea); }
+[data-hint-theme="dark"] .hint-home-checkin-reveal { background: rgba(217, 196, 234, .18); color: var(--hint-night-pearl, #f3e9ed); }
+[data-hint-theme="dark"] .hint-home-checkin-storage { color: rgba(185, 169, 189, .78); }
