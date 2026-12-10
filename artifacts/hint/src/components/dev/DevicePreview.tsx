@@ -93,9 +93,24 @@ function getEmbeddedUrl() {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+const EMBEDDED_TAB_KEY = "hint_dev_preview_embedded_v1";
+
+/** The app drops the query when it redirects, so an embedded tab is remembered for that tab only. */
+function previewMode() {
+  const mode = new URLSearchParams(window.location.search).get(DEVICE_PREVIEW_PARAM);
+  try {
+    if (mode === "embedded") sessionStorage.setItem(EMBEDDED_TAB_KEY, "1");
+    else if (mode) sessionStorage.removeItem(EMBEDDED_TAB_KEY);
+    else if (sessionStorage.getItem(EMBEDDED_TAB_KEY) === "1") return "embedded";
+  } catch {
+    // Storage can be unavailable; the query alone still decides.
+  }
+  return mode;
+}
+
 export function shouldShowDevicePreview() {
   if (isNativeShell() || window.self !== window.top) return false;
-  const mode = new URLSearchParams(window.location.search).get(DEVICE_PREVIEW_PARAM);
+  const mode = previewMode();
   return mode !== "embedded" && (import.meta.env.DEV || mode === "frame");
 }
 
