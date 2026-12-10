@@ -544,3 +544,19 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-page .me-settings-page .me-group { margin-top: .2rem; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
 .me-settings-page :is(.me-settings-row, .me-control-row, .me-mood, .me-disclosure-summary) { padding-left: .35rem; padding-right: .35rem; }
 .me-settings-page .me-signoff { margin-top: 2rem; }
+
+/* The portrait is a button: their constellation, or a photo they chose. A small camera mark says it can change. */
+.me-portrait { padding: 0; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition-property: transform; transition-duration: 160ms; transition-timing-function: ease-out; }
+.me-portrait:active { transform: scale(.97); }
+.me-portrait:focus-visible { outline: 2px solid var(--me-ink); outline-offset: 4px; }
+.me-portrait-photo { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; object-fit: cover; outline: 1px solid rgba(0, 0, 0, .1); outline-offset: -1px; }
+[data-hint-theme="dark"] .me-portrait-photo { outline-color: rgba(255, 255, 255, .12); }
+.me-portrait-badge { position: absolute; right: .05rem; bottom: .3rem; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; color: var(--me-ink); background: #fbf6fc; border: 1px solid var(--me-medal-line); box-shadow: 0 2px 6px rgba(52, 33, 62, .16); }
+[data-hint-theme="dark"] .me-portrait-badge { background: #3f3552; box-shadow: 0 2px 8px rgba(6, 4, 17, .4); }
+.me-portrait-problem { max-width: 18rem; margin: .65rem auto 0; text-wrap: pretty; }
+.me-portrait-menu { min-width: 13.5rem; padding: .4rem; border-radius: 1.1rem; border: 1px solid rgba(123, 91, 145, .14); background: #fffaf7; color: #5e4c69; box-shadow: 0 12px 36px rgba(91, 65, 100, .16); }
+[data-hint-theme="dark"] .me-portrait-menu { border-color: rgba(232, 222, 238, .16); background: #3a3049; color: #f3e9ed; box-shadow: 0 14px 40px rgba(6, 4, 17, .45); }
+.me-portrait-option { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 .75rem; border-radius: .8rem; font-size: .9375rem; }
+.me-portrait-option[data-highlighted] { background: rgba(123, 91, 145, .1); }
+[data-hint-theme="dark"] .me-portrait-option[data-highlighted] { background: rgba(232, 222, 238, .1); }
+@media (prefers-reduced-motion: reduce) { .me-portrait { transition: none; } .me-portrait:active { transform: none; } }

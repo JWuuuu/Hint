@@ -37,6 +37,8 @@ if (capacitorConfig.webDir !== "dist/public") {
 }
 
 requireText("ios/App/App/Info.plist", "NSMicrophoneUsageDescription", "Microphone permission copy");
+// The profile picture picker offers "Take Photo"; without this key iOS closes the app when it is chosen.
+requireText("ios/App/App/Info.plist", "NSCameraUsageDescription", "Camera permission copy");
 requireText("ios/App/App/Info.plist", "NSSpeechRecognitionUsageDescription", "Speech permission copy");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "SFSpeechRecognizer", "Native speech recognition");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "AVAudioEngine", "Native microphone capture");

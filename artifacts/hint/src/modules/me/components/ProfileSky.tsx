@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { ArrowRight, Pencil } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from "react";
+import { ArrowRight, Camera, ImagePlus, Pencil, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
 import { useLanguage } from "../../../lib/i18n";
@@ -11,6 +11,9 @@ import { signName } from "../../astrology/astrologyLibrary";
 import { ME_COPY, ME_LOCALES } from "../meCopy";
 import { Constellation, sunSignFromDate } from "./Constellation";
 import { birthTimeLabel } from "./ProfileCard";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
+import { clearProfilePicture, prepareProfilePicture, saveProfilePicture, useProfilePicture } from "../../../lib/profilePicture";
+import { triggerFeedback } from "../../../lib/feedback";
 
 const STAR = "M8 .8C8.6 5.4 10.6 7.4 15.2 8 10.6 8.6 8.6 10.6 8 15.2 7.4 10.6 5.4 8.6.8 8 5.4 7.4 7.4 5.4 8 .8Z";
 const fill = (template: string, values: Record<string, string | number>) =>
@@ -102,6 +105,32 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const sun = calculated ?? (hasBirth ? sunSignFromDate(profile!.birthDate) : null);
   const wander = sun ? THREADS[sun] : UNWRITTEN_THREAD;
   const thread = useThread(root, wander);
+  const picture = useProfilePicture();
+  const pictureInput = useRef<HTMLInputElement>(null);
+  const [pictureProblem, setPictureProblem] = useState<string | null>(null);
+  const choosePicture = () => pictureInput.current?.click();
+  async function keepPicture(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // The same photo can be chosen again after a problem.
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const prepared = await prepareProfilePicture(file);
+      if (!saveProfilePicture(prepared)) { setPictureProblem(copy.pictureNotSaved); triggerFeedback("warning"); return; }
+      setPictureProblem(null);
+      triggerFeedback("success");
+    } catch {
+      setPictureProblem(copy.pictureFailed);
+      triggerFeedback("warning");
+    }
+  }
+  const constellationLabel = sun ? fill(copy.constellationOf, { sign: signName(sun, language) }) : copy.unwrittenSky;
+  const portrait = <>
+    {picture
+      ? <img className="me-portrait-photo" src={picture} alt={copy.yourPicture} draggable={false} />
+      : <Constellation sign={sun} reveal={reveal} label={constellationLabel} />}
+    <span className="me-portrait-badge" aria-hidden="true"><Camera size={14} strokeWidth={1.8} /></span>
+  </>;
   const places = [
     { href: "/app/astrology?tab=chart", title: copy.chart, detail: copy.chartDetail },
     { href: "/app/readings", title: copy.keptHeading, detail: lettersKept > 0 ? fill(copy.seeAll, { count: lettersKept }) : copy.readingsNone },
@@ -119,10 +148,21 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
     </svg>
 
     <div className="me-sky-you">
-      <div className="me-medallion">
-        <Constellation sign={sun} reveal={reveal}
-          label={sun ? fill(copy.constellationOf, { sign: signName(sun, language) }) : copy.unwrittenSky} />
-      </div>
+      {/* The portrait is their Sun constellation until they choose a photo. Tapping it opens the photo
+          picker; with a photo, it offers another photo or the constellation back. */}
+      {picture ? <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="me-medallion me-portrait" data-picture="photo" aria-label={copy.changePicture} data-testid="button-profile-picture">{portrait}</button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" sideOffset={8} className="me-portrait-menu">
+          <DropdownMenuItem className="me-portrait-option" onSelect={choosePicture}><ImagePlus size={16} aria-hidden="true" />{copy.chooseAnother}</DropdownMenuItem>
+          <DropdownMenuItem className="me-portrait-option" onSelect={() => { clearProfilePicture(); setPictureProblem(null); }} data-testid="button-use-constellation"><Sparkles size={16} aria-hidden="true" />{copy.useConstellation}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+        : <button type="button" className="me-medallion me-portrait" data-picture="sky" aria-label={copy.changePicture} onClick={choosePicture} data-testid="button-profile-picture">{portrait}</button>}
+      <input ref={pictureInput} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={event => { void keepPicture(event); }} data-testid="input-profile-picture" />
+      {pictureProblem && <p className="me-sky-note me-portrait-problem" role="alert">{pictureProblem}</p>}
       <h2 id="me-sky-name" className="me-sky-name">{name}</h2>
       {hasBirth ? <>
         <p className="me-sky-born">
