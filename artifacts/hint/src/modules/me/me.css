@@ -560,3 +560,16 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-portrait-option[data-highlighted] { background: rgba(123, 91, 145, .1); }
 [data-hint-theme="dark"] .me-portrait-option[data-highlighted] { background: rgba(232, 222, 238, .1); }
 @media (prefers-reduced-motion: reduce) { .me-portrait { transition: none; } .me-portrait:active { transform: none; } }
+
+/* The person's constellation beside the three places: faint hairlines, stars that each breathe at their own slow pace.
+   It lives in the column the places leave empty, so nothing it does touches the words. */
+.me-sign-line { stroke: var(--me-star); stroke-width: 1; stroke-linecap: round; opacity: .5; }
+.me-sign-star { fill: var(--me-star); }
+.me-sign-glow { opacity: .26; }
+.me-sign-twinkle { transform-box: fill-box; transform-origin: center; animation: me-sign-twinkle var(--d, 5s) ease-in-out infinite; animation-delay: calc(var(--i) * -.9s); }
+@keyframes me-sign-twinkle { 0%, 100% { opacity: .5; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes me-sign-in { to { opacity: 1; } }
+.me-sky[data-reveal] .me-sign-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: me-line-draw 700ms ease-out forwards; animation-delay: calc(1700ms + var(--i) * 70ms); }
+.me-sky[data-reveal] .me-sign-star { opacity: 0; animation: me-sign-in 600ms ease-out forwards; animation-delay: calc(1450ms + var(--i) * 60ms); }
+.me-page[data-reduced-motion="true"] .me-sign-twinkle { animation: none; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .me-sign-twinkle { animation: none; opacity: .85; } }

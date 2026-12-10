@@ -196,17 +196,19 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     // Nothing on Profile is a boxed group, and the sign is drawn, never written.
     await expect(page.locator(".me-page :is(.me-group, .me-envelope, .me-surface)")).toHaveCount(0);
     await expect(page.locator(".me-medallion .me-constellation")).toHaveAttribute("data-sign", "taurus");
-    // One thread runs from the portrait through a star beside each of the three places.
     const places = page.locator(".me-sky-places a");
     await expect(places).toHaveCount(3);
     for (const [index, href] of ["/app/astrology?tab=chart", "/app/readings", "/app/collection"].entries()) {
       await reachable(places.nth(index)); await expect(places.nth(index)).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
     }
+    // Their constellation (Taurus here) twinkles beside the places; a thread joins it to the portrait.
+    await expect(page.locator(".me-sign")).toHaveAttribute("data-sign", "taurus");
+    await expect(page.locator(".me-sign-star")).toHaveCount(12);
     const thread = await page.locator(".me-thread-line").evaluate(line => (line as unknown as SVGPolylineElement).points.numberOfItems);
-    expect(thread, "The thread passes two small stars and the three places").toBe(6);
-    const stars = await page.locator(".me-sky-star").evaluateAll(nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
+    expect(thread, "The thread runs from the portrait, down the left edge, to the sign").toBe(4);
+    const glows = await page.locator(".me-sign-glow").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().right));
     const words = await page.locator(".me-sky-place-copy").evaluateAll(nodes => Math.min(...nodes.map(node => node.getBoundingClientRect().left)));
-    expect(Math.max(...stars.map(([x]) => x!)), "Every star, and so the thread, stays left of the words").toBeLessThan(words - 8);
+    expect(Math.max(...glows), "Every star of the sign, glow included, stays left of the words").toBeLessThan(words - 8);
     await assertContentWidth(page);
     await openSettings(page, language);
 

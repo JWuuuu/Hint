@@ -52,8 +52,8 @@ it("opens on one sky: an invitation to add birth details, three places, and the 
   expect(places[2]!.textContent).toContain(ME_COPY.en.collectionDetail);
   expect(screen.queryByText(/\b0 of\b/)).toBeNull();
   expect(screen.queryByText(/See all/)).toBeNull();
-  // Each place hangs on its own star, and one thread runs through them.
-  expect(document.querySelectorAll(".me-sky-places .me-sky-star")).toHaveLength(3);
+  // The places carry no stars of their own; the sign beside them is drawn once the page is measured.
+  expect(document.querySelectorAll(".me-sky-places .me-sky-star")).toHaveLength(0);
   expect(document.querySelector(".me-thread")?.getAttribute("aria-hidden")).toBe("true");
   expect(screen.getByRole("link", { name: ME_COPY.en.settings }).getAttribute("href")).toBe("/app/profile/settings");
   // Settings, your data and help live one step away, and nothing here is a boxed group.
