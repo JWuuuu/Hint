@@ -201,14 +201,22 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     for (const [index, href] of ["/app/astrology?tab=chart", "/app/readings", "/app/collection"].entries()) {
       await reachable(places.nth(index)); await expect(places.nth(index)).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
     }
-    // Their constellation (Taurus here) twinkles beside the places; a thread joins it to the portrait.
+    // Their constellation (Taurus here) is drawn large across the lower left, with no thread to the portrait.
     await expect(page.locator(".me-sign")).toHaveAttribute("data-sign", "taurus");
     await expect(page.locator(".me-sign-star")).toHaveCount(12);
-    const thread = await page.locator(".me-thread-line").evaluate(line => (line as unknown as SVGPolylineElement).points.numberOfItems);
-    expect(thread, "The thread runs from the portrait, down the left edge, to the sign").toBe(4);
-    const glows = await page.locator(".me-sign-glow").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().right));
-    const words = await page.locator(".me-sky-place-copy").evaluateAll(nodes => Math.min(...nodes.map(node => node.getBoundingClientRect().left)));
-    expect(Math.max(...glows), "Every star of the sign, glow included, stays left of the words").toBeLessThan(words - 8);
+    await expect(page.locator(".me-thread-line")).toHaveCount(0);
+    const clash = await page.evaluate(() => {
+      // The letters themselves: each line of each text, not the blocks around them.
+      const words: DOMRect[] = [];
+      const walker = document.createTreeWalker(document.querySelector(".me-sky")!, NodeFilter.SHOW_TEXT);
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        if (!text.nodeValue?.trim() || text.parentElement?.closest("svg")) continue;
+        const range = document.createRange(); range.selectNodeContents(text); words.push(...range.getClientRects());
+      }
+      return [...document.querySelectorAll(".me-sign-place[data-shown] .me-sign-glow")].map(node => node.getBoundingClientRect())
+        .filter(glow => words.some(word => glow.left < word.right && glow.right > word.left && glow.top < word.bottom && glow.bottom > word.top)).length;
+    });
+    expect(clash, "No shining star of the sign, glow included, sits on any words").toBe(0);
     await assertContentWidth(page);
     await openSettings(page, language);
 

@@ -11,20 +11,33 @@ const TURNS = [0, Math.PI / 2, -Math.PI / 2] as const;
 const TURN_GAIN = 1.35;
 
 /**
- * Places the person's constellation in the empty column beside the three
- * places, as large as the column allows. The column is kept clear of the
- * words, so the stars can twinkle without touching anything people read.
- * `pad` keeps each star's glow inside the column as well.
+ * Places the person's constellation in a region of the page, as large as the
+ * region allows, keeping its real shape. `pad` keeps each star's glow inside
+ * the region as well.
  */
-export function placeSign(figure: Figure, region: Region, pad = 9): PlacedSign | null {
+export function placeSign(figure: Figure, region: Region, { pad = 9, align = "centre", size = [1.3, 1.9, 4.2], turn = true }: {
+  pad?: number;
+  /** Whether a quarter turn may be taken; off keeps the sign standing the way the reference charts show it. */
+  turn?: boolean;
+  /** `bottom-left` sets the sign down in the region's lower left corner when it is narrower or shorter than the region. */
+  align?: "centre" | "bottom-left";
+  /** How a figure radius becomes px: factor, smallest, largest. */
+  size?: readonly [factor: number, min: number, max: number];
+} = {}): PlacedSign | null {
   if (!figure.stars.length || region.width <= pad * 2 + 4 || region.height <= pad * 2 + 4) return null;
-  const fits = TURNS.map(turn => fitFigure(figure, region.width, region.height, pad, turn));
+  const fits = (turn ? TURNS : TURNS.slice(0, 1)).map(angle => fitFigure(figure, region.width, region.height, pad, angle));
   const upright = fits[0]!;
   const largest = fits.reduce((best, fit) => (fit.scale > best.scale ? fit : best));
   const chosen = largest.scale >= upright.scale * TURN_GAIN ? largest : upright;
+  let [dx, dy] = [0, 0];
+  if (align === "bottom-left") {
+    dx = pad - Math.min(...chosen.stars.map(star => star[0]));
+    dy = region.height - pad - Math.max(...chosen.stars.map(star => star[1]));
+  }
+  const [factor, min, max] = size;
   return {
     turned: chosen !== upright,
     lines: figure.lines,
-    stars: chosen.stars.map(([x, y, r]) => ({ x: region.left + x, y: region.top + y, r: Math.min(4.2, Math.max(1.9, r * 1.3)) })),
+    stars: chosen.stars.map(([x, y, r]) => ({ x: region.left + x + dx, y: region.top + y + dy, r: Math.min(max, Math.max(min, r * factor)) })),
   };
 }

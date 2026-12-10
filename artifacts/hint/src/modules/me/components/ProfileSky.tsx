@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from "react";
 import { ArrowRight, Camera, ImagePlus, Pencil, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
@@ -11,6 +11,7 @@ import { signName } from "../../astrology/astrologyLibrary";
 import { ME_COPY, ME_LOCALES } from "../meCopy";
 import { Constellation, UNWRITTEN, ZODIAC_FIGURES, sunSignFromDate, type Figure } from "./Constellation";
 import { placeSign, type PlacedSign } from "./profileSign";
+import { textClearance, type TextBox } from "../../../components/app/constellationBackground";
 import { birthTimeLabel } from "./ProfileCard";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
 import { clearProfilePicture, prepareProfilePicture, saveProfilePicture, useProfilePicture } from "../../../lib/profilePicture";
@@ -19,18 +20,43 @@ import { triggerFeedback } from "../../../lib/feedback";
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 
-type Point = readonly [x: number, y: number];
-type SkyLayout = { width: number; height: number; line: Point[]; tail: Point[]; sign: PlacedSign | null };
-const points = (list: readonly Point[]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+type SkyLayout = { width: number; height: number; sign: PlacedSign | null; words: TextBox[]; shown: number[] };
+
+/** How far past its glow a star of the sign starts to fade out near words, in px. */
+const CLEARANCE = 12;
 
 /**
- * The sky is measured, not laid out by hand. The person's constellation fills
- * the empty column beside the three places, below their name and kept clear of
- * every word; a thread leaves the portrait along the page's left edge for its
- * nearest star, and a dotted
- * tail runs from its lowest star to Hint in the dock (or under the page, where
- * the page is taller than the phone). Measuring keeps it true on every phone,
- * language and text size.
+ * Every line of words on the sky, every icon and the portrait, in the sign's own px. A place's link is not
+ * one box: its words are, so the sign can still shine in the empty column beside them.
+ */
+function readSkyWords(scope: HTMLElement, svg: SVGSVGElement): TextBox[] {
+  const origin = svg.getBoundingClientRect();
+  if (!origin.width || !origin.height) return [];
+  const sx = svg.clientWidth / origin.width || 1, sy = svg.clientHeight / origin.height || 1;
+  const boxes: TextBox[] = [];
+  const add = (rect: DOMRect) => {
+    if (rect.width < 1 || rect.height < 1) return;
+    boxes.push({ left: (rect.left - origin.left) * sx, top: (rect.top - origin.top) * sy, right: (rect.right - origin.left) * sx, bottom: (rect.bottom - origin.top) * sy });
+  };
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode: text => /\S/.test(text.nodeValue ?? "") && !text.parentElement?.closest("svg") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  });
+  const range = document.createRange();
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    range.selectNodeContents(text);
+    for (const rect of range.getClientRects()) add(rect);
+  }
+  scope.querySelectorAll<Element>(".me-medallion, svg:not(.me-thread)").forEach(element => add(element.getBoundingClientRect()));
+  return boxes;
+}
+
+/**
+ * The person's sign is drawn large across the lower left of Profile, under
+ * everything on the page, so it reads at a glance as theirs. It is measured,
+ * not laid out by hand: the words, icons and portrait on the page are found on
+ * every layout, the sign's lines fade to a faint trace behind each of them, and
+ * a star that would sit on or near them stays dark. So it can shine without
+ * covering anything people read, on every phone, language and text size.
  */
 function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyLayout | null {
   const [layout, setLayout] = useState<SkyLayout | null>(null);
@@ -39,28 +65,20 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
     if (!node) return;
     const measure = () => {
       const box = node.getBoundingClientRect();
+      const svg = node.querySelector<SVGSVGElement>(".me-thread");
       const portrait = node.querySelector<HTMLElement>(".me-medallion")?.getBoundingClientRect();
-      const you = node.querySelector<HTMLElement>(".me-sky-you")?.getBoundingClientRect();
-      const rows = [...node.querySelectorAll<HTMLElement>(".me-sky-place")].map(row => row.getBoundingClientRect());
-      const words = [...node.querySelectorAll<HTMLElement>(".me-sky-place-copy")].map(copy => copy.getBoundingClientRect().left);
-      if (!portrait || !you || !rows.length || !words.length || !box.width) return;
-      // The column under the name, left of the place words, down past the last place where nothing is written.
-      const top = you.bottom - box.top + 10;
-      const right = Math.min(...words) - box.left - 10;
-      const sign = placeSign(figure, { left: 4, top, width: right - 4, height: rows[rows.length - 1]!.bottom - box.top + 36 - top });
-      const [x, y] = [portrait.left - box.left + portrait.width / 2, portrait.top - box.top + portrait.height / 2];
-      const start: Point = [x - portrait.width * .433, y + portrait.width * .25];
-      const stars: Point[] = sign?.stars.map(star => [star.x, star.y] as const) ?? [[24, top + 20]];
-      const first = stars.reduce((best, star) => Math.hypot(star[0] - start[0], star[1] - start[1]) < Math.hypot(best[0] - start[0], best[1] - start[1]) ? star : best);
-      const last = stars.reduce((low, star) => (star[1] > low[1] ? star : low));
+      if (!svg || !portrait || !box.width || !box.height) return;
+      // From under the portrait down to just above the dock, the full width; the sign settles into the lower left.
       // The dock stays put while the page scrolls, so its place is taken as if the page were at the top.
-      const hint = document.querySelector<HTMLElement>('[data-featured="true"]')?.getBoundingClientRect();
+      const dock = document.querySelector<HTMLElement>("[data-app-tabbar]")?.getBoundingClientRect();
       const scrolled = node.closest<HTMLElement>(".hint-app-scroll")?.scrollTop ?? 0;
-      const end = Math.max(box.height - 4, hint ? hint.top - 26 - (box.top + scrolled) : 0);
-      // The thread keeps to the page's left edge past the name and birth details, then turns in to the sign.
-      const edge = 14;
-      const line: Point[] = [start, [edge, start[1] + 28], [edge, Math.max(start[1] + 28, first[1] - 18)], first];
-      setLayout({ width: box.width, height: box.height, sign, line, tail: [last, [last[0] + 10, last[1] + 40], [box.width / 2, end]] });
+      const top = portrait.bottom - box.top + 12;
+      const bottom = Math.max(box.height - 4, dock ? dock.top - (box.top + scrolled) - 10 : 0);
+      const sign = placeSign(figure, { left: 4, top, width: box.width - 8, height: bottom - top },
+        { pad: 16, align: "bottom-left", size: [1.7, 2.4, 6], turn: false });
+      const words = readSkyWords(node, svg);
+      const shown = sign?.stars.map(star => textClearance(words, star.x, star.y, star.r * 2.4 + CLEARANCE)) ?? [];
+      setLayout({ width: box.width, height: Math.max(box.height, bottom + 8), sign, words, shown });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -73,9 +91,10 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
 
 /**
  * Profile on one sky, with nothing boxed: the person drawn as their Sun
- * constellation (or a photo they chose), their name and birth details, and the
- * same constellation again, large and slowly twinkling, beside the three
- * places that are theirs. The sign is shown by the drawing, never written out.
+ * constellation (or a photo they chose), their name and birth details, the
+ * three places that are theirs, and the same constellation again, large and
+ * slowly twinkling across the lower left of the page. The sign is shown by the
+ * drawing, never written out.
  */
 export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reveal = false }: {
   profile: Profile | null;
@@ -83,7 +102,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   /** The Sun sign from a calculated chart, when there is one. */
   sun: ZodiacSign | null;
   lettersKept: number;
-  /** Play the arrival once: the portrait, then the thread, then the sign's stars. */
+  /** Play the arrival once: the portrait, then the sign's lines and stars. */
   reveal?: boolean;
 }) {
   const { language, t } = useLanguage();
@@ -102,6 +121,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const place = profile?.birthPlace?.trim() || null;
   const sun = calculated ?? (hasBirth ? sunSignFromDate(profile!.birthDate) : null);
   const sky = useSkyLayout(root, sun ? ZODIAC_FIGURES[sun] : UNWRITTEN);
+  const mask = `me-sign-clear-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const picture = useProfilePicture();
   const pictureInput = useRef<HTMLInputElement>(null);
   const [pictureProblem, setPictureProblem] = useState<string | null>(null);
@@ -137,19 +157,24 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
 
   return <section ref={root} className="me-sky" aria-labelledby="me-sky-name" data-sign={sun ?? undefined} data-reveal={reveal || undefined}>
     <svg className="me-thread" aria-hidden="true" focusable="false" width={sky?.width ?? 0} height={sky?.height ?? 0}>
-      {sky && <>
-        <polyline className="me-thread-line" points={points(sky.line)} pathLength={1} />
-        <polyline className="me-thread-tail" points={points(sky.tail)} />
-        {sky.sign && <g className="me-sign" data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined}>
+      {sky?.sign && <>
+        {/* Behind everything people read, the sign's lines fade to a trace, so its shape stays whole and the words stay clear. */}
+        <defs><mask id={mask} maskUnits="userSpaceOnUse" x={0} y={0} width={sky.width} height={sky.height}>
+          <rect width={sky.width} height={sky.height} fill="white" />
+          {sky.words.map((word, index) => <rect key={index} x={word.left - 8} y={word.top - 6} width={word.right - word.left + 16} height={word.bottom - word.top + 12} rx={7} fill="#2e2e2e" />)}
+        </mask></defs>
+        <g className="me-sign" mask={`url(#${mask})`} data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined}>
           {sky.sign.lines.map(([from, to], index) => {
             const a = sky.sign!.stars[from]!, b = sky.sign!.stars[to]!;
             return <line key={`${from}-${to}`} className="me-sign-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} pathLength={1} style={{ "--i": index } as CSSProperties} />;
           })}
           {/* Each star breathes at its own slow pace, so the sign twinkles without ever pulsing as one. */}
-          {sky.sign.stars.map((star, index) => <g key={index} className="me-sign-star" style={{ "--i": index, "--d": `${(4.4 + (index * 1.37) % 2.8).toFixed(2)}s` } as CSSProperties}>
-            <g className="me-sign-twinkle"><circle className="me-sign-glow" cx={star.x} cy={star.y} r={star.r * 2.1} /><circle cx={star.x} cy={star.y} r={star.r} /></g>
+          {sky.sign.stars.map((star, index) => <g key={index} className="me-sign-place" opacity={sky.shown[index]!.toFixed(2)} data-shown={sky.shown[index]! > .05 || undefined}>
+            <g className="me-sign-star" style={{ "--i": index, "--d": `${(4.4 + (index * 1.37) % 2.8).toFixed(2)}s` } as CSSProperties}>
+              <g className="me-sign-twinkle"><circle className="me-sign-glow" cx={star.x} cy={star.y} r={star.r * 2.4} /><circle cx={star.x} cy={star.y} r={star.r} /></g>
+            </g>
           </g>)}
-        </g>}
+        </g>
       </>}
     </svg>
 
