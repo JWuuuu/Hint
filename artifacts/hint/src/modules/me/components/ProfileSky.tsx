@@ -128,7 +128,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const portrait = <>
     {picture
       ? <img className="me-portrait-photo" src={picture} alt={copy.yourPicture} draggable={false} />
-      : <Constellation sign={sun} reveal={reveal} label={constellationLabel} />}
+      : <Constellation sign={sun} reveal={reveal} label={constellationLabel} frame="round" />}
     <span className="me-portrait-badge" aria-hidden="true"><Camera size={14} strokeWidth={1.8} /></span>
   </>;
   const places = [
