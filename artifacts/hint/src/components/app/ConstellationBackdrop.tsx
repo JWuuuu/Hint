@@ -1,9 +1,51 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useMotionPolicy } from "@/lib/motionPolicy";
-import { createConstellationRenderer, paintConstellationBackground } from "./constellationBackground";
+import { createConstellationRenderer, paintConstellationBackground, textClearance, type TextBox } from "./constellationBackground";
 import "./constellation-backdrop.css";
 
 const CONSTELLATION_SETTINGS = { strength: .65, motion: .55, glow: .95 };
+/** How often the words are found again while the sky moves, in ms. Scrolling asks sooner. */
+const REMEASURE_MS = 400;
+const REMEASURE_SOON_MS = 90;
+const IGNORED = ".hint-app-background, script, style, noscript, svg";
+
+/** Things that are not text but should not have a star shining through them either. */
+const CONTROLS = "button, a[href], [role='button'], select, textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), svg";
+
+/**
+ * Every line of text over the sky, and every button, link, field and icon, in the canvas's own px, so the
+ * shining stars keep off them. A field counts as a whole box: what is typed there is not a text node.
+ */
+export function readTextBoxes(scope: HTMLElement, canvas: HTMLCanvasElement): TextBox[] {
+  const origin = canvas.getBoundingClientRect();
+  if (!origin.width || !origin.height) return [];
+  // The device preview scales the whole phone; the canvas draws in its unscaled size.
+  const sx = canvas.clientWidth / origin.width, sy = canvas.clientHeight / origin.height;
+  const boxes: TextBox[] = [];
+  const add = (rect: DOMRect) => {
+    if (rect.width < 1 || rect.height < 1 || rect.bottom < origin.top || rect.top > origin.bottom
+      || rect.right < origin.left || rect.left > origin.right) return;
+    boxes.push({ left: (rect.left - origin.left) * sx, top: (rect.top - origin.top) * sy,
+      right: (rect.right - origin.left) * sx, bottom: (rect.bottom - origin.top) * sy });
+  };
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode: node => /\S/.test(node.nodeValue ?? "") && !node.parentElement?.closest(IGNORED)
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  });
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node && boxes.length < 1500; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) add(rect);
+  }
+  // A control as big as a third of the screen is a wrapper, not something to read; its words are already in.
+  const wrapper = origin.width * origin.height / 3;
+  scope.querySelectorAll<Element>(CONTROLS).forEach(control => {
+    if (control.closest(".hint-app-background")) return;
+    const rect = control.getBoundingClientRect();
+    if (rect.width * rect.height <= wrapper) add(rect);
+  });
+  return boxes;
+}
 
 export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -17,9 +59,20 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
     if (!canvas || !context) return;
 
     const themeRoot = canvas.closest<HTMLElement>("[data-hint-theme]") ?? document.documentElement;
+    const animating = !reduced && pageVisible && !paused;
     let frame = 0;
+    let staticFrame = 0;
     let lastTime = 0;
     let lastPaint = 0;
+    let boxes: TextBox[] = [];
+    let measuredAt = -Infinity;
+    let wordsMoved = true;
+    const clearance = (x: number, y: number, reach: number) => textClearance(boxes, x, y, reach);
+    const measure = (now: number) => {
+      boxes = readTextBoxes(themeRoot, canvas);
+      measuredAt = now;
+      wordsMoved = false;
+    };
 
     const draw = () => {
       // Use layout dimensions so the device preview's scale does not alter the artwork.
@@ -36,8 +89,21 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       const backgroundTheme = themeRoot.dataset.hintTheme === "dark" ? "dark" : "bright";
       paintConstellationBackground(context, width, height, backgroundTheme);
-      renderer.draw(context, width, height, elapsedRef.current, { ...CONSTELLATION_SETTINGS, theme: backgroundTheme });
+      renderer.draw(context, width, height, elapsedRef.current, { ...CONSTELLATION_SETTINGS, theme: backgroundTheme, clearance });
       canvas.dataset.backgroundTheme = backgroundTheme;
+    };
+    // A still sky (reduced motion, hidden or covered page) is drawn again when the words move.
+    const drawStill = () => {
+      if (staticFrame) return;
+      staticFrame = window.requestAnimationFrame(() => {
+        staticFrame = 0;
+        measure(performance.now());
+        draw();
+      });
+    };
+    const wordsChanged = () => {
+      wordsMoved = true;
+      if (!animating) drawStill();
     };
 
     const animate = (now: number) => {
@@ -45,22 +111,30 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
       lastTime = now;
       if (!lastPaint || now - lastPaint >= 1000 / 30) {
         lastPaint = now;
+        if (now - measuredAt >= (wordsMoved ? REMEASURE_SOON_MS : REMEASURE_MS)) measure(now);
         draw();
       }
       frame = window.requestAnimationFrame(animate);
     };
 
-    const resize = new ResizeObserver(draw);
+    const resize = new ResizeObserver(() => { measure(performance.now()); draw(); });
     resize.observe(canvas);
     const themeChange = new MutationObserver(draw);
     themeChange.observe(themeRoot, { attributes: true, attributeFilter: ["data-hint-theme"] });
+    const pageChange = new MutationObserver(wordsChanged);
+    pageChange.observe(themeRoot, { childList: true, subtree: true, characterData: true });
+    document.addEventListener("scroll", wordsChanged, { capture: true, passive: true });
+    measure(performance.now());
     draw();
-    if (!reduced && pageVisible && !paused) frame = window.requestAnimationFrame(animate);
+    if (animating) frame = window.requestAnimationFrame(animate);
 
     return () => {
       window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(staticFrame);
       resize.disconnect();
       themeChange.disconnect();
+      pageChange.disconnect();
+      document.removeEventListener("scroll", wordsChanged, { capture: true });
     };
   }, [renderer, reduced, pageVisible, paused]);
 

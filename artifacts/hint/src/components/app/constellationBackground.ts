@@ -39,6 +39,38 @@ export interface ConstellationConfig {
   motion?: number;
   glow?: number;
   theme?: 'dark' | 'bright';
+  /**
+   * How freely a star may shine at x, y when its rays reach `reach` px: 1 is open sky, 0 is over words.
+   * New stars only light where it is 1, and a lit star dims as text moves over it.
+   */
+  clearance?: (x: number, y: number, reach: number) => number;
+}
+
+/** A box of text on the page, in the canvas's own px. */
+export interface TextBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * 1 where a star at x, y is at least `reach` px from every text box, and 0 from 60% of `reach` inwards:
+ * a star near words stays dark, and one that text scrolls onto fades over the last few px.
+ */
+export function textClearance(boxes: readonly TextBox[], x: number, y: number, reach: number): number {
+  let nearest = Infinity;
+  for (const box of boxes) {
+    const dx = Math.max(box.left - x, 0, x - box.right);
+    const dy = Math.max(box.top - y, 0, y - box.bottom);
+    const distance = Math.hypot(dx, dy);
+    if (distance < nearest) nearest = distance;
+    if (nearest === 0) return 0;
+  }
+  if (nearest >= reach) return 1;
+  const inner = reach * .6;
+  const t = Math.min(1, Math.max(0, (nearest - inner) / (reach - inner)));
+  return t * t * (3 - 2 * t);
 }
 
 export interface ConstellationRenderer {
@@ -148,6 +180,8 @@ export function createConstellationRenderer(): ConstellationRenderer {
   });
   const allStars = Array.from({ length: starCount }, (_, index) => index);
   let timeline: StarTimeline | undefined;
+  // Which stars may light now, as of the frame being drawn (open sky only).
+  let mayLight: (id: number) => boolean = () => true;
   const smooth = (value: number) => {
     const x = Math.min(1, Math.max(0, value));
     return x * x * (3 - 2 * x);
@@ -169,7 +203,12 @@ export function createConstellationRenderer(): ConstellationRenderer {
     const random = current.random;
     const occupied = new Set(current.slots.map(star => star.id));
     const recent = new Set(current.recent);
-    const candidates = allStars.filter(id => !occupied.has(id) && !recent.has(id));
+    const free = allStars.filter(id => !occupied.has(id) && !recent.has(id));
+    // Half the time the star picks from open sky only; otherwise from the whole sky, and one that lands
+    // behind words stays dark (its clearance is 0). Always picking open sky would crowd all eight into the
+    // few empty corners of a busy page.
+    const open = random() < .5 ? free.filter(id => mayLight(id)) : [];
+    const candidates = open.length ? open : free;
     const id = candidates[Math.floor(random() * candidates.length)];
     const rise = .55 + random() * .65;
     const hold = .12 + random() * .58;
@@ -223,8 +262,9 @@ export function createConstellationRenderer(): ConstellationRenderer {
       const glow = clamp(opts.glow, 0.95);
       if (strength === 0) return;
       const time = (Number.isFinite(t) ? Math.max(0, t) : 0) * (.65 + motion * .70) * .8;
-      const lights = starsAt(time);
       const unit = Math.min(w / 402, h / 874);
+      // The longest ray is 18 units; a little air beyond it keeps its glow off the letters too.
+      const reach = 21 * unit;
       const nodes: StarNode[] = [];
 
       ctx.save();
@@ -271,9 +311,15 @@ export function createConstellationRenderer(): ConstellationRenderer {
         });
       });
 
+      const clearance = opts.clearance;
+      mayLight = clearance ? id => clearance(nodes[id].x, nodes[id].y, reach) >= 1 : () => true;
+      const lights = starsAt(time);
+
       // Each active point becomes a solid light-gold star with eight rays.
-      lights.forEach((light, id) => {
+      lights.forEach((rawLight, id) => {
         const { x, y } = nodes[id];
+        const light = rawLight * (clearance ? Math.min(1, Math.max(0, clearance(x, y, reach))) : 1);
+        if (light < .01) return;
         const rayAlpha = .88 * glow * Math.pow(light, 1.05);
         const coreAlpha = (.85 + .15 * glow) * Math.pow(light, .65);
         const vertical = (16 + id % 3) * unit;
