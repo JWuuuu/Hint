@@ -97,12 +97,21 @@ describe("active tarot session persistence", () => {
     expect(restored?.phase).toBe("reading");
   });
 
-  it("keeps one stable reading archive ID across a refresh", () => {
+  it("links a matching draw once and keeps its archive ID across a refresh", () => {
     const storage = memoryStorage();
-    saveActiveTarotSession(sessionInput(), storage, Date.now());
-    updateActiveTarotSessionArchive("tarot-stable", "2026-09-01T20:00:00.000Z", storage);
+    const session = sessionInput();
+    const reading = {
+      id: "tarot-stable",
+      createdAt: "2026-09-01T20:00:00.000Z",
+      question: session.question,
+      spreadType: session.spreadId,
+      cards: session.selectedCards.map(card => ({ ...card, positionLabel: "Now", keywords: [] })),
+    };
+    saveActiveTarotSession(session, storage);
+    updateActiveTarotSessionArchive(reading, storage);
+    updateActiveTarotSessionArchive({ ...reading, id: "tarot-other" }, storage);
 
-    expect(loadActiveTarotSession(storage)?.readingId).toBe("tarot-stable");
+    expect(loadActiveTarotSession(storage)).toMatchObject({ readingId: reading.id, readingCreatedAt: reading.createdAt });
   });
 
   it("uses durable storage by default so iOS process termination can recover", () => {

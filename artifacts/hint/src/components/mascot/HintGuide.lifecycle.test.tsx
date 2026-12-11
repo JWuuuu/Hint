@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HintGuideProvider, HintGuideSlot, useHintGuideGesture } from './HintGuide';
+import { HintOnboardingWelcome } from './HintOnboarding';
+import { LanguageProvider } from '../../lib/i18n';
 import { MotionPolicyProvider } from '../../lib/motionPolicy';
 import { coverDecorations, useCoverDecorations } from '../../lib/decorationCover';
 
@@ -28,6 +30,28 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 function Buttons(){const play=useHintGuideGesture();return <><button onClick={()=>play('reassure')}>Failure</button><button onClick={()=>play('celebration')}>Saved</button></>;}
 function Scene(){return <MotionPolicyProvider><HintGuideProvider enabled><HintGuideSlot context={{room:'settings',phase:'idle',hasMessages:false,keyboardOpen:false,typing:false,audioPlaying:false}}/><Buttons/></HintGuideProvider></MotionPolicyProvider>;}
 function advance(ms:number){act(()=>{for(let t=0;t<ms;t+=16){now+=16;const pending=[...raf.values()];raf.clear();pending.forEach(fn=>fn(now));}});}
+
+it.each(['greeting','reduced motion'])('keeps hidden welcome actions out of focus until %s reveals them',async mode=>{
+  const onContinue=vi.fn();
+  const view=render(<LanguageProvider><MotionPolicyProvider><HintGuideProvider enabled>
+    <HintOnboardingWelcome onContinue={onContinue}/>
+  </HintGuideProvider></MotionPolicyProvider></LanguageProvider>);
+  const welcome=view.getByTestId('hint-guide-welcome');
+  await waitFor(()=>expect(welcome.dataset.phase).toBeDefined());
+  const begin=view.getByTestId('button-start-onboarding'),profiles=welcome.querySelector('summary')!;
+  expect(welcome.dataset.actions).toBe('waiting');
+  expect(view.getByRole('button',{name:'Skip intro'}).closest('[inert]')).toBeNull();
+  expect(begin.closest('[inert]')).not.toBeNull();
+  expect(profiles.closest('[inert]')).not.toBeNull();
+
+  if(mode==='reduced motion')act(()=>{media.matches=true;media.dispatchEvent(new Event('change'));});
+  else advance(7000);
+  expect(welcome.dataset.actions).toBe('arrived');
+  expect(begin.closest('[inert]')).toBeNull();
+  expect(profiles.closest('[inert]')).toBeNull();
+  fireEvent.click(begin);
+  expect(onContinue).toHaveBeenCalledTimes(1);
+});
 
 it('covering surfaces hide the paused guide and restore the same player after the last surface closes',async()=>{
   function CoveringSurface(){useCoverDecorations();return <div role="dialog"/>;}

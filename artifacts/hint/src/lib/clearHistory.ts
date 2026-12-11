@@ -55,7 +55,8 @@ export async function deleteHistory(owner: string): Promise<void> {
   if (identity.owner !== owner) throw new DOMException("Local profile changed", "AbortError");
   const response = await apiFetch(apiUrl(`/api/history?anonId=${encodeURIComponent(owner)}&throughDay=${getLocalDateString()}`), { method: "DELETE" });
   identity.assertCurrent();
-  if (!response.ok) throw new Error(`History deletion failed (${response.status})`);
+  // Only the route's post-commit 204 confirms deletion. A waking host can return 200 with HTML.
+  if (response.status !== 204) throw new Error(`History deletion failed (${response.status})`);
   await withIdentityLock(async () => {
     identity.assertCurrent(); clearLocalHistory(owner);
     const { clearLetters } = await import("@/modules/astrology/reportStore");

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { RECEIPT_LEADER_RATIO } from "./dailyReceiptArtwork";
 import { embeddedCardPicture } from "./receiptCardPicture";
-import { inReceiptWorkLine } from "./receiptWorkLine";
+import { inReceiptWorkLine, waitForReceiptFonts } from "./receiptWorkLine";
 
 type RollProps = {
   source: RefObject<HTMLElement | null>;
@@ -59,7 +59,8 @@ function loadImage(src: string, signal: AbortSignal): Promise<HTMLImageElement> 
 async function makeTexture(source: HTMLElement, signal: AbortSignal) {
   const svg = source.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
   if (!svg) throw new Error("Paper artwork unavailable");
-  await document.fonts?.ready;
+  await waitForReceiptFonts(signal);
+  signal.throwIfAborted();
   // The saved image embeds the same pictures; each is encoded once for both.
   for (const node of svg.querySelectorAll("image")) node.setAttribute("href", await embeddedCardPicture(node.getAttribute("href") ?? "", signal));
   // Keep the footer ink separate so the invitation can change into it without

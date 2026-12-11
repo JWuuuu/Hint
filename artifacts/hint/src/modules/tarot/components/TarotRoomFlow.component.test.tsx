@@ -28,6 +28,9 @@ import { buildTarotReceiptModel } from "../logic/shareReceipt";
 import * as receiptSharing from "../logic/shareReceipt";
 import { TarotHintReadingChat } from "./TarotHintReadingChat";
 import { TarotRoomFlow } from "./TarotRoomFlow";
+import { ReadingReveal } from "./ReadingReveal";
+import { getTarotCardImage } from "../logic/cardImageMap";
+import { SPREAD_CHOICES } from "../../hold/useHoldFlow";
 
 const nativeLifecycle = vi.hoisted(() => ({
   listeners: new Set<(active: boolean) => void>(),
@@ -258,6 +261,80 @@ describe("bringing a saved question from Ask to Tarot", () => {
       expect(window.location.pathname).toBe("/app/ask");
     }
     expect(loadActiveTarotSession()).toMatchObject({ phase: "prepare", question: "An earlier question" });
+  });
+});
+
+describe("Tarot card loading", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("keeps the first prompts eager and lets the browser defer lower images", () => {
+    const { container } = renderWithProviders(<TarotRoomFlow />);
+    const prompts = Array.from(container.querySelectorAll('img[src*="/hint-card-2/"]'));
+    expect(prompts.map(image => image.getAttribute("loading"))).toEqual(["eager", "eager", "lazy", "lazy", "lazy", "lazy"]);
+    expect(prompts.every(image => image.getAttribute("decoding") === "async")).toBe(true);
+  });
+
+  it("defers unselected backs when the token gallery opens", () => {
+    window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    fireEvent.click(screen.getByRole("button", { name: /^Back/, pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Show token styles" }));
+    const backs = screen.getAllByTestId(/^tarot-card-back-/);
+    expect(backs.length).toBeGreaterThan(4);
+    for (const back of backs) {
+      const image = back.querySelector("img")!;
+      expect(image.getAttribute("loading")).toBe(back.getAttribute("aria-pressed") === "true" ? "eager" : "lazy");
+      expect(image.getAttribute("decoding")).toBe("async");
+    }
+  });
+
+  it.each([
+    { reduced: false, failed: false },
+    { reduced: true, failed: false },
+    { reduced: true, failed: true },
+  ])("decodes only the next auto front without delaying a flip, reduced=$reduced failed=$failed", async ({ reduced, failed }) => {
+    localStorage.setItem(HINT_PREFERENCES_STORAGE_KEY, JSON.stringify({ reduceMotion: reduced, soundAndHaptics: false }));
+    vi.mocked(window.matchMedia).mockImplementation(query => ({ matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const cards = createHiddenDeck().slice(0, 3);
+    const spread = SPREAD_CHOICES.find(item => item.id === "three")!;
+    const onReveal = vi.fn();
+    const decoded: string[] = [];
+    vi.stubGlobal("Image", vi.fn(function () {
+      const image = document.createElement("img");
+      image.decode = async () => {
+        decoded.push(image.getAttribute("src")!);
+        if (failed) throw new Error("Image unavailable");
+      };
+      return image;
+    }));
+    const reveal = (ids: string[]) => (
+      <LanguageProvider>
+        <MotionPolicyProvider>
+          <ReadingReveal selectedCards={cards} revealedIds={ids} spread={spread} cardArtId="hint-classic"
+            autoReveal onReveal={onReveal} onRestart={() => {}} />
+        </MotionPolicyProvider>
+      </LanguageProvider>
+    );
+    const { container, rerender } = render(reveal([]));
+    const sources = cards.map(card => getTarotCardImage(card.cardId, "hint-classic"));
+    expect(decoded).toEqual(sources.slice(0, 1));
+    expect(container.querySelector("img")).toBeNull();
+    expect(onReveal).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(reduced ? 30 : 760); });
+    expect(onReveal).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(reduced ? 30 : 220); });
+    expect(onReveal.mock.calls).toEqual([[cards[0]!.visualId]]);
+    rerender(reveal([cards[0]!.visualId]));
+    expect(decoded).toEqual(sources.slice(0, 2));
+    const front = container.querySelector("img")!;
+    expect(front.getAttribute("src")).toBe(sources[0]);
+    if (failed) {
+      fireEvent.error(front);
+      expect(front.getAttribute("src")).toBe(getTarotCardImage(cards[0]!.cardId));
+      fireEvent.error(front);
+      expect(front.style.display).toBe("none");
+    }
   });
 });
 
@@ -611,6 +688,44 @@ describe("Tarot Room components", () => {
     const notice = buildTarotReceiptModel(saved, false).notice;
     expect(copied.startsWith(notice ? notice + "\n\nAn archived answer." : "An archived answer.")).toBe(true);
     expect(getLocalTarotReading(saved.id, saved.anonId)?.shortAnswer).toBe("An archived answer.");
+  });
+
+  it("keeps a late HTML fallback in its own History entry when another draw is active", async () => {
+    markRoomVisitStarted("tarot");
+    const [first, next] = createHiddenDeck();
+    const session = {
+      phase: "reading" as const, question: "What should I try?", spreadId: "single", focusLabel: "Clear signal",
+      design: { ...ROOM_DESIGN, id: "sea", label: "Deep Sea", mood: "Quiet", deckStyleId: "rose", background: "#fff", glow: "#fff" },
+      selectedCards: [first!], revealedIds: [first!.visualId],
+    };
+    saveActiveTarotSession(session);
+    let finish!: (response: Response) => void;
+    const fetchMock = vi.fn().mockReturnValueOnce(new Promise<Response>(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce(jsonResponse({}, 503));
+    vi.stubGlobal("fetch", fetchMock);
+    const view = renderWithProviders(<TarotRoomFlow />);
+    const firstId = loadActiveTarotSession()!.readingId!;
+    expect(getLocalTarotReading(firstId)?.interpretationStatus).toBe("pending");
+
+    // A second tab draws for the same question before the first request finishes.
+    saveActiveTarotSession({ ...session, selectedCards: [next!], revealedIds: [next!.visualId] });
+    const newerSession = loadActiveTarotSession();
+    await act(async () => {
+      finish(new Response("<!doctype html><title>App shell</title>", { headers: { "Content-Type": "text/html" } }));
+    });
+    expect((await screen.findByTestId("tarot-fallback-notice")).textContent).toContain("general card meanings");
+    expect(getLocalTarotReading(firstId)).toMatchObject({
+      interpretationStatus: "local", cards: [{ visualId: first!.visualId }],
+    });
+    expect(loadActiveTarotSession()).toEqual(newerSession);
+    view.unmount();
+
+    renderWithProviders(<TarotRoomFlow />);
+    await screen.findByTestId("tarot-fallback-notice");
+    expect(screen.getByRole("button", { name: `Preview The Message, ${next!.name}, ${next!.orientation}` })).toBeTruthy();
+    const nextId = loadActiveTarotSession()!.readingId!;
+    expect(nextId).not.toBe(firstId);
+    expect(getLocalTarotReading(nextId)?.cards[0]?.visualId).toBe(next!.visualId);
   });
 
   it("keeps server-local HTTP success retryable after restoration without replacing cards or chat", async () => {

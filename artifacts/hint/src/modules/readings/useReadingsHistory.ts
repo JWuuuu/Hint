@@ -1,10 +1,21 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { z } from "zod";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { combineRequestSignals, getListReadingsQueryKey, listReadings } from "@workspace/api-client-react";
 import { captureIdentityContext } from "../../lib/identity";
 import { historyClearVersion } from "../../lib/clearHistory";
 
 export const HISTORY_READ_TIMEOUT_MS = 10_000;
+
+const historyRows = z.array(z.object({
+  id: z.string().min(1),
+  cardName: z.string(),
+  whisper: z.string(),
+  spreadType: z.string(),
+  question: z.string().nullish(),
+  territory: z.string().nullish(),
+  createdAt: z.string(),
+}));
 
 /** A saved-record read has its own budget; generation keeps the shared backstop. */
 export async function readHistory(owner: string, caller?: AbortSignal) {
@@ -28,7 +39,10 @@ export async function readHistory(owner: string, caller?: AbortSignal) {
     // Also settle if an enrollment/transport implementation ignores cancellation.
     const rows = await Promise.race([listReadings({ anonId: owner }, { signal }), cancelled]);
     checkClear(); signal!.throwIfAborted(); identity.assertCurrent();
-    return rows;
+    // Reject a startup page or a partial archive before it replaces cached readings.
+    const result = historyRows.safeParse(rows);
+    if (!result.success) throw new Error("History could not be loaded");
+    return result.data;
   } finally {
     clearTimeout(timer); window.removeEventListener("storage", checkClear);
     signal!.removeEventListener("abort", onAbort); dispose();

@@ -8,6 +8,7 @@ export class DeviceSessionError extends Error {
 type Dependencies = {
   read: () => Promise<string | null>;
   write: (value: string) => Promise<void>;
+  prepareEnrollment?: () => Promise<void>;
   enroll: () => Promise<DeviceSession>;
   onFailure?: (reason: DeviceSessionFailure | null) => void;
   now?: () => number;
@@ -30,7 +31,7 @@ export function createDeviceSessionManager(deps: Dependencies) {
   let persisted = false;
   let pending: Promise<string> | null = null;
   let revoked = false;
-  async function load(): Promise<string> {
+  async function load(allowEnrollment: boolean): Promise<string | null> {
     try {
       if (revoked) throw new DeviceSessionError("revoked");
       let stored: string | null;
@@ -46,6 +47,7 @@ export function createDeviceSessionManager(deps: Dependencies) {
       } else if (persisted) {
         throw new DeviceSessionError("storage");
       } else if (!session) {
+        if (!allowEnrollment) return null;
         try { session = parseSession(await deps.enroll()); }
         catch (error) { throw error instanceof DeviceSessionError ? error : new DeviceSessionError("unavailable"); }
       }
@@ -65,9 +67,28 @@ export function createDeviceSessionManager(deps: Dependencies) {
       throw failure;
     }
   }
+  async function connect(): Promise<string> {
+    const locked = (allowEnrollment: boolean) => deps.withLock
+      ? deps.withLock(() => load(allowEnrollment))
+      : load(allowEnrollment);
+    if (deps.prepareEnrollment) {
+      const existing = await locked(false);
+      if (existing) return existing;
+      // Keep the identity lock available during a cold start. Another tab might
+      // finish enrollment in the meantime, so read the credential again below.
+      try { await deps.prepareEnrollment(); }
+      catch (error) {
+        if ((error as { name?: string })?.name === "AbortError") throw error;
+        const failure = error instanceof DeviceSessionError ? error : new DeviceSessionError("unavailable");
+        deps.onFailure?.(failure.reason);
+        throw failure;
+      }
+    }
+    return (await locked(true))!;
+  }
   return {
     getToken(): Promise<string> {
-      if (!pending) pending = (deps.withLock ? deps.withLock(load) : load()).catch(error => {
+      if (!pending) pending = connect().catch(error => {
         if (error instanceof DeviceSessionError || (error as { name?: string })?.name === "AbortError") throw error;
         const failure = new DeviceSessionError("storage");
         deps.onFailure?.(failure.reason);

@@ -44,13 +44,22 @@ function currentRefusal(): Refusal | null {
   return refused;
 }
 
-/** The tester invite saved on this device, if any. It is only sent when connecting. */
+// Keep a failed replacement ahead of any old code still on disk, including for invite links.
+let unsavedInvite: string | null = null;
 export function readTesterInvite() {
+  if (unsavedInvite !== null) return unsavedInvite || null;
   try { return localStorage.getItem(INVITE_KEY); } catch { return null; }
 }
-export function saveTesterInvite(code: string) {
+export function saveTesterInvite(code: string): boolean {
   const trimmed = code.trim();
-  try { if (trimmed) localStorage.setItem(INVITE_KEY, trimmed); else localStorage.removeItem(INVITE_KEY); } catch { /* storage failures surface on connect */ }
+  unsavedInvite = trimmed;
+  try {
+    if (trimmed) localStorage.setItem(INVITE_KEY, trimmed);
+    else localStorage.removeItem(INVITE_KEY);
+    if (localStorage.getItem(INVITE_KEY) !== (trimmed || null)) return false;
+    unsavedInvite = null;
+    return true;
+  } catch { return false; }
 }
 /** A tester link (?tester=XXXX-XXXX) saves its invite and leaves the address bar clean. */
 export function captureTesterInviteFromUrl() {
@@ -75,6 +84,78 @@ async function nativeStore() {
     read: (args: { key: string }) => plugin.read(args),
     write: (args: { key: string; value: string }) => plugin.write(args),
   };
+}
+
+function inviteForEnrollment() {
+  if (unsavedInvite !== null && !saveTesterInvite(unsavedInvite)) throw new DeviceSessionError("storage");
+  const inviteCode = readTesterInvite();
+  // Ask locally first. Empty enrollment probes spend the same shared quota
+  // as real testers, and a sleeping server must not hide the code screen.
+  if (!inviteCode?.trim()) throw new DeviceSessionError("invite");
+  const earlier = currentRefusal();
+  if (earlier && earlier.code === inviteCode) throw new DeviceSessionError(earlier.reason);
+  return inviteCode;
+}
+
+// A sleeping host can return an HTML startup page for more than a minute.
+// Only the public readiness check can be repeated. Never replay enrollment.
+async function waitForEnrollmentService(owner: string) {
+  const invite = inviteForEnrollment();
+  await waitForService(owner, () => readTesterInvite() === invite);
+}
+
+async function waitForService(owner: string, stillNeeded: () => boolean) {
+  const deadline = Date.now() + 120_000;
+  for (const delay of [0, 3, 6, 10, 15, 15, 15, 15, 15, 15, 10]) {
+    if (Date.now() + delay * 1000 >= deadline) break;
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay * 1000));
+    assertCurrentIdentity(owner);
+    if (!stillNeeded() || navigator.onLine === false) break;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const signal = AbortSignal.timeout(Math.min(10_000, remaining));
+    try {
+      const response = await fetch(base() + "/api/readyz", {
+        method: "GET", credentials: "omit", redirect: "error", cache: "no-store", signal,
+      });
+      if (response.status === 429) throw new DeviceSessionError("rateLimited");
+      if ([502, 503, 504].includes(response.status) ||
+          (response.ok && response.headers.get("content-type")?.includes("text/html"))) {
+        void response.body?.cancel().catch(() => {});
+        continue;
+      }
+      if (response.status === 200 && (await response.json())?.status === "ready" && stillNeeded()) return;
+      break;
+    } catch (error) {
+      if (error instanceof DeviceSessionError) throw error;
+      // A proxy startup page can be blocked by CORS before its HTML is visible.
+      if (!signal.aborted && !(error instanceof TypeError)) break;
+    }
+  }
+  throw new DeviceSessionError("unavailable");
+}
+
+// The note and the letter can fail together. Share one public check and only
+// wake readers whose original view and durable session are still current.
+const reconnecting = new Map<string, { readers: Set<() => boolean>; ready: Promise<void> }>();
+export async function waitForSavedSession(owner: string, active: () => boolean): Promise<boolean> {
+  if (!base().startsWith("https://") || !active() || owner !== getAnonId()) return false;
+  const namespace = key();
+  const connected = () => failures.get(namespace) === null && navigator.onLine !== false;
+  if (!connected()) return false;
+  let pending = reconnecting.get(namespace);
+  if (!pending) {
+    const readers = new Set([active]);
+    const ready = waitForService(owner, () => connected() && [...readers].some(check => check()))
+      .finally(() => reconnecting.delete(namespace));
+    pending = { readers, ready };
+    reconnecting.set(namespace, pending);
+  } else pending.readers.add(active);
+  try {
+    await pending.ready;
+    assertCurrentIdentity(owner);
+    return connected() && active();
+  } catch { return false; }
 }
 
 function manager() {
@@ -104,13 +185,9 @@ function manager() {
           if (localStorage.getItem(namespace) !== value) throw new DeviceSessionError("storage");
         }
       },
+      prepareEnrollment: base().startsWith("https://") ? () => waitForEnrollmentService(localOwner) : undefined,
       enroll: async () => {
-        const inviteCode = readTesterInvite();
-        // Ask locally first. Empty enrollment probes spend the same shared quota
-        // as real testers, and a sleeping server must not hide the code screen.
-        if (!inviteCode?.trim()) throw new DeviceSessionError("invite");
-        const earlier = currentRefusal();
-        if (earlier && earlier.code === inviteCode) throw new DeviceSessionError(earlier.reason);
+        const inviteCode = inviteForEnrollment();
         const response = await fetch(`${base()}/api/device-sessions`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(inviteCode ? { inviteCode } : {}),
           credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10000),

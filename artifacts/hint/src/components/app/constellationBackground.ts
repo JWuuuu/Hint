@@ -54,22 +54,22 @@ export interface TextBox {
   bottom: number;
 }
 
-/**
- * 1 where a star at x, y is at least `reach` px from every text box, and 0 from 60% of `reach` inwards:
- * a star near words stays dark, and one that text scrolls onto fades over the last few px.
- */
+/** The inner three quarters cover the full ray. Fade only in the air beyond its tip. */
 export function textClearance(boxes: readonly TextBox[], x: number, y: number, reach: number): number {
-  let nearest = Infinity;
+  if (reach <= 0) return 1;
+  const inner = reach * .75;
+  const innerSquared = inner * inner;
+  let nearestSquared = reach * reach;
   for (const box of boxes) {
     const dx = Math.max(box.left - x, 0, x - box.right);
+    if (dx >= reach) continue;
     const dy = Math.max(box.top - y, 0, y - box.bottom);
-    const distance = Math.hypot(dx, dy);
-    if (distance < nearest) nearest = distance;
-    if (nearest === 0) return 0;
+    const distanceSquared = dx * dx + dy * dy;
+    if (distanceSquared <= innerSquared) return 0;
+    if (distanceSquared < nearestSquared) nearestSquared = distanceSquared;
   }
-  if (nearest >= reach) return 1;
-  const inner = reach * .6;
-  const t = Math.min(1, Math.max(0, (nearest - inner) / (reach - inner)));
+  if (nearestSquared === reach * reach) return 1;
+  const t = (Math.sqrt(nearestSquared) - inner) / (reach - inner);
   return t * t * (3 - 2 * t);
 }
 
@@ -263,8 +263,8 @@ export function createConstellationRenderer(): ConstellationRenderer {
       if (strength === 0) return;
       const time = (Number.isFinite(t) ? Math.max(0, t) : 0) * (.65 + motion * .70) * .8;
       const unit = Math.min(w / 402, h / 874);
-      // The longest ray is 18 units; a little air beyond it keeps its glow off the letters too.
-      const reach = 21 * unit;
+      // The longest ray is 18 units. Reserve another six for the fade.
+      const reach = 24 * unit;
       const nodes: StarNode[] = [];
 
       ctx.save();

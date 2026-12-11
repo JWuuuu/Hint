@@ -1,3 +1,4 @@
+import { NextLetterTime } from "./NextLetterTime";
 import { DailyReceiptButton } from "../../receipt-printer/ReceiptShareDialog";
 import { getCachedDailyReceipt } from "../../../lib/dailyReceipts";
 import { LocalizedText } from "../../../lib/LocalizedText";
@@ -402,6 +403,7 @@ export function DailyReportCard({
         </div>}
 
         {(!cardReady || statusMessage) && <p className="hint-report-sync-status" role="status">{statusMessage || <LocalizedText text="Checking today's signal..." />}</p>}
+        {cardOverride && detailed && <NextLetterTime day={currentDay} className="hint-report-sync-status" />}
         <header className="hint-report-header mb-3 flex items-start justify-between gap-4 lg:mb-4">
           <div className="min-w-0">
             <p

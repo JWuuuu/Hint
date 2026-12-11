@@ -69,7 +69,7 @@ it("deletes owned natal caches and only provably owned legacy imports after the 
   await expect(deleteHistory("a")).rejects.toThrow();
   expect(localStorage.getItem(owned[0])).toBe("natal-a");
   expect(localStorage.getItem(owned[1])).toBe(before);
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   await deleteHistory("a");
   for (const key of owned) expect(localStorage.getItem(key)).toBeNull();
   for (const key of retained) expect(localStorage.getItem(key)).toBe("keep");
@@ -95,4 +95,18 @@ it("rejects stale generations even when the selected owner returns to the same I
   localStorage.setItem("hint_identity_generation_v1", "after-switch-away-and-back");
   complete({ ok: true }); await rejected;
   expect(localStorage.getItem("hint_history_clear_version_v1:a")).toBeNull();
+});
+
+it.each([200, 202])("keeps local records until the server confirms deletion, even on HTTP %s", async status => {
+  localStorage.setItem("hint_local_daily_readings", '[{"anonId":"a"}]');
+  localStorage.setItem("hint_text_draft_v1:a:daily:2026-09-10", "A draft");
+  const request = vi.fn().mockResolvedValue(new Response("<html>Starting</html>", {
+    status, headers: { "content-type": "text/html" },
+  }));
+  vi.stubGlobal("fetch", request);
+  await expect(deleteHistory("a")).rejects.toThrow(String(status));
+  expect(request).toHaveBeenCalledOnce();
+  expect(localStorage.getItem("hint_history_clear_version_v1:a")).toBeNull();
+  expect(localStorage.getItem("hint_local_daily_readings")).toBe('[{"anonId":"a"}]');
+  expect(localStorage.getItem("hint_text_draft_v1:a:daily:2026-09-10")).toBe("A draft");
 });

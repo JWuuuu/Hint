@@ -1,5 +1,5 @@
 /* History — a dated archive on the shared sky.
-   One count ledger, one filter row, then entries that read like a journal:
+   One filter row, then entries that read like a journal:
    a calendar stamp, a type cue, the saved words. Surfaces stay translucent so
    the shell's constellation background continues behind them. */
 .hr-page {
@@ -40,7 +40,7 @@
 }
 
 /* Count ledger: three numbers in one band, divided by hairlines. */
-.hr-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .25rem 0 0; padding: .85rem 0; border-radius: 1.25rem; }
+.hr-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.7rem 0 0; padding: .85rem 0; border-radius: 1.25rem; }
 .hr-ledger > div { min-width: 0; padding: 0 .75rem; text-align: center; }
 .hr-ledger > div + div { border-left: 1px solid var(--hr-line); }
 .hr-ledger dt { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem; color: var(--hint-muted); font-size: .6875rem; line-height: 1.4; }
@@ -102,6 +102,11 @@ a.hr-entry:active { opacity: .7; }
 .hr-entry-text, .hr-entry-note, .hr-empty p, .hr-error p { text-wrap: pretty; }
 
 /* States */
+.hr-local { font-size: .75rem; color: var(--hint-muted); }
+.hr-first-reading { display: grid; justify-items: center; gap: .85rem; margin-top: 1.4rem; text-align: center; }
+.hr-first-reading > svg { color: var(--hr-gold); }
+.hr-first-reading p { margin: 0; max-width: 30ch; font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.45; text-wrap: balance; }
+.hr-first-reading .hr-primary { max-width: 100%; }
 .hr-empty { display: flex; align-items: center; gap: .7rem; padding: 1.05rem 1.1rem; border-style: dashed; border-radius: 1.2rem; box-shadow: none; color: var(--hint-muted); font-size: .8125rem; line-height: 1.6; }
 .hr-empty > span { flex-shrink: 0; color: var(--hr-gold); font-size: 1.05rem; }
 .hr-empty p { margin: 0; }

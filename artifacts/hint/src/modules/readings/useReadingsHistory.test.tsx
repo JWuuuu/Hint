@@ -80,3 +80,21 @@ it("cached rows stay available on a failed refresh and offline queries stay paus
   const offline = clientHook(); await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
   expect(offline.result.current.fetchStatus).toBe("paused"); expect(offline.result.current.isPending).toBe(true); expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it.each(["a startup page", "a malformed list", "an empty response"])("keeps the last good archive after receiving %s and accepts a later retry", async failure => {
+  const invalid = failure === "a startup page"
+    ? new Response("<html>Starting</html>", { headers: { "content-type": "text/html" } })
+    : failure === "a malformed list" ? json([row, { id: "incomplete" }]) : new Response(null, { status: 204 });
+  const request = vi.fn().mockResolvedValueOnce(json([row])).mockResolvedValueOnce(invalid).mockResolvedValueOnce(json([]));
+  vi.stubGlobal("fetch", request);
+  const hook = clientHook();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2); });
+  expect(hook.result.current.data).toEqual([row]);
+  await act(async () => { await hook.result.current.refetch(); await vi.advanceTimersByTimeAsync(2); });
+  expect(hook.result.current.isError).toBe(true);
+  expect(hook.result.current.data).toEqual([row]);
+  await act(async () => { await hook.result.current.refetch(); await vi.advanceTimersByTimeAsync(2); });
+  expect(hook.result.current.isError).toBe(false);
+  expect(hook.result.current.data).toEqual([]);
+  expect(request).toHaveBeenCalledTimes(3);
+});

@@ -52,6 +52,9 @@ it("the privacy page states permission right after what the two services receive
 it("About no longer describes sign-in codes that the app does not have", () => {
   render(<AboutView />);
   expect(screen.queryByText(/Demo codes/)).toBeNull();
+  for (const copy of Object.values(RELEASE_COPY)) {
+    expect(copy["legal.about.item3"]).not.toMatch(/previews|预览|vista previa|プレビュー|미리보기/i);
+  }
   expect(screen.getByText(RELEASE_COPY.en["legal.about.item3"]!)).toBeTruthy();
   expect(RELEASE_COPY.en["legal.about.item3"]).toMatch(/no sign-in/);
 });

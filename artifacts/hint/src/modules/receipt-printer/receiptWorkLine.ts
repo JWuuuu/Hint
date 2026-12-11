@@ -53,3 +53,20 @@ export function inReceiptWorkLine<T>(step: () => T | Promise<T>, signal?: AbortS
   line = run.then(leave, leave);
   return run;
 }
+
+/** A font used elsewhere on the page can hold document.fonts.ready open. Both images
+ * can use their fallback fonts if the page still has not settled after two seconds. */
+export function waitForReceiptFonts(signal: AbortSignal): Promise<void> {
+  const ready = document.fonts?.ready;
+  if (!ready || signal.aborted) return Promise.resolve();
+  return new Promise(resolve => {
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, 2_000);
+    signal.addEventListener("abort", finish, { once: true });
+    void ready.then(finish, finish);
+  });
+}

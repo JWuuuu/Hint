@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AskHint } from "./AskHint";
+import { listAskHistory } from "./askHistory";
 
 const send = vi.hoisted(() => vi.fn());
 const question = "What should I focus on today?";
@@ -60,4 +61,31 @@ it("keeps a spoken question in the draft while sending and clears it on success"
   await act(async () => resolve({ message: "Take your time.", source: "api" }));
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a spoken follow-up retryable when the host returns a startup page after voice closes", async () => {
+  let finish!: (page: string) => void;
+  send.mockResolvedValueOnce({ message: "Start small.", source: "api" })
+    .mockReturnValueOnce(new Promise<string>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce({ message: "Choose one task.", source: "api" });
+  render(<AskHint />);
+  const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+  fireEvent.change(box, { target: { value: "How do I begin?" } });
+  fireEvent.click(screen.getByRole("button", { name: "common.send" }));
+  fireEvent.click(await screen.findByRole("button", { name: "tarot.chatVoice.open" }));
+  fireEvent.click(screen.getByRole("button", { name: "send spoken question" }));
+  fireEvent.click(screen.getByRole("button", { name: "close voice" }));
+  await act(async () => finish("<!DOCTYPE html><html>Starting</html>"));
+
+  expect(screen.getByTestId("ask-error").textContent).toContain("ask.error.offline");
+  expect(box.value).toBe(question);
+  const saved = () => listAskHistory("spoken-question-fixture")[0]?.messages.map(message => message.content);
+  expect(saved()).toEqual(["How do I begin?", "Start small."]);
+  expect(send).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("button", { name: "quality.retry" }));
+  await screen.findByText("Choose one task.");
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(send.mock.calls[2][0]).toEqual(send.mock.calls[1][0]);
+  expect(saved()).toEqual(["How do I begin?", "Start small.", question, "Choose one task."]);
+  expect(box.value).toBe("");
 });

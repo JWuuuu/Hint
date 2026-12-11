@@ -16,6 +16,7 @@ import { MeView } from "./MeView";
 import { ME_COPY } from "./meCopy";
 
 const state = vi.hoisted(() => ({
+  owner: "fictional-me-owner",
   language: "en" as HintLanguage, profile: null as Profile | null,
   storageStatus: "local" as "local" | "unsaved" | "synced",
   save: vi.fn(), deleteHistory: vi.fn(), setPreference: vi.fn(), setTheme: vi.fn(), reduced: false,
@@ -28,7 +29,7 @@ vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ profile: state.pro
 vi.mock("../../lib/auth", () => ({ useLocalAccount: () => null }));
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: state.reduced, pageVisible: true }) }));
 vi.mock("../../lib/clearHistory", () => ({ deleteHistory: state.deleteHistory }));
-vi.mock("../../lib/identity", () => ({ getAnonId: () => "fictional-me-owner" }));
+vi.mock("../../lib/identity", () => ({ getAnonId: () => state.owner }));
 vi.mock("../../lib/preferences", () => ({ HINT_PREFERENCES_UPDATED_EVENT: "hint:preferences-updated", useHintPreferences: () => ({ preferences: { reduceMotion: false, soundAndHaptics: false }, persistence: { preferences: "idle", theme: "idle", pendingTheme: null }, setPreference: state.setPreference }), setHintThemePreference: state.setTheme }));
 vi.mock("../../components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language selector</button> }));
 vi.mock("../../components/app/LocalProfileSwitcher", () => ({ LocalProfileSwitcher: () => <details><summary>Local profiles</summary></details> }));
@@ -37,6 +38,9 @@ vi.mock("../../components/app/DeviceConnectionStatus", () => ({ DeviceConnection
 const virgo: Profile = { anonId: "fictional-me-owner", name: "Fictional Reader", birthDate: "2001-09-17", birthTime: null, birthPlace: null, createdAt: "2026-01-01" } as Profile;
 beforeEach(() => {
   state.language = "en"; state.profile = virgo; state.reduced = false;
+  state.owner = virgo.anonId;
+  state.save.mockReset();
+  feedback.length = 0;
   localStorage.removeItem("hint_profile_picture_v1:fictional-me-owner");
   prepared.result = async () => PHOTO;
 });
@@ -87,6 +91,66 @@ it("offers another photo or the constellation back once a photo is set", async (
   await waitFor(() => expect(document.querySelector(".me-medallion .me-constellation")?.getAttribute("data-sign")).toBe("virgo"));
   expect(screen.queryByRole("img", { name: ME_COPY.en.yourPicture })).toBeNull();
   expect(localStorage.getItem("hint_profile_picture_v1:fictional-me-owner")).toBeNull();
+});
+
+it("keeps the latest photo when an earlier choice finishes processing last", async () => {
+  let finish!: (picture: string) => void;
+  prepared.result = () => new Promise(resolve => { finish = resolve; });
+  render(<MeView />);
+  await choose("first.jpg");
+  prepared.result = async () => PHOTO;
+  await choose("second.jpg");
+  await act(async () => finish(PHOTO + "AAAA"));
+  expect(portrait().querySelector("img")?.src).toBe(PHOTO);
+  expect(localStorage.getItem("hint_profile_picture_v1:fictional-me-owner")).toBe(PHOTO);
+  expect(feedback).toEqual(["success"]);
+});
+
+it("ignores a pending replacement after switching back to the constellation", async () => {
+  render(<MeView />);
+  await choose();
+  let fail!: (error: Error) => void;
+  prepared.result = () => new Promise((_, reject) => { fail = reject; });
+  await choose("broken.heic");
+  fireEvent.keyDown(portrait(), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: ME_COPY.en.useConstellation }));
+  await act(async () => fail(new Error("not an image")));
+  expect(portrait().querySelector(".me-constellation")?.getAttribute("data-sign")).toBe("virgo");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(feedback).not.toContain("warning");
+});
+
+it("does not save a pending photo to a different local profile", async () => {
+  let finish!: (picture: string) => void;
+  prepared.result = () => new Promise(resolve => { finish = resolve; });
+  render(<MeView />);
+  await choose();
+  state.owner = "other-reader";
+  await act(async () => finish(PHOTO));
+  expect(localStorage.getItem("hint_profile_picture_v1:other-reader")).toBeNull();
+  expect(feedback).toEqual([]);
+});
+
+it("keeps a changed birthday after a failed save and restores the updated sign behind the photo on retry", async () => {
+  state.save.mockRejectedValueOnce(new Error("Storage full")).mockImplementationOnce(async input => {
+    state.profile = { ...virgo, ...input };
+  });
+  render(<MeView />);
+  await choose();
+  fireEvent.click(screen.getByTestId("button-edit-profile"));
+  const date = screen.getByTestId("input-birthdate") as HTMLInputElement;
+  expect(date.value).toBe(virgo.birthDate);
+  fireEvent.change(date, { target: { value: "2001-08-17" } });
+  fireEvent.click(screen.getByTestId("button-save-profile"));
+  expect(await screen.findByRole("alert")).toBe(document.activeElement);
+  expect(date.value).toBe("2001-08-17");
+  fireEvent.click(screen.getByTestId("button-save-profile"));
+  expect(await screen.findByTestId("button-edit-profile")).toBe(document.activeElement);
+  expect(portrait().querySelector("img")?.src).toBe(PHOTO);
+  expect(document.querySelector(".me-sky")?.getAttribute("data-sign")).toBe("leo");
+  fireEvent.keyDown(portrait(), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: ME_COPY.en.useConstellation }));
+  expect(portrait().querySelector(".me-constellation")?.getAttribute("data-sign")).toBe("leo");
 });
 
 it("explains a photo that cannot be used, and keeps the constellation", async () => {

@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
 import { useLanguage } from "../../../lib/i18n";
 import { useLocalAccount } from "../../../lib/auth";
+import { getAnonId } from "../../../lib/identity";
 import { validBirthDate } from "../../../lib/birthDetails";
 import { roomClosed } from "../../../lib/releaseFeatures";
 import { useCardCollection } from "../../../shared/hooks/useCardCollection";
@@ -183,19 +184,31 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const show = useSignShow(root, Boolean(placed), sky?.shown, reveal ? 3600 : 1800);
   const picture = useProfilePicture();
   const pictureInput = useRef<HTMLInputElement>(null);
+  const pictureRevision = useRef(0);
   const [pictureProblem, setPictureProblem] = useState<string | null>(null);
   const choosePicture = () => pictureInput.current?.click();
+  function restoreConstellation() {
+    pictureRevision.current += 1;
+    clearProfilePicture();
+    setPictureProblem(null);
+  }
   async function keepPicture(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // The same photo can be chosen again after a problem.
     event.target.value = "";
     if (!file) return;
+    // A slow photo can finish after another choice or a change of local profile.
+    const revision = ++pictureRevision.current;
+    const owner = getAnonId();
+    const stillCurrent = () => pictureInput.current !== null && pictureRevision.current === revision && getAnonId() === owner;
     try {
       const prepared = await prepareProfilePicture(file);
-      if (!saveProfilePicture(prepared)) { setPictureProblem(copy.pictureNotSaved); triggerFeedback("warning"); return; }
+      if (!stillCurrent()) return;
+      if (!saveProfilePicture(prepared, owner)) { setPictureProblem(copy.pictureNotSaved); triggerFeedback("warning"); return; }
       setPictureProblem(null);
       triggerFeedback("success");
     } catch {
+      if (!stillCurrent()) return;
       setPictureProblem(copy.pictureFailed);
       triggerFeedback("warning");
     }
@@ -261,7 +274,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" sideOffset={8} className="me-portrait-menu">
           <DropdownMenuItem className="me-portrait-option" onSelect={choosePicture}><ImagePlus size={16} aria-hidden="true" />{copy.chooseAnother}</DropdownMenuItem>
-          <DropdownMenuItem className="me-portrait-option" onSelect={() => { clearProfilePicture(); setPictureProblem(null); }} data-testid="button-use-constellation"><Sparkles size={16} aria-hidden="true" />{copy.useConstellation}</DropdownMenuItem>
+          <DropdownMenuItem className="me-portrait-option" onSelect={restoreConstellation} data-testid="button-use-constellation"><Sparkles size={16} aria-hidden="true" />{copy.useConstellation}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
         : <button type="button" className="me-medallion me-portrait" data-picture="sky" aria-label={copy.changePicture} onClick={choosePicture} data-testid="button-profile-picture">{portrait}</button>}

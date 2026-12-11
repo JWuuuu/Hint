@@ -62,3 +62,18 @@ it("keeps only the most recent pictures", async () => {
   await embeddedCardPicture("/cards/0.jpg");
   expect(encodes).toBe(14);
 });
+
+it("discards a stalled picture read so retry can encode the same card again", async () => {
+  const original = FileReader;
+  const abort = vi.fn();
+  vi.stubGlobal("FileReader", class { readAsDataURL() {} abort = abort; });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const result = embeddedCardPicture("/cards/star.jpg").then(() => "loaded", () => "failed");
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(abort).toHaveBeenCalledOnce();
+    expect(await result).toBe("failed");
+  } finally { vi.useRealTimers(); vi.stubGlobal("FileReader", original); }
+  await expect(embeddedCardPicture("/cards/star.jpg")).resolves.toBe(`data:image/png;base64,${btoa("encode-2")}`);
+});

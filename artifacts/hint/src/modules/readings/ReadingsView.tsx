@@ -46,11 +46,11 @@ import { HistoryFilters } from "./HistoryFilters";
  * ReadingsView — the room's memory. A real archive of every reading the user
  * has sat with, newest first, scoped to their anonymous id.
  *
- * Layout: a single count ledger, one filter row, then dated archive entries.
+ * Show the latest reading before conversation history and totals.
  * Each entry carries a date stamp, a type cue and the original saved words.
  */
 
-type HistoryReading = ReadingSummary & Pick<LocalTarotReading, "interpretationStatus">;
+type HistoryReading = ReadingSummary & Pick<LocalTarotReading, "interpretationStatus"> & { savedLocally?: boolean };
 type HistoryTab = "all" | "tarot" | "daily" | "astrology" | "questions";
 type EntryKind = "tarot" | "daily" | "question" | "ask";
 
@@ -116,6 +116,7 @@ function ReadingCard({
         <span className="hr-entry-meta">
           <KindCue kind={kind} label={t(kind === "daily" ? "readings.tab.daily" : "readings.tab.tarot")} />
           {kind === "tarot" && <span className="hr-entry-spread"><LocalizedText text={spread} /></span>}
+          {reading.savedLocally && <span className="hr-local">{t("quality.savedLocal")}</span>}
         </span>
         <span className="hr-entry-title">{displayed.cardName}</span>
         {reading.question && <span className="hr-entry-question"><LocalizedText text={reading.question} /></span>}
@@ -412,9 +413,9 @@ export function ReadingsView() {
   const readings = useMemo(() => {
     const byId = new Map<string, HistoryReading>();
     // Detail opens the local spread first. A server summary lacks its interpretation status.
-    [...dailyHistory, ...apiReadings, ...tarotHistory].forEach((reading) => {
-      byId.set(reading.id, reading);
-    });
+    for (const reading of dailyHistory) byId.set(reading.id, { ...reading, savedLocally: true });
+    for (const reading of apiReadings) byId.set(reading.id, reading);
+    for (const reading of tarotHistory) byId.set(reading.id, { ...reading, savedLocally: true });
     return [...byId.values()].sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -484,20 +485,21 @@ export function ReadingsView() {
       />
 
       <HistoryRecoveryNotice offline={isPaused} error={isError} onRetry={() => void refetch()} />
-      <HistoryLedger
-        readingCount={readings.length}
-        dailyCount={dailyEntries.length}
-        questionCount={displayedQuestionHistory.length}
-      />
 
       <HistoryFilters>
         {historyTabs.map((tab) => (
           <button key={tab.key} type="button" className="hr-filter" aria-pressed={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}>
             <span>{tab.label}</span>
-            {tab.count !== null && <span className="hr-filter-count">{tab.count}</span>}
+            {!nothingLoaded && tab.count !== null && <span className="hr-filter-count">{tab.count}</span>}
           </button>
         ))}
       </HistoryFilters>
+
+      {activeTab === "all" && lastReading && (
+        <ArchiveSection id="last" title={t("readings.last")}>
+          <ReadingCard reading={lastReading} language={language} todayLabel={todayLabel} featured />
+        </ArchiveSection>
+      )}
 
       {(activeTab === "all" || activeTab === "questions") && askHistory.length > 0 && <ArchiveSection id="ask" title={t("quality.askHistory")}>
         <ol className="hr-list">{askHistory.map(conversation => <li key={conversation.id}>
@@ -512,22 +514,18 @@ export function ReadingsView() {
           </Link>
         </li>)}</ol>
       </ArchiveSection>}
-      {/* When the server can't be reached, the error above says local records are
-          shown below, so the tabs still show them, or their empty states. */}
-      {isPaused && nothingLoaded ? null : isPending && nothingLoaded ? (
-        <p className="hr-loading" role="status">{t("readings.loading")}</p>
-      ) : activeTab === "questions" ? (
-        <ArchiveSection id="questions" title={t("readings.questions")}>
-          {(displayedQuestionHistory.length > 0 || askHistory.length === 0) && <QuestionList
-            items={displayedQuestionHistory}
-            todayLabel={todayLabel}
-            empty={t("readings.questionsEmpty")}
-          />}
-        </ArchiveSection>
-      ) : activeTab === "astrology" ? (
+      {activeTab === "astrology" ? (
         <ArchiveSection id="astrology" title={t("readings.astrologyHistory")}>
           <AstrologyArchiveGrid profile={birthProfile} />
         </ArchiveSection>
+      ) : isPaused && nothingLoaded ? null : isPending && nothingLoaded ? (
+        <p className="hr-loading" role="status">{t("readings.loading")}</p>
+      ) : activeTab === "questions" ? (
+        (displayedQuestionHistory.length > 0 || askHistory.length === 0) && (
+          <ArchiveSection id="questions" title={t("readings.questions")}>
+            <QuestionList items={displayedQuestionHistory} todayLabel={todayLabel} empty={t("readings.questionsEmpty")} />
+          </ArchiveSection>
+        )
       ) : activeTab === "daily" ? (
         <ArchiveSection id="daily" title={t("readings.dailyCalendarHistory")}>
           <ReadingList readings={dailyEntries} language={language} todayLabel={todayLabel} empty={t("readings.dailyEmpty")} />
@@ -538,22 +536,29 @@ export function ReadingsView() {
         </ArchiveSection>
       ) : (
         <>
-          <ArchiveSection id="last" title={t("readings.last")}>
-            {lastReading ? (
-              <ReadingCard reading={lastReading} language={language} todayLabel={todayLabel} featured />
-            ) : (
-              <EmptyPanel>{t("readings.empty")}</EmptyPanel>
-            )}
-          </ArchiveSection>
+          {nothingLoaded && (isError ? (
+            <EmptyPanel>{HISTORY_RECOVERY_COPY[language].noLocal}</EmptyPanel>
+          ) : (
+            <div className="hr-panel hr-first-reading">
+              <Sparkles size={22} strokeWidth={1.5} aria-hidden="true" />
+              <p>{t("readings.empty")}</p>
+              <Link href="/app/tarot" className="hr-primary">{t("home.startReading")}</Link>
+            </div>
+          ))}
 
-          {/* Every remaining reading once, newest first; type cues tell tarot from daily. */}
-          {lastReading && <ArchiveSection id="recent" title={t("readings.recent")}>
+          {earlierReadings.length > 0 && <ArchiveSection id="recent" title={t("readings.recent")}>
             <ReadingList readings={earlierReadings} language={language} todayLabel={todayLabel} empty={t("readings.recentEmpty")} />
           </ArchiveSection>}
 
-          <ArchiveSection id="questions" title={t("readings.questions")}>
+          {displayedQuestionHistory.length > 0 && <ArchiveSection id="questions" title={t("readings.questions")}>
             <QuestionList items={displayedQuestionHistory} todayLabel={todayLabel} empty={t("readings.questionsEmpty")} limit={4} />
-          </ArchiveSection>
+          </ArchiveSection>}
+
+          {!nothingLoaded && <HistoryLedger
+            readingCount={readings.length}
+            dailyCount={dailyEntries.length}
+            questionCount={displayedQuestionHistory.length + askHistory.length}
+          />}
 
           {/* Astrology tools and saved letters close the archive: they are references, not entries. */}
           <ArchiveSection id="astrology" title={t("readings.tab.astrology")}>

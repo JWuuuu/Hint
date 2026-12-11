@@ -7,8 +7,9 @@ import { DEVICE_CONNECTION_COPY } from "./deviceConnectionCopy";
 import "./service-consent.css";
 import "./tester-invite.css";
 
-type Copy = { connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string };
+type Copy = { slow: string; connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string };
 const rows: [keyof Copy, string, string, string, string, string][] = [
+  ["slow", "Connecting is taking longer than usual. Your code is here. You can wait or look around while Hint connects.", "连接时间比平时长。邀请码已保留，你可以继续等待，也可以先逛逛。", "La conexión está tardando más de lo habitual. Tu código sigue aquí. Puedes esperar o explorar mientras Hint se conecta.", "接続に少し時間がかかっています。コードはそのままです。待つ間にアプリを見ることもできます。", "연결이 평소보다 오래 걸리고 있어요. 코드는 그대로 있어요. 기다리거나 먼저 둘러보세요."],
   ["connectionTitle", "Device connection", "设备连接", "Conexión del dispositivo", "端末の接続", "기기 연결"],
   ["continueOffline", "Continue offline", "离线继续", "Continuar sin conexión", "オフラインで続ける", "오프라인으로 계속"],
   ["title", "One last thing: your tester code", "最后一步：测试邀请码", "Un último paso: tu código de prueba", "最後に、テスターコードを", "마지막 단계: 테스터 코드"],
@@ -41,17 +42,19 @@ export function TesterInviteGate({ children }: { children: ReactNode }) {
   const { granted } = useServiceConsent();
   const failure = useSyncExternalStore(subscribeDeviceSession, getDeviceSessionFailure, () => null);
   const [open, setOpen] = useState(() => !knownConnected());
+  const [checking, setChecking] = useState(true);
   const [dismissed, setDismissed] = useState(false);
   const needsCode = failure === "invite" || failure === "inviteFull";
 
   useEffect(() => {
     if (!granted) return;
     let live = true;
+    setChecking(true);
     // Existing credentials are restored without a network request. A new phone
     // sees the form immediately and cannot fall through on a timeout.
     getDeviceSessionToken().then(() => {
       if (live) { markConnected(); setOpen(false); }
-    }, () => { if (live) setOpen(true); });
+    }, () => { if (live) setOpen(true); }).finally(() => { if (live) setChecking(false); });
     return () => { live = false; };
   }, [granted]);
 
@@ -71,19 +74,28 @@ export function TesterInviteGate({ children }: { children: ReactNode }) {
 
   // Without permission only Profile is open; the permission page comes first.
   if (!granted) return <>{children}</>;
-  if ((needsCode || open) && !dismissed) return <TesterInviteScreen failure={failure} onConnected={() => setOpen(false)} onNotNow={() => setDismissed(true)} />;
+  if ((needsCode || open) && !dismissed) return <TesterInviteScreen checking={checking} failure={failure} onConnected={() => setOpen(false)} onNotNow={() => setDismissed(true)} />;
   return <>{children}</>;
 }
 
-function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: ReturnType<typeof getDeviceSessionFailure>; onConnected: () => void; onNotNow: () => void }) {
+function TesterInviteScreen({ checking, failure, onConnected, onNotNow }: { checking: boolean; failure: ReturnType<typeof getDeviceSessionFailure>; onConnected: () => void; onNotNow: () => void }) {
   const { language } = useLanguage();
   const copy = TESTER_INVITE_COPY[language];
   const connection = DEVICE_CONNECTION_COPY[language];
   const deviceProblem = failure === "expired" || failure === "revoked" || failure === "storage" ? failure : null;
   const title = useRef<HTMLHeadingElement>(null);
   const [code, setCode] = useState(() => readTesterInvite() ?? "");
-  const [busy, setBusy] = useState(false);
-  const [tried, setTried] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  // The session manager shares a pending request. A replacement code needs its own attempt.
+  const busy = checking || submitting;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) { setSlow(false); return; }
+    const timer = window.setTimeout(() => setSlow(true), 4_000);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
+  const [checkedCode, setCheckedCode] = useState(code);
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -91,17 +103,24 @@ function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: Retur
     // A storage retry must reuse the same credential, even if its first write failed.
     if (!deviceProblem) {
       if (!code.trim()) return;
-      saveTesterInvite(code);
+      if (!saveTesterInvite(code)) {
+        setSaveFailed(true);
+        triggerFeedback("warning");
+        return;
+      }
+      setCheckedCode(code.trim());
+      setSaveFailed(false);
     }
-    setBusy(true);
-    setTried(false);
+    setSubmitting(true);
     getDeviceSessionToken().then(
       () => { markConnected(); triggerFeedback("success"); onConnected(); },
-      () => { setTried(true); triggerFeedback("warning"); },
-    ).finally(() => setBusy(false));
+      () => triggerFeedback("warning"),
+    ).finally(() => setSubmitting(false));
   };
-  const problem = failure === "inviteFull" ? copy.full
-    : failure === "invite" && tried ? copy.invalid
+  const checked = !busy && checkedCode !== "" && checkedCode === code.trim();
+  const inviteError = checked && (failure === "invite" || failure === "inviteFull");
+  const problem = busy ? null : saveFailed ? connection.storage
+    : inviteError ? (failure === "inviteFull" ? copy.full : copy.invalid)
     : failure === "rateLimited" ? copy.rateLimited
     : failure === "unavailable" ? copy.unavailable : null;
 
@@ -129,10 +148,11 @@ function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: Retur
               <p className="hint-consent-body">{copy.body}</p>
               <label className="hint-tester-field">
                 <span>{copy.label}</span>
-                <input value={code} onChange={event => { setCode(event.target.value); setTried(false); }} data-testid="input-tester-code"
+                <input readOnly={submitting} value={code} onChange={event => { setCode(event.target.value); setSaveFailed(false); }} data-testid="input-tester-code"
                   autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go" maxLength={20}
-                  aria-invalid={problem && (failure === "invite" || failure === "inviteFull") ? true : undefined} aria-describedby={problem ? "hint-tester-problem" : undefined} />
+                  aria-invalid={!saveFailed && inviteError ? true : undefined} aria-describedby={problem ? "hint-tester-problem" : undefined} />
               </label>
+              {busy && slow && <p role="status" className="hint-consent-body">{copy.slow}</p>}
               <p id="hint-tester-problem" className="hint-tester-problem" role="alert">{problem}</p>
               <div className="hint-consent-actions">
                 <button type="submit" className="hint-onboarding-primary" disabled={busy || !code.trim()} data-testid="button-tester-connect">{busy ? copy.connecting : copy.connect}</button>

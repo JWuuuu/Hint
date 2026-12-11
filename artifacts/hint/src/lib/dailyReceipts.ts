@@ -92,7 +92,9 @@ async function authoritativeReceipt(featureType: DailyReceiptFeature, options: R
     });
     const readResponse = async () => {
       const response = await request();
-      if (!response.ok) throw new Error("Daily reading unavailable");
+      if (!response.ok || response.headers?.get("content-type")?.includes("text/html")) {
+        throw Object.assign(new Error("Daily reading unavailable"), { status: response.status, headers: response.headers });
+      }
       return response;
     };
     let response;
@@ -100,7 +102,9 @@ async function authoritativeReceipt(featureType: DailyReceiptFeature, options: R
     catch (error) {
       // An online event may have joined this still-pending offline read. Give all
       // its callers one fresh attempt; never automatically repeat a reveal.
-      if (open || startedConnection === connectionGeneration || owner !== getAnonId()) throw error;
+      const status = (error as { status?: number } | null)?.status;
+      if (open || startedConnection === connectionGeneration || owner !== getAnonId() ||
+          (status && status >= 400 && status < 500)) throw error;
       response = await readResponse();
     }
     const server = await response.json() as DailyReceipt;

@@ -20,7 +20,7 @@ function recordingContext() {
 }
 
 const W = 440, H = 956;
-const REACH = 21 * Math.min(W / 402, H / 874);
+const MAX_RAY = 18 * Math.min(W / 402, H / 874);
 /** Roughly the Today page: a title block, the energy row and the room tiles, full width. */
 const WORDS: TextBox[] = [
   { left: 20, top: 110, right: 300, bottom: 240 },
@@ -43,9 +43,12 @@ function run(boxes: TextBox[]) {
 it("never lets a star shine over the words, or close enough for its rays to reach them", () => {
   const shining = run(WORDS);
   for (const star of shining) {
-    expect(textClearance(WORDS, star.x, star.y, REACH), `star at ${star.x.toFixed(0)}, ${star.y.toFixed(0)}`).toBeGreaterThan(0);
-    const inside = WORDS.some(box => star.x >= box.left && star.x <= box.right && star.y >= box.top && star.y <= box.bottom);
-    expect(inside).toBe(false);
+    // Check the actual ray length independently of the renderer's fade function.
+    for (const box of WORDS) {
+      const dx = Math.max(box.left - star.x, 0, star.x - box.right);
+      const dy = Math.max(box.top - star.y, 0, star.y - box.bottom);
+      expect(Math.hypot(dx, dy)).toBeGreaterThan(MAX_RAY);
+    }
   }
 });
 

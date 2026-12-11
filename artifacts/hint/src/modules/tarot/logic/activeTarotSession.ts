@@ -1,4 +1,5 @@
 import type { RitualCard } from "../types/ritual.types";
+import type { LocalTarotReading } from "../../readings/localTarotReadings";
 import { captureIdentityContext } from "../../../lib/identity";
 
 const STORAGE_KEY = "hint_active_tarot_reading_v1";
@@ -269,14 +270,17 @@ export function loadActiveTarotSession(
 }
 
 export function updateActiveTarotSessionArchive(
-  readingId: string,
-  readingCreatedAt: string,
+  reading: Pick<LocalTarotReading, "id" | "createdAt" | "question" | "spreadType" | "cards">,
   storage?: StorageLike | null,
 ) {
   const current = loadActiveTarotSession(storage);
-  if (!current) return;
+  // A late save can finish after another tab has drawn for the same question.
+  if (current?.phase !== "reading" || current.question !== reading.question || current.spreadId !== reading.spreadType) return;
+  if (current.readingId && current.readingId !== reading.id) return;
+  if (current.selectedCards.length !== reading.cards.length ||
+      current.selectedCards.some((card, index) => card.visualId !== reading.cards[index]?.visualId)) return;
   saveActiveTarotSession(
-    { ...current, readingId, readingCreatedAt, savedAt: Date.now() },
+    { ...current, readingId: reading.id, readingCreatedAt: reading.createdAt, savedAt: Date.now() },
     storage,
   );
 }

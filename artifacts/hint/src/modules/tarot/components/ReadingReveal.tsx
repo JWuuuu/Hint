@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import type { RitualCard } from "../logic/createHiddenDeck";
-import type { TarotCardArtId } from "../logic/cardImageMap";
+import { getTarotCardImage, type TarotCardArtId } from "../logic/cardImageMap";
 import type { TarotCardBackId, TarotCardBackStyle } from "../logic/cardBacks";
 import type { RoomBackgroundId, SpreadChoice } from "../../hold/useHoldFlow";
 import { TarotCardVisual } from "./TarotCardVisual";
@@ -99,6 +99,21 @@ export function ReadingReveal({
   const cardShellClass = revealCardShellClass(selectedCards.length);
   const pageOverlay = theme?.chamberOverlay ?? "var(--hint-page-bg)";
   const starClassName = theme?.starClassName ?? "";
+
+  // Decode one face during the existing lead-in. Never hold up the flip or expose a hidden card in the DOM.
+  const nextCard = autoReveal ? selectedCards.find(card => !revealedIds.includes(card.visualId)) : null;
+  const nextFace = nextCard ? getTarotCardImage(nextCard.cardId, cardArtId) : null;
+  const pendingFace = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!nextFace || typeof Image !== "function") return;
+    const image = new Image();
+    image.decoding = "async";
+    image.src = nextFace;
+    pendingFace.current = image;
+    // The visible front handles missing art and the original-deck fallback.
+    void image.decode?.().catch(() => {});
+    return () => { pendingFace.current = null; };
+  }, [nextFace]);
 
   useEffect(() => {
     onRevealRef.current = onReveal;

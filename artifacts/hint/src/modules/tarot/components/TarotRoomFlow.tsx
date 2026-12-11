@@ -1528,7 +1528,7 @@ function QuestionStep({
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {QUESTION_CARDS.map((card) => {
+            {QUESTION_CARDS.map((card, index) => {
               const promptKey = card.icon;
               const localizedCategory = t(
                 `tarot.flow.prompt.${promptKey}.category`,
@@ -1562,6 +1562,8 @@ function QuestionStep({
                     <span className="pointer-events-none absolute -right-1 bottom-1 h-[62px] w-[38px] rotate-[6deg] overflow-hidden rounded-[8px] border border-white/76 opacity-90 shadow-[0_10px_20px_rgba(79,58,91,0.14)]">
                       <img
                         src={image}
+                        decoding="async"
+                        loading={index < 2 ? "eager" : "lazy"}
                         alt=""
                         aria-hidden="true"
                         className="h-full w-full object-cover"
@@ -2325,6 +2327,8 @@ function RoomDesignStudioStep({
                             >
                               <img
                                 src={item.image}
+                                decoding="async"
+                                loading={selected ? "eager" : "lazy"}
                                 alt=""
                                 aria-hidden="true"
                                 className={`mx-auto h-24 w-[62px] rounded-[11px] object-cover shadow-[0_10px_18px_rgba(90,65,95,0.16)] ${locked ? "saturate-[0.75]" : ""}`}
@@ -4385,7 +4389,7 @@ export function TarotRoomFlow() {
                 id: reading.id,
                 createdAt: reading.createdAt,
               };
-              updateActiveTarotSessionArchive(reading.id, reading.createdAt);
+              updateActiveTarotSessionArchive(reading);
             }}
             onNewReading={() => {
               clearActiveTarotSession();

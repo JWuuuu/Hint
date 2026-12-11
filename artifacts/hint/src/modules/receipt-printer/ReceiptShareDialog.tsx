@@ -9,6 +9,7 @@ import { historyClearVersion } from "../../lib/clearHistory";
 import type { DailyReport } from "../home/types/home.types";
 import type { LocalTarotReading } from "../readings/localTarotReadings";
 import { buildTarotReceiptModel, createTarotReceiptBlob, shareTarotReceipt, saveTarotReceipt, type TarotReceiptModel } from "../tarot/logic/shareReceipt";
+import { waitForReceiptFonts } from "./receiptWorkLine";
 import { ReceiptPrinter } from "./ReceiptPrinter";
 import { buildDailyReceiptModel } from "./receiptModel";
 import { receiptText } from "./receiptStrings";
@@ -78,6 +79,13 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const closeRef = useRef(onClose); closeRef.current = onClose;
   const shareAbort = useRef<AbortController | null>(null);
   const skipButton = useRef<HTMLButtonElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // On long spreads the recovery action sits below the visible paper.
+    if (!error) return;
+    retryButton.current?.focus({ preventScroll: true });
+    retryButton.current?.parentElement?.scrollIntoView?.({ block: "nearest" });
+  }, [error]);
   const skipPressedAt = useRef(-Infinity);
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
@@ -160,10 +168,15 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
     shareAbort.current?.abort(); shareAbort.current = null;
     setImage(null); setStatus("idle"); setError(null);
     if (!model || invalid) { setError("retry"); return; }
+    // Only preparation has a deadline. A user may keep the native share sheet open.
+    const timer = window.setTimeout(() => {
+      controller.abort();
+      setError("retry");
+    }, 20_000);
     void (async () => {
       try {
         assertCurrent();
-        await document.fonts?.ready;
+        await waitForReceiptFonts(controller.signal);
         if (controller.signal.aborted) return;
         const blob = await createTarotReceiptBlob(model, { signal: controller.signal });
         if (controller.signal.aborted) return;
@@ -173,9 +186,11 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
         if (controller.signal.aborted) return;
         if (err instanceof DOMException && err.name === "AbortError") { closeRef.current(); return; }
         setError("retry");
+      } finally {
+        window.clearTimeout(timer);
       }
     })();
-    return () => { controller.abort(); };
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [model, attempt, invalid]);
   async function share() {
     if (!currentImage || !printed || shareAbort.current) return;
@@ -219,14 +234,14 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogPortal container={portalContainer}>
     <DialogSurface className="receipt-share-dialog" data-hint-theme={theme} data-receipt-kind={snapshot.kind} data-testid="receipt-share-dialog" onCloseAutoFocus={event => { event.preventDefault(); if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }); }}>
       {theme === "dark" && <ReceiptShareSky />}
-      <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started ? "subtitle" : "preparing")}</DialogDescription></div></header>
+      <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started || error ? "subtitle" : "preparing")}</DialogDescription></div></header>
       <div className="receipt-share-body">
         {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onPointerDown={event => { if (event.pointerType !== "mouse") skipPrinting(true); }} onClick={() => skipPrinting()}>{text("skipAnimation")}</button>}
         {canRead && <button type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
         <div className="receipt-share-scroll">
           <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")} style={showReading ? { display: "none" } : undefined}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
           {showReading && model && <ReceiptReadingLetter model={model} />}
-          {error && <div className="receipt-share-error" role="alert"><p>{text(error)}</p><button type="button" disabled={status === "busy" || ((error === "shareError" || error === "saveError" || error === "savePermission") && (!currentImage || !printed))} onClick={() => { if (error === "shareError") void share(); else if (error === "saveError" || error === "savePermission") void save(); else setAttempt(value => value + 1); }}>{text("tryAgain")}</button></div>}
+          {error && <div className="receipt-share-error" role="alert"><p>{text(error)}</p><button ref={retryButton} type="button" disabled={status === "busy" || ((error === "shareError" || error === "saveError" || error === "savePermission") && (!currentImage || !printed))} onClick={() => { if (error === "shareError") void share(); else if (error === "saveError" || error === "savePermission") void save(); else setAttempt(value => value + 1); }}>{text("tryAgain")}</button></div>}
         </div>
       </div>
       {started && !printed && !error && <p className="sr-only" role="status">{text("printing")}</p>}

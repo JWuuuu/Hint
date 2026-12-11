@@ -5,9 +5,12 @@ import type { DailyPull } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
 import { readTextDraft, textDraftKey } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ failures: [] as Array<() => void>, draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
-  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPull) => void }) => state.draws.push(callbacks.onSuccess) }),
+  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPull) => void; onError: () => void }) => {
+    state.draws.push(callbacks.onSuccess);
+    state.failures.push(() => callbacks.onError?.());
+  } }),
   useUpdateDailyPull: () => ({ mutateAsync: state.update, isPending: false }),
 }));
 vi.mock("../../lib/useReadingDays", () => ({ useReadingDays: () => ({ data: state.days }) }));
@@ -38,7 +41,7 @@ const draftKey = textDraftKey("daily", "note-recovery-fixture", "2026-09-10");
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "note-recovery-fixture");
   state.receipt = null; state.offline = false; state.open.mockReset();
-  state.draws.length = 0; state.update.mockReset();
+  state.failures.length = 0; state.draws.length = 0; state.update.mockReset();
 });
 afterEach(cleanup);
 
@@ -133,5 +136,159 @@ it("keeps an offline failure distinct from a sealed card and recovers on reconne
   await act(async () => { window.dispatchEvent(new Event("online")); });
   expect(screen.getByText(/still sealed/)).toBeTruthy();
   expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("restores a missing note on reconnect without leaving Daily or opening the card", async () => {
+  render(<DailyPullView />);
+  await act(async () => state.failures[0]!());
+  await act(async () => { window.dispatchEvent(new Event("online")); window.dispatchEvent(new Event("focus")); });
+  expect(state.draws).toHaveLength(2);
+  await act(async () => state.draws[1]!(pull("Yesterday I was nervous.")));
+  expect((screen.getByTestId("input-pull-note") as HTMLTextAreaElement).value).toBe("Yesterday I was nervous.");
+  expect(state.open).not.toHaveBeenCalled();
+  expect(state.update).not.toHaveBeenCalled();
+});
+
+it("keeps a local draft when a retried note arrives", async () => {
+  render(<DailyPullView />);
+  await act(async () => state.failures[0]!());
+  const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
+  fireEvent.change(note, { target: { value: "Written offline" } });
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await act(async () => state.draws[1]!(pull("Older note")));
+  expect(note.value).toBe("Written offline");
+  expect(readTextDraft(draftKey)?.text).toBe("Written offline");
+  expect(screen.queryByText(/notes could not be loaded/)).toBeNull();
+});
+
+it("saves the last blurred edit after a slow save, even when the final edit clears the note", async () => {
+  let finish!: (value: DailyPull) => void;
+  state.update.mockImplementationOnce(() => new Promise<DailyPull>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(pull(""));
+  render(<DailyPullView />);
+  await act(async () => state.draws[0]!(pull("")));
+  const note = screen.getByTestId("input-pull-note");
+  for (const value of ["First", "Second", ""]) {
+    fireEvent.change(note, { target: { value } });
+    fireEvent.blur(note);
+  }
+  expect(state.update).toHaveBeenCalledTimes(1);
+  await act(async () => finish(pull("First")));
+  expect(state.update.mock.calls.map(([request]) => request.data.note)).toEqual(["First", ""]);
+  expect(readTextDraft(draftKey)).toBeNull();
+});
+
+it("keeps the newest draft available for retry if its queued save fails", async () => {
+  let finish!: (value: DailyPull) => void;
+  state.update.mockImplementationOnce(() => new Promise<DailyPull>(resolve => { finish = resolve; }))
+    .mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pull("Second"));
+  render(<DailyPullView />);
+  const note = screen.getByTestId("input-pull-note");
+  for (const value of ["First", "Second"]) {
+    fireEvent.change(note, { target: { value } });
+    fireEvent.blur(note);
+  }
+  await act(async () => finish(pull("First")));
+  expect(readTextDraft(draftKey)?.text).toBe("Second");
+  const retry = screen.queryByRole("button", { name: /Retry saving/ });
+  expect(retry).not.toBeNull();
+  fireEvent.click(retry!);
+  await waitFor(() => expect(readTextDraft(draftKey)).toBeNull());
+  expect(state.update.mock.calls.map(([request]) => request.data.note)).toEqual(["First", "Second", "Second"]);
+});
+
+it("retries once if an offline read fails after reconnect, and ignores the old date after navigation", async () => {
+  render(<DailyPullView />);
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    state.failures[0]!();
+  });
+  expect(state.draws).toHaveLength(2);
+  await act(async () => state.failures[1]!());
+  expect(state.draws).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
+  await act(async () => state.draws[2]!(pull("New date", "2026-09-11")));
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(state.draws).toHaveLength(3);
+  expect((screen.getByTestId("input-pull-note") as HTMLTextAreaElement).value).toBe("New date");
+});
+
+it("does not send a queued note after the local profile changes", async () => {
+  let finish!: (value: DailyPull) => void;
+  state.update.mockImplementationOnce(() => new Promise<DailyPull>(resolve => { finish = resolve; }));
+  render(<DailyPullView />);
+  const note = screen.getByTestId("input-pull-note");
+  for (const value of ["First", "Second"]) {
+    fireEvent.change(note, { target: { value } });
+    fireEvent.blur(note);
+  }
+  localStorage.setItem("hint_anon_id", "another-profile");
+  await act(async () => finish(pull("First")));
+  expect(state.update).toHaveBeenCalledTimes(1);
+  expect(readTextDraft(draftKey)?.text).toBe("Second");
+});
+
+it("keeps the newest save when Daily is reopened during an older write", async () => {
+  let finish!: (value: DailyPull) => void;
+  state.update.mockImplementationOnce(() => new Promise<DailyPull>(resolve => { finish = resolve; }))
+    .mockImplementation(async ({ data }) => pull(data.note));
+  const first = render(<DailyPullView />);
+  const edit = (value: string) => {
+    const field = screen.getByTestId("input-pull-note");
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  };
+  edit("First");
+  edit("Queued");
+  first.unmount();
+  render(<DailyPullView />);
+  edit("Newest");
+  await act(async () => finish(pull("First")));
+  expect(state.update.mock.calls.map(([request]) => request.data.note)).toEqual(["First", "Newest"]);
+  expect((screen.getByTestId("input-pull-note") as HTMLTextAreaElement).value).toBe("Newest");
+  expect(readTextDraft(draftKey)).toBeNull();
+});
+
+it("offers retry on the original date when a save fails on another day", async () => {
+  let fail!: () => void;
+  state.update.mockImplementationOnce(() => new Promise<DailyPull>((_, reject) => {
+    fail = () => reject(new Error("offline"));
+  })).mockResolvedValueOnce(pull("Keep this"));
+  render(<DailyPullView />);
+  const field = screen.getByTestId("input-pull-note");
+  fireEvent.change(field, { target: { value: "Keep this" } });
+  fireEvent.blur(field);
+  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
+  await act(async () => fail());
+  expect(screen.queryByRole("button", { name: /Retry saving/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  await act(async () => state.draws[2]!(pull("Old")));
+  expect((screen.getByTestId("input-pull-note") as HTMLTextAreaElement).value).toBe("Keep this");
+  const retry = screen.queryByRole("button", { name: /Retry saving/ });
+  expect(retry).not.toBeNull();
+  fireEvent.click(retry!);
+  await waitFor(() => expect(readTextDraft(draftKey)).toBeNull());
+  expect(state.update.mock.calls[1]![0].data.date).toBe("2026-09-10");
+});
+
+it.each([
+  ["startup page", "<html>Loading</html>"],
+  ["empty response", null],
+  ["another date", pull("Keep this", "2026-09-09")],
+  ["stale note", pull("Previous text")],
+])("keeps the draft when a save returns %s until the correct note is confirmed", async (_, response) => {
+  state.update.mockResolvedValueOnce(response).mockResolvedValueOnce(pull("Keep this"));
+  render(<DailyPullView />);
+  const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
+  fireEvent.change(note, { target: { value: "Keep this" } });
+  fireEvent.blur(note);
+  const retry = await screen.findByRole("button", { name: /Retry saving/ });
+  expect(readTextDraft(draftKey)?.text).toBe("Keep this");
+  expect(state.update).toHaveBeenCalledTimes(1);
+  fireEvent.click(retry);
+  await waitFor(() => expect(readTextDraft(draftKey)).toBeNull());
+  expect(note.value).toBe("Keep this");
   expect(state.open).not.toHaveBeenCalled();
 });

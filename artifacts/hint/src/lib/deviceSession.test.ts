@@ -201,3 +201,139 @@ it("distinguishes an enrollment rate limit from an unreachable server", async ()
   await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "rateLimited" });
   expect(session.readTesterInvite()).toBe("WXYZ-6789");
 });
+
+it("never enrolls with an older invite if a replacement could not be written", async () => {
+  const session = await import("./deviceSession");
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({
+    token: "z".repeat(64), ownerId: "remote-fixture", expiresAt: "2030-01-01",
+  })));
+  vi.stubGlobal("fetch", fetcher);
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+  try {
+    expect(session.saveTesterInvite("NEW-CODE")).toBe(false);
+    expect(session.readTesterInvite()).toBe("NEW-CODE");
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "storage" });
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally { write.mockRestore(); }
+  expect(session.saveTesterInvite("NEW-CODE")).toBe(true);
+  await session.getDeviceSessionToken();
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual({ inviteCode: "NEW-CODE" });
+});
+
+it("continues using the existing credential even if an invite link cannot be saved", async () => {
+  const credential = { token: "z".repeat(64), ownerId: "remote-fixture", expiresAt: "2030-01-01" };
+  localStorage.setItem("hint_device_session_v1::fixture-owner", JSON.stringify(credential));
+  const session = await import("./deviceSession");
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+  try {
+    expect(session.saveTesterInvite("NEW-CODE")).toBe(false);
+    expect(await session.getDeviceSessionToken()).toBe(credential.token);
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally { write.mockRestore(); }
+});
+
+const mobileOrigin = "https://demo.hint.test";
+const mobileSession = { token: "x".repeat(64), ownerId: "mobile-owner", expiresAt: "2099-01-01" };
+
+it("waits out a sleeping mobile host and sends the code only once, then reopens offline", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  vi.useFakeTimers();
+  try {
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response("<html>Starting</html>", { headers: { "Content-Type": "text/html" } }))
+      .mockResolvedValueOnce(Response.json({ status: "ready" }))
+      .mockResolvedValueOnce(Response.json(mobileSession));
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    const waiting = Promise.all([session.getDeviceSessionToken(), session.getDeviceSessionToken()]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(request).toHaveBeenCalledWith(mobileOrigin + "/api/readyz", expect.objectContaining({ method: "GET", credentials: "omit" }));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await waiting).toEqual([mobileSession.token, mobileSession.token]);
+    expect(request.mock.calls.map(([, init]) => init.method)).toEqual(["GET", "GET", "POST"]);
+    expect(request.mock.calls[0]![1].body).toBeUndefined();
+    vi.resetModules();
+    expect(await (await import("./deviceSession")).getDeviceSessionToken()).toBe(mobileSession.token);
+    expect(request).toHaveBeenCalledTimes(3);
+  } finally { vi.useRealTimers(); }
+});
+
+it("stops checking a sleeping host without spending any enrollment attempts", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  vi.useFakeTimers();
+  try {
+    const request = vi.fn(async (_url: string) => Response.json({ status: "unavailable" }, { status: 503 }));
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    const result = session.getDeviceSessionToken().catch(error => error.reason);
+    await vi.advanceTimersByTimeAsync(130_000);
+    expect(await result).toBe("unavailable");
+    expect(session.getDeviceSessionFailure()).toBe("unavailable");
+    expect(request.mock.calls.length).toBeGreaterThan(1);
+    expect(request.mock.calls.length).toBeLessThanOrEqual(12);
+    expect(request.mock.calls.every(call => String(call[0]).endsWith("/api/readyz"))).toBe(true);
+    expect(session.readTesterInvite()).toBe("WXYZ-6789");
+  } finally { vi.useRealTimers(); }
+});
+
+it("checks storage again after startup in case another tab connected first", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const session = await import("./deviceSession");
+  const request = vi.fn(async () => {
+    localStorage.setItem("hint_device_session_v1:" + encodeURIComponent(mobileOrigin) + ":fixture-owner", JSON.stringify(mobileSession));
+    return Response.json({ status: "ready" });
+  });
+  vi.stubGlobal("fetch", request);
+  expect(await session.getDeviceSessionToken()).toBe(mobileSession.token);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("stops at a rate limit and never sends an invite to a sleeping or throttled host", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const request = vi.fn(async (_url: string) => new Response("", { status: 429 }));
+  vi.stubGlobal("fetch", request);
+  const session = await import("./deviceSession");
+  session.saveTesterInvite("");
+  await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "invite" });
+  expect(request).not.toHaveBeenCalled();
+  session.saveTesterInvite("WXYZ-6789");
+  await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "rateLimited" });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0]![0]).toBe(mobileOrigin + "/api/readyz");
+});
+
+it("does not enroll another profile after a slow readiness response", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const request = vi.fn(async () => {
+    localStorage.setItem("hint_anon_id", "second-profile");
+    return Response.json({ status: "ready" });
+  });
+  vi.stubGlobal("fetch", request);
+  const session = await import("./deviceSession");
+  await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ name: "AbortError" });
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("waits for the mobile host even when WebKit hides the startup page as a network error", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  vi.useFakeTimers();
+  try {
+    const started = Date.now();
+    const request = vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === "POST") return Response.json(mobileSession);
+      if (Date.now() - started < 90_000) throw new TypeError("Load failed");
+      return Response.json({ status: "ready" });
+    });
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    const result = session.getDeviceSessionToken().catch(error => error.reason);
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(request.mock.calls.every(([, init]) => init.method === "GET")).toBe(true);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await result).toBe(mobileSession.token);
+    expect(request.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(1);
+  } finally { vi.useRealTimers(); }
+});

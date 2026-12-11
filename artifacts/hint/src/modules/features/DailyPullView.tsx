@@ -2,7 +2,8 @@ import { useReadingDays } from "../../lib/useReadingDays";
 import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../lib/useDailyTarotDay";
-import { getCachedDailyReceipt, getSavedOpenedDailyReceipt, getOrCreateDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../lib/dailyReceipts";
+import { dailyReadRecovery, watchDailyCard } from "../../lib/dailyRestore";
+import { getCachedDailyReceipt, getSavedOpenedDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../lib/dailyReceipts";
 import { getDailyPullById } from "../home/data/dailyPulls";
 import { withDailyCardIdentity } from "../home/data/dailyCardSync";
 import { listLocalTarotReadings } from "../readings/localTarotReadings";
@@ -22,7 +23,7 @@ import {
 } from "@workspace/api-client-react";
 import type { DailyPull } from "@workspace/api-client-react";
 import type { DailyReport, DailyScore, DailyScoreKey } from "../home/types/home.types";
-import { getAnonId, getLocalDateString } from "../../lib/identity";
+import { assertCurrentIdentity, getAnonId, getLocalDateString } from "../../lib/identity";
 import { useLanguage } from "../../lib/i18n";
 import { useProfile } from "../../lib/useProfile";
 import { readBirthProfile } from "../../lib/astro/userBirthProfile";
@@ -675,16 +676,59 @@ function DayDateStrip({ options, selectedOffset, onSelect }: {
   );
 }
 
+type NoteSave = {
+  revision: string;
+  next?: TextDraft;
+  done: Promise<TextDraft | null>;
+};
+
+// Daily can unmount while a write is pending. Serialize writes by owner and date
+// so a returning reader can replace the queued edit before it reaches the server.
+const pendingNotes = new Map<string, NoteSave>();
+
+function saveDailyNote(key: string, draft: TextDraft, write: (draft: TextDraft) => Promise<void>) {
+  const pending = pendingNotes.get(key);
+  if (pending) {
+    if (draft.revision !== pending.revision) pending.next = draft;
+    return pending;
+  }
+
+  async function flush(current: TextDraft): Promise<TextDraft | null> {
+    try {
+      for (;;) {
+        await write(current);
+        clearTextDraft(key, current);
+        if (!saving.next) return current;
+        current = saving.next;
+        saving.revision = current.revision;
+        saving.next = undefined;
+      }
+    } catch {
+      return null;
+    } finally {
+      pendingNotes.delete(key);
+    }
+  }
+
+  const saving: NoteSave = { revision: draft.revision, done: flush(draft) };
+  pendingNotes.set(key, saving);
+  return saving;
+}
+
+// The host can serve its startup page with HTTP 200. Treat it as a failed
+// read or save instead of accepting an HTML string as a Daily pull.
+const pullRequest = { headers: { Accept: "application/json" }, responseType: "json" } as const;
+
 export function DailyPullView() {
-  const drawMutation = useGetOrCreateDailyPull();
-  const updateMutation = useUpdateDailyPull();
+  const drawMutation = useGetOrCreateDailyPull({ request: pullRequest });
+  const updateMutation = useUpdateDailyPull({ request: pullRequest });
   const [pull, setPull] = useState<DailyPull | null>(null);
   const [note, setNote] = useState("");
   const [savedNote, setSavedNote] = useState("");
   const [noteError, setNoteError] = useState(false);
   const [draftError, setDraftError] = useState(false);
   const noteDrafts = useRef(new Map<string, TextDraft>());
-  const noteSaving = useRef(new Set<string>());
+  const [retryNoteRead, setRetryNoteRead] = useState<(() => void) | null>(null);
   const noteSaveVersions = useRef(new Map<string, number>());
   const noteKey = (date: string) => textDraftKey("daily", getAnonId(), date);
   const [period, setPeriod] = useState<PeriodMode>("day");
@@ -747,21 +791,14 @@ export function DailyPullView() {
   );
   useEffect(() => subscribeToDailyReceiptFallbacks(() => setReceiptVersion(value => value + 1)), []);
   useEffect(() => {
-    let active = true;
     if (period !== "day" || selectedDateKey !== currentDay) return;
     const dailyKey = selectedDateKey;
-    const restore = () => {
-      void getOrCreateDailyReceipt("daily-card").then(receipt => {
-        if (!active || receipt.dailyKey !== dailyKey) return;
-        setReceiptCheck({ day: dailyKey, state: receipt.openedAt ? "opened" : "sealed" });
-        // Browsing Daily must not spend today's first reveal or claim its check-in.
-        if (receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
-      }).catch(() => { if (active) setReceiptCheck({ day: dailyKey, state: "failed" }); });
-    };
-    restore();
-    window.addEventListener("online", restore);
-    window.addEventListener("focus", restore);
-    return () => { active = false; window.removeEventListener("online", restore); window.removeEventListener("focus", restore); };
+    return watchDailyCard(receipt => {
+      if (receipt.dailyKey !== dailyKey) return;
+      setReceiptCheck({ day: dailyKey, state: receipt.openedAt ? "opened" : "sealed" });
+      // Browsing Daily must not spend today's first reveal or claim its check-in.
+      if (receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
+    }, () => setReceiptCheck({ day: dailyKey, state: "failed" }));
   }, [selectedDateKey, currentDay, period]);
   const activeLabel = formatPeriodButtonLabel(period, activeOffset, selectedDate, t);
   const activeDetail = formatPeriodRange(period, selectedDate);
@@ -825,32 +862,87 @@ export function DailyPullView() {
     ],
   );
 
+  function watchSave(pullDate: string, draftKey: string, saving: NoteSave) {
+    setNoteError(false);
+    void saving.done.then(saved => {
+      if (saved) {
+        noteSaveVersions.current.set(draftKey, (noteSaveVersions.current.get(draftKey) ?? 0) + 1);
+        if (noteDrafts.current.get(pullDate)?.revision === saved.revision) noteDrafts.current.delete(pullDate);
+      }
+      if (activePullDateRef.current !== pullDate) return;
+      setNoteError(!saved);
+      if (saved) {
+        setSavedNote(saved.text);
+        if (!noteDrafts.current.has(pullDate)) setDraftError(false);
+      }
+    });
+  }
+
   useEffect(() => {
     if (period !== "day") return;
     const pullDate = selectedDateKey;
     const draftKey = noteKey(pullDate);
-    const saveVersion = noteSaveVersions.current.get(draftKey) ?? 0;
+    const owner = getAnonId();
     activePullDateRef.current = pullDate;
     setPull(null);
-    setNote(noteDrafts.current.get(pullDate)?.text ?? readTextDraft(noteKey(pullDate))?.text ?? "");
+    const draft = noteDrafts.current.get(pullDate) ?? readTextDraft(draftKey);
+    const pending = pendingNotes.get(draftKey);
+    setNote(draft?.text ?? "");
     setSavedNote("");
-    setNoteError(false);
+    setNoteError(Boolean(draft && !pending));
+    setDraftError(Boolean(draft && readTextDraft(draftKey)?.revision !== draft.revision));
+    if (pending) watchSave(pullDate, draftKey, pending);
+    setRetryNoteRead(null);
     let current = true;
-    drawMutation.mutate(
-      { data: { anonId: getAnonId(), ...(pullDate === currentDay ? {} : { date: pullDate }) } },
-      {
-        onSuccess: (data) => {
-          if (!current || activePullDateRef.current !== pullDate || data.pullDate !== pullDate) return;
-          setPull(data);
-          // The initial request can finish after a PATCH has saved newer text and
-          // cleared its draft. Its older snapshot must not hydrate the note again.
-          if ((noteSaveVersions.current.get(draftKey) ?? 0) !== saveVersion) return;
-          setNote(noteDrafts.current.get(pullDate)?.text ?? readTextDraft(noteKey(pullDate))?.text ?? data.note ?? "");
-          setSavedNote(data.note ?? "");
+    let failed = false;
+    let reconnected = false;
+    const recover = dailyReadRecovery();
+    let generation = 0;
+    const loadNote = () => {
+      if (!current || getAnonId() !== owner) return;
+      const attempt = ++generation;
+      const saveVersion = noteSaveVersions.current.get(draftKey) ?? 0;
+      failed = false;
+      reconnected = false;
+      setRetryNoteRead(null);
+      drawMutation.mutate(
+        { data: { anonId: owner, ...(pullDate === currentDay ? {} : { date: pullDate }) } },
+        {
+          onSuccess: (data) => {
+            if (!current || attempt !== generation || activePullDateRef.current !== pullDate) return;
+            if (data?.pullDate !== pullDate) {
+              failed = true;
+              setRetryNoteRead(() => loadNote);
+              return;
+            }
+            setPull(data);
+            // An older snapshot must not overwrite a save that cleared its draft.
+            if ((noteSaveVersions.current.get(draftKey) ?? 0) !== saveVersion) return;
+            setNote(noteDrafts.current.get(pullDate)?.text ?? readTextDraft(draftKey)?.text ?? data.note ?? "");
+            setSavedNote(data.note ?? "");
+          },
+          onError: (error) => {
+            if (!current || attempt !== generation) return;
+            // The old request can fail just after the phone comes back online.
+            if (reconnected && !(error?.status >= 400 && error.status < 500)) return loadNote();
+            failed = true;
+            setRetryNoteRead(() => loadNote);
+            recover(error, () => current && attempt === generation, loadNote);
+          },
         },
-      },
-    );
-    return () => { current = false; activePullDateRef.current = ""; };
+      );
+    };
+    const reconnect = () => {
+      if (failed) loadNote();
+      else reconnected = true;
+    };
+    loadNote();
+    window.addEventListener("online", reconnect);
+    return () => {
+      current = false;
+      activePullDateRef.current = "";
+      window.removeEventListener("online", reconnect);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, selectedDateKey]);
 
@@ -873,22 +965,21 @@ export function DailyPullView() {
   );
 
   function saveNote() {
-    if ((note === savedNote && !noteError) || noteSaving.current.has(selectedDateKey)) return;
     const pullDate = selectedDateKey;
+    const owner = getAnonId();
     const draftKey = noteKey(pullDate);
-    const submitted = noteDrafts.current.get(pullDate) ?? readTextDraft(draftKey) ?? writeTextDraft(draftKey, note).draft;
-    noteSaving.current.add(pullDate);
-    setNoteError(false);
-    // mutateAsync callbacks remain attached when the selected date changes.
-    void updateMutation.mutateAsync({ data: { anonId: getAnonId(), date: pullDate, note: submitted.text, editedAt: submitted.editedAt } })
-      .then((data) => {
-        noteSaveVersions.current.set(draftKey, (noteSaveVersions.current.get(draftKey) ?? 0) + 1);
-        clearTextDraft(draftKey, submitted);
-        if (noteDrafts.current.get(pullDate)?.revision === submitted.revision) noteDrafts.current.delete(pullDate);
-        if (activePullDateRef.current === pullDate) setSavedNote(data.note ?? "");
-      })
-      .catch(() => { if (activePullDateRef.current === pullDate) setNoteError(true); })
-      .finally(() => noteSaving.current.delete(pullDate));
+    const draft = noteDrafts.current.get(pullDate) ?? readTextDraft(draftKey);
+    if (draft && draft.text !== note) return;
+    if (!draft && note === savedNote && !noteError) return;
+    const submitted = draft ?? writeTextDraft(draftKey, note).draft;
+    const pending = pendingNotes.has(draftKey);
+    const saving = saveDailyNote(draftKey, submitted, async edit => {
+      assertCurrentIdentity(owner);
+      const saved = await updateMutation.mutateAsync({ data: { anonId: owner, date: pullDate, note: edit.text, editedAt: edit.editedAt } });
+      assertCurrentIdentity(owner);
+      if (saved?.pullDate !== pullDate || saved.note !== edit.text) throw new Error("Note save was not confirmed");
+    });
+    if (!pending) watchSave(pullDate, draftKey, saving);
   }
 
   function cardStatus() {
@@ -1114,9 +1205,10 @@ export function DailyPullView() {
           />
         )}
 
-        {period === "day" && drawMutation.isError && !receiptError && (
+        {period === "day" && retryNoteRead && (
           <p className="font-serif italic text-[15px] leading-[1.6] text-center" style={{ color: GLASS.muted }}>
             {t("dailyPull.notesUnavailable")}
+            <button type="button" onClick={retryNoteRead} className="min-h-11 px-3 underline">{t("quality.retry")}</button>
           </p>
         )}
 

@@ -1,7 +1,9 @@
+import { NextLetterTime } from "./NextLetterTime";
 import { DailyReceiptButton } from "../../receipt-printer/ReceiptShareDialog";
 import { LocalizedText, translateText } from "../../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../../lib/useDailyTarotDay";
 import { withDailyCardIdentity } from "../data/dailyCardSync";
+import { watchDailyCard } from "../../../lib/dailyRestore";
 import { getCachedDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../../lib/dailyReceipts";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "../../../lib/quietMotion";
@@ -3191,6 +3193,7 @@ function ReferenceHero({
           {revealed && <DailyReceiptButton report={report} compact />}
         </div>
         {statusMessage && <p className="hint-home-sync-status" role="status">{statusMessage}</p>}
+        {revealed && <NextLetterTime day={report.date} className="hint-home-sync-status" />}
         {onRetry && <button type="button" onClick={onRetry} className="hint-pressable inline-flex min-h-11 items-center px-3 underline">
           <LocalizedText text="Retry" />
         </button>}
@@ -3787,7 +3790,6 @@ export function HomeDashboard() {
   );
 
   useEffect(() => {
-    let mounted = true;
     const cached = getCachedDailyReceipt("daily-card", { dailyKey: currentDay }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: currentDay });
     setDailyReceipt(cached);
     setDailyReceiptReady(Boolean(cached?.openedAt));
@@ -3799,32 +3801,23 @@ export function HomeDashboard() {
     setDailyCheckInCredits(null);
     revealInFlight.current = false;
     revealFeedback.current = null;
-    const restore = () => {
-      void getOrCreateDailyReceipt("daily-card").then((receipt) => {
-        if (!mounted) return;
-        const receiptAnonId = receipt.anonId || getAnonId();
-        const openedToday = Boolean(receipt.openedAt);
-        setDailyReceipt(receipt);
-        setDailyCardRevealed(openedToday);
-        setSignalIntroComplete(openedToday);
-        if (openedToday) markDailySignalIntroComplete(receiptAnonId, receipt.dailyKey);
-        setDailyReceiptReady(true);
-        setDailyReceiptError(false);
-        if (openedToday) setDailyRevealError(false);
-      }).catch(() => {
-        if (!mounted) return;
-        setDailyReceiptError(true);
-        // An unavailable refresh must not hide a letter already opened on this phone.
-        setDailyReceiptReady(previous => previous || Boolean(cached?.openedAt));
-      });
-    };
-    restore();
-    window.addEventListener("online", restore);
-    window.addEventListener("focus", restore);
+    const stop = watchDailyCard(receipt => {
+      const receiptAnonId = receipt.anonId || getAnonId();
+      const openedToday = Boolean(receipt.openedAt);
+      setDailyReceipt(receipt);
+      setDailyCardRevealed(openedToday);
+      setSignalIntroComplete(openedToday);
+      if (openedToday) markDailySignalIntroComplete(receiptAnonId, receipt.dailyKey);
+      setDailyReceiptReady(true);
+      setDailyReceiptError(false);
+      if (openedToday) setDailyRevealError(false);
+    }, () => {
+      setDailyReceiptError(true);
+      // An unavailable refresh must not hide a letter already opened on this phone.
+      setDailyReceiptReady(previous => previous || Boolean(cached?.openedAt));
+    });
     return () => {
-      mounted = false;
-      window.removeEventListener("online", restore);
-      window.removeEventListener("focus", restore);
+      stop();
       revealGeneration.current++;
     };
   }, [currentDay, receiptAttempt]);

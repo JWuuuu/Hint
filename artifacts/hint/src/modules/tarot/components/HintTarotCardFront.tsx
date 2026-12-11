@@ -301,7 +301,7 @@ export function HintTarotCardFront({
           className={`h-full w-full bg-[#05060b] object-contain ${reversed ? "rotate-180" : ""}`}
           onError={(event) => {
             const fallback = cardArtId === "original" ? null : getTarotCardImage(card.cardId, "original");
-            if (fallback && event.currentTarget.src !== fallback) {
+            if (fallback && event.currentTarget.getAttribute("src") !== fallback) {
               event.currentTarget.src = fallback;
               return;
             }

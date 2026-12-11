@@ -29,3 +29,23 @@ it("adds only the confirmed card when the service recovers", () => {
   expect(view.container.querySelector("[data-daily-card-id]")?.getAttribute("data-daily-card-id")).toBe("17-star");
   expect(view.queryByRole("status")).toBeNull();
 });
+
+it("shows the next letter only for an opened current card, alongside any offline status", () => {
+  const card = getDailyPullById("17-star", "en")!;
+  const page = (date: string, opened: boolean, statusMessage?: string) => (
+    <LanguageProvider>
+      <DailyReportCard detailed appearance="page" dateOverride={new Date(`${date}T12:00:00`)}
+        cardOverride={opened ? card : null} statusMessage={statusMessage} />
+    </LanguageProvider>
+  );
+  const view = render(page("2026-11-15", false));
+  expect(view.queryByText(/Next letter/)).toBeNull();
+  view.rerender(page("2026-11-15", true, "Saved on this phone."));
+  expect(view.getByRole("status").textContent).toBe("Saved on this phone.");
+  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe("2026-11-16T00:00:00.000Z");
+  view.rerender(page("2026-11-15", true));
+  expect(view.queryByRole("status")).toBeNull();
+  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe("2026-11-16T00:00:00.000Z");
+  view.rerender(page("2026-11-14", true));
+  expect(view.queryByText(/Next letter/)).toBeNull();
+});

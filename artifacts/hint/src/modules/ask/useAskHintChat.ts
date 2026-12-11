@@ -55,7 +55,7 @@ function serverUnreachable(error: unknown, status: number | null): boolean {
 
 /** A reply that arrived but must not become part of the conversation. */
 class UnusableReplyError extends Error {
-  constructor(readonly kind: "empty" | "fallback") { super(`Ask reply was ${kind}`); }
+  constructor(readonly kind: "empty" | "fallback" | "startup") { super(`Ask reply was ${kind}`); }
 }
 
 /**
@@ -65,6 +65,10 @@ class UnusableReplyError extends Error {
 const ANSWER_SOURCES: ReadonlySet<unknown> = new Set(["api", "safety"]);
 
 function readReply(reply: unknown): { message: string; createdAt: string } {
+  // The client returns a host's HTTP 200 startup page as plain text.
+  if (typeof reply === "string" && /^\s*<(?:!doctype\s+html|html)\b/i.test(reply)) {
+    throw new UnusableReplyError("startup");
+  }
   const value = (reply ?? {}) as { message?: unknown; createdAt?: unknown; source?: unknown };
   const message = typeof value.message === "string" ? value.message.trim() : "";
   if (!message) throw new UnusableReplyError("empty");
@@ -251,7 +255,7 @@ export function useAskHintChat(): UseAskHintChatResult {
           setLimitedUntil(Date.now() + ASK_FALLBACK_COOLDOWN_MS);
           setError(t("ask.error.quota"));
         } else if (e instanceof UnusableReplyError) {
-          setError(t("ask.error.quiet"));
+          setError(t(e.kind === "startup" ? "ask.error.offline" : "ask.error.quiet"));
         } else if (serverUnreachable(e, status)) {
           setError(t("ask.error.offline"));
         } else {

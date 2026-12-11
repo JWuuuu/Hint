@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   failure: null as DeviceSessionFailure | null,
   listeners: new Set<() => void>(),
   saved: [] as string[],
+  stored: "",
+  storageFull: false,
   connect: (() => Promise.reject(new Error("refused"))) as () => Promise<string>,
   granted: true,
   feedback: [] as string[],
@@ -18,8 +20,8 @@ vi.mock("../../lib/feedback", () => ({ triggerFeedback: (intent: string) => { st
 vi.mock("../../lib/deviceSession", () => ({
   getDeviceSessionFailure: () => state.failure,
   subscribeDeviceSession: (listener: () => void) => { state.listeners.add(listener); return () => state.listeners.delete(listener); },
-  readTesterInvite: () => null,
-  saveTesterInvite: (code: string) => { state.saved.push(code); },
+  readTesterInvite: () => state.stored || null,
+  saveTesterInvite: (code: string) => { state.saved.push(code); return !state.storageFull; },
   getDeviceSessionToken: () => state.connect(),
 }));
 const { TesterInviteGate, TESTER_INVITE_COPY } = await import("./TesterInviteGate");
@@ -30,7 +32,7 @@ const accept = () => { setFailure(null); return Promise.resolve("token"); };
 const mount = () => render(<TesterInviteGate><p>App page</p></TesterInviteGate>);
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-beforeEach(() => { window.localStorage.clear(); state.failure = null; state.saved = []; state.feedback = []; state.granted = true; state.connect = refuse("invite"); });
+beforeEach(() => { window.localStorage.clear(); state.failure = null; state.saved = []; state.stored = ""; state.storageFull = false; state.feedback = []; state.granted = true; state.connect = refuse("invite"); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("asks for the tester code as the app opens on a phone the server refuses", async () => {
@@ -84,6 +86,7 @@ it("stays open and explains when the server cannot be reached mid-entry", async 
 });
 
 it("explains a code that is already on its maximum number of phones", async () => {
+  state.stored = "FULL-CODE";
   state.connect = refuse("inviteFull");
   mount();
   await settle();
@@ -171,4 +174,85 @@ it("retries storage without asking for or saving a new code", async () => {
   await settle();
   expect(screen.getByText("App page")).toBeTruthy();
   expect(state.saved).toEqual([]);
+});
+
+it("waits for an old invite check before submitting a replacement code", async () => {
+  let reject!: () => void;
+  state.connect = () => new Promise<string>((_, fail) => { reject = () => { setFailure("invite"); fail(new Error("invalid")); }; });
+  mount();
+  fireEvent.change(screen.getByLabelText(copy.label), { target: { value: "NEW-CODE" } });
+  const connect = screen.getByTestId("button-tester-connect") as HTMLButtonElement;
+  expect(connect.disabled).toBe(true);
+  fireEvent.submit(connect.form!);
+  expect(state.saved).toEqual([]);
+  await act(async () => reject());
+  expect(connect.disabled).toBe(false);
+  state.connect = accept;
+  fireEvent.click(connect);
+  await settle();
+  expect(state.saved).toEqual(["NEW-CODE"]);
+  expect(screen.getByText("App page")).toBeTruthy();
+});
+
+it("explains a rejected saved code on launch, then clears its warning on edit", async () => {
+  state.stored = "OLD-CODE";
+  mount();
+  await settle();
+  const input = screen.getByLabelText(copy.label);
+  expect(screen.getByRole("alert").textContent).toBe(copy.invalid);
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  fireEvent.change(input, { target: { value: "NEW-CODE" } });
+  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(input.hasAttribute("aria-invalid")).toBe(false);
+});
+
+it("does not mark a replacement as full when the old code finishes checking", async () => {
+  state.stored = "FULL-CODE";
+  let reject!: () => void;
+  state.connect = () => new Promise<string>((_, fail) => { reject = () => { setFailure("inviteFull"); fail(new Error("full")); }; });
+  mount();
+  const input = screen.getByLabelText(copy.label);
+  fireEvent.change(input, { target: { value: "NEW-CODE" } });
+  await act(async () => reject());
+  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(input.hasAttribute("aria-invalid")).toBe(false);
+  state.connect = refuse("inviteFull");
+  fireEvent.click(screen.getByRole("button", { name: copy.connect }));
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe(copy.full);
+});
+
+it("keeps a replacement in the form without attempting the old invite when storage fails", async () => {
+  state.stored = "OLD-CODE";
+  mount();
+  await settle();
+  state.storageFull = true;
+  state.connect = vi.fn(accept);
+  const input = screen.getByLabelText(copy.label) as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "NEW-CODE" } });
+  fireEvent.click(screen.getByRole("button", { name: copy.connect }));
+  await settle();
+  expect(state.connect).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toMatch(/storage/i);
+  expect(input.value).toBe("NEW-CODE");
+  state.storageFull = false;
+  fireEvent.click(screen.getByRole("button", { name: copy.connect }));
+  await settle();
+  expect(state.connect).toHaveBeenCalledOnce();
+  expect(screen.getByText("App page")).toBeTruthy();
+});
+
+it("explains a slow startup and removes the notice when the check finishes", async () => {
+  vi.useFakeTimers();
+  let finish!: () => void;
+  state.connect = () => new Promise<string>((_, reject) => {
+    finish = () => { setFailure("unavailable"); reject(new Error("offline")); };
+  });
+  mount();
+  await act(async () => { vi.advanceTimersByTime(5_000); });
+  expect(screen.queryByText(/taking longer/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: copy.notNow })).toBeTruthy();
+  await act(async () => finish());
+  expect(screen.queryByText(/taking longer/)).toBeNull();
+  expect(screen.getByRole("alert").textContent).toBe(copy.unavailable);
 });

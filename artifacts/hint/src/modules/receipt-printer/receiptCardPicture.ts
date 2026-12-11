@@ -37,9 +37,16 @@ async function encode(src: string): Promise<string> {
   });
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
+    // A stuck read would leave the shared cache holding a pending promise on every retry.
+    const timer = setTimeout(() => {
+      reject(new Error("Receipt picture timed out"));
+      reader.abort();
+    }, 5_000);
+    reader.onloadend = () => clearTimeout(timer);
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Receipt picture unavailable"));
-    reader.readAsDataURL(blob);
+    reader.onerror = reader.onabort = () => reject(reader.error ?? new Error("Receipt picture unavailable"));
+    try { reader.readAsDataURL(blob); }
+    catch (error) { clearTimeout(timer); reject(error); }
   });
 }
 

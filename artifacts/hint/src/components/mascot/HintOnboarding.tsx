@@ -97,7 +97,7 @@ export function HintOnboardingWelcome({ onContinue, replayIntro = false, leaving
       <h1 className="hint-guide-welcome-bubble">{copy.hello}</h1>
       <HintGuideSlot priority={110} context={onboardingGuideContext("welcome", false, introduction)} className="hint-guide-welcome-slot" />
     </div>
-    <div className="hint-guide-welcome-actions">
+    <div className="hint-guide-welcome-actions" inert={waiting || undefined}>
       <p>{copy.body}</p>
       <button type="button" onClick={onContinue} className="hint-onboarding-primary" data-testid="button-start-onboarding"><LocalizedText text="Begin" /><ArrowRight size={17} /></button>
       <LocalProfileSwitcher />

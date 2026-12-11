@@ -4,6 +4,8 @@ import { ACCENT, GLASS } from "../hold/atmosphere";
 import { AppScreen, ScreenHeader, GlassPanel, SectionLabel } from "../../components/app/AppChrome";
 import { JournalSigil } from "../home/data/sigils";
 import {
+  listJournalEntries,
+  createJournalEntry,
   useListJournalEntries,
   useCreateJournalEntry,
   getListJournalEntriesQueryKey,
@@ -22,6 +24,19 @@ import { roomResumeText } from "../../components/app/roomResumeCopy";
 import "./journal.css";
 
 const MOODS = ["tender", "lighter", "heavy", "still", "hopeful"] as const;
+
+// A waking host can return an HTML page with status 200. Validate before
+// React Query replaces cached pages or a save can clear the local draft.
+function isJournalEntry(value: unknown): value is JournalEntry {
+  if (!value || typeof value !== "object") return false;
+  const entry = value as Partial<JournalEntry>;
+  return typeof entry.id === "string" && entry.id.trim() !== ""
+    && typeof entry.anonId === "string" && entry.anonId !== ""
+    && typeof entry.body === "string" && entry.body !== ""
+    && typeof entry.createdAt === "string" && Number.isFinite(Date.parse(entry.createdAt))
+    && (entry.title == null || typeof entry.title === "string")
+    && (entry.mood == null || typeof entry.mood === "string");
+}
 
 // An explicit save may finish after a brief background/return. Remember that
 // interruption independently of the data-save guards so it cannot replay a cue.
@@ -77,7 +92,14 @@ export function JournalView() {
   const anonId = getAnonId();
   const queryClient = useQueryClient();
   const queryKey = getListJournalEntriesQueryKey({ anonId });
-  const { data, isLoading, isError, isFetching, refetch } = useListJournalEntries({ anonId }, { query: { queryKey, retry: false } });
+  const { data, isLoading, isError, isFetching, refetch } = useListJournalEntries({ anonId }, { query: {
+    queryKey, retry: false,
+    queryFn: async ({ signal }) => {
+      const pages = await listJournalEntries({ anonId }, { signal });
+      if (!Array.isArray(pages) || !pages.every(isJournalEntry)) throw new Error("Invalid journal history");
+      return pages;
+    },
+  } });
   const [entry] = useState(() => ({ fresh: roomVisitWasClosed("journal"), record: readJournalDraftRecord(anonId) }));
   const [draft, setDraft] = useState(() => entry.fresh ? { ...EMPTY_JOURNAL_DRAFT } : entry.record.draft);
   const draftRevision = useRef(entry.fresh ? null : entry.record.revision);
@@ -92,7 +114,18 @@ export function JournalView() {
   const { title, body, mood } = draft;
   const hasDraft = Boolean(title || body || mood);
 
-  const createMutation = useCreateJournalEntry({ mutation: { retry: false } });
+  const createMutation = useCreateJournalEntry({ mutation: {
+    retry: false,
+    mutationFn: async ({ data }) => {
+      const page = await createJournalEntry(data);
+      // The server uses the authenticated device owner in place of the local ID.
+      if (!isJournalEntry(page) || page.body !== data.body
+        || (page.title ?? undefined) !== data.title || (page.mood ?? undefined) !== data.mood) {
+        throw new Error("Journal save was not confirmed");
+      }
+      return page;
+    },
+  } });
   useRoomVisit({ room: "journal", hasProgress: hasDraft || createMutation.isPending, onLeave: () => { saveGeneration.current++; saving.current = false; } });
   useEffect(() => {
     let clearVersion = historyClearVersion(anonId);

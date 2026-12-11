@@ -7,9 +7,8 @@ const CONSTELLATION_SETTINGS = { strength: .65, motion: .55, glow: .95 };
 /** A page that draws a sky of its own (Profile's sign) marks it; the shared sky steps back to this share there. */
 const OWN_SKY = "[data-own-sky]";
 const STEPPED_BACK = { strength: .3, glow: .4 };
-/** How often the words are found again while the sky moves, in ms. Scrolling asks sooner. */
+/** Catch layout shifts that do not emit a scroll or change the document. */
 const REMEASURE_MS = 400;
-const REMEASURE_SOON_MS = 90;
 const IGNORED = ".hint-app-background, script, style, noscript, svg";
 
 /** Things that are not text but should not have a star shining through them either. */
@@ -57,12 +56,14 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
   const { reduced, pageVisible } = useMotionPolicy();
 
   useEffect(() => {
+    // Coming back into view restarts this effect with a fresh measurement.
+    if (!pageVisible) return;
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
 
     const themeRoot = canvas.closest<HTMLElement>("[data-hint-theme]") ?? document.documentElement;
-    const animating = !reduced && pageVisible && !paused;
+    const animating = !reduced && !paused;
     let frame = 0;
     let staticFrame = 0;
     let lastTime = 0;
@@ -100,9 +101,9 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
       const mix = (full: number, back: number) => full * (1 + (back - 1) * quiet);
       renderer.draw(context, width, height, elapsedRef.current, { ...CONSTELLATION_SETTINGS, theme: backgroundTheme, clearance,
         strength: mix(CONSTELLATION_SETTINGS.strength, STEPPED_BACK.strength), glow: mix(CONSTELLATION_SETTINGS.glow, STEPPED_BACK.glow) });
-      canvas.dataset.backgroundTheme = backgroundTheme;
+      if (canvas.dataset.backgroundTheme !== backgroundTheme) canvas.dataset.backgroundTheme = backgroundTheme;
     };
-    // A still sky (reduced motion, hidden or covered page) is drawn again when the words move.
+    // A still sky (reduced motion or paused) is drawn again when the words move.
     const drawStill = () => {
       if (staticFrame) return;
       staticFrame = window.requestAnimationFrame(() => {
@@ -121,7 +122,8 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
       lastTime = now;
       if (!lastPaint || now - lastPaint >= 1000 / 30) {
         lastPaint = now;
-        if (now - measuredAt >= (wordsMoved ? REMEASURE_SOON_MS : REMEASURE_MS)) measure(now);
+        // Coalesce scroll events, but never paint a new glint using pre-scroll positions.
+        if (wordsMoved || now - measuredAt >= REMEASURE_MS) measure(now);
         draw();
       }
       frame = window.requestAnimationFrame(animate);
@@ -129,10 +131,15 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
 
     const resize = new ResizeObserver(() => { measure(performance.now()); draw(); });
     resize.observe(canvas);
-    const themeChange = new MutationObserver(draw);
-    themeChange.observe(themeRoot, { attributes: true, attributeFilter: ["data-hint-theme"] });
     const pageChange = new MutationObserver(wordsChanged);
-    pageChange.observe(themeRoot, { childList: true, subtree: true, characterData: true });
+    pageChange.observe(themeRoot, {
+      childList: true, subtree: true, characterData: true,
+      attributeFilter: ["class", "hidden", "open", "data-own-sky", "data-hint-theme"],
+    });
+    // Text can reflow without a DOM mutation or a change in canvas size.
+    document.fonts?.addEventListener?.("loadingdone", wordsChanged);
+    document.fonts?.addEventListener?.("loadingerror", wordsChanged);
+    themeRoot.addEventListener("load", wordsChanged, true);
     document.addEventListener("scroll", wordsChanged, { capture: true, passive: true });
     measure(performance.now());
     draw();
@@ -142,8 +149,10 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
       window.cancelAnimationFrame(frame);
       window.cancelAnimationFrame(staticFrame);
       resize.disconnect();
-      themeChange.disconnect();
       pageChange.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", wordsChanged);
+      document.fonts?.removeEventListener?.("loadingerror", wordsChanged);
+      themeRoot.removeEventListener("load", wordsChanged, true);
       document.removeEventListener("scroll", wordsChanged, { capture: true });
     };
   }, [renderer, reduced, pageVisible, paused]);

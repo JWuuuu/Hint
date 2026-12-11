@@ -330,3 +330,75 @@ it("changes Daily labels and color language without recalculating numeric result
   expect(zh.details?.map(item => item.label)).not.toContain("Love");
   expect(zh.details?.[6].value).not.toBe(en.details?.[6].value);
 });
+
+it("prepares the receipt when a page font stays pending", async () => {
+  const original = Object.getOwnPropertyDescriptor(document, "fonts");
+  Object.defineProperty(document, "fonts", { configurable: true, value: { ready: new Promise(() => {}) } });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    mount();
+    await act(async () => vi.advanceTimersByTimeAsync(2_000));
+    expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce();
+    expect(shareButton().disabled).toBe(false);
+  } finally {
+    vi.useRealTimers();
+    if (original) Object.defineProperty(document, "fonts", original);
+    else Reflect.deleteProperty(document, "fonts");
+  }
+});
+
+it("lets the reader retry a stalled export and ignores the abandoned image", async () => {
+  let finish!: (blob: Blob) => void;
+  const create = vi.mocked(sharing.createTarotReceiptBlob).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    mount();
+    await act(async () => vi.advanceTimersByTimeAsync(20_000));
+    expect(create.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(screen.queryByText("Preparing the share image…")).toBeNull();
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(document.activeElement).toBe(retry);
+    fireEvent.click(retry);
+    await act(async () => finish(new Blob(["late"])));
+    expect(shareButton().disabled).toBe(false);
+    fireEvent.click(shareButton());
+    await act(async () => {});
+    expect(sharing.shareTarotReceipt).toHaveBeenCalledWith(await create.mock.results[1].value, expect.any(String), expect.any(Object));
+  } finally { vi.useRealTimers(); }
+});
+
+it("brings the Photos error into view below long paper and keeps sharing available", async () => {
+  vi.mocked(sharing.saveTarotReceipt).mockRejectedValueOnce({ code: "PHOTO_PERMISSION_DENIED" });
+  mount(); await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Save image" }));
+  const retry = await screen.findByRole("button", { name: "Try again" });
+  expect(document.activeElement === retry).toBe(true);
+  fireEvent.click(shareButton());
+  await waitFor(() => expect(shareButton().disabled).toBe(false));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(sharing.saveTarotReceipt).toHaveBeenCalledOnce();
+  expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce();
+});
+
+it("keeps a slow share sheet open past the preparation deadline and accepts cancellation", async () => {
+  let cancel!: () => void;
+  vi.mocked(sharing.shareTarotReceipt).mockReturnValueOnce(new Promise(resolve => {
+    cancel = () => resolve("cancelled");
+  }));
+  const close = vi.fn();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    mount(source(), close);
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(shareButton());
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(screen.getByRole("status").textContent).toBe("Sharing…");
+    expect(shareButton().disabled).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => cancel());
+    expect(close).not.toHaveBeenCalled();
+    expect(shareButton().disabled).toBe(false);
+    expect(sharing.saveTarotReceipt).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Ready to share.");
+  } finally { vi.useRealTimers(); }
+});

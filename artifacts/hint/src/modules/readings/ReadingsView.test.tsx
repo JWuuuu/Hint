@@ -62,8 +62,10 @@ it("a new reader with the server down sees the error and the empty History, not 
   localStorage.removeItem("hint_local_question_history_v1");
   render(<ReadingsView />);
   expect(screen.getByText("History could not be loaded. Available local records are shown below.")).toBeTruthy();
-  // The tabs still render their content below the error, here the empty states.
-  expect(document.querySelectorAll(".hr-empty").length).toBeGreaterThan(0);
+  expect(screen.getByText("No readings or questions are saved on this device.")).toBeTruthy();
+  expect(document.querySelector('.hr-ledger, a[href="/app/tarot"]')).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.refetch).toHaveBeenCalledOnce();
 });
 
 it.each(["pending", "error", "offline"])("remote-only detail distinguishes %s from confirmed absence", phase => {
@@ -120,4 +122,53 @@ it.each([
   render(<ReadingDetailView />);
   const answer = screen.getByText("Saved answer").parentElement!;
   expect(answer.textContent?.includes(notice)).toBe(general);
+});
+
+it.each(["en", "zh", "es", "ja", "ko"] as const)("gives an empty %s archive one path into Tarot without zero totals", language => {
+  state.language = language;
+  localStorage.removeItem("hint_local_question_history_v1");
+  render(<ReadingsView />);
+  const start = document.querySelector('a[href="/app/tarot"]');
+  expect(start?.textContent).toBeTruthy();
+  expect(start?.textContent).not.toContain("home.startReading");
+  expect(document.querySelector(".hr-ledger, .hr-filter-count, #hr-last, #hr-recent, #hr-questions")).toBeNull();
+  expect(document.querySelectorAll(".hr-filter")).toHaveLength(5);
+});
+
+it("puts the latest reading ahead of Ask and counts, without an empty earlier section", () => {
+  state.language = "en";
+  localStorage.removeItem("hint_local_question_history_v1");
+  localStorage.setItem("hint_ask_history_v1:history-copy-fixture", JSON.stringify([{
+    id: "ask-1", anonId: "history-copy-fixture", updatedAt: "2026-09-09T12:00:00Z",
+    messages: [{ role: "user", id: "msg", content: "A saved conversation" }],
+  }]));
+  state.readings = [{ id: "server-only", cardName: "The Star", whisper: "Most recent", spreadType: "daily-pull", createdAt: "2026-09-12T12:00:00Z" }];
+  render(<ReadingsView />);
+  expect(document.querySelector(".hr-entry")?.getAttribute("href")).toBe("/app/readings/server-only");
+  expect(screen.getByText("A saved conversation").closest("a")?.getAttribute("href")).toBe("/app/ask?conversation=ask-1");
+  expect(document.querySelector("#hr-recent, #hr-questions, .hr-empty")).toBeNull();
+  expect(document.querySelector('[data-stat="questions"] dd')?.textContent).toBe("1");
+  expect(document.querySelector(".hr-ledger, .hr-entry")?.classList.contains("hr-entry")).toBe(true);
+  expect(screen.queryByText("Saved locally")).toBeNull();
+});
+
+it.each(["error", "offline"])("keeps local daily entries labeled and usable during %s", phase => {
+  state.language = "en";
+  state.isError = phase === "error";
+  state.isPending = phase === "offline";
+  state.fetchStatus = phase === "offline" ? "paused" : "idle";
+  localStorage.removeItem("hint_local_question_history_v1");
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([{
+    id: "saved-star", anonId: "history-copy-fixture", source: "daily-pull", cardId: "17-star",
+    cardName: "The Star", whisper: "Local reflection", spreadType: "daily-pull", createdAt: "2026-09-12T12:00:00Z",
+  }]));
+  render(<ReadingsView />);
+  const entry = screen.getByText("Local reflection").closest("a");
+  expect(entry?.getAttribute("href")).toBe("/app/readings/saved-star");
+  expect(entry?.textContent).toContain("Saved locally");
+  expect(document.querySelector('a[href="/app/tarot"]')).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.refetch).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: /^Daily/ }));
+  expect(screen.getByText("Local reflection").closest("a")?.textContent).toContain("Saved locally");
 });
