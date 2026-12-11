@@ -373,12 +373,17 @@ describe("Tarot Room components", () => {
       expect(preview.querySelector("img")!.style.opacity).toBe("1");
     });
     await user.click(screen.getByRole("button", { name: /^Room/ }));
+    for (const id of ["stars", "dawn", "sea"]) {
+      const swatch = screen.getByTestId(`tarot-room-background-${id}`).querySelector("span");
+      expect(swatch?.style.background).toBe(`var(--tarot-room-${id}-surface)`);
+    }
     await user.click(screen.getByTestId("tarot-room-background-stars"));
     await user.click(screen.getByTestId("tarot-room-background-dawn"));
     await waitFor(() => {
       const backgrounds = document.querySelectorAll<HTMLElement>("[data-design-preview-background]");
       expect(backgrounds).toHaveLength(1);
       expect(backgrounds[0]!.dataset.designPreviewBackground).toBe("dawn");
+      expect(backgrounds[0]!.style.background).toBe("var(--tarot-room-dawn-surface)");
       expect(backgrounds[0]!.style.opacity).toBe("1");
     });
   });
@@ -668,6 +673,22 @@ describe("Tarot Room components", () => {
       expect(create.mock.calls[1]![0].question).toBeUndefined();
       expect(create.mock.calls[1]![0].insight).not.toBe(saved.shortAnswer);
     }
+  });
+
+  it.each([
+    { design: ROOM_DESIGN, expected: "sea" },
+    { design: undefined, expected: "stars" },
+  ])("reopens a saved reading on the $expected surface", ({ design, expected }) => {
+    const card = createHiddenDeck()[0]!;
+    const { reading } = saveLocalTarotReading({
+      spreadType: "single", spreadLabel: "One card", roomDesign: design,
+      shortAnswer: "Look again.", questionMeaning: "One step.", cardMeanings: ["Signal: Your card."],
+      cards: [{ ...card, positionLabel: "Signal", keywords: ["clarity"] }],
+    });
+    const view = renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={reading} archiveOnOpen={false} />);
+    const room = view.container.querySelector<HTMLElement>("[data-room-background]");
+    expect(room?.dataset.roomBackground).toBe(expected);
+    expect(room?.style.background).toBe(`var(--tarot-room-${expected}-surface)`);
   });
 
   it.each(["local", "pending", "ready"] as const)("copies and reads aloud the same %s interpretation as the receipt", async interpretationStatus => {

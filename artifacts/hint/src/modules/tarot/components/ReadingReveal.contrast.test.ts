@@ -34,3 +34,27 @@ it.each(BACKGROUND_STYLES.flatMap(({ id }) => ["bright", "dark"].map(theme => ({
     }
   },
 );
+
+const roomCss = readFileSync(new URL("./tarot-room-theme.css", import.meta.url), "utf8");
+const readingCss = readFileSync(new URL("./tarot-reading-layout.css", import.meta.url), "utf8");
+
+it.each(BACKGROUND_STYLES.flatMap(({ id }) => ["bright", "dark"].map(theme => ({ id, theme }))))(
+  "keeps the room and reading labels legible against every $theme $id color stop",
+  ({ id, theme }) => {
+    const prefix = theme === "dark" ? '[data-hint-theme="dark"] ' : "";
+    const room = roomCss.split(prefix + ".tarot-room-surface {")[1]!.split("}")[0]!;
+    const reading = readingCss.split(prefix + ".tarot-reading-theme {")[1]!.split("}")[0]!;
+    const surface = room.split(`--tarot-room-${id}-surface:`)[1]!.split(";")[0]!;
+    const stops = surface.match(/#[\da-f]{6}/g)!;
+    const labels = [...(room + reading).matchAll(/--(?:room|reading)-(?:ink|body|muted):\s*(#[\da-f]{6})/g)];
+    expect(stops.length).toBeGreaterThan(1);
+    expect(labels).toHaveLength(6);
+    for (const [, color] of labels) {
+      const ink = luminance(rgb(color!));
+      for (const stop of stops) {
+        const background = luminance(rgb(stop));
+        expect((Math.max(ink, background) + 0.05) / (Math.min(ink, background) + 0.05)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  },
+);

@@ -17,7 +17,6 @@ import {
 } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue } from "framer-motion";
 import "./spread-recommendation.css";
-import "./tarot-room-theme.css";
 import { BackLink } from "../../../components/app/AppChrome";
 import { CrisisSupportPanel } from "./CrisisSupportPanel";
 import { detectCrisis } from "../../../lib/crisisSupport";
@@ -284,8 +283,8 @@ const ROOM_DESIGNS: RoomDesign[] = [
     cardBackId: "01_Final_Eight_Set/02_Moon_Tide_Lavender_Gold.png",
     cardArtId: "hint-classic",
     backgroundId: "stars",
-    background: "linear-gradient(135deg, #ffe0ec, #fff7ee 52%, #e7ddff)",
-    glow: "rgba(246,186,209,0.46)",
+    background: getTarotRoomSurfaceBackground("stars"),
+    glow: getBackgroundGlow("stars"),
   },
   {
     id: "ivory",
@@ -296,8 +295,8 @@ const ROOM_DESIGNS: RoomDesign[] = [
     cardBackId: "01_Final_Eight_Set/05_Dawn_Gate_Ivory_Gold.png",
     cardArtId: "hint-classic",
     backgroundId: "dawn",
-    background: "linear-gradient(135deg, #fff3d5, #fffaf3 54%, #e8f2ec)",
-    glow: "rgba(236,198,129,0.48)",
+    background: getTarotRoomSurfaceBackground("dawn"),
+    glow: getBackgroundGlow("dawn"),
   },
   {
     id: "nocturne",
@@ -308,8 +307,8 @@ const ROOM_DESIGNS: RoomDesign[] = [
     cardBackId: getDefaultTarotCardBackForStyle("nocturne"),
     cardArtId: "hint-classic",
     backgroundId: "sea",
-    background: "linear-gradient(135deg, #e6e1ff, #fff5f8 50%, #d8e8ff)",
-    glow: "rgba(171,151,255,0.42)",
+    background: getTarotRoomSurfaceBackground("sea"),
+    glow: getBackgroundGlow("sea"),
   },
 ];
 
@@ -1146,8 +1145,7 @@ function RoomBackground({
           transition={{ duration: reduceMotion ? 0.01 : 0.48, ease: "easeOut" }}
         />
       </AnimatePresence>
-      <div className="absolute inset-0 opacity-42 [background-image:radial-gradient(circle_at_18%_24%,rgba(255,255,255,0.86)_0_1px,transparent_1px),radial-gradient(circle_at_78%_16%,rgba(205,158,82,0.44)_0_1px,transparent_1px),radial-gradient(circle_at_68%_76%,rgba(148,111,188,0.34)_0_1px,transparent_1px)] [background-size:118px_138px]" />
-      <div className="tarot-room-bottom-glow absolute inset-x-[-20%] bottom-[-16%] h-[46%] rounded-[50%] bg-[radial-gradient(ellipse_at_50%_35%,rgba(255,255,255,0.62),rgba(239,215,224,0.22)_42%,transparent_70%)]" />
+      <div aria-hidden className={`absolute inset-0 ${getTarotRoomStarClassName(design.backgroundId)}`} />
     </div>
   );
 }
@@ -2019,7 +2017,7 @@ function RoomDesignStudioStep({
                   transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeInOut" }}
                 />
               </AnimatePresence>
-              <div className="absolute inset-0 opacity-60 [background-image:radial-gradient(circle_at_20%_28%,rgba(255,255,255,0.88)_0_1px,transparent_1px),radial-gradient(circle_at_76%_18%,rgba(198,148,73,0.38)_0_1px,transparent_1px)] [background-size:72px_82px]" />
+              <div aria-hidden className={`absolute inset-0 ${getTarotRoomStarClassName(design.backgroundId)}`} />
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-[1_1_10rem]">
                   <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[var(--room-muted,#9b7a8d)]">
@@ -2064,7 +2062,7 @@ function RoomDesignStudioStep({
                 </div>
                 <div className="relative min-h-[136px] min-w-0 overflow-hidden rounded-[20px] border border-white/46 bg-[var(--room-panel,#fff)]/24 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.42)]">
                   <motion.div
-                    className="absolute -inset-6 rounded-full blur-2xl"
+                    className="absolute -inset-6 rounded-full opacity-35 blur-2xl dark:opacity-15"
                     initial={false}
                     animate={{ backgroundColor: design.glow }}
                     transition={{ duration: reduceMotion ? 0 : 0.25 }}
@@ -2207,7 +2205,7 @@ function RoomDesignStudioStep({
                             >
                               <span
                                 className="block h-16 rounded-[14px] border border-white/54"
-                                style={{ background: item.preview }}
+                                style={{ background: getTarotRoomSurfaceBackground(item.id) }}
                               />
                               <span className="mt-2 block [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
                                 {t(`tarot.background.${item.id}.label`)}

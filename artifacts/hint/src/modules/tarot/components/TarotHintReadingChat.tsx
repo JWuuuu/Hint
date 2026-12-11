@@ -6,6 +6,7 @@ import { useHintTyping } from "../../../components/mascot/useHintTyping";
 import { TarotMessageActions } from "./TarotMessageActions";
 import { useTarotSpeechPlayback } from "../logic/useTarotSpeechPlayback";
 import "./tarot-reading-layout.css";
+import { getTarotRoomSurfaceBackground } from "../logic/roomVisuals";
 import { useReadingDictation } from "../logic/useReadingDictation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "../../../components/ui/dropdown-menu";
 import { ReceiptShareDialog } from "../../receipt-printer/ReceiptShareDialog";
@@ -633,6 +634,7 @@ export function TarotHintReadingChat({
 }: TarotHintReadingChatProps) {
   const [, navigate] = useLocation();
   const managedRoomVisit = useManagedRoomVisit();
+  const backgroundId = roomDesign?.backgroundId ?? archivedReading?.roomDesign?.backgroundId ?? "stars";
   const { language, t } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
   const [draft, setDraft] = useState("");
@@ -1101,10 +1103,10 @@ export function TarotHintReadingChat({
 
   return (
     <section
-      data-room-background={roomDesign?.backgroundId ?? "stars"}
-      className="tarot-reading-theme relative flex h-full w-full flex-col overflow-hidden bg-transparent text-[var(--reading-ink)]"
+      data-room-background={backgroundId}
+      className="tarot-reading-theme tarot-room-surface relative flex h-full w-full flex-col overflow-hidden text-[var(--reading-ink)]"
+      style={{ background: getTarotRoomSurfaceBackground(backgroundId) }}
     >
-      {/* The shell's shared sky shows through; this room paints no backdrop. */}
       <div
         ref={chatContentRef}
         data-tarot-chat-content

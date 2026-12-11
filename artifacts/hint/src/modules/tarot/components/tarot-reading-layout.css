@@ -2,8 +2,8 @@
 .tarot-reading-theme {
   --reading-base: #fcfaf6;
   --reading-ink: #44374d;
-  --reading-body: #625467;
-  --reading-muted: #8b7a88;
+  --reading-body: #51465e;
+  --reading-muted: #574961;
   --reading-accent: #796582;
   --reading-error: #8b5167;
   --reading-header: rgba(255, 249, 244, .70);
@@ -16,11 +16,10 @@
   --reading-hover: rgba(121, 101, 130, .10);
 }
 [data-hint-theme="dark"] .tarot-reading-theme {
-  /* Night palette: matches the shared sky's base so copy halos dissolve into it. */
   --reading-base: var(--hint-night, #2e253c);
   --reading-ink: #f1edf5;
   --reading-body: #d9d2e2;
-  --reading-muted: #b6aac5;
+  --reading-muted: #d6cde3;
   --reading-accent: #bca8d6;
   --reading-error: #e6a4bd;
   --reading-header: rgba(46, 37, 60, .70);
@@ -32,14 +31,15 @@
   --reading-transcript: rgba(55, 48, 74, .96);
   --reading-hover: rgba(173, 151, 201, .12);
 }
-/* The detail header sits on the shared sky, outside the reading's text panels. */
+/* The detail header sits outside the reading's text panels. */
 .tarot-reading-theme .tarot-card-detail-header {
   --tarot-page-muted: var(--reading-body);
 }
 [data-hint-theme="dark"] .tarot-reading-theme .tarot-card-detail-header {
   --tarot-page-ink: var(--hint-ivory);
 }
-/* Soften stars beneath copy without adding another visible panel. */
+/* This surface has no stars behind the text. Avoid rectangular halos on the gradient. */
+.tarot-room-surface .tarot-reading-copy::before { content: none; }
 .tarot-reading-copy {
   position: relative;
   isolation: isolate;

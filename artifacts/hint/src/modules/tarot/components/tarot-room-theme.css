@@ -1,15 +1,59 @@
-/* The ritual keeps the selected room colour in both appearances. */
-[data-hint-theme="dark"] .hint-tarot-room {
-  --room-ink: #f3e9ed;
-  --room-body: #d6c9d8;
-  --room-muted: #c2afca;
-  --room-panel: #40334f;
-  --tarot-room-stars-surface: radial-gradient(ellipse at 68% 24%, #59405966, transparent 52%), linear-gradient(180deg, #32263f, #2e253c 48%, #302640);
-  --tarot-room-sea-surface: radial-gradient(ellipse at 62% 24%, #37645e66, transparent 52%), linear-gradient(180deg, #293c40, #28343e 48%, #2e253c);
-  --tarot-room-dawn-surface: radial-gradient(ellipse at 65% 24%, #805d3a55, transparent 52%), linear-gradient(180deg, #40313b, #362b3c 50%, #2e253c);
-  --tarot-room-table: radial-gradient(circle at 50% 44%, #67547a44, #382d4866 52%, #2e253c88);
+/* A quiet middle leaves space for the question and the card faces. */
+.hint-tarot-room,
+.tarot-room-surface {
+  --tarot-room-stars-surface:
+    radial-gradient(ellipse 80% 56% at 98% 3%, #c7c5f6, transparent 86%),
+    radial-gradient(ellipse 88% 55% at 0% 69%, #f7dbe6, transparent 86%),
+    linear-gradient(158deg, #eee9ff, #fcf6f6 47%, #d9d5f3);
+  --tarot-room-dawn-surface:
+    radial-gradient(ellipse 86% 58% at 13% 0%, #ffdbac, transparent 84%),
+    radial-gradient(ellipse 95% 60% at 102% 72%, #f8cfc2, transparent 85%),
+    linear-gradient(172deg, #fcebd9, #fffaec 46%, #f0dad8);
+  --tarot-room-sea-surface:
+    radial-gradient(ellipse 86% 64% at 8% 0%, #ace2dc, transparent 85%),
+    radial-gradient(ellipse 94% 52% at 94% 98%, #b4d4ec, transparent 90%),
+    linear-gradient(155deg, #d8f2ed, #eff9f6 44%, #c6e6e4);
+  --room-ink: #30283f;
+  --room-body: #51465e;
+  --room-muted: #574961;
+  --room-panel: #fffdfc;
 }
-[data-hint-theme="dark"] .hint-tarot-room .tarot-room-bottom-glow { opacity: .12; }
+
+[data-hint-theme="dark"] .hint-tarot-room,
+[data-hint-theme="dark"] .tarot-room-surface {
+  --tarot-room-stars-surface:
+    radial-gradient(ellipse 84% 60% at 95% 0%, #493e79, transparent 86%),
+    radial-gradient(ellipse 76% 48% at 0% 76%, #442a50, transparent 90%),
+    linear-gradient(164deg, #201e3f, #141529 49%, #232143);
+  --tarot-room-dawn-surface:
+    radial-gradient(ellipse 86% 58% at 13% 0%, #704136, transparent 84%),
+    radial-gradient(ellipse 95% 60% at 102% 72%, #542d40, transparent 85%),
+    linear-gradient(172deg, #432a36, #261c2b 46%, #361f32);
+  --tarot-room-sea-surface:
+    radial-gradient(ellipse 86% 64% at 8% 0%, #165963, transparent 85%),
+    radial-gradient(ellipse 94% 52% at 94% 98%, #183959, transparent 90%),
+    linear-gradient(155deg, #103843, #0c202e 44%, #10293d);
+  --room-ink: #f9f5fc;
+  --room-body: #e6dfef;
+  --room-muted: #d6cde3;
+  --room-panel: #28253e;
+  --tarot-room-table: radial-gradient(circle at 50% 44%, #fff7da20, transparent 72%);
+}
+
+/* Keep the light points at the edges, away from the reading column. */
+.tarot-room-specks {
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 6% 15%, #fff9df 0 1px, transparent 1.5px),
+    radial-gradient(circle at 96% 44%, #ffdda4 0 1px, transparent 1.5px),
+    radial-gradient(circle at 3% 72%, #fff 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 92% 88%, #fff 0 .7px, transparent 1.2px);
+  background-size: 100% 233px;
+  opacity: .55;
+}
+.tarot-room-specks-sea { opacity: .28; }
+.tarot-room-specks-dawn { opacity: .18; }
+
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-scroll {
   --spread-rule: rgb(217 196 234 / 24%);
   --spread-ink: var(--room-body);
