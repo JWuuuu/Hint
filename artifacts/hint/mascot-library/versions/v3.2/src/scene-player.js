@@ -1,5 +1,6 @@
 import {createHintSceneDirector} from './scene-director.js';
 import {createRenderer} from './renderer.js';
+import {canvasPixelRatio} from './pixel-ratio.js';
 
 export async function createHintScenePlayer(canvas,options){
   const director=createHintSceneDirector({context:options.context,onComplete:options.onComplete,letterGeometry:options.assets.letterGeometry,pawGeometry:options.assets});
@@ -52,7 +53,7 @@ export async function createHintScenePlayer(canvas,options){
     director.advance(previous?(now-previous)/1000:0);previous=now;draw();start();
   }
   function resize(){
-    const b=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2);
+    const b=canvas.getBoundingClientRect(),ratio=canvasPixelRatio(devicePixelRatio);
     if(b.width<=0||b.height<=0)return;
     director.setViewport(b.width,b.height);
     const width=Math.ceil(b.width*ratio),height=Math.ceil(b.height*ratio);
