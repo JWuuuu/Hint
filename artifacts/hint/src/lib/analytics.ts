@@ -24,18 +24,34 @@ declare global {
   }
 }
 
+const publicPaths = new Set([
+  "/", "/privacy", "/terms", "/disclaimer", "/contact", "/about", "/download",
+  "/app", "/app/daily", "/app/tarot", "/app/animal-tarot", "/app/astrology",
+  "/app/collection", "/app/profile", "/app/profile/settings", "/app/ask",
+  "/app/rooms", "/app/readings", "/app/compatibility", "/app/dream",
+  "/app/journal", "/app/personalities",
+]);
+
 export function trackEvent(
   event: AnalyticsEventName,
   properties: AnalyticsProperties = {},
 ): void {
-  const payload = {
-    anonId: getAnonId(),
-    path: window.location.pathname,
-    timestamp: new Date().toISOString(),
-    ...properties,
-  };
-
   try {
+    // Collectors can attach the current URL themselves. Skip private links
+    // before even identifying the reader, including on a cold launch.
+    const { pathname, search, hash } = window.location;
+    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const path = base && pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : pathname;
+    if (search || hash || !publicPaths.has(path)) return;
+
+    const payload = {
+      ...properties,
+      anonId: getAnonId(),
+      path,
+      ...(event === "app_opened" ? { route: path } : {}),
+      timestamp: new Date().toISOString(),
+    };
+
     if (window.posthog) {
       window.posthog.identify?.(payload.anonId);
       window.posthog.capture(event, payload);

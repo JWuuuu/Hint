@@ -95,10 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    trackEvent("app_opened", {
-      route: location,
-      theme,
-    });
+    trackEvent("app_opened", { theme });
     // Track one app open per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
