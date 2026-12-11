@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHintSceneDirector,describeHintContext,gestureForContext} from '../src/scene-director.js';
+import {HOP} from '../src/teleport.js';
 const advance=(director,seconds)=>{for(let i=0;i<Math.ceil(seconds*120);i++)director.advance(seconds/Math.ceil(seconds*120));};
 
 test('explicit save feedback can interrupt card presentation and a tap reaction without snapping',()=>{
@@ -252,20 +253,24 @@ test('Hint greets once in a visit, not at every doorway',()=>{
   d.setContext({phase:'error'});advance(d,.5);assert.equal(d.getState().gesture,'reassure');
 });
 
-test('a glide along the top edge never rises above the higher of its two places',()=>{
+test('a move along the top edge is a teleport that never rises above the higher of its two places',()=>{
   const d=createHintSceneDirector({context:{room:'history',phase:'idle'}});d.setViewport(375,667);
   const corner={x:(279+40)/375,y:(8+40)/667,width:80/375},left={x:(7+56)/375,y:(7+56)/667,width:112/375};
   d.setAnchor(corner,{followLayout:true});advance(d,2);
   const top=()=>d.sample().actor.y;
   const ceiling=Math.min(corner.y-corner.width*(375/667)/2,left.y-left.width*(375/667)/2);
-  d.setAnchor(left);let highest=1,moved=0;const start=d.sample().actor.x;
-  for(let i=0;i<120;i++){d.advance(1/120);highest=Math.min(highest,top());moved=Math.max(moved,Math.abs(d.sample().actor.x-start));}
-  assert.ok(highest>=ceiling-1e-9,`rose to ${highest}, ceiling ${ceiling}`);
-  assert.ok(moved>.5,'the glide still crosses the header');
-  // With headroom the arc is kept: a glide between two low places still lifts.
+  d.setAnchor(left);let highest=1,moved=0,portals=0;const start=d.sample().actor.x;
+  for(let i=0;i<120;i++){d.advance(1/120);highest=Math.min(highest,top());moved=Math.max(moved,Math.abs(d.sample().actor.x-start));if(d.sample().portal)portals++;}
+  // Only the small arrival hop may pass her resting line.
+  assert.ok(highest>=ceiling-left.width*(375/667)*HOP-1e-9,`rose to ${highest}, ceiling ${ceiling}`);
+  assert.ok(moved>.5,'she still ends up across the header');
+  assert.ok(portals>40,'through a portal, not across the screen');
+  assert.equal(d.sample().portal,null);
+  // A short settle between neighbouring places is still a glide, with no portal.
   const low=createHintSceneDirector({context:{room:'ask',phase:'idle'}});low.setViewport(375,667);
   low.setAnchor({x:.2,y:.6,width:.2},{followLayout:true});advance(low,2);
-  low.setAnchor({x:.8,y:.6,width:.2});let lifted=1;
-  for(let i=0;i<120;i++){low.advance(1/120);lifted=Math.min(lifted,low.sample().actor.y);}
-  assert.ok(lifted<.6-.2*(375/667)/2-.02,'an arc with room above keeps its lift');
+  low.setAnchor({x:.3,y:.6,width:.2});assert.equal(low.sample().portal,null);
+  advance(low,.15);const centre=low.sample().actor.x+low.sample().actor.width/2;
+  assert.ok(centre>.2&&centre<.3,'gliding between the two places');
+  advance(low,1);assert.ok(Math.abs(low.sample().actor.x+low.sample().actor.width/2-.3)<1e-9);
 });

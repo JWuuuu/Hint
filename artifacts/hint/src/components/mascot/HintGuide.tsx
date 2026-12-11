@@ -65,7 +65,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   const order = useRef(0), selected = useRef<symbol | null>(null), lastContext = useRef("");
   const overlay = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const actor = useRef<HTMLDivElement>(null), fallback = useRef<HTMLImageElement>(null), shadow = useRef<HTMLSpanElement>(null);
-  const origin = useRef<SVGSVGElement>(null);
+  const origin = useRef<SVGSVGElement>(null), portal = useRef<HTMLSpanElement>(null);
   const listeners = useRef(new Set<(frame: HintSceneFrame) => void>());
   const player = useRef<HintScenePlayer | null>(null);
   const synchronize = useRef<(followLayout?: boolean) => void>(() => {});
@@ -114,9 +114,16 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
     let clip = "", vacantSince = 0, holdTimer = 0, slotVisible = false;
     let vacancyObserver: MutationObserver | null = null;
     function stopWatchingVacancy() { vacancyObserver?.disconnect();vacancyObserver = null; }
+    // The clip belongs to her new place. While she is still sinking into the portal at
+    // her old place it is lifted, or the new page's scroll area would hide her leaving.
+    let departing = false;
+    function applyClip() {
+      const value = departing ? "" : clip;
+      stage.style.clipPath = value;stage.dataset.clip = value || "none";
+    }
     function setClip(value: string) {
       if (value === clip) return;
-      clip = value;stage.style.clipPath = value;stage.dataset.clip = value || "none";
+      clip = value;applyClip();
     }
     function sync(followLayout = false, tracking = false) {
       const viewport = window.visualViewport;
@@ -252,7 +259,19 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
           const bounds = stage.getBoundingClientRect(), position = frame.actor;
           const intro = frame.intro;
           drawing.style.opacity = String(intro?.actor.opacity ?? 1);
-          drawing.style.clipPath = intro && !intro.actor.front ? `inset(0 0 ${Math.max(0, 1 - intro.maskY) * 100}% 0)` : "none";
+          // A teleport hides her below the portal's rim, so she sinks into it and rises out of it.
+          const passage = frame.portal;
+          if ((passage?.phase === "out") !== departing) { departing = passage?.phase === "out";applyClip(); }
+          drawing.style.clipPath = intro && !intro.actor.front ? `inset(0 0 ${Math.max(0, 1 - intro.maskY) * 100}% 0)`
+            : passage ? `inset(0 0 ${Math.max(0, 1 - passage.clip) * 100}% 0)` : "none";
+          if (portal.current) {
+            portal.current.hidden = !passage;
+            if (passage) {
+              portal.current.style.left = `${passage.x * 100}%`;portal.current.style.top = `${passage.y * 100}%`;
+              portal.current.style.width = `${passage.width * bounds.width}px`;
+              portal.current.style.setProperty("--open", passage.open.toFixed(3));
+            }
+          }
           drawing.style.zIndex = intro && !intro.actor.front ? "1" : "3";
           if (origin.current) {
             origin.current.style.opacity = String(intro?.logoOpacity ?? 0);
@@ -281,6 +300,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
           stage.dataset.letter = frame.letter;
           stage.dataset.delivery = frame.delivery?.phase ?? "none";
           stage.dataset.transitioning = String(frame.state.transitioning);
+          stage.dataset.portal = passage?.phase ?? "none";
           for (const listener of listeners.current) listener(frame);
         },
       });
@@ -310,6 +330,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
 
   return <PlaybackContext.Provider value={playback}><Context.Provider value={value}>{children}{enabled && requested && <div ref={overlay} className="hint-guide-overlay" style={{ visibility: covered ? "hidden" : undefined }} data-testid="hint-guide-layer" aria-hidden="true">
     <span ref={shadow} className="hint-guide-shadow" aria-hidden="true" />
+    <span ref={portal} className="hint-guide-portal" aria-hidden="true" hidden />
     <canvas ref={canvas} aria-hidden="true" />
     <svg ref={origin} className="hint-guide-origin" viewBox="0 0 220 220" fill="none" aria-hidden="true">
       <defs><linearGradient id="hint-guide-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#f6eccb" /><stop offset=".5" stopColor="#e6cb8e" /><stop offset="1" stopColor="#cba85f" /></linearGradient></defs>

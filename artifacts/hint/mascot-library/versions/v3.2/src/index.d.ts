@@ -101,6 +101,8 @@ export interface HintSceneFrame {
   gesture: MotionId;
   gestureTime: number;
   shadow: {x: number; y: number; width: number; opacity: number};
+  /** A teleport in progress: the rim (centre and width as shares of the screen), how open it is, and the line below which Hint is hidden. */
+  portal: null | {phase: 'out' | 'in'; x: number; y: number; width: number; open: number; clip: number};
   fallback?: boolean;
   delivery?: {key: string; phase: string; time: number; handoff: number} | null;
   letter: LetterState;

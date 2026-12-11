@@ -2,6 +2,7 @@ import {clamp,ease,gestures,sampleActivity,sampleGesture,neutralPose,idleBlink,b
 import {applyJourneyReaction,sampleEntrance,WAVE_START,ENTRANCE_END} from './entrance-motion.js';
 import {sampleDailyDelivery,dailyDeliveryDuration} from './daily-delivery-motion.js';
 import {createGestureCoordinator} from './gesture-coordinator.js';
+import {shouldTeleport,sampleTeleport,TELEPORT_OUT,TELEPORT_STEP} from './teleport.js';
 
 export function describeHintContext(context) {
   const voice=context.room==='voice';
@@ -55,6 +56,12 @@ export function createHintSceneDirector(options={}) {
   let accentsVisible=true,entry=true;
   let introduction=null,introExit=null,introduced=false,letter='delivered';
   let delivery=null,pawTransition=null,greeted=false;
+  // A change of place in progress: {from,to,elapsed}. Either end may be null (she only arrives or only leaves).
+  // It keeps its own clock: a page change can stall the screen for a moment, and a
+  // stalled frame must not swallow the whole passage (see TELEPORT_STEP).
+  let teleport=null;
+  const teleporting=()=>teleport?sampleTeleport(teleport.from,teleport.to,teleport.elapsed,aspect):null;
+  const offScreen=place=>place.x-place.width/2>=1||place.x+place.width/2<=0;
 
   function cancelGestures(){
     if(destroyed)return;
@@ -143,6 +150,8 @@ export function createHintSceneDirector(options={}) {
   }
   function actorAtTime(time){
     if(introduction)return introActor(time);
+    const passage=teleporting();
+    if(passage)return passage.actor;
     const t=Math.max(0,time-actorAt),u=ease(t/actorDuration),out={};
     for(const key of ['x','y','width'])out[key]=numericMix(actorFrom[key]+actorVelocity[key]*drift(t),actorTarget[key],u);
     const distance=Math.hypot(actorTarget.x-actorFrom.x,actorTarget.y-actorFrom.y);
@@ -175,7 +184,12 @@ export function createHintSceneDirector(options={}) {
     const current=actorAtTime(clock),previous=actorAtTime(Math.max(0,clock-.001));
     if(introduction||Math.abs(clock-actorAt)>1e-8)actorVelocity=Object.fromEntries(Object.keys(current).map(key=>[key,clock>0?(current[key]-previous[key])/.001:0]));
     actorFrom=current;actorTarget={...sceneTargets[next]};actorAt=clock;actorDuration=next==='away'?.55:.85;placement=next;
-    if(reduced){actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;}
+    // Leaving a page with no place for her: she drops into a portal instead of flying off the side.
+    if(next==='away'&&anchored&&!entry&&!reduced&&!introduction&&!introExit&&!offScreen(current)){
+      teleport=teleport?{...teleport,to:null}:{from:current,to:null,elapsed:0};
+      actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;
+    }
+    if(reduced){teleport=null;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;}
   }
   function leaveIntroduction(){
     if(!introduction)return;
@@ -190,7 +204,7 @@ export function createHintSceneDirector(options={}) {
     return {context:{...context},activity:activity.id,activityTime:Math.max(0,clock-activity.start),clock,
       phase:delivery&&!delivery.done?'delivery':introduction?'introduction':gesture?'gesture':poseTransition?'entering':entry?'arriving':'holding',placement,letter,
       gesture:gesture?.id??null,reaction:reaction?.id??null,paused:manualPaused||description.frozen,
-      reducedMotion:reduced,visible,speed,transitioning:!reduced&&(Boolean(introduction)||Boolean(poseTransition)||clock-actorAt<actorDuration-1e-8),
+      reducedMotion:reduced,visible,speed,transitioning:!reduced&&(Boolean(introduction)||Boolean(poseTransition)||Boolean(teleport)||clock-actorAt<actorDuration-1e-8),
       speaking:description.speaking,accentsVisible,destroyed};
   }
   function sample(){
@@ -203,7 +217,7 @@ export function createHintSceneDirector(options={}) {
         shadow:{x:actor.x+actor.width/2,y:actor.y+actor.height*.89,width:actor.width*.29,opacity:1}},
         source.paws?{paws:source.paws,velocity:source.pawVelocity,duration:.65}:null,delivery.time);
     }
-    const state=snapshot(),pose=poseAt(clock),actor=actorAtTime(clock),intro=introAt(clock);
+    const state=snapshot(),pose=poseAt(clock),actor=actorAtTime(clock),intro=introAt(clock),passage=intro?null:teleporting();
     let result=applyJourneyReaction(pose,reaction?{...reaction,time:clock-reaction.start}:null);
     if(entry&&!reduced){
       const landing=ease((clock-.65)/.3)*(1-ease((clock-.95)/.25));
@@ -221,10 +235,10 @@ export function createHintSceneDirector(options={}) {
         actor:{opacity:numericMix(source.actor.opacity,1,ease(elapsed/.3)),front:source.actor.front||frame.y+frame.height*.62<introExit.maskY},
         maskY:introExit.maskY,logo:introExit.logo};
     }
-    return withPaws({state,pose:result,actor:frame,letter,intro:introductionFrame,delivery:deliveryState,
+    return withPaws({state,pose:result,actor:frame,letter,intro:introductionFrame,delivery:deliveryState,portal:passage?.portal??null,
       look:{x:result.gazeX+look.x*follow,y:result.gazeY+look.y*follow},
       gesture:intro?.gesture??gesture?.id??activity.id,gestureTime:intro?.gestureTime??(gesture?clock-gesture.start:clock-activity.start),
-      shadow:{x:actor.x,y:frame.y+frame.height*.89,width:actor.width*.29,opacity:placement==='away'?1-ease((clock-actorAt)/actorDuration):ease(clock/.8)}});
+      shadow:{x:actor.x,y:frame.y+frame.height*.89,width:actor.width*.29,opacity:passage?0:placement==='away'?1-ease((clock-actorAt)/actorDuration):ease(clock/.8)}});
   }
   const api={
     setDelivery(value){
@@ -243,10 +257,21 @@ export function createHintSceneDirector(options={}) {
     },
     setAnchor(anchor,{followLayout=false}={}){
       if(destroyed||!anchor||!['x','y','width'].every(key=>Number.isFinite(anchor[key]))||anchor.width<=0)return false;
+      // Her first place after launch is an arrival of its own, not a change of place.
+      const settled=anchored&&!entry;
       anchored=true;
       if(['x','y','width'].every(key=>Math.abs(anchor[key]-actorTarget[key])<1e-7))return false;
       if(followLayout){
+        // The page moved under her: both ends of a teleport in progress ride along.
+        if(teleport)for(const place of [teleport.from,teleport.to])if(place)for(const key of ['x','y','width'])place[key]+=anchor[key]-actorTarget[key];
         for(const key of ['x','y','width']){actorFrom[key]+=anchor[key]-actorTarget[key];actorTarget[key]=anchor[key];}
+      }else if(teleport&&!reduced){
+        // A newer destination during a teleport: she comes out at the newest place.
+        teleport.to={...anchor};actorFrom={...anchor};actorTarget={...anchor};
+      }else if(settled&&!reduced&&!introduction&&!introExit&&!(delivery&&!delivery.done)&&(offScreen(actorAtTime(clock))||shouldTeleport(actorAtTime(clock),anchor,aspect))){
+        const here=actorAtTime(clock),arriving=offScreen(here);
+        teleport={from:arriving?null:here,to:{...anchor},elapsed:arriving?TELEPORT_OUT:0};
+        actorFrom={...anchor};actorTarget={...anchor};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;
       }else{
         const current=actorAtTime(clock),previous=actorAtTime(Math.max(0,clock-.001));
         if(introduction||Math.abs(clock-actorAt)>1e-8)actorVelocity=Object.fromEntries(Object.keys(current).map(key=>[key,clock>0?(current[key]-previous[key])/.001:0]));
@@ -254,7 +279,7 @@ export function createHintSceneDirector(options={}) {
         actorFrom=current;actorTarget={...anchor};actorAt=clock;
         actorDuration=clamp(.38+distance*.45+Math.abs(anchor.width-current.width)*.25,.38,.72);
       }
-      if(reduced){actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;}
+      if(reduced){teleport=null;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;}
       return true;
     },
     setContext(next){
@@ -309,6 +334,7 @@ export function createHintSceneDirector(options={}) {
         leaveIntroduction();introExit=null;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;
       }
       if(entry&&clock>=1.2)entry=false;
+      if(teleport){teleport.elapsed+=Math.min(dt,TELEPORT_STEP);if(!teleporting())teleport=null;}
       if(poseTransition&&clock-poseTransition.at>=poseTransition.duration)poseTransition=null;
       if(pawTransition&&clock-pawTransition.at>=pawTransition.duration)pawTransition=null;
       if(reaction&&clock-reaction.start>=reaction.duration)reaction=null;
@@ -328,7 +354,7 @@ export function createHintSceneDirector(options={}) {
       if('reduced'in policy){
         reduced=Boolean(policy.reduced);
         if(reduced&&delivery)finishDelivery();
-        if(reduced){introduction=null;introExit=null;gesture=null;reaction=null;poseTransition=null;pawTransition=null;queuedGesture=null;entry=false;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;look={x:0,y:0,targetX:0,targetY:0};}
+        if(reduced){teleport=null;introduction=null;introExit=null;gesture=null;reaction=null;poseTransition=null;pawTransition=null;queuedGesture=null;entry=false;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;look={x:0,y:0,targetX:0,targetY:0};}
       }
     },
     setViewport(width,height){if(width>0&&height>0)aspect=width/height;},
