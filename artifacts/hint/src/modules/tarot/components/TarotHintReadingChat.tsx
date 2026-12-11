@@ -43,6 +43,7 @@ import { DetailedTarotReading } from "./DetailedTarotReading";
 import {
   parseStructuredTarotReading,
   saveLocalTarotReading,
+  usesGeneralCardMeanings,
   type LocalStructuredTarotReading,
   type LocalTarotChatMessage,
   type LocalTarotReading,
@@ -646,7 +647,7 @@ export function TarotHintReadingChat({
   const [readingStatus, setReadingStatus] = useState<"loading" | "ready" | "local">(
     () => !archivedReading
       ? "loading"
-      : archivedReading.interpretationStatus === "pending" || archivedReading.interpretationStatus === "local"
+      : usesGeneralCardMeanings(archivedReading.interpretationStatus)
         ? "local"
         : "ready",
   );
@@ -738,6 +739,7 @@ export function TarotHintReadingChat({
     () => normalizeStructuredReading(structuredReading ?? localReading),
     [localReading, structuredReading],
   );
+  const fallbackNotice = readingStatus === "local" ? t("tarot.flow.chat.fallback") : undefined;
   const shortAnswer = reading.overall_summary;
   const cardMeanings = reading.cards.map((card) => `${card.position}: ${card.meaning}`);
   const questionMeaning = reading.final_action_advice;
@@ -797,7 +799,7 @@ export function TarotHintReadingChat({
     if (archivedReading && readingAttempt === 0) {
       setStructuredReading(localReading);
       setReadingStatus(
-        archivedReading.interpretationStatus === "pending" || archivedReading.interpretationStatus === "local"
+        usesGeneralCardMeanings(archivedReading.interpretationStatus)
           ? "local"
           : "ready",
       );
@@ -1202,8 +1204,8 @@ export function TarotHintReadingChat({
                 </motion.div>
               ) : (
               <motion.div key="reading-ready" initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0.01 : 0.28, ease: [0.22, 0.8, 0.22, 1] }} className="space-y-5">
-                {readingStatus === "local" && <section role="status" data-testid="tarot-fallback-notice" className="rounded-2xl border border-[var(--reading-accent)] p-4 font-sans text-sm leading-6 text-[var(--reading-body)]">
-                  <p>{t("tarot.flow.chat.fallback")}</p>
+                {fallbackNotice && <section role="status" data-testid="tarot-fallback-notice" className="rounded-2xl border border-[var(--reading-accent)] p-4 font-sans text-sm leading-6 text-[var(--reading-body)]">
+                  <p>{fallbackNotice}</p>
                   <button type="button" onClick={() => setReadingAttempt(attempt => attempt + 1)} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-[var(--reading-accent)]">
                     <RotateCcw size={16} />{t("tarot.flow.chat.retryReading")}
                   </button>
@@ -1243,7 +1245,13 @@ export function TarotHintReadingChat({
                   <p className="font-sans text-[15px] leading-7 text-[var(--reading-body)]">{reading.cards_connection}</p>
                 </section>}
                 <p data-testid="tarot-next-step" className="tarot-reading-copy font-sans text-[15px] leading-7 text-[var(--reading-ink)]">{reading.final_action_advice}</p>
-                <TarotMessageActions id="initial-reading" text={[reading.overall_summary, ...reading.cards.map(card => `${card.card_name}. ${card.meaning}`), reading.cards_connection, reading.final_action_advice].filter(Boolean).join("\n\n")}
+                <TarotMessageActions id="initial-reading" text={[
+                  fallbackNotice,
+                  reading.overall_summary,
+                  ...reading.cards.map(card => `${card.card_name}. ${card.meaning}`),
+                  reading.cards_connection,
+                  reading.final_action_advice,
+                ].filter(Boolean).join("\n\n")}
                   playback={playback} beforePlay={dictation.stop} onShareReceipt={openReceipt} shareReceiptDisabled={!savedReadingRef.current} />
                 {showDeepReading && <section ref={deepReadingRef} tabIndex={-1} className="relative scroll-mt-5">
                   <button type="button" aria-label={t("tarot.flow.chat.closeDeep")}
