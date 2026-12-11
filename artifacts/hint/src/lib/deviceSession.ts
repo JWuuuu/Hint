@@ -10,8 +10,39 @@ const base = () => (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "")
 const INVITE_KEY = "hint_tester_invite_v1";
 // The server refused this exact code (or the lack of one). Every refused attempt
 // counts against the shared per-IP enrollment limit, so do not ask again until the
-// saved code changes. A page reload asks again (for example after a cap is raised).
-let refused: { code: string | null; reason: "invite" | "inviteFull" } | null = null;
+// saved code changes or the refusal has aged out. The refusal is kept on the device:
+// opening the app again must not spend another attempt on an answer it already has.
+const REFUSED_KEY = "hint_enrollment_refused_v1";
+/** How long a refusal is trusted: a wrong or missing code stays wrong; a full code may get more room sooner. */
+export const REFUSAL_MEMORY_MS = { invite: 30 * 60_000, inviteFull: 5 * 60_000 } as const;
+type Refusal = { code: string | null; reason: "invite" | "inviteFull"; at: number };
+let refused: Refusal | null | undefined;
+
+function forgetRefusal() {
+  refused = null;
+  try { localStorage.removeItem(REFUSED_KEY); } catch { /* nothing was kept */ }
+}
+function rememberRefusal(code: string | null, reason: Refusal["reason"]) {
+  refused = { code, reason, at: Date.now() };
+  try { localStorage.setItem(REFUSED_KEY, JSON.stringify({ ...refused, api: base() })); } catch { /* remembered for this page load only */ }
+}
+function currentRefusal(): Refusal | null {
+  if (refused === undefined) {
+    refused = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(REFUSED_KEY) ?? "null") as Partial<Refusal> & { api?: unknown } | null;
+      if (saved && saved.api === base() && (saved.reason === "invite" || saved.reason === "inviteFull") &&
+          (saved.code === null || typeof saved.code === "string") && typeof saved.at === "number") {
+        refused = { code: saved.code, reason: saved.reason, at: saved.at };
+      }
+    } catch { /* an unreadable note is no refusal */ }
+  }
+  if (!refused) return null;
+  const age = Date.now() - refused.at;
+  // A clock set backwards must not turn a short memory into a long one.
+  if (!(age >= 0 && age < REFUSAL_MEMORY_MS[refused.reason])) { forgetRefusal(); return null; }
+  return refused;
+}
 
 /** The tester invite saved on this device, if any. It is only sent when connecting. */
 export function readTesterInvite() {
@@ -75,7 +106,8 @@ function manager() {
       },
       enroll: async () => {
         const inviteCode = readTesterInvite();
-        if (refused && refused.code === inviteCode) throw new DeviceSessionError(refused.reason);
+        const earlier = currentRefusal();
+        if (earlier && earlier.code === inviteCode) throw new DeviceSessionError(earlier.reason);
         const response = await fetch(`${base()}/api/device-sessions`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(inviteCode ? { inviteCode } : {}),
           credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10000),
@@ -83,10 +115,10 @@ function manager() {
         if (response.status === 403) {
           const code = await response.json().then((body: { code?: unknown }) => body?.code, () => undefined);
           const reason = code === "INVITE_EXHAUSTED" ? "inviteFull" : code === "INVITE_REQUIRED" || code === "INVITE_INVALID" ? "invite" : null;
-          if (reason) { refused = { code: inviteCode, reason }; throw new DeviceSessionError(reason); }
+          if (reason) { rememberRefusal(inviteCode, reason); throw new DeviceSessionError(reason); }
         }
         if (!response.ok) throw new DeviceSessionError("unavailable");
-        refused = null;
+        forgetRefusal();
         return await response.json() as DeviceSession;
       },
       onFailure: (reason) => {

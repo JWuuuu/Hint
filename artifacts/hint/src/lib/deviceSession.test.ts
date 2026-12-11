@@ -106,3 +106,63 @@ it("does not ask the server again with a code it already refused", async () => {
   expect(await session.getDeviceSessionToken()).toBe("x".repeat(64));
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it("remembers a refusal across launches, and asks again once it has aged out or the code changes", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-11T10:00:00Z"));
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ code: "INVITE_REQUIRED" }), { status: 403 }));
+    vi.stubGlobal("fetch", fetch);
+    let session = await import("./deviceSession");
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "invite" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // The app is closed and opened again: the answer is already known.
+    vi.resetModules(); session = await import("./deviceSession");
+    vi.setSystemTime(Date.now() + session.REFUSAL_MEMORY_MS.invite - 1);
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "invite" });
+    expect(session.getDeviceSessionFailure()).toBe("invite");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // Later the server is asked once more.
+    vi.resetModules(); session = await import("./deviceSession");
+    vi.setSystemTime(Date.now() + 1);
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "invite" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    // A new code is always tried at once, and success clears the note.
+    vi.resetModules(); session = await import("./deviceSession");
+    fetch.mockImplementation(async () => new Response(JSON.stringify({ token: "x".repeat(64), ownerId: "remote-fixture", expiresAt: "2030-01-01" }), { status: 201 }));
+    session.saveTesterInvite("ABCD-EFGH");
+    expect(await session.getDeviceSessionToken()).toBe("x".repeat(64));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(localStorage.getItem("hint_enrollment_refused_v1")).toBeNull();
+  } finally { vi.useRealTimers(); }
+});
+
+it("trusts a full code for a shorter time, and never a note from the future or another server", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-11T10:00:00Z"));
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ code: "INVITE_EXHAUSTED" }), { status: 403 }));
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem("hint_tester_invite_v1", "ABCD-EFGH");
+    let session = await import("./deviceSession");
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "inviteFull" });
+    vi.resetModules(); session = await import("./deviceSession");
+    vi.setSystemTime(Date.now() + session.REFUSAL_MEMORY_MS.inviteFull);
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "inviteFull" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const note of [
+      { code: "ABCD-EFGH", reason: "inviteFull", at: Date.now() + 60_000, api: "" },
+      { code: "ABCD-EFGH", reason: "inviteFull", at: Date.now(), api: "https://elsewhere.invalid" },
+      { code: "ABCD-EFGH", reason: "nonsense", at: Date.now(), api: "" },
+      "not json",
+    ]) {
+      localStorage.setItem("hint_enrollment_refused_v1", typeof note === "string" ? note : JSON.stringify(note));
+      vi.resetModules(); session = await import("./deviceSession");
+      const before = fetch.mock.calls.length;
+      await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "inviteFull" });
+      expect(fetch.mock.calls.length, JSON.stringify(note)).toBe(before + 1);
+      // Each refused attempt writes a fresh note; move past it for the next case.
+      vi.setSystemTime(Date.now() + session.REFUSAL_MEMORY_MS.inviteFull);
+    }
+  } finally { vi.useRealTimers(); }
+});
