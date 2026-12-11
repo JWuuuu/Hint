@@ -30,6 +30,21 @@ export function hintDownloadUrl(): string {
   return configured ? validatePublicUrl(configured).href : publicAppUrl("/app");
 }
 
+/**
+ * Where "Get Hint" leads once there is a public listing or a public TestFlight
+ * link. Only Apple's own addresses are accepted; until one is configured the
+ * download page says Hint is in private testing.
+ */
+export function hintStoreUrl(): string | null {
+  const configured = import.meta.env.VITE_HINT_APP_STORE_URL?.trim();
+  if (!configured) return null;
+  try {
+    const url = new URL(configured);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return ["apps.apple.com", "testflight.apple.com"].includes(url.hostname.toLowerCase()) ? url.href : null;
+  } catch { return null; }
+}
+
 /** Universal links carry only an allowlisted route and an opaque invitation token. */
 export function parseHintUniversalLink(value: string, publicBase = import.meta.env.VITE_HINT_PUBLIC_URL): string | null {
   if (!publicBase) return null;

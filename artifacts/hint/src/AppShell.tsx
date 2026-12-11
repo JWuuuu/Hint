@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const launchRoute = useRef(routePath);
   const isLaunchIntroPreview = hasLaunchIntroPreviewFlag();
   const launchIntroVariant = getLaunchIntroVariant();
-  const isProductRoute = !["/privacy", "/terms", "/disclaimer", "/contact", "/about"].includes(routePath);
+  const isProductRoute = !["/privacy", "/terms", "/disclaimer", "/contact", "/about", "/download"].includes(routePath);
   const referenceHomeRoute = routePath === "/app" || routePath === "/";
   const creamStyleRoute = !referenceHomeRoute && isCreamStyleRoute(routePath);
   // Reactive: finishing or replaying onboarding changes storage/search without a reload.

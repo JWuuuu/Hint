@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "6KG75NA257.com.mydailyhint.app"
+        ],
+        "components": [
+          {
+            "/": "/app/compatibility/invite/*"
+          },
+          {
+            "/": "/download"
+          }
+        ]
+      }
+    ]
+  }
+}

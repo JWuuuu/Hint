@@ -6,6 +6,7 @@ import { OnboardingGate } from "./components/app/OnboardingGate";
 import { ServiceConsentGate } from "./components/app/ServiceConsentGate";
 import { TesterInviteGate } from "./components/app/TesterInviteGate";
 import { PublicInvitationLanding, shouldShowPublicInvitationLanding } from "./components/app/PublicInvitationLanding";
+import { DownloadLanding } from "./components/app/DownloadLanding";
 import { LanguageProvider } from "./lib/i18n";
 import { AboutView, ContactView, DisclaimerView, PrivacyPolicyView, TermsView } from "./modules/legal";
 import { LEGACY_PRODUCT_ROUTES, LegacyProductRedirect, ProductRouter } from "./product/ProductRouter";
@@ -47,6 +48,7 @@ function App() {
               <Route path="/disclaimer" component={DisclaimerView} />
               <Route path="/contact" component={ContactView} />
               <Route path="/about" component={AboutView} />
+              <Route path="/download" component={DownloadLanding} />
               <Route path="/readings/:id" component={LegacyProductRedirect} />
               {LEGACY_PRODUCT_ROUTES.map((route) => (
                 <Route key={route} path={route} component={LegacyProductRedirect} />
