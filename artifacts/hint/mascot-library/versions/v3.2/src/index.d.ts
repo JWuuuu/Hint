@@ -115,6 +115,8 @@ export interface HintScenePlayer {
   setContext(context: Partial<HintSceneContext>): boolean;
   setAnchor(anchor: {x: number; y: number; width: number}, options?: {followLayout?: boolean}): boolean;
   react(): boolean;
+  /** One small nod with a glance to the left (-1) or right (1). False when she is busy. */
+  acknowledge(direction?: number): boolean;
   playGesture(id: GestureId, options?: {interrupt?: boolean}): boolean;
   cancelGestures(): void;
   pause(): void;
@@ -131,7 +133,7 @@ export interface HintSceneDirector extends Omit<HintScenePlayer, 'getFrame' | 's
   sample(): HintSceneFrame;
   advance(seconds: number): void;
   setViewport(width: number, height: number): void;
-  setPointer(x: number, y: number): void;
+  setPointer(x: number, y: number, turn?: number): void;
 }
 export function createHintSceneDirector(options?: {context?: Partial<HintSceneContext>; letterGeometry?: HintAssets['letterGeometry']; pawGeometry?: HintAssets; onComplete?: (result: {gesture: GestureId}) => void}): HintSceneDirector;
 export function describeHintContext(context: Partial<HintSceneContext>): {activity: ActivityId; placement: HintSceneState['placement']; frozen: boolean; speaking: boolean};

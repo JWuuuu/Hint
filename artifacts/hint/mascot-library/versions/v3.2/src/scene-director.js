@@ -52,7 +52,7 @@ export function createHintSceneDirector(options={}) {
   let description=describeHintContext(context),clock=0,manualPaused=false,reduced=false,visible=true,speed=1,destroyed=false;
   let activity={id:description.activity,start:0},gesture=null,reaction=null,nextWink='wink-left',poseTransition=null,queuedGesture=null;
   let placement=description.placement,actorFrom={x:1.24,y:.22,width:.58},actorVelocity={x:0,y:0,width:0},actorAt=0,actorDuration=.95;
-  let actorTarget={...sceneTargets[placement]},anchored=false,aspect=.5,look={x:0,y:0,targetX:0,targetY:0};
+  let actorTarget={...sceneTargets[placement]},anchored=false,aspect=.5,look={x:0,y:0,targetX:0,targetY:0,turn:0,targetTurn:0};
   let accentsVisible=true,entry=true;
   let introduction=null,introExit=null,introduced=false,letter='delivered';
   let delivery=null,pawTransition=null,greeted=false;
@@ -61,6 +61,9 @@ export function createHintSceneDirector(options={}) {
   // stalled frame must not swallow the whole passage (see TELEPORT_STEP).
   let teleport=null;
   const teleporting=()=>teleport?sampleTeleport(teleport.from,teleport.to,teleport.elapsed,aspect):null;
+  // A tab change she stays in place for: one small nod and a glance toward the tab. {start,direction}
+  let nod=null;
+  const NOD=.34;
   const offScreen=place=>place.x-place.width/2>=1||place.x+place.width/2<=0;
 
   function cancelGestures(){
@@ -224,7 +227,15 @@ export function createHintSceneDirector(options={}) {
       result={...result,squash:result.squash+.011*landing,scarfLag:-.12*Math.sin(Math.PI*ease(clock/.95))};
     }
     if(!accentsVisible){result.question=0;result.sparkles=0;}
+    let glance=0;
+    if(nod){
+      const swing=Math.sin(Math.PI*clamp((clock-nod.start)/NOD));
+      result={...result,headPitch:result.headPitch+.14*swing,head:result.head+.18*swing,y:result.y+.004*swing};
+      glance=nod.direction*.55*swing;
+    }
     const follow=clamp(1-result.engage)*.28;
+    // A finger on the screen turns her head a little toward it, not only her eyes.
+    if(look.turn>1e-4){const turn=clamp(1-result.engage)*look.turn;result={...result,headYaw:result.headYaw+look.x*.16*turn,headPitch:result.headPitch+look.y*.1*turn};}
     const frame={x:actor.x-actor.width/2,y:actor.y-actor.width*aspect/2,width:actor.width,height:actor.width*aspect};
     let introductionFrame=intro?{...intro,maskY:actorTarget.y+(intro.maskY-.505)*actorTarget.width/.8*aspect*2,
       logo:{x:actorTarget.x,y:actorTarget.y-.025*actorTarget.width/.8*aspect*2,width:actorTarget.width*140/312}}:null;
@@ -236,7 +247,7 @@ export function createHintSceneDirector(options={}) {
         maskY:introExit.maskY,logo:introExit.logo};
     }
     return withPaws({state,pose:result,actor:frame,letter,intro:introductionFrame,delivery:deliveryState,portal:passage?.portal??null,
-      look:{x:result.gazeX+look.x*follow,y:result.gazeY+look.y*follow},
+      look:{x:result.gazeX+look.x*follow+glance,y:result.gazeY+look.y*follow},
       gesture:intro?.gesture??gesture?.id??activity.id,gestureTime:intro?.gestureTime??(gesture?clock-gesture.start:clock-activity.start),
       shadow:{x:actor.x,y:frame.y+frame.height*.89,width:actor.width*.29,opacity:passage?0:placement==='away'?1-ease((clock-actorAt)/actorDuration):ease(clock/.8)}});
   }
@@ -325,6 +336,11 @@ export function createHintSceneDirector(options={}) {
       queuedGesture=null;
       const id=nextWink;reaction={id,start:clock,duration:gestures[id].duration};nextWink=id==='wink-left'?'wink-right':'wink-left';return true;
     },
+    /** One small nod with a glance to the left (-1) or right (1). False when she is busy. */
+    acknowledge(direction=0){
+      if(destroyed||nod||teleport||delivery&&!delivery.done||!visible||gesture||reaction||manualPaused||description.frozen||reduced||entry||placement==='away'||introduction||introExit)return false;
+      nod={start:clock,direction:Math.sign(direction)||0};return true;
+    },
     advance(seconds){
       if(destroyed||manualPaused||description.frozen||reduced||!visible||!Number.isFinite(seconds)||seconds<=0)return;
       const dt=Math.min(seconds,.1)*speed;clock+=dt;
@@ -338,6 +354,7 @@ export function createHintSceneDirector(options={}) {
       if(poseTransition&&clock-poseTransition.at>=poseTransition.duration)poseTransition=null;
       if(pawTransition&&clock-pawTransition.at>=pawTransition.duration)pawTransition=null;
       if(reaction&&clock-reaction.start>=reaction.duration)reaction=null;
+      if(nod&&clock-nod.start>=NOD)nod=null;
       if(gesture&&clock-gesture.start>=gestures[gesture.id].duration){
         const id=gesture.id;const source=capturePose();gesture=null;
         poseTransition={...source,at:clock,duration:.5};options.onComplete?.({gesture:id});
@@ -347,18 +364,19 @@ export function createHintSceneDirector(options={}) {
         const cue=queuedGesture;queuedGesture=null;
         if(!entry&&!poseTransition&&api.playGesture(cue.id,{requestedAt:cue.requestedAt})&&cue.id==='welcome-back')greeted=true;
       }
-      const follow=1-Math.exp(-dt*7);look.x+=(look.targetX-look.x)*follow;look.y+=(look.targetY-look.y)*follow;
+      const follow=1-Math.exp(-dt*7);look.x+=(look.targetX-look.x)*follow;look.y+=(look.targetY-look.y)*follow;look.turn+=(look.targetTurn-look.turn)*follow;
     },
     setMotionPolicy(policy){
       if('visible'in policy){visible=Boolean(policy.visible);if(!visible)cancelGestures();}
       if('reduced'in policy){
         reduced=Boolean(policy.reduced);
         if(reduced&&delivery)finishDelivery();
-        if(reduced){teleport=null;introduction=null;introExit=null;gesture=null;reaction=null;poseTransition=null;pawTransition=null;queuedGesture=null;entry=false;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;look={x:0,y:0,targetX:0,targetY:0};}
+        if(reduced){nod=null;teleport=null;introduction=null;introExit=null;gesture=null;reaction=null;poseTransition=null;pawTransition=null;queuedGesture=null;entry=false;actorFrom={...actorTarget};actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;look={x:0,y:0,targetX:0,targetY:0,turn:0,targetTurn:0};}
       }
     },
     setViewport(width,height){if(width>0&&height>0)aspect=width/height;},
-    setPointer(x,y){look.targetX=clamp(x,-1,1);look.targetY=clamp(y,-1,1);},
+    /** Where she looks, -1 to 1 on each axis. `turn` (0 to 1) also turns her head that way. */
+    setPointer(x,y,turn=0){look.targetX=clamp(x,-1,1);look.targetY=clamp(y,-1,1);look.targetTurn=clamp(turn);},
     cancelGestures,
     setAccentsVisible(value){accentsVisible=Boolean(value);},
     pause(){manualPaused=true;},resume(){manualPaused=false;},

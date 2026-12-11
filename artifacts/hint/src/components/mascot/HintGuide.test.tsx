@@ -3,16 +3,17 @@ import { useState, type ReactNode } from "react";
 import { navigate } from "wouter/use-browser-location";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { HintGuideProvider, HintGuideSlot, useHintGuideGesture, useHintGuidePlayback } from "./HintGuide";
+import { HintGuideProvider, HintGuideSlot, IDLE_YAWN_MS, PET_HOLD_MS, useHintGuideGesture, useHintGuidePlayback } from "./HintGuide";
 import { askGuideContext, voiceGuideContext } from "./hintGuideContext";
 import { HintCornerLayer, RoomCompanion } from "./RoomCompanion";
 
 const state = vi.hoisted(() => ({
   policy: { reduced: false, pageVisible: true },
-  player: { setContext: vi.fn(), setAnchor: vi.fn(), setDelivery: vi.fn(), setMotionPolicy: vi.fn(), react: vi.fn(), playGesture: vi.fn(), cancelGestures: vi.fn(), destroy: vi.fn(), pause: vi.fn(), resume: vi.fn(), setSpeed: vi.fn() },
+  player: { setContext: vi.fn(), setAnchor: vi.fn(), setDelivery: vi.fn(), setMotionPolicy: vi.fn(), react: vi.fn(), acknowledge: vi.fn(), playGesture: vi.fn(), cancelGestures: vi.fn(), destroy: vi.fn(), pause: vi.fn(), resume: vi.fn(), setSpeed: vi.fn() },
   createPlayer: vi.fn(),
 }));
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => state.policy }));
+vi.mock("../../lib/feedback", () => ({ triggerFeedback: vi.fn() }));
 vi.mock("../../../mascot-library/versions/v3.2/src/index", () => ({ createHintScenePlayer: state.createPlayer }));
 vi.mock("../../../mascot-library/versions/v3.2/preview/hint-assets.js", () => ({ assets: { images: { "empty-rest": "data:image/png;base64," } } }));
 
@@ -551,7 +552,8 @@ it("does not let a late loader or vacancy timer replace the last destination", a
   await tick(9000);
   expect(state.player.setContext).toHaveBeenLastCalledWith(expect.objectContaining({ room: "daily" }));
   expect(state.player.setContext).not.toHaveBeenCalledWith(expect.objectContaining({ room: "away" }));
-  expect(vi.getTimerCount()).toBe(0);
+  // No loader or vacancy timer is left; the only one pending is the quiet-minute yawn.
+  expect(vi.getTimerCount()).toBe(1);
 });
 
 it("keeps Hint in place across a page change and lets it leave a page without a slot", async () => {
@@ -600,4 +602,101 @@ it("stands Hint in the screen's corner while the row keeps its place", async () 
   const plain = render(<Screen corner={false} />);
   expect(plain.getByTestId("row").querySelector("[data-hint-guide-slot]")).toBeTruthy();
   expect(plain.getByTestId("corner").querySelector("[data-hint-guide-slot]")).toBeNull();
+});
+
+const idle = askGuideContext({ messageCount: 0, thinking: false });
+const restFrame = (portal: null | { phase: "out" | "in"; x: number; y: number; width: number; open: number; clip: number } = null) => ({
+  actor: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 }, portal,
+  state: { placement: "welcome", context: { phase: "idle" }, paused: false, clock: 3, transitioning: Boolean(portal) },
+  shadow: { x: 0.5, y: 0.6, width: 0.1, opacity: 1 }, letter: "delivered", delivery: null, intro: null });
+
+it("a short tap winks; a finger held on her pets her and its release is not a second tap", async () => {
+  const view = render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  vi.useFakeTimers();
+  const hint = view.getByRole("button", { name: "Hint" });
+  fireEvent.pointerDown(hint);vi.advanceTimersByTime(PET_HOLD_MS - 50);fireEvent.pointerUp(hint);fireEvent.click(hint);
+  vi.advanceTimersByTime(1000);
+  expect(state.player.react).toHaveBeenCalledTimes(1);
+  expect(state.player.playGesture).not.toHaveBeenCalled();
+  fireEvent.pointerDown(hint);vi.advanceTimersByTime(PET_HOLD_MS);
+  expect(state.player.playGesture).toHaveBeenCalledExactlyOnceWith("shy");
+  fireEvent.pointerUp(hint);fireEvent.click(hint);
+  expect(state.player.react).toHaveBeenCalledTimes(1);
+  // A finger that slides off before the hold is over neither pets nor taps.
+  fireEvent.pointerDown(hint);vi.advanceTimersByTime(200);fireEvent.pointerLeave(hint);vi.advanceTimersByTime(1000);
+  expect(state.player.playGesture).toHaveBeenCalledTimes(1);
+});
+
+it("does not pet when motion is reduced", async () => {
+  state.policy = { reduced: true, pageVisible: true };
+  const view = render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  vi.useFakeTimers();
+  fireEvent.pointerDown(view.getByRole("button", { name: "Hint" }));vi.advanceTimersByTime(PET_HOLD_MS + 10);
+  expect(state.player.playGesture).not.toHaveBeenCalled();
+});
+
+it("yawns once after a quiet minute on a calm screen, and a touch starts the minute again", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  act(() => { vi.advanceTimersByTime(IDLE_YAWN_MS - 5000); });
+  fireEvent.pointerDown(document.body);
+  act(() => { vi.advanceTimersByTime(IDLE_YAWN_MS - 5000); });
+  expect(state.player.playGesture).not.toHaveBeenCalled();
+  act(() => { vi.advanceTimersByTime(6000); });
+  expect(state.player.playGesture).toHaveBeenCalledExactlyOnceWith("sleepy");
+  act(() => { vi.advanceTimersByTime(IDLE_YAWN_MS * 3); });
+  expect(state.player.playGesture).toHaveBeenCalledTimes(1);
+});
+
+it("does not yawn while she is thinking or listening", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  render(<HintGuideProvider enabled><HintGuideSlot context={askGuideContext({ messageCount: 1, thinking: true })} /></HintGuideProvider>);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  act(() => { vi.advanceTimersByTime(IDLE_YAWN_MS + 1000); });
+  expect(state.player.playGesture).not.toHaveBeenCalled();
+});
+
+it("nods toward the tapped tab after a page change she stays in place for, and not when she teleports", async () => {
+  const view = render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.createPlayer).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(state.player.setAnchor).toHaveBeenCalled());
+  const onFrame = state.createPlayer.mock.calls[0][1].onFrame;
+  act(() => onFrame(restFrame()));
+  expect(state.player.acknowledge).not.toHaveBeenCalled();
+  // She stands around x = 512 of 1024; the tab that was tapped is to her right.
+  fireEvent.pointerDown(document.body, { clientX: 900, clientY: 700 });
+  await act(async () => { navigate("/app/daily");view.rerender(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>); });
+  act(() => onFrame(restFrame()));
+  expect(state.player.acknowledge).not.toHaveBeenCalled();
+  await new Promise(resolve => setTimeout(resolve, 180));
+  act(() => { onFrame(restFrame());onFrame(restFrame()); });
+  expect(state.player.acknowledge).toHaveBeenCalledExactlyOnceWith(1);
+  // A page change that teleports her needs no nod on top.
+  await act(async () => { navigate("/app/readings");view.rerender(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>); });
+  act(() => onFrame(restFrame({ phase: "out", x: 0.5, y: 0.6, width: 0.15, open: 1, clip: 0.6 })));
+  await new Promise(resolve => setTimeout(resolve, 180));
+  act(() => onFrame(restFrame()));
+  expect(state.player.acknowledge).toHaveBeenCalledTimes(1);
+  expect(view.container.ownerDocument.querySelector(".hint-guide-portal")).toBeTruthy();
+});
+
+it("shows the portal only during a teleport, at the rim the player reports, and lifts the clip while she leaves", async () => {
+  render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.createPlayer).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(state.player.setAnchor).toHaveBeenCalled());
+  const onFrame = state.createPlayer.mock.calls[0][1].onFrame;
+  const portal = document.querySelector<HTMLElement>(".hint-guide-portal")!, canvas = document.querySelector<HTMLCanvasElement>(".hint-guide-overlay canvas")!;
+  act(() => onFrame(restFrame()));
+  expect(portal.hidden).toBe(true);expect(canvas.style.clipPath).toBe("none");
+  act(() => onFrame(restFrame({ phase: "out", x: 0.5, y: 0.6, width: 0.15, open: 0.8, clip: 0.6 })));
+  expect(portal.hidden).toBe(false);
+  expect(portal.style.left).toBe("50%");expect(portal.style.top).toBe("60%");
+  expect(portal.style.getPropertyValue("--open")).toBe("0.800");
+  expect(canvas.style.clipPath).toBe("inset(0 0 40% 0)");
+  expect(document.querySelector<HTMLElement>(".hint-guide-overlay")!.dataset.portal).toBe("out");
+  act(() => onFrame(restFrame()));
+  expect(portal.hidden).toBe(true);expect(canvas.style.clipPath).toBe("none");
 });

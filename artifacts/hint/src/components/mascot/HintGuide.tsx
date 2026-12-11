@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useLocation } from "wouter";
 import { useMotionPolicy } from "../../lib/motionPolicy";
 import { useDecorationsCovered } from "../../lib/decorationCover";
+import { triggerFeedback } from "../../lib/feedback";
 import type { GestureId, HintSceneContext, HintSceneFrame, HintScenePlayer } from "../../../mascot-library/versions/v3.2/src/index";
 import "./hint-guide.css";
 
@@ -13,6 +14,7 @@ type GuideContext = {
   update: (key: symbol, context: HintSceneContext, delivery?: Delivery) => void;
   unmount: (key: symbol) => void;
   react: () => void;
+  pet: () => void;
   playGesture: (id: GestureId) => void;
   subscribe: (listener: (frame: HintSceneFrame) => void) => () => void;
 };
@@ -24,6 +26,12 @@ const clips = (overflow: string) => Boolean(overflow) && overflow !== "visible";
 // Brief slot registration gaps get a grace period. A real route loader owns
 // its whole wait instead; slow devices must not make Hint leave halfway through.
 const VACANCY_HOLD = 1200, NAVIGATION_WINDOW = 1000;
+/** A finger held on Hint this long pets her instead of tapping her. */
+export const PET_HOLD_MS = 450;
+/** With nothing touched for this long on a calm screen, she yawns once. */
+export const IDLE_YAWN_MS = 60_000;
+/** After a page change she waits this long to see whether she teleports before she nods. */
+const NOD_AFTER_MS = 140, NOD_WINDOW_MS = 1500;
 
 /** Narrows the stage to the boxes of the ancestors that scroll or clip a node. */
 function clipArea(node: Element, stage: Area): Area {
@@ -73,8 +81,15 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   const [requested, setRequested] = useState(false);
   const [location] = useLocation();
   const navigatedAt = useRef(Number.NEGATIVE_INFINITY), visited = useRef(location);
+  // A page change she stays in place for earns one small nod toward the tab that was tapped.
+  const nodDue = useRef(0), lastTap = useRef({ x: 0, at: Number.NEGATIVE_INFINITY });
+  useEffect(() => {
+    const tapped = (event: PointerEvent) => { lastTap.current = { x: event.clientX, at: performance.now() }; };
+    window.addEventListener("pointerdown", tapped, true);
+    return () => window.removeEventListener("pointerdown", tapped, true);
+  }, []);
   useLayoutEffect(() => { if (visited.current !== location) {
-    visited.current = location;navigatedAt.current = performance.now();
+    visited.current = location;navigatedAt.current = performance.now();nodDue.current = navigatedAt.current;
     player.current?.cancelGestures();
     queueMicrotask(() => synchronize.current());
   } }, [location]);
@@ -95,13 +110,32 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   // Measure the final registration set rather than briefly departing the room.
   const unmount = useCallback((key: symbol) => { slots.current.delete(key);scheduleSync(); }, [scheduleSync]);
   const react = useCallback(() => { player.current?.react(); }, []);
+  const pet = useCallback(() => {
+    if (!currentPolicy.current.pageVisible || currentPolicy.current.reduced) return;
+    if (player.current?.playGesture("shy")) triggerFeedback("soft");
+  }, []);
   const playGesture = useCallback((id: GestureId) => {
     if (currentPolicy.current.pageVisible && !currentPolicy.current.reduced) player.current?.playGesture(id);
   }, []);
   const subscribe = useCallback((listener: (frame: HintSceneFrame) => void) => {
     listeners.current.add(listener);return () => { listeners.current.delete(listener); };
   }, []);
-  const value = useMemo(() => ({ enabled, mount, update, unmount, react, playGesture, subscribe }), [enabled, mount, update, unmount, react, playGesture, subscribe]);
+  const value = useMemo(() => ({ enabled, mount, update, unmount, react, pet, playGesture, subscribe }), [enabled, mount, update, unmount, react, pet, playGesture, subscribe]);
+  // Left alone for a minute on a calm screen, she yawns once. Any touch or key starts the minute again.
+  useEffect(() => {
+    if (!enabled) return;
+    let timer = 0;
+    const calm = () => {
+      try {
+        const context = JSON.parse(lastContext.current || "null") as Partial<HintSceneContext> | null;
+        return Boolean(context && context.phase === "idle" && context.room !== "away" && !context.typing && !context.keyboardOpen && !context.audioPlaying);
+      } catch { return false; }
+    };
+    const arm = () => { window.clearTimeout(timer);timer = window.setTimeout(() => { if (calm()) playGesture("sleepy"); }, IDLE_YAWN_MS); };
+    arm();
+    window.addEventListener("pointerdown", arm, true);window.addEventListener("keydown", arm, true);
+    return () => { window.clearTimeout(timer);window.removeEventListener("pointerdown", arm, true);window.removeEventListener("keydown", arm, true); };
+  }, [enabled, playGesture, location]);
 
   useEffect(() => {
     if (!enabled || !requested || !canvas.current || !overlay.current) return;
@@ -262,6 +296,17 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
           // A teleport hides her below the portal's rim, so she sinks into it and rises out of it.
           const passage = frame.portal;
           if ((passage?.phase === "out") !== departing) { departing = passage?.phase === "out";applyClip(); }
+          if (nodDue.current) {
+            const waited = performance.now() - nodDue.current;
+            // A teleport is its own answer to the page change; so is a page that never gave her a place.
+            if (passage || waited > NOD_WINDOW_MS) nodDue.current = 0;
+            else if (waited >= NOD_AFTER_MS && selected.current) {
+              nodDue.current = 0;
+              const centre = bounds.left + (position.x + position.width / 2) * bounds.width, tap = lastTap.current;
+              const aside = performance.now() - tap.at < NOD_WINDOW_MS && Math.abs(tap.x - centre) > position.width * bounds.width / 2;
+              player.current?.acknowledge?.(aside ? Math.sign(tap.x - centre) : 0);
+            }
+          }
           drawing.style.clipPath = intro && !intro.actor.front ? `inset(0 0 ${Math.max(0, 1 - intro.maskY) * 100}% 0)`
             : passage ? `inset(0 0 ${Math.max(0, 1 - passage.clip) * 100}% 0)` : "none";
           if (portal.current) {
@@ -354,9 +399,19 @@ export function HintGuideSlot({ context, delivery, priority = 50, className = ""
   }, [guide, priority]);
   const contextKey = JSON.stringify(context);
   useLayoutEffect(() => { if (guide?.enabled) guide.update(key.current, contextRef.current, deliveryRef.current); }, [guide, contextKey, delivery?.key, delivery?.cardBack, delivery?.done, delivery?.target]);
+  // A short tap winks. A finger held on her pets her instead, and the tap that ends it is not a wink.
+  const press = useRef({ timer: 0, petted: false });
+  useEffect(() => () => window.clearTimeout(press.current.timer), []);
   if (!guide?.enabled) return <>{fallback}</>;
+  const release = () => window.clearTimeout(press.current.timer);
   return <div ref={node} className={`hint-guide-slot ${className}`} data-hint-guide-slot>
-    {interactive && <button type="button" aria-label="Hint" className="hint-guide-hit" onClick={guide.react} />}
+    {interactive && <button type="button" aria-label="Hint" className="hint-guide-hit"
+      onPointerDown={() => {
+        release();press.current.petted = false;
+        press.current.timer = window.setTimeout(() => { press.current.petted = true;guide.pet(); }, PET_HOLD_MS);
+      }}
+      onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={event => event.preventDefault()}
+      onClick={() => { if (press.current.petted) { press.current.petted = false;return; } guide.react(); }} />}
   </div>;
 }
 

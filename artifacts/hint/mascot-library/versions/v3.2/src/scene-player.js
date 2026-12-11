@@ -1,6 +1,7 @@
 import {createHintSceneDirector} from './scene-director.js';
 import {createRenderer} from './renderer.js';
 import {canvasPixelRatio} from './pixel-ratio.js';
+import {touchLook} from './look.js';
 
 export async function createHintScenePlayer(canvas,options){
   const director=createHintSceneDirector({context:options.context,onComplete:options.onComplete,letterGeometry:options.assets.letterGeometry,pawGeometry:options.assets});
@@ -67,6 +68,18 @@ export async function createHintScenePlayer(canvas,options){
     const b=canvas.getBoundingClientRect();director.setPointer((event.clientX-b.left-b.width/2)/(b.width/2),(event.clientY-b.top-b.height/2)/(b.height/2));
   });
   on(pointerTarget,'pointerleave',()=>director.setPointer(0,0));
+  // On a phone her eyes follow a finger that touches near her, then return.
+  let lookAway=0;
+  const followTouch=event=>{
+    if(event.pointerType!=='touch')return;
+    const b=canvas.getBoundingClientRect(),actor=director.sample().actor;
+    const target=touchLook({left:b.left+actor.x*b.width,top:b.top+actor.y*b.height,width:actor.width*b.width,height:actor.height*b.height},{x:event.clientX,y:event.clientY},{height:b.height});
+    clearTimeout(lookAway);
+    if(target)director.setPointer(target.x,target.y,1);else director.setPointer(0,0);
+  };
+  const releaseTouch=event=>{if(event.pointerType!=='touch')return;clearTimeout(lookAway);lookAway=setTimeout(()=>director.setPointer(0,0),700);};
+  on(pointerTarget,'pointerdown',followTouch);on(pointerTarget,'pointermove',followTouch);
+  on(pointerTarget,'pointerup',releaseTouch);on(pointerTarget,'pointercancel',releaseTouch);
   on(canvas,'webglcontextlost',event=>{event.preventDefault();contextLost=true;fallback=true;restoreGeneration++;refreshPolicy();options.onRendererState?.('unavailable');});
   on(canvas,'webglcontextrestored',async()=>{
     const generation=++restoreGeneration;
@@ -86,7 +99,7 @@ export async function createHintScenePlayer(canvas,options){
       if(!value){imageGeneration++;clearTimeout(imageTimer);if(!cardImage)cardSource='';}
       syncDelivery();
     },
-    setContext:context=>invoke('setContext',context),react:()=>invoke('react'),playGesture:(id,settings)=>invoke('playGesture',id,settings),
+    setContext:context=>invoke('setContext',context),react:()=>invoke('react'),acknowledge:direction=>invoke('acknowledge',direction),playGesture:(id,settings)=>invoke('playGesture',id,settings),
     setAnchor:(anchor,settings)=>invoke('setAnchor',anchor,settings),
     cancelGestures:()=>invoke('cancelGestures'),
     pause(){director.pause();stop();draw();},resume(){director.resume();stop();draw();start();},
@@ -98,7 +111,7 @@ export async function createHintScenePlayer(canvas,options){
     },
     setSpeed:value=>invoke('setSpeed',value),setAccentsVisible:value=>invoke('setAccentsVisible',value),
     getState:director.getState,getFrame:director.sample,
-    destroy(){if(destroyed)return;destroyed=true;restoreGeneration++;imageGeneration++;clearTimeout(imageTimer);stop();observer.disconnect();resizeObserver.disconnect();listeners.forEach(remove=>remove());renderer?.destroy();director.destroy();}
+    destroy(){if(destroyed)return;destroyed=true;restoreGeneration++;imageGeneration++;clearTimeout(imageTimer);clearTimeout(lookAway);stop();observer.disconnect();resizeObserver.disconnect();listeners.forEach(remove=>remove());renderer?.destroy();director.destroy();}
   };
   motionPolicy();resize();
   try{renderer=await createRenderer(canvas,options.assets);options.onRendererState?.('ready');}
