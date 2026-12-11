@@ -52,16 +52,27 @@ it("requests Simplified Chinese and leaves the person's own typing, names and En
   expect(onSend).not.toHaveBeenCalled();
 });
 
-it("locks the field only while listening, and cancelling keeps the draft and sends nothing", async () => {
+it("shows the live voice bar in place of the field while listening; Confirm keeps the words, unsent", async () => {
   render(<Composer initial="关于今天：" />);
   await act(async () => { fireEvent.click(microphone()); });
   act(() => { heard.onStart?.(); heard.onTranscript("我该"); });
-  expect(field().readOnly).toBe(true); expect(microphone().getAttribute("aria-pressed")).toBe("true");
-  fireEvent.keyDown(field(), { key: "Enter" });
-  expect(onSend).not.toHaveBeenCalled();
-  await act(async () => { fireEvent.click(microphone()); });
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getByRole("img", { name: "tarot.flow.question.voiceListening" })).toBeTruthy();
+  expect(screen.getByText("关于今天： 我该")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "common.send" })).toBeNull();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "tarot.voice.confirm" })); });
   act(() => { heard.onTranscript("晚到的话"); heard.onEnd(); });
   expect(field().value).toBe("关于今天： 我该"); expect(field().readOnly).toBe(false);
+  expect(heard.signal?.aborted).toBe(true); expect(onSend).not.toHaveBeenCalled();
+});
+
+it("Cancel throws the spoken words away and gives the draft back as it was", async () => {
+  render(<Composer initial="关于今天：" />);
+  await act(async () => { fireEvent.click(microphone()); });
+  act(() => { heard.onStart?.(); heard.onTranscript("说错了"); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "tarot.voice.cancel" })); });
+  act(() => { heard.onTranscript("晚到的话"); heard.onEnd(); });
+  expect(field().value).toBe("关于今天：");
   expect(heard.signal?.aborted).toBe(true); expect(onSend).not.toHaveBeenCalled();
 });
 

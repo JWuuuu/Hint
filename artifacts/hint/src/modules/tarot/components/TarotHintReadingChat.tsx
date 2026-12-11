@@ -1,4 +1,5 @@
 import { TarotVoiceConversation } from "./TarotVoiceConversation";
+import { VoiceRecordingBar } from "../../../components/voice/VoiceRecordingBar";
 import { HintGuideSlot } from "../../../components/mascot/HintGuide";
 import { askGuideContext } from "../../../components/mascot/hintGuideContext";
 import { useHintTyping } from "../../../components/mascot/useHintTyping";
@@ -9,7 +10,7 @@ import { useReadingDictation } from "../logic/useReadingDictation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "../../../components/ui/dropdown-menu";
 import { ReceiptShareDialog } from "../../receipt-printer/ReceiptShareDialog";
 import { useManagedRoomVisit } from "../../../components/app/RoomVisitBoundary";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import {
   ChevronLeft,
@@ -667,7 +668,8 @@ export function TarotHintReadingChat({
   const [saveNotice, setSaveNotice] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const dictation = useReadingDictation({ draft, onDraft: setDraft, onComplete: text => { void send(text); }, language, t });
+  // Confirm puts the spoken words in the box; the person reads them and sends.
+  const dictation = useReadingDictation({ draft, onDraft: setDraft, onComplete: setDraft, language, t });
   const voiceActive = dictation.status !== "idle";
   const typing = useHintTyping(draft);
   const [composerFocused, setComposerFocused] = useState(false);
@@ -1323,11 +1325,16 @@ export function TarotHintReadingChat({
           className="absolute -top-14 left-1/2 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-[#7b5b91]/15 bg-[var(--reading-control)] text-[var(--reading-accent)] shadow-[0_4px_16px_rgba(68,55,77,0.12)] hover:bg-[var(--reading-hover)]"><ArrowDown size={19} /></button>}
         <div className="mx-auto max-w-2xl">
           {(dictation.notice || voiceActive) && (
-            <p role={dictation.notice ? "alert" : "status"} className="mb-2 px-2 font-sans text-xs text-[var(--reading-muted)]">
-              {dictation.notice || t(dictation.status === "starting" ? "tarot.flow.question.voiceStarting" : dictation.status === "processing" ? "tarot.voice.processing" : "tarot.chatVoice.autoSend")}
+            <p role={dictation.notice ? "alert" : dictation.status === "listening" && draft.trim() ? undefined : "status"} className="mb-2 line-clamp-3 px-2 font-sans text-xs text-[var(--reading-muted)]">
+              {dictation.notice || (dictation.status === "listening" && draft.trim()) || t(dictation.status === "starting" ? "tarot.flow.question.voiceStarting" : dictation.status === "processing" ? "tarot.voice.processing" : "tarot.flow.question.voiceListening")}
             </p>
           )}
-          <div className="flex items-end gap-1 rounded-[26px] border border-[#7b5b91]/16 bg-[var(--reading-input)] px-3 py-2 shadow-[0_4px_18px_rgba(91,65,100,0.06)]">
+          <div className="flex items-end gap-1 rounded-[26px] border border-[#7b5b91]/16 bg-[var(--reading-input)] px-3 py-2 text-[var(--reading-accent)] shadow-[0_4px_18px_rgba(91,65,100,0.06)]"
+            style={{ "--voice-control": "var(--reading-control)", "--voice-accent": "var(--reading-accent)" } as CSSProperties}>
+            {dictation.status !== "idle" ? <VoiceRecordingBar status={dictation.status} subscribeLevel={dictation.subscribeLevel}
+              onCancel={dictation.cancel} onConfirm={() => { void dictation.confirm(); }}
+              labels={{ listening: t("tarot.flow.question.voiceListening"), starting: t("tarot.flow.question.voiceStarting"), processing: t("tarot.voice.processing"),
+                cancel: t("tarot.voice.cancel"), confirm: t("tarot.voice.confirm") }} /> : <>
             <textarea
               ref={inputRef}
               data-testid="tarot-follow-up-composer"
@@ -1339,13 +1346,12 @@ export function TarotHintReadingChat({
               onKeyDown={onKeyDown}
               placeholder={t("tarot.flow.chat.placeholder")}
               aria-label={t("tarot.flow.chat.placeholder")}
-              readOnly={voiceActive}
               className="min-h-11 min-w-0 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder:text-[var(--reading-muted)]/70 placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
             />
-            <button type="button" aria-label={t(voiceActive ? "tarot.voice.stop" : "tarot.voice.start")}
-              aria-pressed={voiceActive} disabled={chatMutation.isPending} onClick={() => { playback.stop(); void dictation.start(); }}
-              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-40 ${voiceActive ? "bg-[var(--reading-control)] text-[var(--reading-accent)]" : "text-[var(--reading-accent)] hover:bg-[#796582]/8"}`}>
-              {voiceActive ? <Square size={16} fill="currentColor" /> : <Mic size={19} strokeWidth={1.7} />}
+            <button type="button" aria-label={t("tarot.voice.start")}
+              disabled={chatMutation.isPending} onClick={() => { playback.stop(); void dictation.start(); }}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] transition-colors hover:bg-[#796582]/8 disabled:opacity-40">
+              <Mic size={19} strokeWidth={1.7} />
             </button>
             {!draft.trim() && !chatMutation.isPending && !voiceActive ? (
               <button type="button" aria-label={t("tarot.chatVoice.open")} title={t("tarot.chatVoice.open")}
@@ -1361,6 +1367,7 @@ export function TarotHintReadingChat({
                 {chatMutation.isPending ? <Square size={16} fill="currentColor" /> : <ArrowUp size={20} />}
               </button>
             )}
+            </>}
           </div>
         </div>
       </div>

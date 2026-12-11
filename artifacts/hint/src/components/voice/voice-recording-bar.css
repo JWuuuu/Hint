@@ -1,0 +1,53 @@
+/* Live voice bar. Colours come from the composer it sits in:
+   `color` draws the wave, --voice-control backs the buttons, --voice-accent rings Confirm. */
+.hint-voice-bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+}
+.hint-voice-wave {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+  /* Older sound fades out at the left edge instead of being cut off. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%);
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
+}
+.hint-voice-wave > span {
+  flex: 0 0 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.hint-voice-bar[data-status="listening"] .hint-voice-wave > span { opacity: 0.9; }
+.hint-voice-action {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 9999px;
+  color: inherit;
+  background: var(--voice-control, rgba(127, 110, 140, 0.14));
+  touch-action: manipulation;
+  transition-property: transform, opacity, background-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.hint-voice-action:active { transform: scale(0.96); }
+.hint-voice-action:disabled { opacity: 0.4; }
+.hint-voice-confirm { box-shadow: inset 0 0 0 1.5px var(--voice-accent, currentColor); }
+.hint-voice-action:focus-visible { outline: 2px solid var(--voice-accent, currentColor); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .hint-voice-action { transition-duration: 1ms; }
+  .hint-voice-action:active { transform: none; }
+}

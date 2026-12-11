@@ -5,7 +5,7 @@ import type { HintSpeechOptions } from "../../../lib/speechRecognition";
 const speech = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock("../../../lib/speechRecognition", () => ({ startHintSpeechRecognition: speech.start }));
 vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: async () => async () => undefined }));
-import { useReadingDictation } from "./useReadingDictation";
+import { LISTENING_LIMIT_MS, SILENCE_LIMIT_MS, useReadingDictation } from "./useReadingDictation";
 
 let callbacks: HintSpeechOptions;
 beforeEach(() => {
@@ -26,7 +26,8 @@ it("waits for microphone readiness and sends the finished transcript with the ex
   const view = setup("About today:");
   await act(async () => view.result.current.start());
   expect(view.result.current.status).toBe("starting");
-  expect(callbacks.continuous).toBe(false);
+  expect(callbacks.continuous).toBe(true);
+  expect(callbacks.keepListening).toBe(true);
   act(() => callbacks.onStart?.());
   expect(view.result.current.status).toBe("listening");
   act(() => callbacks.onTranscript("what should I try?"));
@@ -36,15 +37,97 @@ it("waits for microphone readiness and sends the finished transcript with the ex
   expect(view.result.current.status).toBe("idle");
 });
 
-it("sends after a short speech pause and resets that wait as more words arrive", async () => {
+it("keeps listening through pauses and keeps the words after a full minute of quiet", async () => {
   const view = setup();
   await act(async () => view.result.current.start());
-  act(() => { callbacks.onStart?.(); callbacks.onTranscript("What should"); vi.advanceTimersByTime(1000); });
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("What should"); vi.advanceTimersByTime(20_000); });
   expect(view.onComplete).not.toHaveBeenCalled();
-  act(() => { callbacks.onTranscript("What should I do?"); vi.advanceTimersByTime(1199); });
+  expect(view.result.current.status).toBe("listening");
+  act(() => { callbacks.onTranscript("What should I do?"); vi.advanceTimersByTime(SILENCE_LIMIT_MS - 1); });
   expect(view.onComplete).not.toHaveBeenCalled();
-  act(() => vi.advanceTimersByTime(1));
+  await act(async () => { vi.advanceTimersByTime(1); callbacks.onEnd(); });
   expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("What should I do?");
+  expect(view.result.current.status).toBe("idle");
+});
+
+it("a voice restarts the quiet minute; room noise does not", async () => {
+  const view = setup();
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("Still thinking"); });
+  act(() => { vi.advanceTimersByTime(SILENCE_LIMIT_MS - 1000); callbacks.onLevel?.(0.7); vi.advanceTimersByTime(SILENCE_LIMIT_MS - 1000); });
+  expect(view.result.current.status).toBe("listening");
+  act(() => { callbacks.onLevel?.(0.05); });
+  await act(async () => { vi.advanceTimersByTime(1000); callbacks.onEnd(); });
+  expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("Still thinking");
+});
+
+it("closes quietly after a minute when nothing was said", async () => {
+  const view = setup("An unfinished draft");
+  await act(async () => view.result.current.start());
+  act(() => callbacks.onStart?.());
+  await act(async () => { vi.advanceTimersByTime(SILENCE_LIMIT_MS); callbacks.onEnd(); });
+  expect(view.result.current.status).toBe("idle");
+  expect(view.result.current.notice).toBeNull();
+  expect(view.onComplete).not.toHaveBeenCalled();
+});
+
+it("ends a turn at the hard ceiling even in a room that never goes quiet", async () => {
+  const view = setup();
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("Words"); });
+  for (let elapsed = 0; elapsed < LISTENING_LIMIT_MS - 30_000; elapsed += 30_000) act(() => { vi.advanceTimersByTime(30_000); callbacks.onLevel?.(0.9); });
+  expect(view.result.current.status).toBe("listening");
+  await act(async () => { vi.advanceTimersByTime(30_000); callbacks.onEnd(); });
+  expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("Words");
+});
+
+it("Confirm flushes the last words and hands the whole text over once", async () => {
+  speech.start.mockImplementation(async (options: HintSpeechOptions) => {
+    callbacks = options;
+    return { cancel: vi.fn(), stop: async () => { options.onProcessing?.(); options.onTranscript("the complete final phrase"); options.onEnd(); } };
+  });
+  const view = setup("About today:");
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("the complete"); });
+  await act(async () => view.result.current.confirm());
+  expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("About today: the complete final phrase");
+  expect(view.result.current.status).toBe("idle");
+  await act(async () => view.result.current.confirm());
+  expect(view.onComplete).toHaveBeenCalledTimes(1);
+});
+
+it("Confirm keeps the words even when the capture route never reports its end", async () => {
+  const view = setup();
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("Half a thought"); });
+  await act(async () => view.result.current.confirm());
+  expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("Half a thought");
+  expect(view.result.current.status).toBe("idle");
+});
+
+it("Cancel throws the spoken words away and puts the draft back as it was", async () => {
+  const view = setup("About today:");
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("never mind this"); });
+  expect(view.onDraft).toHaveBeenLastCalledWith("About today: never mind this");
+  act(() => view.result.current.cancel());
+  expect(view.onDraft).toHaveBeenLastCalledWith("About today:");
+  expect(view.result.current.status).toBe("idle");
+  act(() => { callbacks.onTranscript("late words"); callbacks.onEnd(); vi.advanceTimersByTime(SILENCE_LIMIT_MS); });
+  expect(view.onComplete).not.toHaveBeenCalled();
+  expect(view.onDraft).toHaveBeenLastCalledWith("About today:");
+  expect(callbacks.signal?.aborted).toBe(true);
+});
+
+it("passes live loudness to whoever draws it, only while a turn is open", async () => {
+  const view = setup(), heard: number[] = [];
+  const unsubscribe = view.result.current.subscribeLevel(level => heard.push(level));
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onLevel?.(0.2); callbacks.onLevel?.(0.8); });
+  expect(heard).toEqual([0.2, 0.8]);
+  act(() => { view.result.current.cancel(); callbacks.onLevel?.(0.9); });
+  expect(heard).toEqual([0.2, 0.8]);
+  unsubscribe();
 });
 
 it.each(["stop", "error", "unmount", "hidden"])("does not auto-send after %s, even with late results", async reason => {

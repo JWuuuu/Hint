@@ -261,7 +261,7 @@ describe("Tarot Room components", () => {
     expect(screen.queryByRole("button", { name: "Explore deeper · Free demo" })).toBeNull();
   });
 
-  it("keeps stopped dictation editable and automatically sends a completed recording once", async () => {
+  it("shows the voice bar while listening, puts confirmed words in the editable box and never sends them by itself", async () => {
     const user = userEvent.setup();
     const card = createHiddenDeck()[0]!;
     const { reading: saved } = saveLocalTarotReading({
@@ -278,31 +278,42 @@ describe("Tarot Room components", () => {
     const fetch = vi.fn().mockResolvedValue(jsonResponse({ message: "A response to your voice draft." }));
     vi.stubGlobal("fetch", fetch);
     const mounted = renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
-    const composer = screen.getByTestId("tarot-follow-up-composer") as HTMLTextAreaElement;
-    await user.type(composer, "About today:");
+    const composer = () => screen.getByTestId("tarot-follow-up-composer") as HTMLTextAreaElement;
+    await user.type(composer(), "About today:");
     await user.click(screen.getByRole("button", { name: "Start voice input" }));
     act(() => callbacks.onTranscript("what should I try?"));
-    expect(composer.value).toBe("About today: what should I try?");
-    expect((screen.getByRole("button", { name: "Send follow-up" }) as HTMLButtonElement).disabled).toBe(true);
+    // The live bar takes the box's place; the words heard so far show above it.
+    expect(screen.queryByTestId("tarot-follow-up-composer")).toBeNull();
+    expect(screen.getByRole("img", { name: "I'm listening..." })).toBeTruthy();
+    expect(screen.getByText("About today: what should I try?")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send follow-up" })).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Stop voice input" }));
+    await user.click(screen.getByRole("button", { name: "Use these words" }));
     act(() => callbacks.onTranscript("late transcript"));
-    expect(composer.value).toBe("About today: what should I try?");
-    expect(composer.readOnly).toBe(false);
+    expect(composer().value).toBe("About today: what should I try?");
+    expect(composer().readOnly).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Send follow-up" }));
     expect(await screen.findByText("A response to your voice draft.")).toBeTruthy();
     expect(fetch).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("button", { name: "Start voice input" }));
     act(() => { callbacks.onTranscript("What about tomorrow?"); callbacks.onEnd(); callbacks.onEnd(); });
+    // A turn that ends by itself keeps its words in the box as well; only Send sends.
+    expect(composer().value).toBe("What about tomorrow?");
+    expect(fetch).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Start voice input" }));
+    act(() => callbacks.onTranscript("never mind"));
+    await user.click(screen.getByRole("button", { name: "Cancel voice input" }));
+    expect(composer().value).toBe("What about tomorrow?");
+    await user.click(screen.getByRole("button", { name: "Send follow-up" }));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-    expect(composer.value).toBe("");
     expect(JSON.parse(fetch.mock.calls[1][1].body).followUp).toBe("What about tomorrow?");
     await waitFor(() => expect((screen.getByRole("button", { name: "Start voice input" }) as HTMLButtonElement).disabled).toBe(false));
     await user.click(screen.getByRole("button", { name: "Start voice input" }));
     const activeSignal = callbacks.signal!;
     mounted.unmount();
     expect(activeSignal.aborted).toBe(true);
-    expect(cancel).toHaveBeenCalledTimes(3);
+    expect(cancel).toHaveBeenCalledTimes(4);
   });
 
   it("keeps typing available if chat dictation is unavailable or denied", async () => {

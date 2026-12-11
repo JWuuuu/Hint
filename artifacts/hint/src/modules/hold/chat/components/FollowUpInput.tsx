@@ -6,7 +6,8 @@ import {
   forwardRef,
   type KeyboardEvent,
 } from "react";
-import { Mic, Square, SendHorizontal } from "lucide-react";
+import { Mic, SendHorizontal } from "lucide-react";
+import { VoiceRecordingBar } from "../../../../components/voice/VoiceRecordingBar";
 import { useReadingDictation } from "../../../tarot/logic/useReadingDictation";
 import { IVORY } from "../../atmosphere";
 import { useLanguage } from "../../../../lib/i18n";
@@ -35,6 +36,9 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
     const { t, language } = useLanguage();
     const dictation = useReadingDictation({ draft: text, onDraft: setText, onComplete: setText, language, t });
     const voiceActive = dictation.status !== "idle";
+    // While listening, the words heard so far take the place of the status line.
+    const heardWords = dictation.status === "listening" ? text.trim() : "";
+    const voiceStatusKey = dictation.status === "processing" ? "tarot.voice.processing" : dictation.status === "starting" ? "tarot.flow.question.voiceStarting" : "tarot.flow.question.voiceListening";
     useEffect(() => { onVoiceStatusChange?.(dictation.status); }, [dictation.status, onVoiceStatusChange]);
     useEffect(() => { if (isThinking || disabled) dictation.stop(); }, [isThinking, disabled, dictation.stop]);
 
@@ -68,8 +72,8 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
 
     return (
       <div className="relative shrink-0 px-5 pb-[calc(var(--hint-safe-bottom)+1rem)] pt-3">
-        {(dictation.notice || voiceActive) && <p role={dictation.notice ? "alert" : "status"} className="relative z-10 mb-2 text-xs" style={{ color: IVORY.body }}>
-          {dictation.notice || t(dictation.status === "processing" ? "tarot.voice.processing" : dictation.status === "starting" ? "tarot.flow.question.voiceStarting" : "tarot.flow.question.voiceListening")}
+        {(dictation.notice || voiceActive) && <p role={dictation.notice ? "alert" : heardWords ? undefined : "status"} className="relative z-10 mb-2 line-clamp-3 text-xs" style={{ color: IVORY.body }}>
+          {dictation.notice || heardWords || t(voiceStatusKey)}
         </p>}
         <div
           aria-hidden
@@ -81,6 +85,7 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
         <div
           className="flex flex-wrap items-end justify-end gap-3 rounded-[12px] border backdrop-blur-[3px] px-4 py-3 transition-colors duration-500"
           style={{
+            color: IVORY.body,
             background: "var(--hint-chat-input-bg)",
             borderColor: focused
               ? "var(--hint-chat-input-border-focus)"
@@ -90,43 +95,47 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
               : "var(--hint-chat-input-shadow)",
           }}
         >
-          <textarea
-            ref={taRef}
-            rows={1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={onKey}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            placeholder={isThinking ? t("chat.placeholderThinking") : t("chat.placeholder")}
-            disabled={isThinking || disabled}
-            readOnly={voiceActive}
-            className="hint-chat-input min-h-11 min-w-[min(100%,8rem)] flex-1 resize-none bg-transparent font-sans text-[16px] leading-relaxed focus:outline-none"
-            style={{
-              color: IVORY.primary,
-              maxHeight: 140,
-            }}
-          />
-          <button type="button" aria-label={t(voiceActive ? "tarot.voice.stop" : "tarot.voice.start")} aria-pressed={voiceActive}
-            disabled={isThinking || disabled} onClick={() => { void dictation.start(); }}
-            className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full disabled:opacity-40" style={{ color: IVORY.body }}>
-            {voiceActive ? <Square size={16} fill="currentColor" /> : <Mic size={18} />}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!canSend}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-sans text-[13px] font-medium disabled:cursor-default transition-opacity duration-300 hover:opacity-90"
-            style={{
-              color: canSend ? "#08070B" : IVORY.dim,
-              background: canSend
-                ? "linear-gradient(145deg, rgba(243,212,144,0.98), rgba(122,226,214,0.92))"
-                : "rgba(255,255,255,0.05)",
-            }}
-            aria-label={t("common.send")}
-          >
-            <SendHorizontal size={16} />
-          </button>
+          {dictation.status !== "idle" ? <VoiceRecordingBar status={dictation.status} subscribeLevel={dictation.subscribeLevel}
+            onCancel={dictation.cancel} onConfirm={() => { void dictation.confirm(); }}
+            labels={{ listening: t("tarot.flow.question.voiceListening"), starting: t("tarot.flow.question.voiceStarting"), processing: t("tarot.voice.processing"),
+              cancel: t("tarot.voice.cancel"), confirm: t("tarot.voice.confirm") }} /> : <>
+            <textarea
+              ref={taRef}
+              rows={1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKey}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder={isThinking ? t("chat.placeholderThinking") : t("chat.placeholder")}
+              disabled={isThinking || disabled}
+                className="hint-chat-input min-h-11 min-w-[min(100%,8rem)] flex-1 resize-none bg-transparent font-sans text-[16px] leading-relaxed focus:outline-none"
+              style={{
+                color: IVORY.primary,
+                maxHeight: 140,
+              }}
+            />
+            <button type="button" aria-label={t("tarot.voice.start")}
+              disabled={isThinking || disabled} onClick={() => { void dictation.start(); }}
+              className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full disabled:opacity-40" style={{ color: IVORY.body }}>
+              <Mic size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={!canSend}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-sans text-[13px] font-medium disabled:cursor-default transition-opacity duration-300 hover:opacity-90"
+              style={{
+                color: canSend ? "#08070B" : IVORY.dim,
+                background: canSend
+                  ? "linear-gradient(145deg, rgba(243,212,144,0.98), rgba(122,226,214,0.92))"
+                  : "rgba(255,255,255,0.05)",
+              }}
+              aria-label={t("common.send")}
+            >
+              <SendHorizontal size={16} />
+            </button>
+          </>}
         </div>
       </div>
     );
