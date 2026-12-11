@@ -75,10 +75,8 @@ for(const engine of process.env.HINT_REVIEW_HELPERS_ONLY?[]:process.env.HINT_REV
     await page.getByTestId('onboarding-birth-day').selectOption('18');
     await page.getByTestId('onboarding-birth-year').selectOption('1996');
     await page.getByTestId('button-save-onboarding-profile').tap();
-    await page.getByTestId('onboarding-focus-self').waitFor();await page.waitForTimeout(600);await shot('focus');
+    await page.getByTestId('onboarding-email').waitFor();await settle();await shot('account');
     assert.equal(requests.filter(r=>r.path==='/api/profile'&&r.method==='POST').length,1);
-    await page.getByTestId('onboarding-focus-self').tap();await page.getByTestId('button-save-onboarding-focus').tap();await settle();await shot('account');
-    await page.getByRole('button',{name:'Back',exact:true}).tap();
     await page.getByRole('button',{name:'Back',exact:true}).tap();
     await page.getByRole('button',{name:'Back',exact:true}).tap();await settle();
     assert.equal(await layer.getAttribute('data-introduction'),'none');

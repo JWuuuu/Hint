@@ -6,11 +6,8 @@ import { useLocation } from "wouter";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  BriefcaseBusiness,
   Check,
   Clock3,
-  Heart,
   Mail,
   MapPin,
   MoonStar,
@@ -18,7 +15,6 @@ import {
   UserRound,
 } from "lucide-react";
 import { saveLocalAccount, useLocalAccount } from "../../lib/auth";
-import { saveBirthProfileFromAccountProfile } from "../../lib/astro/userBirthProfile";
 import { useProfile } from "../../lib/useProfile";
 import { LocalProfileSwitcher } from "./LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideGesture, useHintGuideFrames } from "../mascot/HintGuide";
@@ -26,18 +22,8 @@ import { HintOnboardingBackdrop, HintOnboardingWelcome, onboardingGuideContext }
 import { markOnboardingComplete, onboardingIsComplete, useOnboardingResetRequested, withoutOnboardingReset } from "./onboardingState";
 import { profileAccessEnabled } from "../../lib/releaseFeatures";
 
-const ONBOARDING_PREFERENCES_KEY = "hint_onboarding_preferences_v1";
-
-type OnboardingStep = "welcome" | "profile" | "focus" | "account";
-type FocusChoice = "relationships" | "career" | "self" | "decision";
-
-const STEPS: OnboardingStep[] = ["welcome", "profile", "focus", "account"];
-const FOCUS_OPTIONS: Array<{ id: FocusChoice; label: string; detail: string; icon: typeof Heart }> = [
-  { id: "relationships", label: "Love & relationships", detail: "Connection, boundaries, and closeness", icon: Heart },
-  { id: "career", label: "Career & study", detail: "Direction, timing, and momentum", icon: BriefcaseBusiness },
-  { id: "self", label: "Self & patterns", detail: "Emotions, habits, and inner growth", icon: MoonStar },
-  { id: "decision", label: "A decision", detail: "See the situation from a clearer angle", icon: BookOpen },
-];
+type OnboardingStep = "welcome" | "profile" | "account";
+const STEPS: OnboardingStep[] = ["welcome", "profile", "account"];
 
 const isValidBirthDate = validBirthDate;
 
@@ -71,7 +57,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const { language, t } = useLanguage();
   const [location, navigate] = useLocation();
   const account = useLocalAccount();
-  const { anonId, profile, saveProfile, isSaving } = useProfile();
+  const { profile, saveProfile, isSaving } = useProfile();
   const forceReset = useOnboardingResetRequested();
   const pathname = location.split(/[?#]/, 1)[0] ?? "";
   const isStandaloneAuth = pathname.endsWith("/login") || pathname.endsWith("/signup");
@@ -84,7 +70,6 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const [birthYear, setBirthYear] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
-  const [focus, setFocus] = useState<FocusChoice | null>(null);
   const [email, setEmail] = useState(account?.email ?? "");
   const [pendingCode, setPendingCode] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -166,35 +151,20 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     setError(null);
     savingIdentity.current = true;
     try {
-    await saveProfile({
-      name: name.trim(),
-      birthDate,
-      birthTime: birthTime || undefined,
-      birthPlace: birthPlace.trim() || undefined,
-    });
-    playGesture?.("nod");
-    setStep("focus");
+      await saveProfile({
+        name: name.trim(),
+        birthDate,
+        birthTime: birthTime || undefined,
+        birthPlace: birthPlace.trim() || undefined,
+      });
+      playGesture?.("nod");
+      if (accountStep) setStep("account");
+      else finishOnboarding("");
     } catch {
       setError("Your profile could not be saved. Keep your details here and try again.");
     } finally {
       savingIdentity.current = false;
     }
-  }
-
-  function saveFocus() {
-    if (!focus) {
-      setError("Choose one area to begin with.");
-      return;
-    }
-    try {
-      window.localStorage.setItem(ONBOARDING_PREFERENCES_KEY, JSON.stringify({ focus }));
-    } catch {
-      setError(t("quality.accountSaveFailed"));
-      return;
-    }
-    setError(null);
-    if (!accountStep) { finishOnboarding(""); return; }
-    setStep("account");
   }
 
   function requestCode() {
@@ -258,7 +228,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
             <button type="button" onClick={goBack} className="hint-onboarding-icon-button" aria-label={t("common.back")}>
               <ArrowLeft size={18} />
             </button>
-            <div className="flex items-center gap-1.5" role="group" aria-label={t("quality.onboardingStep").replace("{step}", String(stepIndex))}>
+            <div className="flex items-center gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length - 1} aria-valuenow={stepIndex}
+              aria-label={translateText(step === "profile" ? "Your sky" : "Keep your space", language)}>
               {steps.slice(1).map((_, index) => index + 1).map((item) => (
                 <span key={item} className="h-1 rounded-full transition-all" style={{ width: item === stepIndex ? 28 : 7, background: item <= stepIndex ? "var(--hint-onboarding-progress-on, #7d596f)" : "var(--hint-onboarding-progress-off, rgba(74,54,68,0.16))" }} />
               ))}
@@ -291,7 +262,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
             <div className="relative z-10 mt-2">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7189]"><LocalizedText text={"A reading that starts with you"} /></p>
               <h1 className="mt-3 max-w-[350px] font-serif text-[42px] leading-[0.98] text-[#30252f]"><LocalizedText text={"A clearer signal, shaped around your sky."} /></h1>
-              <p className="mt-4 max-w-[340px] text-[14px] leading-6 text-[#796d76]"><LocalizedText text={"Share only what changes the reading. Hint uses your birth date and one intention to make the experience personal."} /></p>
+              <p className="mt-4 max-w-[340px] text-[14px] leading-6 text-[#796d76]"><LocalizedText text={"Your date sets your sun sign. Birth time and city refine your rising sign and houses."} /></p>
               <button type="button" onClick={() => setStep("profile")} className="hint-onboarding-primary mt-7" data-testid="button-start-onboarding"><LocalizedText text={" Begin "} /><ArrowRight size={17} />
               </button>
               <p className="mt-3 text-center text-[10.5px] text-[#9a8d95]"><LocalizedText text={"About 60 seconds"} /></p>
@@ -344,31 +315,6 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
               <LocalizedText text={isSaving ? "Saving..." : "Continue"} /> <ArrowRight size={17} />
             </button>
             <p className="mt-4 text-[11px] leading-5 text-[#958890]"><LocalizedText text={"Time and city are optional. You can add or change them later from Profile."} /></p>
-          </section>
-        ) : null}
-
-        {step === "focus" ? (
-          <section className="hint-onboarding-step">
-            <StepHeading eyebrow="One intention" title="What should Hint notice first?" body="Choose the area you want your first readings to lean toward. You can change this later." />
-            <div className="mt-8 grid gap-3" role="radiogroup" aria-label={translateText("Reading focus", language)}>
-              {FOCUS_OPTIONS.map((option) => {
-                const Icon = option.icon;
-                const selected = focus === option.id;
-                return (
-                  <button key={option.id} type="button" role="radio" aria-checked={selected} onClick={() => { setFocus(option.id); setError(null); }} className="hint-onboarding-choice" data-selected={selected ? "true" : "false"} data-testid={`onboarding-focus-${option.id}`}>
-                    <span className="hint-onboarding-choice-icon"><Icon size={18} strokeWidth={1.7} /></span>
-                    <span className="min-w-0 flex-1 text-left">
-                      <span className="block text-[14px] font-semibold text-[#3d3039]"><LocalizedText text={option.label} /></span>
-                      <span className="mt-0.5 block text-[11.5px] text-[#8a7a84]"><LocalizedText text={option.detail} /></span>
-                    </span>
-                    <span className="hint-onboarding-radio">{selected ? <Check size={13} /> : null}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <InlineError message={error} />
-            <button type="button" onClick={saveFocus} className="hint-onboarding-primary mt-7" data-testid="button-save-onboarding-focus"><LocalizedText text={" Continue "} /><ArrowRight size={17} />
-            </button>
           </section>
         ) : null}
 
