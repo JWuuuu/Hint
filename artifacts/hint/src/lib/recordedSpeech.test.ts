@@ -21,6 +21,17 @@ class Recorder {
   }
 }
 const callbacks = () => ({ language: "en-US", onStart: vi.fn(), onProcessing: vi.fn(), onTranscript: vi.fn(), onError: vi.fn(), onEnd: vi.fn() });
+function meter() {
+  const sound = { rms: 0 };
+  vi.stubGlobal("window", { AudioContext: class {
+    state = "running";
+    createAnalyser() { return { fftSize: 2048, getFloatTimeDomainData: (samples: Float32Array) => samples.fill(sound.rms) }; }
+    createMediaStreamSource() { return { connect: vi.fn() }; }
+    async resume() {}
+    async close() {}
+  } });
+  return sound;
+}
 beforeEach(() => {
   vi.useFakeTimers(); trackStop.mockClear(); api.fetch.mockReset(); microphone.mockReset();
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: microphone } });
@@ -149,8 +160,8 @@ it("reports microphone permission errors separately from service failures", asyn
   expect(options.onError).toHaveBeenCalledExactlyOnceWith("permission");
 });
 
-it("rejects oversized recordings without uploading audio", async () => {
-  const options = callbacks(); await startRecordedSpeech(options);
+it.each([false, true])("rejects oversized recordings without uploading audio (keepListening=%s)", async keepListening => {
+  const options = callbacks(); await startRecordedSpeech({ ...options, keepListening });
   recording.ondataavailable?.({ data: new Blob([new Uint8Array(4 * 1024 * 1024 + 1)]) });
   expect(api.fetch).toHaveBeenCalledTimes(1);
   expect(options.onError).toHaveBeenCalledExactlyOnceWith("failed");
@@ -211,10 +222,51 @@ it("reports a failed upload as a network error and ignores a later stop", async 
   expect(options.onError).toHaveBeenCalledExactlyOnceWith("network"); expect(options.onEnd).toHaveBeenCalledOnce();
 });
 
-it("caps recording time even when silence detection is unavailable", async () => {
-  const options = callbacks(); await startRecordedSpeech(options);
-  await vi.advanceTimersByTimeAsync(45000);
+it.each([false, true])("caps recording time even when silence detection is unavailable (keepListening=%s)", async keepListening => {
+  const options = callbacks(); await startRecordedSpeech({ ...options, keepListening });
+  await vi.advanceTimersByTimeAsync((keepListening ? 300_000 : 45_000) - 1);
+  expect(recording.state).toBe("recording");
+  expect(options.onEnd).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
   expect(options.onTranscript).toHaveBeenCalledOnce();
+  expect(options.onEnd).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])("allows the mode's initial quiet period (keepListening=%s)", async keepListening => {
+  meter();
+  const options = callbacks(); await startRecordedSpeech({ ...options, keepListening });
+  const limit = keepListening ? 60_000 : 12_100;
+  await vi.advanceTimersByTimeAsync(limit - 1);
+  expect(recording.state).toBe("recording");
+  expect(options.onError).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(options.onError).toHaveBeenCalledExactlyOnceWith("no-speech");
+  expect(options.onEnd).toHaveBeenCalledOnce();
+  expect(api.fetch).toHaveBeenCalledTimes(1);
+});
+
+it.each([false, true])("ends after the mode's quiet period following speech (keepListening=%s)", async keepListening => {
+  const sound = meter(); sound.rms = 0.1;
+  const options = callbacks(); await startRecordedSpeech({ ...options, keepListening });
+  await vi.advanceTimersByTimeAsync(5000);
+  sound.rms = 0;
+  await vi.advanceTimersByTimeAsync((keepListening ? 60_000 : 1600) - 1);
+  expect(recording.state).toBe("recording");
+  expect(options.onEnd).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(options.onError).not.toHaveBeenCalled();
+  expect(options.onTranscript).toHaveBeenCalledExactlyOnceWith("An actual transcript");
+  expect(options.onEnd).toHaveBeenCalledOnce();
+});
+
+it("caps continuous speech at five minutes when keepListening is on", async () => {
+  const sound = meter(); sound.rms = 0.1;
+  const options = callbacks(); await startRecordedSpeech({ ...options, keepListening: true });
+  await vi.advanceTimersByTimeAsync(300_000 - 1);
+  expect(recording.state).toBe("recording");
+  await vi.advanceTimersByTimeAsync(1);
+  expect(options.onError).not.toHaveBeenCalled();
+  expect(options.onTranscript).toHaveBeenCalledExactlyOnceWith("An actual transcript");
   expect(options.onEnd).toHaveBeenCalledOnce();
 });
 

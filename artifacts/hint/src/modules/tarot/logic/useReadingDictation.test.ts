@@ -61,6 +61,23 @@ it("a voice restarts the quiet minute; room noise does not", async () => {
   expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("Still thinking");
 });
 
+it("ends after one quiet minute despite identical transcripts every ten seconds for two minutes", async () => {
+  const view = setup();
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("My question"); });
+  for (let elapsed = 10_000; elapsed <= 120_000; elapsed += 10_000) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+      callbacks.onTranscript("My question");
+    });
+    if (elapsed < SILENCE_LIMIT_MS) expect(view.result.current.status).toBe("listening");
+    else {
+      expect(view.result.current.status).toBe("idle");
+      expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("My question");
+    }
+  }
+});
+
 it("closes quietly after a minute when nothing was said", async () => {
   const view = setup("An unfinished draft");
   await act(async () => view.result.current.start());
