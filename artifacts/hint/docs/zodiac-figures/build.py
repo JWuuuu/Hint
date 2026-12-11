@@ -3,7 +3,8 @@
 Source: the constellation stick figures and star magnitudes in d3-celestial
 (https://github.com/ofrohn/d3-celestial, BSD-3-Clause, (c) 2015 Olaf Frohn).
 Get the data with `npm pack d3-celestial@0.7.35 && tar xzf d3-celestial-0.7.35.tgz`
-and run `python3 build.py path/to/package/data`. Prints the TypeScript table.
+and run `python3 build.py path/to/package/data`. Prints the two TypeScript tables
+(ZODIAC_FIGURES and SIMPLE_FIGURES in src/modules/me/components/Constellation.tsx).
 
 Each figure is projected around its own centre (gnomonic), north up and east
 to the left, then turned to stand the way Jack's reference charts show it
@@ -27,9 +28,21 @@ W, H, PAD = 200, 120, 14
 def magnitude(lon, lat):
     return min(catalog, key=lambda s: (s[0][0] - lon) ** 2 + (s[0][1] - lat) ** 2)[1]
 
-def figure(cid, name):
+# Simpler figures for signs too crowded to read when drawn small. Sagittarius: the Teapot, its eight brightest
+# stars (Alnasl, Kaus Media, Kaus Australis, Kaus Borealis, Phi, Nunki, Tau, Ascella; lon = RA in degrees, -180..180).
+SIMPLE = {
+    "sagittarius": {
+        "stars": [(-88.548, -30.4241), (-84.7515, -29.8281), (-83.957, -34.3846), (-83.0073, -25.4217),
+                  (-78.5859, -26.9908), (-76.1836, -26.2967), (-73.265, -27.6704), (-74.347, -29.8801)],
+        "lines": [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4), (4, 1), (4, 5), (5, 6), (6, 7), (7, 4), (7, 2)],
+    },
+}
+
+def figure(cid, name, simple=False):
     stars, segs, index = [], [], {}
-    for polyline in next(f for f in lines["features"] if f["id"] == cid)["geometry"]["coordinates"]:
+    if simple:
+        stars, segs = list(SIMPLE[name]["stars"]), list(SIMPLE[name]["lines"])
+    for polyline in ([] if simple else next(f for f in lines["features"] if f["id"] == cid)["geometry"]["coordinates"]):
         previous = None
         for lon, lat in polyline:
             key = (round(lon, 3), round(lat, 3))
@@ -57,10 +70,15 @@ def figure(cid, name):
         out.append((round(W / 2 + (x - mx) * scale), round(H / 2 + (y - my) * scale), round(r, 1)))
     return out, segs
 
-rows = []
-for cid, name in ORDER:
-    stars, segs = figure(cid, name)
-    s = ", ".join(f"[{x}, {y}, {r}]" for x, y, r in stars)
-    l = ", ".join(f"[{a}, {b}]" for a, b in segs)
-    rows.append(f"  {name}: {{\n    stars: [{s}],\n    lines: [{l}],\n  }},")
-print("\n".join(rows))
+def table(simple):
+    rows = []
+    for cid, name in ORDER:
+        if simple and name not in SIMPLE: continue
+        stars, segs = figure(cid, name, simple)
+        s = ", ".join(f"[{x}, {y}, {r}]" for x, y, r in stars)
+        l = ", ".join(f"[{a}, {b}]" for a, b in segs)
+        rows.append(f"  {name}: {{\n    stars: [{s}],\n    lines: [{l}],\n  }},")
+    return "\n".join(rows)
+
+print("// ZODIAC_FIGURES"); print(table(False))
+print("// SIMPLE_FIGURES"); print(table(True))

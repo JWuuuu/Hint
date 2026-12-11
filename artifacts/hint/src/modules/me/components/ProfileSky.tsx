@@ -10,8 +10,8 @@ import { useCardCollection } from "../../../shared/hooks/useCardCollection";
 import type { ZodiacSign } from "../../../types/astrology";
 import { signName } from "../../astrology/astrologyLibrary";
 import { ME_COPY, ME_LOCALES } from "../meCopy";
-import { Constellation, UNWRITTEN, ZODIAC_FIGURES, sunSignFromDate, type Figure } from "./Constellation";
-import { placeSignClear, traceSign, type PlacedSign } from "./profileSign";
+import { Constellation, SIMPLE_FIGURES, UNWRITTEN, ZODIAC_FIGURES, sunSignFromDate, type Figure } from "./Constellation";
+import { placeSignClear, starSpacing, traceSign, type PlacedSign } from "./profileSign";
 import { textClearance, type TextBox } from "../../../components/app/constellationBackground";
 import { birthTimeLabel } from "./ProfileCard";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
@@ -25,6 +25,8 @@ type SkyLayout = { width: number; height: number; sign: PlacedSign | null; words
 
 /** How far past its glow a star of the sign starts to fade out near words, in px. */
 const CLEARANCE = 10;
+/** Below this spacing between neighbouring stars (px), or this share of the sign lit, a sign with a simpler figure uses it. */
+const ROOMY_PX = 30, CLEAR_SHARE = 0.8;
 /** A real star's glint: four soft rays, in a 16 px box. */
 const GLINT = "M8 .8C8.6 5.4 10.6 7.4 15.2 8 10.6 8.6 8.6 10.6 8 15.2 7.4 10.6 5.4 8.6.8 8 5.4 7.4 7.4 5.4 8 .8Z";
 
@@ -62,7 +64,7 @@ function readSkyWords(scope: HTMLElement, svg: SVGSVGElement): TextBox[] {
  * a star that would sit on or near them stays dark. So it can shine without
  * covering anything people read, on every phone, language and text size.
  */
-function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyLayout | null {
+function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure, simple?: Figure): SkyLayout | null {
   const [layout, setLayout] = useState<SkyLayout | null>(null);
   useLayoutEffect(() => {
     const node = root.current;
@@ -80,7 +82,11 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
       const bottom = Math.max(box.height - 4, dock ? dock.top - (box.top + scrolled) - 10 : 0);
       const words = readSkyWords(node, svg);
       const lit = (x: number, y: number, r: number) => textClearance(words, x, y, r * 2.6 + CLEARANCE);
-      const sign = placeSignClear(figure, { left: 2, top, width: box.width - 4, height: bottom - top }, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" });
+      const place = (drawn: Figure) => placeSignClear(drawn, { left: 2, top, width: box.width - 4, height: bottom - top }, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" });
+      let sign = place(figure);
+      // A sign whose stars would sit too close together here, or mostly behind words, is drawn as its simpler figure.
+      const crowded = sign !== null && (starSpacing(sign.stars) < ROOMY_PX || sign.lit < CLEAR_SHARE);
+      if (simple && crowded) sign = place(simple) ?? sign;
       const shown = sign?.stars.map(star => lit(star.x, star.y, star.r)) ?? [];
       setLayout({ width: box.width, height: Math.max(box.height, bottom + 8), sign, words, shown });
     };
@@ -89,7 +95,7 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(node);
     return () => { window.removeEventListener("resize", measure); observer?.disconnect(); };
-  }, [root, figure]);
+  }, [root, figure, simple]);
   return layout;
 }
 
@@ -170,7 +176,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const time = hasBirth && profile?.birthTime ? birthTimeLabel(profile.birthTime, locale) : null;
   const place = profile?.birthPlace?.trim() || null;
   const sun = calculated ?? (hasBirth ? sunSignFromDate(profile!.birthDate) : null);
-  const sky = useSkyLayout(root, sun ? ZODIAC_FIGURES[sun] : UNWRITTEN);
+  const sky = useSkyLayout(root, sun ? ZODIAC_FIGURES[sun] : UNWRITTEN, sun ? SIMPLE_FIGURES[sun] : undefined);
   const mask = `me-sign-clear-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const placed = sky?.sign ?? null;
   const trace = useMemo(() => (placed ? traceSign(placed.stars, placed.lines, TRACE_MS) : null), [placed]);
@@ -217,7 +223,8 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
           <rect width={sky.width} height={sky.height} fill="white" />
           {sky.words.map((word, index) => <rect key={index} x={word.left - 8} y={word.top - 6} width={word.right - word.left + 16} height={word.bottom - word.top + 12} rx={7} fill="#2e2e2e" />)}
         </mask></defs>
-        <g className="me-sign" mask={`url(#${mask})`} data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined} data-join={show.joining || undefined}>
+        <g className="me-sign" mask={`url(#${mask})`} data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined} data-join={show.joining || undefined}
+          data-stars={sky.sign.stars.length} data-spacing={Math.round(starSpacing(sky.sign.stars))}>
           {/* Now and then the light runs through the sign from one end, line after line, and the figure appears; then it lets go. */}
           <g className="me-sign-lines">{trace?.lines.map(({ from, to, at, draw }) => {
             const a = sky.sign!.stars[from]!, b = sky.sign!.stars[to]!;

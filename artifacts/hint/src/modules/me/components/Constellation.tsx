@@ -63,6 +63,18 @@ export const ZODIAC_FIGURES: Record<ZodiacSign, Figure> = {
   },
 };
 
+/**
+ * Simpler figures for signs too crowded to read when there is little room. Sagittarius has 25 stars; its eight
+ * brightest make the Teapot, the shape most people find it by. Same source, turn and box as ZODIAC_FIGURES, from
+ * the same build script.
+ */
+export const SIMPLE_FIGURES: Partial<Record<ZodiacSign, Figure>> = {
+  sagittarius: {
+    stars: [[110, 14, 1.8], [101, 36, 2.0], [132, 47, 2.5], [68, 42, 1.9], [75, 72, 1.7], [68, 86, 2.4], [76, 106, 1.6], [93, 101, 2.0]],
+    lines: [[0, 1], [1, 2], [2, 0], [1, 3], [3, 4], [4, 1], [4, 5], [5, 6], [6, 7], [7, 4], [7, 2]],
+  },
+};
+
 /** Before a birthday is known: a few unconnected stars, waiting to be joined. */
 export const UNWRITTEN: Figure = {
   stars: [[40, 36, 1.6], [76, 70, 2], [104, 30, 1.4], [126, 84, 1.8], [158, 50, 1.6], [60, 98, 1.2], [180, 92, 1.2]],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { UNWRITTEN, ZODIAC_FIGURES, fitFigure } from "./Constellation";
-import { placeSign, placeSignClear, traceSign } from "./profileSign";
+import { SIMPLE_FIGURES, UNWRITTEN, ZODIAC_FIGURES, fitFigure } from "./Constellation";
+import { placeSign, placeSignClear, starSpacing, traceSign } from "./profileSign";
 import type { ZodiacSign } from "../../../types/astrology";
 
 const COLUMN = { left: 10, top: 380, width: 96, height: 250 };
@@ -141,5 +141,24 @@ describe("placing the sign on Profile", () => {
     const degree = (star: number) => figure.lines.filter(([a, b]) => a === star || b === star).length;
     const hasEnd = figure.stars.some((_, star) => degree(star) === 1);
     expect(degree(trace.reach.indexOf(0))).toBe(hasEnd ? 1 : 2);
+  });
+
+  it("measures how far apart a sign's stars are drawn", () => {
+    expect(starSpacing([{ x: 0, y: 0, r: 2 }, { x: 10, y: 0, r: 2 }, { x: 40, y: 0, r: 2 }])).toBe(10);
+    expect(starSpacing([{ x: 0, y: 0, r: 2 }])).toBe(Infinity);
+  });
+
+  it("has a simpler Sagittarius that is roomier than the full one on a small page and joins into one figure", () => {
+    const simple = SIMPLE_FIGURES.sagittarius!;
+    expect(simple.stars).toHaveLength(8);
+    for (const [a, b] of simple.lines) { expect(simple.stars[a]).toBeDefined(); expect(simple.stars[b]).toBeDefined(); }
+    const small = { left: 2, top: 4, width: 371, height: 470 };
+    const full = placeSignClear(ZODIAC_FIGURES.sagittarius, small, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" })!;
+    const drawn = placeSignClear(simple, small, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" })!;
+    expect(starSpacing(drawn.stars)).toBeGreaterThan(starSpacing(full.stars) * 2);
+    // Every star is on a line, and the light reaches all of them in one run.
+    const trace = traceSign(drawn.stars, drawn.lines, 2400);
+    expect(new Set(trace.lines.flatMap(line => [line.from, line.to])).size).toBe(8);
+    expect(Math.max(...trace.reach)).toBeLessThanOrEqual(2400);
   });
 });

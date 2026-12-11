@@ -54,8 +54,11 @@ const SIZES = [1, 0.86, 0.72] as const;
 const SMALLEST = 0.6;
 /** How strongly a larger drawing is preferred (the power its size is raised to in the score). */
 const SIZE_WEIGHT = 0.85;
-/** How much of the score a sign on the far side from `side` gives up: a preference, not a rule. */
-const LEFT_LEAN = 0.18;
+/**
+ * How much of the score a sign gives up when its weight is on the far side from `side`. A preference, not a rule:
+ * the sign may span the whole page, with more of it on the preferred side.
+ */
+const LEFT_LEAN = 0.3;
 /** A star's radius is at most this share of the way to its nearest neighbour, so two glints (5 radii wide) never overlap. */
 const NEIGHBOUR_SHARE = 0.2;
 const SMALLEST_STAR = 1.2;
@@ -153,4 +156,11 @@ export function traceSign(stars: readonly SignStar[], lines: Figure["lines"], to
       return { from, to, at: reach[from]! * pace, draw: Math.max(1, length(a, b) * pace) };
     }),
   };
+}
+
+/** How far apart the sign's stars are drawn: the middle value of each star's distance to its nearest neighbour, in px. */
+export function starSpacing(stars: readonly SignStar[]): number {
+  if (stars.length < 2) return Infinity;
+  const nearest = stars.map((a, index) => Math.min(...stars.flatMap((b, other) => (other === index ? [] : [Math.hypot(a.x - b.x, a.y - b.y)])))).sort((a, b) => a - b);
+  return nearest[Math.floor(nearest.length / 2)]!;
 }
