@@ -17,7 +17,7 @@ mkdirSync(output, { recursive: true });
 // Never inherit personal provider keys, production URLs or dotenv settings.
 const env = Object.fromEntries(["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "PLAYWRIGHT_BROWSERS_PATH"].filter(key => process.env[key]).map(key => [key, process.env[key]]));
 Object.assign(env, { NODE_ENV: "test", DATABASE_URL: database, HINT_ISOLATED_DB: "1", HINT_APP_API_QA: "1",
-  HINT_ALLOWED_ORIGINS: "http://127.0.0.1:5256", HINT_ENROLLMENT_PER_IP_HOUR: "200",
+  HINT_ALLOWED_ORIGINS: "http://127.0.0.1:5256", HINT_TESTER_INVITES_REQUIRED: "1",
   HINT_TAROT_E2E: "1", API_PROXY_TARGET: "http://127.0.0.1:5057", HINT_HANDOFF_OUTPUT: output,
   HINT_QA_BUILD_DIR: assets, HINT_E2E_BASE_URL: "http://127.0.0.1:5256" });
 const children = [];
