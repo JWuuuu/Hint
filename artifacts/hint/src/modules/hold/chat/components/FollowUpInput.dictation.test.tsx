@@ -89,3 +89,25 @@ it("announces a failure, keeps the corrected draft, and a retry adds only the ne
   expect(field().value).toBe("The blue bird rests beside the quiet lake. What does it mean?");
   expect(onSend).not.toHaveBeenCalled();
 });
+
+it("offers the spoken conversation where Send would be while the box is empty, and Send once there are words", () => {
+  const open = vi.fn();
+  function Room() {
+    const [draft, setDraft] = useState("");
+    return <FollowUpInput value={draft} onValueChange={setDraft} onSend={onSend} isThinking={false} onOpenVoiceConversation={open} />;
+  }
+  render(<Room />);
+  expect(screen.queryByRole("button", { name: "common.send" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.open" }));
+  expect(open).toHaveBeenCalledTimes(1);
+  fireEvent.change(field(), { target: { value: "A typed question" } });
+  expect(screen.queryByRole("button", { name: "tarot.chatVoice.open" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "common.send" }));
+  expect(onSend).toHaveBeenCalledExactlyOnceWith("A typed question");
+});
+
+it("keeps plain Send for rooms that have no spoken conversation", () => {
+  render(<Composer />);
+  expect(screen.queryByRole("button", { name: "tarot.chatVoice.open" })).toBeNull();
+  expect(screen.getByRole("button", { name: "common.send" })).toBeTruthy();
+});

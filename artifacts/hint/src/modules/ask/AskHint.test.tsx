@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AskHint } from "./AskHint";
 
@@ -19,7 +19,10 @@ vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: st
 vi.mock("../tarot/logic/useTarotSpeechPlayback", () => ({ useTarotSpeechPlayback: () => state.speech }));
 vi.mock("../../components/mascot/HintGuide", () => ({ useHintGuideEnabled: () => true,
   HintGuideSlot: ({ context }: { context: unknown }) => <output data-testid="guide-context">{JSON.stringify(context)}</output> }));
-vi.mock("../hold/chat/components/FollowUpInput", () => ({ FollowUpInput: () => <textarea /> }));
+vi.mock("../hold/chat/components/FollowUpInput", () => ({ FollowUpInput: ({ onOpenVoiceConversation }: { onOpenVoiceConversation?: () => void }) =>
+  <><textarea /><button type="button" onClick={onOpenVoiceConversation}>open voice</button></> }));
+vi.mock("../tarot/components/TarotVoiceConversation", () => ({ TarotVoiceConversation: ({ onClose }: { onClose: () => void }) =>
+  <div data-testid="voice-conversation"><button type="button" onClick={onClose}>end voice</button></div> }));
 vi.mock("../hold/chat/components/ChatMessage", () => ({ ChatMessage: ({ message }: { message: { content: string } }) => <p>{message.content}</p> }));
 
 const scrollTo = vi.fn();
@@ -87,4 +90,19 @@ it("offers Retry for a failed request but not for a question that is too long to
   view.rerender(<AskHint />);
   expect(view.getByText("ask.error.tooLong")).toBeTruthy();
   expect(view.queryByRole("button", { name: "quality.retry" })).toBeNull();
+});
+
+it("opens the full-screen spoken conversation from the composer and lets it speak its own answers", () => {
+  const view = render(<AskHint />);
+  expect(screen.queryByTestId("voice-conversation")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "open voice" }));
+  expect(screen.getByTestId("voice-conversation")).toBeTruthy();
+  // The conversation's own playback is not one of the chat messages; it must not be cut off.
+  state.speech.stop.mockClear();
+  state.speech.id = "voice-conversation"; state.speech.status = "playing";
+  view.rerender(<AskHint />);
+  expect(state.speech.stop).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "end voice" }));
+  expect(screen.queryByTestId("voice-conversation")).toBeNull();
+  expect(state.speech.stop).toHaveBeenCalled();
 });

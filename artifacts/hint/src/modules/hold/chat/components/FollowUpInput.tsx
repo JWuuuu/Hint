@@ -6,7 +6,7 @@ import {
   forwardRef,
   type KeyboardEvent,
 } from "react";
-import { Mic, SendHorizontal } from "lucide-react";
+import { AudioLines, Mic, SendHorizontal } from "lucide-react";
 import { VoiceRecordingBar } from "../../../../components/voice/VoiceRecordingBar";
 import { useReadingDictation } from "../../../tarot/logic/useReadingDictation";
 import { IVORY } from "../../atmosphere";
@@ -19,6 +19,8 @@ interface Props {
   isThinking: boolean;
   disabled?: boolean;
   onVoiceStatusChange?: (status: "idle" | "starting" | "listening" | "processing") => void;
+  /** When given, an empty box offers a spoken conversation where Send would be. */
+  onOpenVoiceConversation?: () => void;
 }
 
 export interface FollowUpInputHandle {
@@ -27,7 +29,7 @@ export interface FollowUpInputHandle {
 }
 
 export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
-  function FollowUpInput({ onSend, isThinking, disabled, value, onValueChange, onVoiceStatusChange }, ref) {
+  function FollowUpInput({ onSend, isThinking, disabled, value, onValueChange, onVoiceStatusChange, onOpenVoiceConversation }, ref) {
     const [localText, setLocalText] = useState("");
     const text = value ?? localText;
     const setText = (next: string) => { setLocalText(next); onValueChange?.(next); };
@@ -120,7 +122,12 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
               className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full disabled:opacity-40" style={{ color: IVORY.body }}>
               <Mic size={18} />
             </button>
-            <button
+            {onOpenVoiceConversation && !text.trim() && !isThinking && !disabled ? <button type="button" onClick={onOpenVoiceConversation}
+              aria-label={t("tarot.chatVoice.open")} title={t("tarot.chatVoice.open")}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 transition-[opacity,transform] duration-150 ease-out hover:opacity-90 active:scale-[0.96]"
+              style={{ color: "#08070B", background: "linear-gradient(145deg, rgba(243,212,144,0.98), rgba(122,226,214,0.92))" }}>
+              <AudioLines size={18} aria-hidden />
+            </button> : <button
               type="button"
               onClick={submit}
               disabled={!canSend}
@@ -134,7 +141,7 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
               aria-label={t("common.send")}
             >
               <SendHorizontal size={16} />
-            </button>
+            </button>}
           </>}
         </div>
       </div>

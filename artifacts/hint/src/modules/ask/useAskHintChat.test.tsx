@@ -326,3 +326,14 @@ it("retrying a failed save keeps turns another tab saved in the meantime", async
     .toEqual(["Other tab question", "Other tab answer", "Question here", "Answer here"]);
   view.unmount();
 });
+it("hands the caller Hint's answer when one arrives, and null when none does", async () => {
+  send.mockResolvedValueOnce({ message: "  A fictional answer.  ", source: "api" }).mockRejectedValueOnce(new Error("503"));
+  const view = renderHook(() => useAskHintChat());
+  let answer: string | null | undefined;
+  await act(async () => { answer = await view.result.current.sendMessage("First question"); });
+  expect(answer).toBe("A fictional answer.");
+  await act(async () => { answer = await view.result.current.sendMessage("Second question"); });
+  expect(answer).toBeNull();
+  await act(async () => { answer = await view.result.current.sendMessage("   "); });
+  expect(answer).toBeNull();
+});

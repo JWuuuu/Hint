@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, MessageSquareText, Mic, MicOff, Pause, Play, RotateCcw, X } from "lucide-react";
 import { Dialog, DialogSurface, DialogTitle } from "../../../components/ui/dialog";
 import { ConstellationBackdrop } from "../../../components/app/ConstellationBackdrop";
@@ -9,6 +9,9 @@ import type { useTarotSpeechPlayback } from "../logic/useTarotSpeechPlayback";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
 import { HintGuideSlot } from "../../../components/mascot/HintGuide";
 import { voiceGuideContext } from "../../../components/mascot/hintGuideContext";
+import { VoiceWave } from "../../../components/voice/VoiceRecordingBar";
+// The Ask room opens this conversation too, without the reading chat that used to bring its styles.
+import "./tarot-reading-layout.css";
 
 type Phase = "starting" | "listening" | "preparing" | "thinking" | "speaking" | "paused" | "error";
 
@@ -34,6 +37,12 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
   const session = useRef<HintSpeechSession | null>(null);
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishTurn = useRef<(() => void) | null>(null);
+  // Live loudness for the wave under the status line, so a person can see they are heard.
+  const levelListeners = useRef(new Set<(level: number) => void>());
+  const subscribeLevel = useCallback((listener: (level: number) => void) => {
+    levelListeners.current.add(listener);
+    return () => { levelListeners.current.delete(listener); };
+  }, []);
   const current = useRef({ onSend, playback, language, t });
   current.current = { onSend, playback, language, t };
 
@@ -115,6 +124,10 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
           if (silence.current) clearTimeout(silence.current);
           setPhase("preparing");
           setNotice(current.current.t("tarot.voice.processing"));
+        },
+        onLevel: level => {
+          if (!active() || finished) return;
+          for (const listener of levelListeners.current) listener(level);
         },
         onTranscript: value => {
           if (!active() || finished) return;
@@ -200,6 +213,9 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
             <p role="status" className="font-sans text-[22px] font-semibold">{t(`tarot.chatVoice.${displayPhase}`)}</p>
             <p className="max-w-xs font-sans text-[13px] leading-5 text-[var(--reading-muted)]">{t(`tarot.chatVoice.${displayPhase}Hint`)}</p>
           </div>
+          {listening && <div className="w-52 max-w-full shrink-0 text-[var(--reading-accent)]">
+            <VoiceWave status={phase === "listening" ? "listening" : "starting"} subscribeLevel={subscribeLevel} label={t(`tarot.chatVoice.${displayPhase}`)} />
+          </div>}
           <div id="tarot-voice-transcript" ref={transcriptRef} hidden={!showTranscript} role="region" aria-label={t("tarot.chatVoice.transcript")}
             className="min-h-16 w-full max-w-md overflow-y-auto rounded-2xl border border-[#b997c9]/25 bg-[var(--reading-transcript)] p-4 font-sans text-[14px] leading-6 [overflow-wrap:anywhere]">
             {!turns.length && !transcript && <p className="text-center text-[var(--reading-muted)]">{t("tarot.chatVoice.transcriptEmpty")}</p>}

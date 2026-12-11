@@ -34,7 +34,8 @@ export interface UseAskHintChatResult {
   retrySaveHistory: () => void;
   newConversation: () => void;
   openConversation: (id: string) => void;
-  sendMessage: (text: string) => Promise<void>;
+  /** Resolves with Hint's answer once it is in the conversation, or null when none arrived. */
+  sendMessage: (text: string) => Promise<string | null>;
 }
 
 function readStatus(error: unknown): number | null {
@@ -175,19 +176,19 @@ export function useAskHintChat(): UseAskHintChatResult {
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
-      if (inFlightRef.current) return;
+      if (!trimmed) return null;
+      if (inFlightRef.current) return null;
 
       if (limitedUntil > Date.now()) {
         setError(t("ask.error.limit"));
         setCanRetry(true);
-        return;
+        return null;
       }
 
       if (trimmed.length > ASK_FOLLOW_UP_MAX_CHARS) {
         setError(t("ask.error.tooLong").replace("{count}", String(ASK_FOLLOW_UP_MAX_CHARS)));
         setCanRetry(false);
-        return;
+        return null;
       }
 
       beginVisit();
@@ -221,7 +222,7 @@ export function useAskHintChat(): UseAskHintChatResult {
           messages: buildAskContext(messages),
           followUp: trimmed,
         }, { signal: request.signal }), request.signal));
-        if (requestGeneration !== generation.current) return;
+        if (requestGeneration !== generation.current) return null;
         setDraftError(!clearTextDraft(draftKey, submitted));
         if (draftRef.current?.revision === submitted.revision) {
           draftRef.current = null;
@@ -238,8 +239,9 @@ export function useAskHintChat(): UseAskHintChatResult {
           createdAt: conversation.current?.createdAt ?? userMessage.createdAt, updatedAt: assistantMessage.createdAt,
           messages: [...withUser, assistantMessage] });
         setConversationLocation(saved.id);
+        return reply.message;
       } catch (e) {
-        if (requestGeneration !== generation.current) return;
+        if (requestGeneration !== generation.current) return null;
         const status = readStatus(e);
         const msg = e instanceof Error ? e.message : String(e ?? "");
         if (status === 429) {
@@ -261,6 +263,7 @@ export function useAskHintChat(): UseAskHintChatResult {
         }
         // Roll the user message back out so the user can retry without a stranded turn
         setMessages(messages);
+        return null;
       } finally {
         window.clearTimeout(timeout);
         if (requestGeneration === generation.current) {

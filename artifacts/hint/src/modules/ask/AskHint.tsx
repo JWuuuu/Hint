@@ -17,6 +17,7 @@ import { askGuideContext } from "../../components/mascot/hintGuideContext";
 import { useHintTyping } from "../../components/mascot/useHintTyping";
 import { useTarotSpeechPlayback } from "../tarot/logic/useTarotSpeechPlayback";
 import { useAskComposerVisibility } from "./useAskComposerVisibility";
+import { TarotVoiceConversation } from "../tarot/components/TarotVoiceConversation";
 
 /**
  * Ask Hint — a standalone ambient chat. No cards on the table, no
@@ -37,12 +38,17 @@ export function AskHint() {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const typing = useHintTyping(chat.draft ?? "");
   const [voiceStatus, setVoiceStatus] = useState<"idle" | "starting" | "listening" | "processing">("idle");
+  // The full-screen spoken conversation; it speaks Hint's answers itself.
+  const [voiceConversationOpen, setVoiceConversationOpen] = useState(false);
   const guideContext = { ...askGuideContext({ messageCount: chat.messages.length, thinking: chat.isThinking,
     lastRole: chat.messages.at(-1)?.role, error: chat.error, typing: typing && voiceStatus === "idle", keyboardOpen,
     playbackStatus: speechInConversation && !chat.isThinking ? speech.status : "idle" }),
     ...(voiceStatus !== "idle" ? { phase: voiceStatus === "listening" ? "listening" as const : "preparing" as const } : {}) };
   useEffect(() => { if (voiceStatus !== "idle") speech.stop(); }, [voiceStatus, speech.stop]);
-  useEffect(() => { if (speech.id && (!speechInConversation || chat.isThinking)) speech.stop(); }, [speech.id, speechInConversation, chat.isThinking, speech.stop]);
+  useEffect(() => {
+    if (voiceConversationOpen) return;
+    if (speech.id && (!speechInConversation || chat.isThinking)) speech.stop();
+  }, [voiceConversationOpen, speech.id, speechInConversation, chat.isThinking, speech.stop]);
   useEffect(() => subscribeToAskHistory(() => setHistory(listAskHistory(getAnonId()))), []);
 
   useEffect(() => {
@@ -221,7 +227,10 @@ export function AskHint() {
           isThinking={chat.isThinking}
           disabled={chat.isLimited}
           onVoiceStatusChange={setVoiceStatus}
+          onOpenVoiceConversation={() => { speech.stop(); setVoiceConversationOpen(true); }}
         />
+        {voiceConversationOpen && <TarotVoiceConversation onSend={chat.sendMessage} busy={chat.isThinking} playback={speech}
+          onClose={() => { speech.stop(); setVoiceConversationOpen(false); }} />}
       </div>
     </div>
   );

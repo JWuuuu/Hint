@@ -28,7 +28,7 @@
   background: currentColor;
   opacity: 0.55;
 }
-.hint-voice-bar[data-status="listening"] .hint-voice-wave > span { opacity: 0.9; }
+.hint-voice-wave[data-status="listening"] > span { opacity: 0.9; }
 .hint-voice-action {
   display: grid;
   flex: 0 0 44px;
