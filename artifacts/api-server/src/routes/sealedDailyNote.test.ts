@@ -76,6 +76,19 @@ it("reads, edits and clears a confirmed note after UTC midnight without disclosi
   expect(fixture.pulls).toMatchObject([{ isFlipped: false, note: "" }]);
 });
 
+it("accepts a retry at midnight when the original save response was lost", async () => {
+  const draft = { note: "Just before midnight", editedAt: before };
+  await request("PATCH", draft);
+  vi.setSystemTime(new Date(midnight));
+  const retried = await request("PATCH", draft);
+  expect(retried).toEqual({ status: 200, data: {
+    anonId: "owner", pullDate: date, createdAt: before, isFlipped: false, noteOnly: true, note: draft.note,
+  } });
+  expect(await request("POST")).toEqual(retried);
+  expect(fixture.pulls).toHaveLength(1);
+  expect(fixture.receipt.openedAt).toBeNull();
+});
+
 it("keeps reveal, receipt and sync requests expired even with an existing note", async () => {
   await request("PATCH", { note: "Saved" });
   vi.setSystemTime(new Date(midnight));
