@@ -2711,16 +2711,16 @@ function RitualShuffleStep({
 }
 
 
-const CUT_TWO_WAY_SPLIT_SECONDS = 0.56;
-const CUT_TWO_WAY_HOLD_SECONDS = 0.36;
+const CUT_TWO_WAY_SPLIT_SECONDS = 0.4592;
+const CUT_TWO_WAY_HOLD_SECONDS = 0.2952;
 // The riffle: from the first card leaving a half to the last card landing.
-const CUT_RIFFLE_SECONDS = 3;
+const CUT_RIFFLE_SECONDS = 2.46;
 // Each card's own flight from its half to the centre stack.
-const CUT_RIFFLE_CARD_SECONDS = 0.34;
+const CUT_RIFFLE_CARD_SECONDS = 0.2788;
 // Cards land a few pixels to their own side, so the interleave reads as a riffle
 // until the deck is squared.
 const CUT_RIFFLE_JOG_PX = 3;
-const CUT_SQUARE_SECONDS = 0.24;
+const CUT_SQUARE_SECONDS = 0.1968;
 const CUT_CARD_SIZE = "h-[134px] w-[84px] min-[430px]:h-[150px] min-[430px]:w-[94px]";
 // Cut packets are larger than the gathered wash card they replace. Each packet
 // starts at that card's scale (WASH_CARD_SIZE / CUT_CARD_SIZE, same centre) and
