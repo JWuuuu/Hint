@@ -2,6 +2,10 @@ import type { HintLanguage } from "./i18n";
 
 export const DEMO_RELIABILITY_COPY: Record<HintLanguage, Record<string, string>> = {
   en: {
+    "dailyPull.sealed": "Today’s card is still sealed.",
+    "dailyPull.goToToday": "Go to Today",
+    "dailyPull.reflection": "These symbolic scores and suggestions are for reflection. A new card arrives at 00:00 UTC.",
+    "dailyPull.periodMethod": "Symbolic scores cover the whole period. Best day has the highest score. Days read counts dates with saved readings.",
     "home.savedOffline": "Saved on this phone. Reconnect to refresh.",
     "tarot.flow.chat.fallback": "Your personal reading is unavailable. These are general card meanings. Your question and cards are kept for retry.",
     "tarot.chatVoice.retryQuestion": "Resend question",
@@ -11,6 +15,10 @@ export const DEMO_RELIABILITY_COPY: Record<HintLanguage, Record<string, string>>
     "tarot.flow.question.eyebrow": "Tarot Room",
   },
   zh: {
+    "dailyPull.sealed": "今天的牌还没翻开。",
+    "dailyPull.goToToday": "前往「今天」",
+    "dailyPull.reflection": "分数和建议仅供反思。每天 UTC 00:00 更新一张牌。",
+    "dailyPull.periodMethod": "象征性分数涵盖整个时段。最佳日期指分数最高的那天，读取天数只统计保存过解读的日期。",
     "home.savedOffline": "已保存在这台手机上，联网后可刷新。",
     "tarot.flow.chat.fallback": "暂时无法获取你的专属解读。下方是通用牌义，问题和牌组已保留，可以重试。",
     "tarot.chatVoice.retryQuestion": "重发问题",
@@ -20,6 +28,10 @@ export const DEMO_RELIABILITY_COPY: Record<HintLanguage, Record<string, string>>
     "tarot.flow.question.eyebrow": "塔罗房间",
   },
   es: {
+    "dailyPull.sealed": "Tu carta de hoy sigue cerrada.",
+    "dailyPull.goToToday": "Ir a Hoy",
+    "dailyPull.reflection": "Las puntuaciones simbólicas y los consejos invitan a reflexionar. Cada día llega una carta a las 00:00 UTC.",
+    "dailyPull.periodMethod": "Las puntuaciones simbólicas abarcan todo el período. El mejor día tiene la mayor puntuación. Los días leídos cuentan solo las fechas con lecturas guardadas.",
     "home.savedOffline": "Guardado en este teléfono. Conéctate para actualizar.",
     "tarot.flow.chat.fallback": "Tu lectura personal no está disponible. Estos son significados generales. Tu pregunta y tus cartas se conservan para reintentar.",
     "tarot.chatVoice.retryQuestion": "Reenviar pregunta",
@@ -29,6 +41,10 @@ export const DEMO_RELIABILITY_COPY: Record<HintLanguage, Record<string, string>>
     "tarot.flow.question.eyebrow": "Sala de tarot",
   },
   ja: {
+    "dailyPull.sealed": "今日のカードはまだ開いていません。",
+    "dailyPull.goToToday": "「今日」へ",
+    "dailyPull.reflection": "スコアとアドバイスは振り返りのための目安です。毎日 00:00 UTC に新しいカードが届きます。",
+    "dailyPull.periodMethod": "スコアは期間全体の象徴的な目安です。最高得点の日をベストデーとし、リーディングを保存した日だけを日数に数えます。",
     "home.savedOffline": "この端末に保存されています。接続して更新できます。",
     "tarot.flow.chat.fallback": "個別のリーディングを取得できませんでした。以下は一般的なカードの意味です。質問とカードはそのまま再試行できます。",
     "tarot.chatVoice.retryQuestion": "質問を再送",
@@ -38,6 +54,10 @@ export const DEMO_RELIABILITY_COPY: Record<HintLanguage, Record<string, string>>
     "tarot.flow.question.eyebrow": "タロットルーム",
   },
   ko: {
+    "dailyPull.sealed": "오늘의 카드는 아직 열지 않았어요.",
+    "dailyPull.goToToday": "오늘로 이동",
+    "dailyPull.reflection": "상징적인 점수와 조언을 돌아보는 데 활용하세요. 매일 00:00 UTC에 새 카드가 도착해요.",
+    "dailyPull.periodMethod": "상징적인 점수는 전체 기간을 다뤄요. 가장 좋은 날은 점수가 가장 높은 날이에요. 읽은 날은 리딩을 저장한 날짜만 세요.",
     "home.savedOffline": "이 휴대폰에 저장되어 있어요. 연결 후 새로고침하세요.",
     "tarot.flow.chat.fallback": "개인 리딩을 불러오지 못했어요. 아래는 일반적인 카드 의미예요. 질문과 카드는 그대로 다시 시도할 수 있어요.",
     "tarot.chatVoice.retryQuestion": "질문 다시 보내기",

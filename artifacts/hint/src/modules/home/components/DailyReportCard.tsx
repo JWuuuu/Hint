@@ -52,7 +52,7 @@ interface DailyReportCardProps {
   cardOverride?: DailyPull | null;
   dateOverride?: Date;
   dailyHistory?: DailyCardMemory[];
-  statusMessage?: string;
+  statusMessage?: ReactNode;
 }
 
 function ScoreBar({ score }: { score: DailyScore }) {
@@ -428,7 +428,7 @@ export function DailyReportCard({
             </h2>
             {detailed ? (
               <p className="hint-report-method mt-2 max-w-xl font-sans text-[11px] leading-relaxed sm:text-[12px]" style={{ color: "var(--hint-muted)" }}>
-                {t("dailyPull.method")}
+                {t("dailyPull.reflection")}
               </p>
             ) : null}
           </div>

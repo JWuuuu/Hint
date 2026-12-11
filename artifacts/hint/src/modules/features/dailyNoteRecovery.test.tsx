@@ -5,7 +5,7 @@ import type { DailyPull } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
 import { readTextDraft, textDraftKey } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, open: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
   useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPull) => void }) => state.draws.push(callbacks.onSuccess) }),
   useUpdateDailyPull: () => ({ mutateAsync: state.update, isPending: false }),
@@ -16,11 +16,14 @@ vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => "2026-09-
 vi.mock("../../lib/dailyReceipts", () => ({
   getCachedDailyReceipt: () => null,
   getSavedOpenedDailyReceipt: () => null,
-  getOrCreateDailyReceipt: () => state.receipt ? Promise.resolve(state.receipt) : new Promise(() => {}),
+  getOrCreateDailyReceipt: () => {
+    if (state.offline) return Promise.reject(new Error("offline"));
+    return state.receipt ? Promise.resolve(state.receipt) : new Promise(() => {});
+  },
   openDailyReceipt: state.open,
   subscribeToDailyReceiptFallbacks: () => () => {},
 }));
-vi.mock("../home/components/DailyReportCard", () => ({ DailyReportCard: ({ cardOverride }: { cardOverride?: { cardId: string } }) => <div data-testid="daily-card" data-card-id={cardOverride?.cardId}>Daily card</div> }));
+vi.mock("../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => <button>Keep card</button> }));
 vi.mock("../../lib/i18n", async importOriginal => {
   const original = await importOriginal<typeof import("../../lib/i18n")>();
   return { ...original, useLanguage: () => ({ language: "en", t: (key: string) => original.TRANSLATIONS.en[key] ?? key }) };
@@ -34,7 +37,7 @@ const draftKey = textDraftKey("daily", "note-recovery-fixture", "2026-09-10");
 
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "note-recovery-fixture");
-  state.receipt = null; state.open.mockReset();
+  state.receipt = null; state.offline = false; state.open.mockReset();
   state.draws.length = 0; state.update.mockReset();
 });
 afterEach(cleanup);
@@ -42,9 +45,12 @@ afterEach(cleanup);
 it("does not display an assigned card until the server has saved its reveal", async () => {
   render(<DailyPullView />);
   await act(async () => state.draws[0]!({ ...pull(""), isFlipped: false }));
-  expect(screen.getByTestId("daily-card").getAttribute("data-card-id")).toBeNull();
+  expect(document.querySelector(".hint-daily-report")!.getAttribute("data-daily-card-id")).toBeNull();
+  expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/app");
   await act(async () => state.draws[0]!(pull("")));
-  expect(screen.getByTestId("daily-card").getAttribute("data-card-id")).toBe("0-fool");
+  expect(document.querySelector(".hint-daily-report")!.getAttribute("data-daily-card-id")).toBe("0-fool");
+  expect(screen.queryByText(/still sealed/)).toBeNull();
+  expect(screen.queryByText(/Checking today's signal/)).toBeNull();
 });
 
 it("a late initial Daily response cannot replace a newer successfully saved note", async () => {
@@ -100,5 +106,32 @@ it("entering Daily and focusing it again never opens today's assigned card", asy
   render(<DailyPullView />);
   await act(async () => { await Promise.resolve(); window.dispatchEvent(new Event("focus")); });
   expect(state.open).not.toHaveBeenCalled();
-  expect(screen.getByTestId("daily-card").getAttribute("data-card-id")).toBeNull();
+  expect(document.querySelector(".hint-daily-report")!.getAttribute("data-daily-card-id")).toBeNull();
+  expect(screen.getByText(/still sealed/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/app");
+  expect(screen.queryByText(/Checking today's signal/)).toBeNull();
+  expect(screen.queryByText(/A saved daily card/)).toBeNull();
+  expect(screen.getByText(/00:00 UTC/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
+  expect(screen.queryByText(/still sealed/)).toBeNull();
+});
+
+it("distinguishes the period score from saved activity even with no readings", () => {
+  render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: "Week" }));
+  expect(screen.getByText(/symbolic scores/i)).toBeTruthy();
+  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("0");
+});
+
+it("keeps an offline failure distinct from a sealed card and recovers on reconnect", async () => {
+  state.offline = true;
+  render(<DailyPullView />);
+  expect(await screen.findByText(/daily reading is temporarily unavailable/)).toBeTruthy();
+  expect(screen.queryByText(/still sealed/)).toBeNull();
+  state.offline = false;
+  state.receipt = { dailyKey: "2026-09-10", assignedCardId: "0-fool", openedAt: null };
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(screen.getByText(/still sealed/)).toBeTruthy();
+  expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+  expect(state.open).not.toHaveBeenCalled();
 });

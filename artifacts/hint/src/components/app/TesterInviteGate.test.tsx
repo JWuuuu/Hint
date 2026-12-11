@@ -145,3 +145,30 @@ it("retains the entered code and explains a rate limit", async () => {
   expect((screen.getByLabelText(copy.label) as HTMLInputElement).value).toBe("ABCD-EFGH");
   expect(screen.queryByText("App page")).toBeNull();
 });
+
+it.each(["expired", "revoked"] as const)("explains the %s connection without asking for another invite", async failure => {
+  localStorage.setItem("hint_device_connected_v1", "1");
+  state.connect = refuse(failure);
+  mount();
+  await settle();
+  expect(screen.getByRole("alert").textContent).toMatch(failure === "expired" ? /expired/ : /no longer valid/);
+  expect(screen.getByText(/contact support/i)).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByText(copy.unavailable)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Continue offline" }));
+  expect(screen.getByText("App page")).toBeTruthy();
+  expect(state.saved).toEqual([]);
+});
+
+it("retries storage without asking for or saving a new code", async () => {
+  state.connect = refuse("storage");
+  mount();
+  await settle();
+  expect(screen.getByRole("alert").textContent).toMatch(/storage/i);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  state.connect = accept;
+  fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
+  await settle();
+  expect(screen.getByText("App page")).toBeTruthy();
+  expect(state.saved).toEqual([]);
+});

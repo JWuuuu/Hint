@@ -2,12 +2,13 @@ import { useReadingDays } from "../../lib/useReadingDays";
 import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../lib/useDailyTarotDay";
-import { getCachedDailyReceipt, getSavedOpenedDailyReceipt, getOrCreateDailyReceipt, subscribeToDailyReceiptFallbacks, type DailyReceipt } from "../../lib/dailyReceipts";
+import { getCachedDailyReceipt, getSavedOpenedDailyReceipt, getOrCreateDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../lib/dailyReceipts";
 import { getDailyPullById } from "../home/data/dailyPulls";
 import { withDailyCardIdentity } from "../home/data/dailyCardSync";
 import { listLocalTarotReadings } from "../readings/localTarotReadings";
 import { listLocalDailyReadings, saveLocalDailyReading } from "../readings/localDailyReadings";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "wouter";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { ACCENT, GLASS } from "../hold/atmosphere";
 import { AppScreen, SectionLabel } from "../../components/app/AppChrome";
@@ -209,10 +210,8 @@ type PeriodSummary = {
   overallScore: number;
   scores: DailyScore[];
   strongest: DailyScore;
-  softest: DailyScore;
   bestDay: DailyReport;
   sampleCount: number;
-  summary: string;
   suggestion: string;
   avoid: string;
 };
@@ -269,7 +268,6 @@ function buildPeriodSummary({
     reports.reduce((total, report) => total + report.overallScore, 0) / reports.length,
   );
   const strongest = scores.reduce((best, score) => (score.score > best.score ? score : best), scores[0]!);
-  const softest = scores.reduce((lowest, score) => (score.score < lowest.score ? score : lowest), scores[0]!);
   const bestDay = reports.reduce((best, report) =>
     report.overallScore > best.overallScore ? report : best,
   );
@@ -281,10 +279,8 @@ function buildPeriodSummary({
     overallScore,
     scores,
     strongest,
-    softest,
     bestDay,
     sampleCount: countReadingDays([...serverDays, ...[...listLocalDailyReadings(), ...listLocalTarotReadings()].map(reading => reading.createdAt)], getLocalDateString(dates[0]!), getLocalDateString(dates[dates.length - 1]!)),
-    summary: `${strongest.label} carries the strongest signal at ${strongest.score}. ${softest.label} needs the most space, so keep that area simple.`,
     suggestion: middleReport.suggestion,
     avoid: middleReport.avoid,
   };
@@ -345,7 +341,7 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
             </span>
           </div>
           <p className="mt-4 max-w-md font-sans text-[15px] leading-[1.6]" style={{ color: GLASS.muted }}>
-            {summary.summary}
+            {t("dailyPull.periodMethod")}
           </p>
         </div>
 
@@ -723,10 +719,12 @@ export function DailyPullView() {
   const currentDay = useDailyTarotDay();
   const today = useMemo(() => startOfLocalDay(new Date(`${currentDay}T12:00:00`)), [currentDay]);
   const [receiptVersion, setReceiptVersion] = useState(0);
-  const [receiptError, setReceiptError] = useState(false);
+  const [receiptCheck, setReceiptCheck] = useState<{ day: string; state: "sealed" | "opened" | "failed" } | null>(null);
   const activeOffset = period === "day" ? selectedOffset : periodOffsets[period];
   const selectedDate = useMemo(() => getPeriodAnchor(period, today, activeOffset), [activeOffset, period, today]);
   const selectedDateKey = useMemo(() => getLocalDateString(selectedDate), [selectedDate]);
+  const todayStatus = selectedDateKey === currentDay && receiptCheck?.day === currentDay ? receiptCheck.state : null;
+  const receiptError = todayStatus === "failed";
   const syncedDailyCard = useMemo(
     () => {
       const cached = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: selectedDateKey });
@@ -755,10 +753,10 @@ export function DailyPullView() {
     const restore = () => {
       void getOrCreateDailyReceipt("daily-card").then(receipt => {
         if (!active || receipt.dailyKey !== dailyKey) return;
-        setReceiptError(false);
+        setReceiptCheck({ day: dailyKey, state: receipt.openedAt ? "opened" : "sealed" });
         // Browsing Daily must not spend today's first reveal or claim its check-in.
         if (receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
-      }).catch(() => { if (active) setReceiptError(true); });
+      }).catch(() => { if (active) setReceiptCheck({ day: dailyKey, state: "failed" }); });
     };
     restore();
     window.addEventListener("online", restore);
@@ -891,6 +889,27 @@ export function DailyPullView() {
       })
       .catch(() => { if (activePullDateRef.current === pullDate) setNoteError(true); })
       .finally(() => noteSaving.current.delete(pullDate));
+  }
+
+  function cardStatus() {
+    if (receiptError) return t(syncedDailyCard ? "home.savedOffline" : "dailyPull.error");
+    const syncStatus = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey })?.syncStatus;
+    if (syncStatus === "conflict") return t("quality.cardConflict");
+    if (syncStatus === "pending") return t("quality.cardPending");
+
+    // The note and the receipt can arrive in either order. Neither should trigger a reveal.
+    const sealedPull = pull?.pullDate === currentDay && !pull.isFlipped;
+    if (selectedDateKey === currentDay && !syncedDailyCard && (todayStatus === "sealed" || sealedPull)) {
+      return (
+        <span className="inline-flex flex-wrap items-center gap-x-3 text-sm">
+          {t("dailyPull.sealed")}
+          <Link href="/app" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            {t("dailyPull.goToToday")}
+          </Link>
+        </span>
+      );
+    }
+    return null;
   }
 
   function shiftActivePeriod(delta: number) {
@@ -1091,13 +1110,7 @@ export function DailyPullView() {
             dateOverride={selectedDate}
             cardOverride={syncedDailyCard}
             dailyHistory={dailyHistory}
-            statusMessage={
-              selectedDateKey === currentDay && receiptError ? t("dailyPull.error") : getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey })?.syncStatus === "conflict"
-                ? t("quality.cardConflict")
-                : getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey })?.syncStatus === "pending"
-                  ? t("quality.cardPending")
-                  : undefined
-            }
+            statusMessage={cardStatus()}
           />
         )}
 

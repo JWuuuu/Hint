@@ -3,11 +3,14 @@ import { useLanguage, type HintLanguage } from "../../lib/i18n";
 import { getDeviceSessionFailure, getDeviceSessionToken, readTesterInvite, saveTesterInvite, subscribeDeviceSession } from "../../lib/deviceSession";
 import { useServiceConsent } from "../../lib/serviceConsent";
 import { triggerFeedback } from "../../lib/feedback";
+import { DEVICE_CONNECTION_COPY } from "./deviceConnectionCopy";
 import "./service-consent.css";
 import "./tester-invite.css";
 
-type Copy = { title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string };
+type Copy = { connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string };
 const rows: [keyof Copy, string, string, string, string, string][] = [
+  ["connectionTitle", "Device connection", "设备连接", "Conexión del dispositivo", "端末の接続", "기기 연결"],
+  ["continueOffline", "Continue offline", "离线继续", "Continuar sin conexión", "オフラインで続ける", "오프라인으로 계속"],
   ["title", "One last thing: your tester code", "最后一步：测试邀请码", "Un último paso: tu código de prueba", "最後に、テスターコードを", "마지막 단계: 테스터 코드"],
   ["body", "Hint is in a private beta. Enter the code from your invitation to connect this phone. Readings, Ask Hint, check-ins and your history need it.", "Hint 目前是内测版。输入邀请中的代码即可连接这台手机。解读、Ask Hint、签到和历史记录都需要它。", "Hint está en beta privada. Escribe el código de tu invitación para conectar este teléfono. Las lecturas, Ask Hint, los registros diarios y tu historial lo necesitan.", "Hintは現在プライベートベータ中です。招待に記載のコードを入力して、この端末を接続してください。リーディング、Ask Hint、チェックイン、履歴に必要です。", "Hint는 현재 비공개 베타입니다. 초대장에 있는 코드를 입력해 이 휴대폰을 연결하세요. 리딩, Ask Hint, 체크인, 기록에 필요합니다."],
   ["label", "Tester code", "测试邀请码", "Código de prueba", "テスターコード", "테스터 코드"],
@@ -75,6 +78,8 @@ export function TesterInviteGate({ children }: { children: ReactNode }) {
 function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: ReturnType<typeof getDeviceSessionFailure>; onConnected: () => void; onNotNow: () => void }) {
   const { language } = useLanguage();
   const copy = TESTER_INVITE_COPY[language];
+  const connection = DEVICE_CONNECTION_COPY[language];
+  const deviceProblem = failure === "expired" || failure === "revoked" || failure === "storage" ? failure : null;
   const title = useRef<HTMLHeadingElement>(null);
   const [code, setCode] = useState(() => readTesterInvite() ?? "");
   const [busy, setBusy] = useState(false);
@@ -82,8 +87,12 @@ function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: Retur
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (busy || !code.trim()) return;
-    saveTesterInvite(code);
+    if (busy || deviceProblem === "expired" || deviceProblem === "revoked") return;
+    // A storage retry must reuse the same credential, even if its first write failed.
+    if (!deviceProblem) {
+      if (!code.trim()) return;
+      saveTesterInvite(code);
+    }
     setBusy(true);
     setTried(false);
     getDeviceSessionToken().then(
@@ -92,10 +101,9 @@ function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: Retur
     ).finally(() => setBusy(false));
   };
   const problem = failure === "inviteFull" ? copy.full
-    : !tried ? null
-    : failure === "invite" ? copy.invalid
+    : failure === "invite" && tried ? copy.invalid
     : failure === "rateLimited" ? copy.rateLimited
-    : failure ? copy.unavailable : null;
+    : failure === "unavailable" ? copy.unavailable : null;
 
   return (
     <div className="hint-onboarding hint-consent hint-tester fixed inset-0 z-[80] overflow-hidden" data-testid="tester-invite">
@@ -103,20 +111,36 @@ function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: Retur
       <div className="hint-onboarding-scroll hint-app-scroll relative z-10 mx-auto h-full w-full max-w-[430px] overflow-y-auto">
         <form className="hint-consent-page" aria-labelledby="hint-tester-title" onSubmit={submit} noValidate>
           <span className="hint-consent-seal" aria-hidden="true"><span>H</span></span>
-          <h1 id="hint-tester-title" ref={title} tabIndex={-1}>{copy.title}</h1>
-          <p className="hint-consent-body">{copy.body}</p>
-          <label className="hint-tester-field">
-            <span>{copy.label}</span>
-            <input value={code} onChange={event => { setCode(event.target.value); setTried(false); }} data-testid="input-tester-code"
-              autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go" maxLength={20}
-              aria-invalid={problem ? true : undefined} aria-describedby={problem ? "hint-tester-problem" : undefined} />
-          </label>
-          <p id="hint-tester-problem" className="hint-tester-problem" role="alert">{problem}</p>
-          <div className="hint-consent-actions">
-            <button type="submit" className="hint-onboarding-primary" disabled={busy || !code.trim()} data-testid="button-tester-connect">{busy ? copy.connecting : copy.connect}</button>
-            <button type="button" className="hint-consent-later" onClick={onNotNow} data-testid="button-tester-later" aria-describedby="hint-tester-later-detail">{copy.notNow}</button>
-            <p id="hint-tester-later-detail" className="hint-consent-later-detail">{copy.notNowDetail}</p>
-          </div>
+          <h1 id="hint-tester-title" ref={title} tabIndex={-1}>{deviceProblem ? copy.connectionTitle : copy.title}</h1>
+          {deviceProblem ? (
+            <>
+              <p className="hint-consent-body" role="alert">{connection[deviceProblem]}</p>
+              <div className="hint-consent-actions">
+                {deviceProblem === "storage" && (
+                  <button type="submit" className="hint-onboarding-primary" disabled={busy}>{busy ? copy.connecting : connection.retry}</button>
+                )}
+                <button type="button" className={deviceProblem === "storage" ? "hint-consent-later" : "hint-onboarding-primary"} onClick={onNotNow}>
+                  {copy.continueOffline}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="hint-consent-body">{copy.body}</p>
+              <label className="hint-tester-field">
+                <span>{copy.label}</span>
+                <input value={code} onChange={event => { setCode(event.target.value); setTried(false); }} data-testid="input-tester-code"
+                  autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go" maxLength={20}
+                  aria-invalid={problem && (failure === "invite" || failure === "inviteFull") ? true : undefined} aria-describedby={problem ? "hint-tester-problem" : undefined} />
+              </label>
+              <p id="hint-tester-problem" className="hint-tester-problem" role="alert">{problem}</p>
+              <div className="hint-consent-actions">
+                <button type="submit" className="hint-onboarding-primary" disabled={busy || !code.trim()} data-testid="button-tester-connect">{busy ? copy.connecting : copy.connect}</button>
+                <button type="button" className="hint-consent-later" onClick={onNotNow} data-testid="button-tester-later" aria-describedby="hint-tester-later-detail">{copy.notNow}</button>
+                <p id="hint-tester-later-detail" className="hint-consent-later-detail">{copy.notNowDetail}</p>
+              </div>
+            </>
+          )}
         </form>
       </div>
     </div>
