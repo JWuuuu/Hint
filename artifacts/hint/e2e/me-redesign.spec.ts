@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "./fixtures";
+import { openRooms } from "./closedRooms";
 import { ME_COPY } from "../src/modules/me/meCopy";
 import { QUALITY_COPY } from "../src/lib/qualityCopy";
 import { SERVICE_CONSENT_COPY } from "../src/lib/serviceConsentCopy";
@@ -197,8 +198,9 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     await expect(page.locator(".me-page :is(.me-group, .me-envelope, .me-surface)")).toHaveCount(0);
     await expect(page.locator(".me-medallion .me-constellation")).toHaveAttribute("data-sign", "taurus");
     const places = page.locator(".me-sky-places a");
-    await expect(places).toHaveCount(3);
-    for (const [index, href] of ["/app/astrology?tab=chart", "/app/readings", "/app/collection"].entries()) {
+    const placeLinks = openRooms(["/app/astrology?tab=chart", "/app/readings", "/app/collection"]);
+    await expect(places).toHaveCount(placeLinks.length);
+    for (const [index, href] of placeLinks.entries()) {
       await reachable(places.nth(index)); await expect(places.nth(index)).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
     }
     // Their constellation (Taurus here) fills the page as real stars, with no thread to the portrait.

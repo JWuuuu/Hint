@@ -1,4 +1,5 @@
 import { appHref, expect, test, type Page, type TestInfo } from "./fixtures";
+import { CLOSED_ROOMS_SHOWN } from "./closedRooms";
 
 type EntranceRecord = {
   feature: string | null;
@@ -134,7 +135,7 @@ const homeEntries = [
   { feature: "astrology", ready: (page: Page) => page.getByRole("navigation", { name: "Astrology sections", exact: true }) },
   { feature: "collection", ready: (page: Page) => page.getByRole("heading", { name: "Your deck memory", exact: true }) },
   { feature: "personalities", ready: (page: Page) => page.getByRole("heading", { name: "Find Your Type", exact: true }) },
-] as const;
+].filter(entry => CLOSED_ROOMS_SHOWN || !["collection", "personalities"].includes(entry.feature));
 
 test("a quick first Home entry does not start a second launch sequence over Tarot", async ({ page }) => {
   await seed(page, false, false, true);
@@ -333,7 +334,7 @@ for (const entry of [
   { from: "animal-tarot", feature: "collection", link: `.animal-action-card[href="${appHref("/app/collection")}"]`, ready: (page: Page) => page.getByRole("heading", { name: "Your deck memory", exact: true }) },
   { from: "compatibility", feature: "astrology", link: `a[href="${appHref("/app/astrology")}"]`, ready: (page: Page) => page.getByTestId("astrology-screen") },
   { from: "dream", feature: "journal", link: `a[href="${appHref("/app/journal")}"]`, ready: (page: Page) => page.getByTestId("input-journal-body") },
-]) {
+].filter(entry => CLOSED_ROOMS_SHOWN || (entry.from !== "collection" && entry.feature !== "collection"))) {
   test(`cross-room ${entry.from} to ${entry.feature} keeps the entrance and direct navigation`, async ({ page }, info) => {
     await seed(page);
     await page.goto(`/app/${entry.from}?hintPreview=embedded`);
@@ -448,15 +449,17 @@ test("a slow room chunk shows its real loading state and never waits behind a co
 
 test("rapid room changes settle only the current room and keep navigation fixed", async ({ page }) => {
   await seed(page);
-  await page.locator('.reference-home-crisp a[href$="/app/collection"]').click();
-  await expect(page.getByRole("heading", { name: "Your deck memory", exact: true })).toBeVisible();
+  // The first room is entered from Today's own tiles; Astrology stands in for Collection while that is closed.
+  const first = CLOSED_ROOMS_SHOWN ? "collection" : "astrology";
+  await page.locator(`.reference-home-crisp a[href$="/app/${first}"]`).click();
+  await expect(CLOSED_ROOMS_SHOWN ? page.getByRole("heading", { name: "Your deck memory", exact: true }) : page.getByRole("navigation", { name: "Astrology sections", exact: true })).toBeVisible();
   const nav = page.locator("[data-app-tabbar]");
   const before = await nav.boundingBox();
   await page.locator('[data-app-tabbar] a[href$="/app/profile"]').click();
   await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
   await page.locator('[data-app-tabbar] a[href$="/app/daily"]').click();
   await expect(page.getByTestId("input-pull-note")).toBeVisible();
-  await expect.poll(async () => (await records(page)).map(record => record.feature)).toEqual(["collection", "profile", "daily"]);
+  await expect.poll(async () => (await records(page)).map(record => record.feature)).toEqual([first, "profile", "daily"]);
   await expect(page.locator("[data-room-entrance]")).toHaveCount(0, { timeout: 2_000 });
   await expect(page).toHaveURL(/\/app\/daily$/);
   const after = await nav.boundingBox();

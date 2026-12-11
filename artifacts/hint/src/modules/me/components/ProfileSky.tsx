@@ -5,6 +5,7 @@ import type { Profile } from "@workspace/api-client-react";
 import { useLanguage } from "../../../lib/i18n";
 import { useLocalAccount } from "../../../lib/auth";
 import { validBirthDate } from "../../../lib/birthDetails";
+import { roomClosed } from "../../../lib/releaseFeatures";
 import { useCardCollection } from "../../../shared/hooks/useCardCollection";
 import type { ZodiacSign } from "../../../types/astrology";
 import { signName } from "../../astrology/astrologyLibrary";
@@ -205,7 +206,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
     { href: "/app/readings", title: copy.keptHeading, detail: lettersKept > 0 ? fill(copy.seeAll, { count: lettersKept }) : copy.readingsNone },
     { href: "/app/collection", title: copy.collection,
       detail: collection.unlocked > 0 ? fill(copy.collectionSummary, { unlocked: collection.unlocked, total: collection.total }) : copy.collectionDetail },
-  ];
+  ].filter(place => !roomClosed(place.href));
 
   return <section ref={root} className="me-sky" data-own-sky aria-labelledby="me-sky-name" data-sign={sun ?? undefined} data-reveal={reveal || undefined}>
     <svg className="me-thread" aria-hidden="true" focusable="false" width={sky?.width ?? 0} height={sky?.height ?? 0}>

@@ -39,7 +39,16 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 const READINGS_KEY = "hint_local_tarot_readings_v1";
 
+it("leaves Collection off Profile while that room is closed", () => {
+  render(<MeView />);
+  const places = [...document.querySelectorAll<HTMLAnchorElement>(".me-sky-places a")];
+  expect(places.map(place => place.getAttribute("href"))).toEqual(["/app/astrology?tab=chart", "/app/readings"]);
+  expect(document.querySelector('a[href*="/collection"], a[href*="/personalities"]')).toBeNull();
+});
+
 it("opens on one sky: an invitation to add birth details, three places, and the way to Settings", () => {
+  // Collection is closed for now; this is the page with it open again.
+  vi.stubEnv("VITE_HINT_SHOW_CLOSED_ROOMS", "1");
   render(<MeView />);
   expect(screen.getByRole("heading", { level: 1, name: ME_COPY.en.title })).toBeTruthy();
   expect(screen.getByTestId("button-edit-profile").textContent).toBe(ME_COPY.en.addBirth);

@@ -1,5 +1,6 @@
 import { watchReceiptExport, exportedReceipt, expectReceiptPng } from "./receiptExport";
 import { test, expect, type Page } from "./fixtures";
+import { CLOSED_ROOMS_REASON, CLOSED_ROOMS_SHOWN } from "./closedRooms";
 import { readFile } from "node:fs/promises";
 
 async function seed(page: Page, locale = "en") {
@@ -59,6 +60,7 @@ async function capturePersonalityText(page: Page) {
 }
 
 test("Personality exports a real PNG and cancelling its preview revokes the old image", async ({ page }, info) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await quizResult(page);
   await capturePersonalityText(page);
   await page.getByTestId("personality-share").click();
@@ -104,6 +106,7 @@ test("Personality exports a real PNG and cancelling its preview revokes the old 
 });
 
 test("Personality exports complete Japanese text in a real PNG", async ({ page }, info) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await quizResult(page, "ja");
   const title = await page.getByRole("heading", { level: 2 }).innerText();
   await capturePersonalityText(page);
@@ -120,6 +123,7 @@ test("Personality exports complete Japanese text in a real PNG", async ({ page }
 });
 
 test("Personality retries a real canvas export after a synthetic generation failure", async ({ page }) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await quizResult(page);
   await page.evaluate(() => {
     const original = HTMLCanvasElement.prototype.toBlob;
@@ -137,6 +141,7 @@ test("Personality retries a real canvas export after a synthetic generation fail
 });
 
 test("Personality keeps the preview and retries when browser download initiation throws", async ({ page }) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await quizResult(page);
   await page.getByTestId("personality-share").click();
   await expect(page.getByRole("dialog").locator("img")).toBeVisible();
@@ -157,6 +162,7 @@ test("Personality keeps the preview and retries when browser download initiation
 });
 
 test("Personality ignores a late English export after changing language and creating a new preview", async ({ page }, info) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await quizResult(page);
   await deferExport(page);
   await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "Profile", exact: true }).click();
@@ -183,6 +189,7 @@ test("Personality ignores a late English export after changing language and crea
 });
 
 test("Leaving Personality cancels a pending export without reopening a preview on return", async ({ page }) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await quizResult(page);
   await deferExport(page);
   await page.getByRole("main").getByRole("link", { name: /Home$/ }).click();

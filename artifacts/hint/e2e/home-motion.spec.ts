@@ -1,5 +1,6 @@
 import { mockDailyTarot } from "./daily-tarot-fixture";
 import { appHref, expect, test, type Page } from "./fixtures";
+import { CLOSED_ROOMS_REASON, CLOSED_ROOMS_SHOWN } from "./closedRooms";
 
 async function prepare(page: Page, app: boolean, system: boolean, cardId = "17-star", opened = false) {
   await page.addInitScript(app => {
@@ -78,6 +79,7 @@ test("Home save reports quota failure, retries once and keeps long result action
 });
 
 test("a failed room chunk can be reloaded without losing its destination", async ({ page }) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await prepare(page, true, false);
   await page.route("**/PersonalitiesView*", route => route.abort("failed"));
   await page.goto("/app/personalities?hintPreview=embedded");

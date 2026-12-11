@@ -1,4 +1,5 @@
 import { test, expect, appHref, type Page, type TestInfo } from "./fixtures";
+import { openRooms } from "./closedRooms";
 
 test.use({ reducedMotion: "reduce" });
 test.beforeEach(async ({ page }) => {
@@ -42,7 +43,7 @@ for (const [index, routes] of [
   ["/about", "/privacy", "/terms", "/disclaimer", "/contact"],
 ].entries()) {
   test(`Every space has a visible direct Home exit: group ${index + 1}`, async ({ page }, info) => {
-    for (const route of routes) await checkHome(page, route, info);
+    for (const route of openRooms(routes)) await checkHome(page, route, info);
   });
 }
 

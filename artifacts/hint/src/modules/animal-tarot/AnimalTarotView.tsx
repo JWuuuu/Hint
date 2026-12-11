@@ -1,6 +1,7 @@
 import { useLocalDay } from "../../lib/useLocalDay";
 import { getDailyPullById } from "../home/data/dailyPulls";
 import { useMotionPolicy } from "../../lib/motionPolicy";
+import { roomClosed } from "../../lib/releaseFeatures";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useLanguage } from "../../lib/i18n";
 import { markRoomVisitStarted, roomVisitWasClosed } from "../../components/app/roomVisits";
@@ -460,10 +461,10 @@ export function AnimalTarotView() {
           <Moon size={17} />
           <span><LocalizedText text={"Open Daily Draw"} /></span>
         </Link>
-        <Link href="/app/collection" className="animal-action-card hint-tap-sparkle hint-card-lift">
+        {!roomClosed("/app/collection") && <Link href="/app/collection" className="animal-action-card hint-tap-sparkle hint-card-lift">
           <Bookmark size={17} />
           <span><LocalizedText text={"Open Collection"} /></span>
-        </Link>
+        </Link>}
         <Link href="/app/ask" className="animal-action-card hint-tap-sparkle hint-card-lift">
           <MessageCircle size={17} />
           <span><LocalizedText text={"Ask Hint"} /></span>

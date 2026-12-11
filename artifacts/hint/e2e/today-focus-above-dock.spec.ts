@@ -1,5 +1,6 @@
 import { mockDailyTarot } from "./daily-tarot-fixture";
 import { appHref, test, expect } from "./fixtures";
+import { openRooms } from "./closedRooms";
 
 for (const opened of [false, true]) {
   test(`keyboard focus on Today never rests under the tab bar: card ${opened ? "revealed" : "waiting"}`, async ({ page }) => {
@@ -35,7 +36,7 @@ for (const opened of [false, true]) {
     expect(stops, "Tab reached Today's controls").toBeGreaterThan(0);
     // Windows WebKit's default Tab cycle omits links. Exercise native focus
     // scrolling on every affected destination as well; never scroll it manually.
-    for (const path of ["/app/tarot", "/app/astrology", "/app/collection", "/app/personalities"]) {
+    for (const path of openRooms(["/app/tarot", "/app/astrology", "/app/collection", "/app/personalities"])) {
       const tile = page.locator(`.hint-home-spaces a[href="${appHref(path)}"]`);
       await tile.focus();
       await expect(tile).toBeFocused();

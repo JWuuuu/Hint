@@ -31,6 +31,7 @@ import {
   ClaritySigil,
   WeeklySigil,
 } from "./sigils";
+import { roomClosed } from "../../../lib/releaseFeatures";
 
 /* ── Sections ──────────────────────────────────────────────────
    Six rooms-of-rooms. Order is the order they appear in the home
@@ -336,7 +337,7 @@ const FEATURED_TITLES: Record<string, string> = {
 export function getFeaturedModules(): ModuleDefinition[] {
   const byId = new Map(HOME_MODULES.map((m) => [m.id, m]));
   const tiles = FEATURED_IDS.map((id) => byId.get(id))
-    .filter((m): m is ModuleDefinition => Boolean(m))
+    .filter((m): m is ModuleDefinition => Boolean(m) && !roomClosed(m?.href))
     .map((m) =>
       FEATURED_TITLES[m.id] ? { ...m, title: FEATURED_TITLES[m.id]! } : m,
     );
@@ -358,6 +359,7 @@ export function getModulesBySection(): Array<{
 }> {
   const map = new Map<SectionKey, ModuleDefinition[]>();
   for (const m of HOME_MODULES) {
+    if (roomClosed(m.href)) continue;
     const arr = map.get(m.section) ?? [];
     arr.push(m);
     map.set(m.section, arr);

@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "../../../lib/i18n";
+import { roomClosed } from "../../../lib/releaseFeatures";
 import { useCardCollection } from "../../../shared/hooks/useCardCollection";
 import { PERSONALITY_TRANSLATIONS } from "../../features/personalityCopy";
 import { ME_COPY, ME_LOCALES } from "../meCopy";
@@ -76,12 +77,12 @@ export function PracticeLedger({ entries, letters, personality }: {
       <Link href="/app/daily" className="me-primary">{copy.firstLetterAction}</Link>
     </div>}
 
-    <Link href="/app/personalities" className="me-type-row">
+    {!roomClosed("/app/personalities") && <Link href="/app/personalities" className="me-type-row">
       <span className="me-type-copy">
         <span>{copy.personalityKept}</span>
         <strong>{personalityName ?? copy.personalityNone}</strong>
       </span>
       <ChevronRight size={18} aria-hidden="true" />
-    </Link>
+    </Link>}
   </section>;
 }

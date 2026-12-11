@@ -1,5 +1,6 @@
 import { mockDailyTarot } from "./daily-tarot-fixture";
 import { test, expect } from "./fixtures";
+import { CLOSED_ROOMS_SHOWN } from "./closedRooms";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("hint_onboarding_complete_v3", "1");
@@ -91,8 +92,10 @@ test("the server daily card stays identical through Daily, Home and Collection",
   await page.getByTestId("home-reveal-trigger").click();
   await expect(page.getByTestId("home-daily-reveal")).toBeVisible();
   await expect(page.getByTestId("home-daily-reveal")).toContainText(title);
-  await page.goto("/app/collection?hintPreview=embedded");
-  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+  if (CLOSED_ROOMS_SHOWN) {
+    await page.goto("/app/collection?hintPreview=embedded");
+    await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+  }
   await page.goto("/app/daily?hintPreview=embedded");
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hint_daily_receipt_fallbacks_v1")!).find((r: any) => r.featureType === "daily-card").assignedCardId)).toBe(original);

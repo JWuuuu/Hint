@@ -1,4 +1,5 @@
 import { appHref, expect, test, type Page, type Locator } from "./fixtures";
+import { CLOSED_ROOMS_REASON, CLOSED_ROOMS_SHOWN } from "./closedRooms";
 
 async function seed(page: Page) {
   await page.addInitScript(() => {
@@ -88,6 +89,7 @@ test("Journal reentry is blank while its saved draft is recoverable and refreshe
 });
 
 test("Quiz starts again after leaving and preserves a completed result when new answers begin", async ({ page }, info) => {
+  test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
   await seed(page); await page.goto("/app/personalities?hintPreview=embedded");
   for (let index = 0; index < 6; index++) await page.getByTestId("personality-option").first().click();
   await expect(page.getByTestId("personality-share")).toBeVisible();

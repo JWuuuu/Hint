@@ -4,7 +4,7 @@ import { Link, useLocation } from "wouter";
 import { RouteLoader } from "./RouteLoader";
 import { loadTarotRoom, loadAstrologyRoom, getPreloadedTarotRoom, getPreloadedAstrologyRoom } from "./roomPreload";
 import { RedirectTo } from "../shared/navigation/RedirectTo";
-import { profileAccessEnabled } from "../lib/releaseFeatures";
+import { profileAccessEnabled, roomClosed } from "../lib/releaseFeatures";
 
 const HomeDashboard = lazy(() => import("../modules/home/components/HomeDashboard").then(module => ({ default: module.HomeDashboard })));
 const AskHint = lazy(() => import("../modules/ask").then(module => ({ default: module.AskHint })));
@@ -100,6 +100,7 @@ function ProductPage() {
   const [location] = useLocation();
   const path = currentProductPath(location);
 
+  if (roomClosed(path)) return <RedirectTo to="/app" />;
   if (path === "/") return <HomeDashboard />;
   if (path === "/daily") return <DailyPullView />;
   if (path === "/daily-pull" || path === "/sky-deck" || path.startsWith("/sky-deck/")) return <RedirectTo to="/app/daily" />;

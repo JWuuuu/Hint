@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
+import { CLOSED_ROOMS_REASON, CLOSED_ROOMS_SHOWN } from "./closedRooms";
 
 async function inFront(page: Page, testId: string) {
   const control = page.getByTestId(testId);
@@ -88,6 +89,7 @@ for (const [locale, theme] of [["ja", "bright"], ["ko", "dark"]]) {
 
 for (const locale of ["en", "zh", "es", "ja", "ko"]) for (const theme of ["bright", "dark"]) for (const reducedMotion of [false, true]) for (const systemReduced of [false, true]) {
   test(`${locale} ${theme} appMotion=${reducedMotion} systemMotion=${systemReduced}: quiz edit, preview and mobile layout`, async ({ page }, info) => {
+    test.skip(!CLOSED_ROOMS_SHOWN, CLOSED_ROOMS_REASON);
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.addInitScript(({ locale, theme, reducedMotion }) => {

@@ -6,6 +6,7 @@ import { getCachedDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "../../../lib/quietMotion";
 import { useMotionPolicy } from "../../../lib/motionPolicy";
+import { roomClosed } from "../../../lib/releaseFeatures";
 import { Dialog, DialogPortal, DialogSurface, DialogTitle } from "../../../components/ui/dialog";
 import { getCardCollectionSummary, saveLocalCollectionUnlock, subscribeToLocalCollectionUnlocks } from "../../../shared/tarot/cardCollection";
 import "./home-dashboard.css";
@@ -3966,7 +3967,7 @@ export function HomeDashboard() {
       color: "#759c91",
       tint: "linear-gradient(145deg, rgba(198,224,215,0.48), rgba(133,181,166,0.20))",
     },
-  ];
+  ].filter(room => !roomClosed(room.href));
 
   return (
     <div className="flex h-full min-h-0 flex-col">
