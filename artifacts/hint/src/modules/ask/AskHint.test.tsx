@@ -14,7 +14,7 @@ vi.mock("./useAskHintChat", () => ({ useAskHintChat: () => state.chat }));
 vi.mock("./useAskComposerVisibility", () => ({ useAskComposerVisibility: () => null }));
 vi.mock("./askHistory", () => ({ listAskHistory: () => [], subscribeToAskHistory: () => () => {} }));
 vi.mock("../../lib/identity", () => ({ getAnonId: () => "scroll-fixture" }));
-vi.mock("../../lib/i18n", () => ({ useLanguage: () => ({ t: (key: string) => key, language: "en" }) }));
+vi.mock("../../lib/i18n", async importOriginal => ({ ...await importOriginal<typeof import("../../lib/i18n")>(), useLanguage: () => ({ t: (key: string) => key, language: "en" }) }));
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: state.reduced, pageVisible: true }) }));
 vi.mock("../tarot/logic/useTarotSpeechPlayback", () => ({ useTarotSpeechPlayback: () => state.speech }));
 vi.mock("../../components/mascot/HintGuide", () => ({ useHintGuideEnabled: () => true,
@@ -105,4 +105,11 @@ it("opens the full-screen spoken conversation from the composer and lets it spea
   fireEvent.click(screen.getByRole("button", { name: "end voice" }));
   expect(screen.queryByTestId("voice-conversation")).toBeNull();
   expect(state.speech.stop).toHaveBeenCalled();
+});
+
+it("goes home by the same control as every other room", () => {
+  render(<AskHint />);
+  const home = document.querySelector<HTMLAnchorElement>('a[data-space-home="true"]')!;
+  expect(home.getAttribute("href")).toBe("/app");
+  expect(home.className).toContain("min-h-11");
 });

@@ -470,7 +470,8 @@ export function ReadingsView() {
       <div className="hr-page">
       <ScreenHeader
         eyebrow={t("readings.eyebrow")}
-        title={t("readings.title")}
+        // The page carries the name people tapped in the dock.
+        title={t("nav.history")}
         subtitle={t("readings.subtitle")}
         backHref="/app"
       />

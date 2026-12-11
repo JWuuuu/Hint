@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { motion } from "../../lib/quietMotion";
 import { useMotionPolicy } from "../../lib/motionPolicy";
-import { Link } from "wouter";
-import { ArrowLeft, MessageCircle, Sparkles } from "lucide-react";
+import { MessageCircle, Sparkles } from "lucide-react";
 import { IVORY, GOLD, TEXT_HALO } from "../hold/atmosphere";
 import { ChatMessage } from "../hold/chat/components/ChatMessage";
 import { FollowUpInput, type FollowUpInputHandle } from "../hold/chat/components/FollowUpInput";
@@ -12,6 +11,7 @@ import { listAskHistory, subscribeToAskHistory } from "./askHistory";
 import { getAnonId } from "../../lib/identity";
 import { useState } from "react";
 import { roomResumeText } from "../../components/app/roomResumeCopy";
+import { BackLink } from "../../components/app/AppChrome";
 import { HintGuideSlot, useHintGuideEnabled } from "../../components/mascot/HintGuide";
 import { askGuideContext } from "../../components/mascot/hintGuideContext";
 import { useHintTyping } from "../../components/mascot/useHintTyping";
@@ -69,14 +69,8 @@ export function AskHint() {
       <div ref={layoutRef} className="flex h-full min-h-0 w-full max-w-[42rem] flex-col overflow-y-auto">
         {/* Header */}
         <header className="flex shrink-0 items-center justify-between gap-2 px-5 pb-1 pt-[calc(var(--hint-safe-top)+0.5rem)]">
-          <Link
-            href="/app"
-            className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border px-3 font-sans text-[11px] uppercase tracking-[0.18em] transition-colors duration-700"
-            style={{ color: IVORY.mute }}
-          >
-            <ArrowLeft size={14} />
-            {t("common.home")}
-          </Link>
+          {/* The same way home as every other room. */}
+          <BackLink href="/app" className="shrink-0" />
           <span
             className="min-w-0 flex-1 text-center font-serif text-[12px] uppercase tracking-[0.24em]"
             style={{ color: IVORY.mute }}
