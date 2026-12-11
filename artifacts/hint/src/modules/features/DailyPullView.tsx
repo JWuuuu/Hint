@@ -2,7 +2,7 @@ import { useReadingDays } from "../../lib/useReadingDays";
 import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../lib/useDailyTarotDay";
-import { getCachedDailyReceipt, getOrCreateDailyReceipt, openDailyReceipt, subscribeToDailyReceiptFallbacks, type DailyReceipt } from "../../lib/dailyReceipts";
+import { getCachedDailyReceipt, getSavedOpenedDailyReceipt, getOrCreateDailyReceipt, subscribeToDailyReceiptFallbacks, type DailyReceipt } from "../../lib/dailyReceipts";
 import { getDailyPullById } from "../home/data/dailyPulls";
 import { withDailyCardIdentity } from "../home/data/dailyCardSync";
 import { listLocalTarotReadings } from "../readings/localTarotReadings";
@@ -729,7 +729,7 @@ export function DailyPullView() {
   const selectedDateKey = useMemo(() => getLocalDateString(selectedDate), [selectedDate]);
   const syncedDailyCard = useMemo(
     () => {
-      const cached = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey });
+      const cached = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: selectedDateKey });
       if (selectedDateKey !== currentDay) {
         const serverCard = getSyncedDailyCard(pull, selectedDateKey, language);
         if (pull?.isFlipped && serverCard && serverCard.cardId === pull.cardId) return serverCard;
@@ -753,12 +753,11 @@ export function DailyPullView() {
     if (period !== "day" || selectedDateKey !== currentDay) return;
     const dailyKey = selectedDateKey;
     const restore = () => {
-      void getOrCreateDailyReceipt("daily-card").then(async receipt => {
+      void getOrCreateDailyReceipt("daily-card").then(receipt => {
         if (!active || receipt.dailyKey !== dailyKey) return;
-        const revealed = receipt.openedAt ? receipt : await openDailyReceipt("daily-card", { dailyKey: receipt.dailyKey });
-        if (!active) return;
         setReceiptError(false);
-        if (revealed.assignedCardId) saveLocalDailyReading(getDailyPullById(revealed.assignedCardId, language), new Date(`${revealed.dailyKey}T12:00:00`));
+        // Browsing Daily must not spend today's first reveal or claim its check-in.
+        if (receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
       }).catch(() => { if (active) setReceiptError(true); });
     };
     restore();

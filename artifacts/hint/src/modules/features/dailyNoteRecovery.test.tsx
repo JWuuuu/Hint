@@ -5,7 +5,7 @@ import type { DailyPull } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
 import { readTextDraft, textDraftKey } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
   useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPull) => void }) => state.draws.push(callbacks.onSuccess) }),
   useUpdateDailyPull: () => ({ mutateAsync: state.update, isPending: false }),
@@ -15,8 +15,9 @@ vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }
 vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => "2026-09-10" }));
 vi.mock("../../lib/dailyReceipts", () => ({
   getCachedDailyReceipt: () => null,
-  getOrCreateDailyReceipt: () => new Promise(() => {}),
-  openDailyReceipt: vi.fn(),
+  getSavedOpenedDailyReceipt: () => null,
+  getOrCreateDailyReceipt: () => state.receipt ? Promise.resolve(state.receipt) : new Promise(() => {}),
+  openDailyReceipt: state.open,
   subscribeToDailyReceiptFallbacks: () => () => {},
 }));
 vi.mock("../home/components/DailyReportCard", () => ({ DailyReportCard: ({ cardOverride }: { cardOverride?: { cardId: string } }) => <div data-testid="daily-card" data-card-id={cardOverride?.cardId}>Daily card</div> }));
@@ -33,6 +34,7 @@ const draftKey = textDraftKey("daily", "note-recovery-fixture", "2026-09-10");
 
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "note-recovery-fixture");
+  state.receipt = null; state.open.mockReset();
   state.draws.length = 0; state.update.mockReset();
 });
 afterEach(cleanup);
@@ -91,4 +93,12 @@ it("an earlier date's save and initial response never replace the selected date'
   await act(async () => state.draws[0]!(pull("Old September tenth note")));
   expect(note.value).toBe("September eleventh note");
   expect(readTextDraft(draftKey)).toBeNull();
+});
+
+it("entering Daily and focusing it again never opens today's assigned card", async () => {
+  state.receipt = { dailyKey: "2026-09-10", assignedCardId: "0-fool", openedAt: null };
+  render(<DailyPullView />);
+  await act(async () => { await Promise.resolve(); window.dispatchEvent(new Event("focus")); });
+  expect(state.open).not.toHaveBeenCalled();
+  expect(screen.getByTestId("daily-card").getAttribute("data-card-id")).toBeNull();
 });

@@ -221,3 +221,23 @@ it("reconnect does not repeat an in-flight reveal whose response is lost", async
   expect(await result).toBe("response lost");
   expect(opens).toBe(1);
 });
+
+it("restores an opened letter after an offline reload without making it authoritative", async () => {
+  const fetcher = vi.fn().mockResolvedValue(ok(assigned({ openedAt: "2026-09-09T12:01:00Z" })));
+  vi.stubGlobal("fetch", fetcher);
+  let receipts = await import("./dailyReceipts");
+  await receipts.openDailyReceipt("daily-card");
+  vi.resetModules(); receipts = await import("./dailyReceipts");
+  fetcher.mockRejectedValue(new Error("offline"));
+  await expect(receipts.getOrCreateDailyReceipt("daily-card")).rejects.toThrow("offline");
+  expect(receipts.getSavedOpenedDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).toMatchObject({ assignedCardId: "3-empress", displayOnly: true });
+  expect(receipts.getCachedDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).toBeNull();
+  expect(receipts.getSavedOpenedDailyReceipt("daily-card", { dailyKey: "2026-09-10" })).toBeNull();
+  expect(receipts.getSavedOpenedDailyReceipt("daily-card", { dailyKey: "2026-09-09", anonId: "other" })).toBeNull();
+});
+
+it.each([null, "invalid"])('never displays an unopened or malformed cached letter: %s', async openedAt => {
+  localStorage.setItem("hint_daily_receipt_fallbacks_v1", JSON.stringify([assigned({ anonId: identity.owner, source: "server", syncStatus: "synced", openedAt })]));
+  const receipts = await import("./dailyReceipts");
+  expect(receipts.getSavedOpenedDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).toBeNull();
+});

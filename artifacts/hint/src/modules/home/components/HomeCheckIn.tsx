@@ -130,13 +130,13 @@ export function HomeCheckIn({
   }, [identity, today]);
 
   useEffect(() => {
-    if (!ready || receipt?.anonId !== identity.owner || receipt.dailyKey !== today ||
+    if (!ready || receipt?.displayOnly || receipt?.anonId !== identity.owner || receipt.dailyKey !== today ||
       receipt.featureType !== "daily-card" || !receipt.openedAt) return;
     try {
       identity.assertCurrent();
       setProgress(recordHomeCheckIn(identity.owner, today));
     } catch { /* A late receipt must not credit another profile or another day. */ }
-  }, [identity, today, ready, receipt?.anonId, receipt?.dailyKey, receipt?.featureType, receipt?.openedAt]);
+  }, [identity, today, ready, receipt?.displayOnly, receipt?.anonId, receipt?.dailyKey, receipt?.featureType, receipt?.openedAt]);
 
   const completed = progress.todayCompleted;
   const theme = THEMES[language][progress.cycleDay - 1];

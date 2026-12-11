@@ -1,13 +1,13 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HomeDashboard } from "./HomeDashboard";
 import { LanguageProvider } from "../../../lib/i18n";
 import { getDailyPullById } from "../data/dailyPulls";
-const state = vi.hoisted(() => ({ day: "2026-11-10", restore: vi.fn(), open: vi.fn() }));
+const state = vi.hoisted(() => ({ day: "2026-11-10", restore: vi.fn(), open: vi.fn(), saved: null as Record<string, unknown> | null }));
 vi.mock("../../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => state.day }));
 vi.mock("../../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }));
-vi.mock("../../../lib/dailyReceipts", () => ({ getOrCreateDailyReceipt: () => state.restore(), openDailyReceipt: () => state.open(), getCachedDailyReceipt: () => null, subscribeToDailyReceiptFallbacks: () => () => undefined, parseServerDailyKey: (day: string) => new Date(`${day}T12:00:00`) }));
+vi.mock("../../../lib/dailyReceipts", () => ({ getOrCreateDailyReceipt: () => state.restore(), openDailyReceipt: () => state.open(), getCachedDailyReceipt: () => null, getSavedOpenedDailyReceipt: () => state.saved, subscribeToDailyReceiptFallbacks: () => () => undefined, parseServerDailyKey: (day: string) => new Date(`${day}T12:00:00`) }));
 vi.mock("../../../components/mascot/HintGuide", () => ({ HintGuideSlot: () => null, useHintGuideGesture: () => undefined }));
 vi.mock("../../../components/mascot/RoomCompanion", () => ({ HintCorner: () => null }));
 vi.mock("../../../components/mascot/useDailyDelivery", () => ({ useDailyDelivery: () => ({ active: false, delivered: false, target: { current: null }, handoff: 1, materialVisible: true }) }));
@@ -21,7 +21,7 @@ function receipt(opened = false, day = state.day) { return { id: "fictional", an
 function deferred() { let resolve!: (v: ReturnType<typeof receipt>) => void; const promise = new Promise<ReturnType<typeof receipt>>(r => { resolve = r; }); return { promise, resolve }; }
 const theme = () => document.querySelector(".hint-home-theme-title")!.textContent!.trim();
 const mount = () => render(<LanguageProvider><HomeDashboard /></LanguageProvider>);
-beforeEach(() => { localStorage.clear(); state.day = "2026-11-10"; state.restore.mockReset(); state.open.mockReset(); vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} }); });
+beforeEach(() => { localStorage.clear(); state.saved = null; state.day = "2026-11-10"; state.restore.mockReset(); state.open.mockReset(); vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} }); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it.each([false, true])("does not publish a provisional theme before authoritative restore (opened=%s)", async opened => {
@@ -63,4 +63,22 @@ it("does not expose yesterday's theme during rollover or accept its late respons
   const pending = deferred(); state.restore.mockReturnValue(pending.promise); state.day = "2026-11-11";
   view.rerender(<LanguageProvider><HomeDashboard /></LanguageProvider>); expect(theme()).toBe("");
   await act(async () => pending.resolve(receipt(false, "2026-11-10"))); expect(theme()).toBe("");
+});
+
+it("keeps an opened cached card visible after an offline relaunch", async () => {
+  state.saved = { ...receipt(true), displayOnly: true };
+  state.restore.mockRejectedValue(new Error("offline")); const view = mount();
+  await view.findByText("Saved on this phone. Reconnect to refresh.");
+  expect(theme()).toBe("Hope");
+  expect((view.getByTestId("home-reveal-trigger") as HTMLButtonElement).disabled).toBe(false);
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("offers a working retry to a fresh offline reader", async () => {
+  state.restore.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(receipt(false));
+  const view = mount(); await view.findByText("We couldn't connect to Today's Hint. Reconnect to load your card.");
+  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect((view.getByTestId("home-reveal-action") as HTMLButtonElement).disabled).toBe(false));
+  expect(state.restore).toHaveBeenCalledTimes(2);
+  expect(state.open).not.toHaveBeenCalled();
 });

@@ -35,6 +35,7 @@ import { ACCENT, GOLD } from "../../hold/atmosphere";
 import { getAnonId, getLocalDateString } from "../../../lib/identity";
 import {
   getOrCreateDailyReceipt,
+  getSavedOpenedDailyReceipt,
   openDailyReceipt,
   parseServerDailyKey,
   type DailyReceipt,
@@ -3141,6 +3142,7 @@ function ReferenceHero({
   receiptReady,
   onReveal,
   statusMessage,
+  onRetry,
 }: {
   report: DailyReport;
   revealed: boolean;
@@ -3148,6 +3150,7 @@ function ReferenceHero({
   receiptReady: boolean;
   onReveal: () => void | Promise<void>;
   statusMessage?: string;
+  onRetry?: () => void;
 }) {
   const reading = useMemo(() => referenceDailyCardReading(report), [report]);
   const cardImage = referenceDailyCardImage(report.card.cardId);
@@ -3188,6 +3191,9 @@ function ReferenceHero({
           {revealed && <DailyReceiptButton report={report} compact />}
         </div>
         {statusMessage && <p className="hint-home-sync-status" role="status">{statusMessage}</p>}
+        {onRetry && <button type="button" onClick={onRetry} className="hint-pressable inline-flex min-h-11 items-center px-3 underline">
+          <LocalizedText text="Retry" />
+        </button>}
       </motion.div>
       {revealed ? (
         <button
@@ -3638,6 +3644,7 @@ function ReferenceHomePage({
   dailyCardRevealing,
   dailyReceiptReady,
   receiptStatusMessage,
+  onRetryReceipt,
   dailyRevealOverlayOpen,
   dailyRevealFresh,
   dailyCheckInCredits,
@@ -3653,6 +3660,7 @@ function ReferenceHomePage({
   dailyCardRevealing: boolean;
   dailyReceiptReady: boolean;
   receiptStatusMessage?: string;
+  onRetryReceipt?: () => void;
   dailyRevealOverlayOpen: boolean;
   dailyRevealFresh: boolean;
   dailyCheckInCredits: number | null;
@@ -3686,6 +3694,7 @@ function ReferenceHomePage({
             receiptReady={dailyReceiptReady}
             onReveal={onReveal}
             statusMessage={receiptStatusMessage}
+            onRetry={onRetryReceipt}
           />
           <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} revealed={dailyCardRevealed} />
           <ReferenceSpaces cards={roomShortcuts} />
@@ -3725,6 +3734,7 @@ export function HomeDashboard() {
   const [dailyReceipt, setDailyReceipt] = useState<DailyReceipt | null>(null);
   const [dailyReceiptReady, setDailyReceiptReady] = useState(false);
   const [dailyReceiptError, setDailyReceiptError] = useState(false);
+  const [receiptAttempt, setReceiptAttempt] = useState(0);
   const [dailyRevealError, setDailyRevealError] = useState(false);
   const revealGeneration = useRef(0);
   const revealInFlight = useRef(false);
@@ -3778,8 +3788,11 @@ export function HomeDashboard() {
 
   useEffect(() => {
     let mounted = true;
-    setDailyReceiptReady(false);
-    setDailyCardRevealed(false);
+    const cached = getCachedDailyReceipt("daily-card", { dailyKey: currentDay }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: currentDay });
+    setDailyReceipt(cached);
+    setDailyReceiptReady(Boolean(cached?.openedAt));
+    setDailyCardRevealed(Boolean(cached?.openedAt));
+    setDailyReceiptError(false);
     setDailyCardRevealing(false);
     setDailyRevealOverlayOpen(false);
     setDailyRevealError(false);
@@ -3801,7 +3814,8 @@ export function HomeDashboard() {
       }).catch(() => {
         if (!mounted) return;
         setDailyReceiptError(true);
-        setDailyReceiptReady(false);
+        // An unavailable refresh must not hide a letter already opened on this phone.
+        setDailyReceiptReady(previous => previous || Boolean(cached?.openedAt));
       });
     };
     restore();
@@ -3813,7 +3827,7 @@ export function HomeDashboard() {
       window.removeEventListener("focus", restore);
       revealGeneration.current++;
     };
-  }, [currentDay]);
+  }, [currentDay, receiptAttempt]);
 
   useEffect(() => subscribeToDailyReceiptFallbacks(() => {
     const cached = getCachedDailyReceipt("daily-card", { dailyKey: currentDay });
@@ -3979,9 +3993,10 @@ export function HomeDashboard() {
       dailyCardRevealed={dailyCardRevealed && dailyReceipt?.dailyKey === currentDay}
       dailyCardRevealing={dailyCardRevealing}
       dailyReceiptReady={dailyReceiptReady && dailyReceipt?.dailyKey === currentDay}
-      receiptStatusMessage={dailyRevealError ? t("home.revealFailed") : dailyReceiptError ? t("home.receiptUnavailable") : dailyReceipt?.openedAt && dailyReceipt.syncStatus !== "synced"
+      receiptStatusMessage={dailyRevealError ? t("home.revealFailed") : dailyReceiptError || dailyReceipt?.displayOnly ? t(dailyReceipt?.openedAt ? "home.savedOffline" : "home.receiptUnavailable") : dailyReceipt?.openedAt && dailyReceipt.syncStatus !== "synced"
         ? t(dailyReceipt.persistence === "memory" ? "quality.cardMemory" : dailyReceipt.syncStatus === "conflict" ? "quality.cardConflict" : "quality.cardPending")
         : undefined}
+      onRetryReceipt={dailyReceiptError ? () => setReceiptAttempt(attempt => attempt + 1) : undefined}
       dailyRevealOverlayOpen={dailyRevealOverlayOpen}
       dailyRevealFresh={dailyRevealFresh}
       dailyCheckInCredits={dailyCheckInCredits}

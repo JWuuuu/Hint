@@ -29,6 +29,7 @@ export type DailyReceipt = {
   persistence?: "local" | "synced" | "memory";
   syncStatus?: "pending" | "synced" | "conflict";
   historyExcluded?: boolean;
+  displayOnly?: boolean;
 };
 
 type ReceiptOptions = {
@@ -67,6 +68,16 @@ export function getCachedDailyReceipt(feature: DailyReceiptFeature, options: Rec
   // Browser storage is a display cache, not proof of a server assignment. Revalidate on reload.
   if (authoritativeFeatures.has(feature)) return memory.get(receiptKey(owner, feature, day)) ?? null;
   return memory.get(receiptKey(owner, feature, day)) ?? readFallbackReceipts().find(row => row.anonId === owner && row.featureType === feature && row.dailyKey === day) ?? null;
+}
+/** Display only: an opened letter can survive a relaunch without authorizing a reveal or reward. */
+export function getSavedOpenedDailyReceipt(feature: DailyReceiptFeature, options: ReceiptOptions = {}): DailyReceipt | null {
+  const owner = options.anonId ?? getAnonId();
+  const day = options.dailyKey ?? getDailyTarotDay();
+  const receipt = readFallbackReceipts().find(row => row.anonId === owner && row.featureType === feature && row.dailyKey === day);
+  if (!receipt || receipt.source !== "server" || receipt.syncStatus !== "synced" ||
+      typeof receipt.id !== "string" || !receipt.id || typeof receipt.assignedCardId !== "string" || !receipt.assignedCardId ||
+      !Number.isFinite(Date.parse(receipt.openedAt ?? "")) || !Number.isFinite(Date.parse(receipt.expiresAt))) return null;
+  return { ...receipt, displayOnly: true };
 }
 async function authoritativeReceipt(featureType: DailyReceiptFeature, options: ReceiptOptions, open: boolean): Promise<DailyReceipt> {
   const owner = options.anonId ?? getAnonId();

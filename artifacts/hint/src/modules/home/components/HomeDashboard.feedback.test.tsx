@@ -24,6 +24,7 @@ vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: 
 vi.mock("../../../lib/dailyReceipts", () => ({
   getOrCreateDailyReceipt: (...args: unknown[]) => state.restore(...args),
   openDailyReceipt: (...args: unknown[]) => state.open(...args),
+  getSavedOpenedDailyReceipt: () => null,
   getCachedDailyReceipt: () => null,
   subscribeToDailyReceiptFallbacks: () => () => undefined,
   parseServerDailyKey: (day: string) => new Date(`${day}T12:00:00`),

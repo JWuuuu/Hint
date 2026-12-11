@@ -85,3 +85,11 @@ describe("HomeCheckIn receipt integration", () => {
     expect(getHomeCheckInProgress(identity.owner, today)).toMatchObject({ persistent: false, totalCredits: 1 });
   });
 });
+
+it("does not turn a display cache into a new check-in reward", () => {
+  const props = { today, ready: true, revealing: false, onReveal: vi.fn() };
+  const view = render(<HomeCheckIn {...props} receipt={receipt({ openedAt: "2026-11-04T12:00:00Z", displayOnly: true })} />);
+  expect(getHomeCheckInProgress(identity.owner, today).totalCredits).toBe(0);
+  view.rerender(<HomeCheckIn {...props} receipt={receipt({ openedAt: "2026-11-04T12:00:00Z" })} />);
+  expect(getHomeCheckInProgress(identity.owner, today).totalCredits).toBe(1);
+});
