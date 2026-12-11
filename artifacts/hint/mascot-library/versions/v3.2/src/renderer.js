@@ -20,8 +20,19 @@ export async function createRenderer(canvas, bundle) {
   // alpha, so antialias adds nothing visible at phone pixel ratios but halved the
   // frame rate under software rendering. preserveDrawingBuffer stays on so page
   // captures always include the mascot.
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const contextOptions = { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true };
+  // Hint's artwork is 640 px and is often drawn much smaller (64 px in the dock).
+  // Shrinking that far with plain linear sampling skips texels: stair-stepped
+  // edges and a mouth that breaks into dots. WebGL 2 can keep pre-shrunk copies
+  // (mipmaps) of textures of any size; WebGL 1 only can for power-of-two sizes,
+  // so there the sampling stays as it was.
+  const gl = canvas.getContext('webgl2', contextOptions) || canvas.getContext('webgl', contextOptions);
   if (!gl) throw new Error('Graphics support is unavailable.');
+  const mipmaps = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  function smoothSampling() {
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  }
   const vertex = `precision highp float;
     attribute vec2 a_position,a_uv,a_uvB,a_uvC;
     varying vec2 v_uv,v_uvB,v_uvC;
@@ -128,8 +139,9 @@ export async function createRenderer(canvas, bundle) {
   const textures = Object.fromEntries(images.map(([name, img]) => {
     const texture = gl.createTexture();gl.bindTexture(gl.TEXTURE_2D, texture);
     for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
-    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+    smoothSampling();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
     return [name, texture];
   }));
   const meshes = [];
@@ -156,9 +168,10 @@ export async function createRenderer(canvas, bundle) {
   function dynamicTexture(name,source){
     if(!textures[name]){textures[name]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,textures[name]);
       for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
-      for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+      smoothSampling();
     }else gl.bindTexture(gl.TEXTURE_2D,textures[name]);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    if(mipmaps)gl.generateMipmap(gl.TEXTURE_2D);
   }
   function paintAccents(p){
     const c=accentsContext;c.clearRect(0,0,640,640);
