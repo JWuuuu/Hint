@@ -71,7 +71,7 @@ import {
   PICK_WHEEL_CARD_H_ZOOM,
   PICK_WHEEL_CARD_W,
   PICK_WHEEL_CARD_W_ZOOM,
-  PICK_WHEEL_DRAG_SENSITIVITY,
+  pickWheelDragSensitivity,
   TAROT_PHONE_FRAME_MAX_WIDTH,
   getPickWheelGeometry,
   getPickWheelLayout,
@@ -3230,6 +3230,7 @@ function PickStep({
     y: stageSize.height * 0.73,
   };
   const wheelStep = pickWheelStep(remainingDeck.length);
+  const wheelLayoutKey = `${remainingDeck.length}:${selectedCards.length}:${zoomed ? "zoom" : "fan"}:${armedCardId ?? ""}`;
   const targetAngle = Math.atan2(
     pickTarget.y - wheelGeometry.centerY,
     pickTarget.x - wheelGeometry.centerX,
@@ -3532,7 +3533,7 @@ function PickStep({
     if (drag.moved) {
       scheduleFanRotation(
         drag.startRotation +
-          (deltaX - deltaY * 0.7) * PICK_WHEEL_DRAG_SENSITIVITY,
+          (deltaX - deltaY * 0.7) * pickWheelDragSensitivity(wheelGeometry.radius),
       );
     }
   }
@@ -3789,6 +3790,11 @@ function PickStep({
                   layoutId={
                     selectedInWheel ? undefined : `pick-card-${card.visualId}`
                   }
+                  // Turning the wheel only moves cards along the arc. Measuring and
+                  // springing every card on each frame of a drag made it trail the
+                  // finger; layout is animated only when a card is lifted, chosen or
+                  // the deck changes size.
+                  layoutDependency={wheelLayoutKey}
                   type="button"
                   data-visual-id={card.visualId}
                   aria-disabled={selectedInWheel}
@@ -3830,11 +3836,12 @@ function PickStep({
                       : "0 9px 18px rgba(78,56,92,0.13)",
                     filter: emphasized ? "brightness(1.04)" : undefined,
                     transformOrigin: "50% 100%",
-                  }}
-                  animate={{
+                    // The card's place and tilt follow the wheel exactly; only the lift is sprung.
                     x: "-50%",
                     y: "-100%",
                     rotate: `${layout.rotate}rad`,
+                  }}
+                  animate={{
                     scale: isArmed ? armedScale : 1,
                   }}
                   transition={{

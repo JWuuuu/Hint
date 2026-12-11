@@ -23,7 +23,18 @@ export const PICK_WHEEL_CARD_W = 84;
 export const PICK_WHEEL_CARD_H = 134;
 export const PICK_WHEEL_CARD_W_ZOOM = 124;
 export const PICK_WHEEL_CARD_H_ZOOM = 198;
-export const PICK_WHEEL_DRAG_SENSITIVITY = 0.0048;
+/**
+ * How far the cards travel along the arc for each pixel the finger moves. The
+ * deck runs a little ahead of the finger, and by the same amount on every
+ * phone. (It used to turn a fixed 0.0048 rad per pixel: twice the finger's
+ * speed on a large iPhone, which felt too fast.)
+ */
+export const PICK_WHEEL_DRAG_RATIO = 1.3;
+
+/** Radians the wheel turns per pixel of drag, for a wheel of this radius. */
+export function pickWheelDragSensitivity(radius: number) {
+  return PICK_WHEEL_DRAG_RATIO / Math.max(radius, 1);
+}
 export const PICK_WHEEL_STEP_SCALE = 0.74;
 
 export function pickWheelStep(total: number) {
