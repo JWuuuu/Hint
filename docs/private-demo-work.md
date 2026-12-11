@@ -28,3 +28,13 @@ The art job writes to the separate `tmp/classic-remake` directory in the origina
 ## Remaining evidence
 
 Follow the [iPhone checklist](iphone-candidate.md) for device and service checks. Capture the commit, screen size, theme and observed result for each issue. Verify the reported keyboard lag, magnifier, first card stutter, badge overlap, mascot placement and heat on a phone. Measure package size and first-card latency before deciding whether to re-encode any card backs. Keep Astrology and the Today and Daily center layouts with their existing owners.
+
+## Review on December 11, 2026
+
+The combined application at `3ba840c` includes the five repair assignments on top of the core repair branch. All 1,755 frontend tests passed across 177 files. Three independent Daily and access checks passed. TypeScript, launch, static iOS checks, mobile configuration and the mobile web build passed. The test environment lacks full canvas rendering. The build still reports large chunks.
+
+Browser startup and local server binding were blocked in this environment. Enrollment capacity was simulated. Phone behavior, the live service, a signed build and delivery remain unverified. Use the commit of the combined checkout for the installation checklist. Do not install from an older checkout by accident.
+
+The Today and Daily proposal is ready for product review. The current client still passes the reading streak to `ritualBiasFor` in `dailyReport.ts`. This can add up to four points. Keep the symbolic wording accurate if the bonus stays. The reset remains 00:00 UTC. Moving to local midnight requires coordinated client and service tests across midnight, travel, daylight saving changes and repeat visits. The optional reminder remains a proposal.
+
+The Classic front review has its own goal, manifest and review log. Inspect the accepted files separately from raw illustrations. A usage stop can pause the run. Resume from the latest checkpoint without redoing approved cards.
