@@ -6,7 +6,7 @@ import { triggerFeedback } from "../../lib/feedback";
 import "./service-consent.css";
 import "./tester-invite.css";
 
-type Copy = { title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string };
+type Copy = { title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string };
 const rows: [keyof Copy, string, string, string, string, string][] = [
   ["title", "One last thing: your tester code", "最后一步：测试邀请码", "Un último paso: tu código de prueba", "最後に、テスターコードを", "마지막 단계: 테스터 코드"],
   ["body", "Hint is in a private beta. Enter the code from your invitation to connect this phone. Readings, Ask Hint, check-ins and your history need it.", "Hint 目前是内测版。输入邀请中的代码即可连接这台手机。解读、Ask Hint、签到和历史记录都需要它。", "Hint está en beta privada. Escribe el código de tu invitación para conectar este teléfono. Las lecturas, Ask Hint, los registros diarios y tu historial lo necesitan.", "Hintは現在プライベートベータ中です。招待に記載のコードを入力して、この端末を接続してください。リーディング、Ask Hint、チェックイン、履歴に必要です。", "Hint는 현재 비공개 베타입니다. 초대장에 있는 코드를 입력해 이 휴대폰을 연결하세요. 리딩, Ask Hint, 체크인, 기록에 필요합니다."],
@@ -18,6 +18,7 @@ const rows: [keyof Copy, string, string, string, string, string][] = [
   ["invalid", "That code didn’t work. Check it and try again.", "这个代码无效，请检查后再试一次。", "Ese código no funcionó. Revísalo e inténtalo de nuevo.", "このコードは使えませんでした。確認してもう一度お試しください。", "코드가 맞지 않습니다. 확인 후 다시 시도하세요."],
   ["full", "This code is already on its maximum number of phones. Ask for another one.", "这个代码已在最多数量的手机上使用，请索取新的代码。", "Este código ya está en el máximo de teléfonos. Pide otro.", "このコードは上限台数で使用されています。別のコードを依頼してください。", "이 코드는 이미 최대 기기 수에서 사용 중입니다. 다른 코드를 요청하세요."],
   ["unavailable", "Hint couldn’t reach the server. Check your connection and try again.", "Hint 无法连接服务器，请检查网络后再试。", "Hint no pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.", "サーバーに接続できませんでした。通信環境を確認してもう一度お試しください。", "서버에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요."],
+  ["rateLimited", "Too many connection attempts. Keep your code here and try again later.", "连接尝试次数过多。代码已保留，请稍后重试。", "Demasiados intentos de conexión. Conserva tu código aquí e inténtalo más tarde.", "接続の試行回数が多すぎます。コードはそのままで、しばらくしてからお試しください。", "연결 시도가 너무 많습니다. 코드를 그대로 두고 나중에 다시 시도하세요."],
 ];
 const LANGUAGES: HintLanguage[] = ["en", "zh", "es", "ja", "ko"];
 export const TESTER_INVITE_COPY = Object.fromEntries(LANGUAGES.map((language, index) =>
@@ -27,8 +28,6 @@ export const TESTER_INVITE_COPY = Object.fromEntries(LANGUAGES.map((language, in
 const CONNECTED_KEY = "hint_device_connected_v1";
 const knownConnected = () => { try { return localStorage.getItem(CONNECTED_KEY) === "1"; } catch { return false; } };
 const markConnected = () => { try { localStorage.setItem(CONNECTED_KEY, "1"); } catch { /* The next launch simply checks again. */ } };
-/** A fresh install waits this long for the first answer before opening the app anyway. */
-const FIRST_CHECK_MS = 2500;
 
 /**
  * The private beta's server only answers phones that hold a tester code. This
@@ -38,29 +37,29 @@ const FIRST_CHECK_MS = 2500;
 export function TesterInviteGate({ children }: { children: ReactNode }) {
   const { granted } = useServiceConsent();
   const failure = useSyncExternalStore(subscribeDeviceSession, getDeviceSessionFailure, () => null);
-  const [checked, setChecked] = useState(knownConnected);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => !knownConnected());
   const [dismissed, setDismissed] = useState(false);
   const needsCode = failure === "invite" || failure === "inviteFull";
 
   useEffect(() => {
     if (!granted) return;
     let live = true;
-    const settle = () => { if (live) setChecked(true); };
-    const timer = window.setTimeout(settle, FIRST_CHECK_MS);
-    getDeviceSessionToken().then(markConnected, () => undefined).finally(() => { window.clearTimeout(timer); settle(); });
-    return () => { live = false; window.clearTimeout(timer); };
+    // Existing credentials are restored without a network request. A new phone
+    // sees the form immediately and cannot fall through on a timeout.
+    getDeviceSessionToken().then(() => {
+      if (live) { markConnected(); setOpen(false); }
+    }, () => { if (live) setOpen(true); });
+    return () => { live = false; };
   }, [granted]);
 
   // Stay open through a failed attempt (a dropped connection must not close the page mid-entry).
   useEffect(() => {
     if (needsCode) setOpen(true);
-    else if (failure === null) setOpen(false);
   }, [failure, needsCode]);
 
   // While this gate is checking or asking, it stands in for the app, so the dock steps aside
   // (as it does for the permission page) instead of showing over an empty sky.
-  const owns = granted && (!checked || ((needsCode || open) && !dismissed));
+  const owns = granted && (needsCode || open) && !dismissed;
   useEffect(() => {
     if (!owns) return;
     document.documentElement.dataset.hintTesterGate = "true";
@@ -69,12 +68,11 @@ export function TesterInviteGate({ children }: { children: ReactNode }) {
 
   // Without permission only Profile is open; the permission page comes first.
   if (!granted) return <>{children}</>;
-  if (!checked) return null;
-  if ((needsCode || open) && !dismissed) return <TesterInviteScreen failure={failure} onNotNow={() => setDismissed(true)} />;
+  if ((needsCode || open) && !dismissed) return <TesterInviteScreen failure={failure} onConnected={() => setOpen(false)} onNotNow={() => setDismissed(true)} />;
   return <>{children}</>;
 }
 
-function TesterInviteScreen({ failure, onNotNow }: { failure: ReturnType<typeof getDeviceSessionFailure>; onNotNow: () => void }) {
+function TesterInviteScreen({ failure, onConnected, onNotNow }: { failure: ReturnType<typeof getDeviceSessionFailure>; onConnected: () => void; onNotNow: () => void }) {
   const { language } = useLanguage();
   const copy = TESTER_INVITE_COPY[language];
   const title = useRef<HTMLHeadingElement>(null);
@@ -89,13 +87,14 @@ function TesterInviteScreen({ failure, onNotNow }: { failure: ReturnType<typeof 
     setBusy(true);
     setTried(false);
     getDeviceSessionToken().then(
-      () => { markConnected(); triggerFeedback("success"); },
+      () => { markConnected(); triggerFeedback("success"); onConnected(); },
       () => { setTried(true); triggerFeedback("warning"); },
     ).finally(() => setBusy(false));
   };
   const problem = failure === "inviteFull" ? copy.full
     : !tried ? null
     : failure === "invite" ? copy.invalid
+    : failure === "rateLimited" ? copy.rateLimited
     : failure ? copy.unavailable : null;
 
   return (

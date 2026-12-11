@@ -30,7 +30,7 @@ let stored: string | null;
 const enroll = vi.fn<typeof fetch>();
 beforeEach(() => {
   vi.resetModules(); vi.stubGlobal("navigator", {}); vi.stubGlobal("fetch", enroll);
-  localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "native-fixture-owner");
+  localStorage.clear(); localStorage.setItem("hint_tester_invite_v1", "ABCD-EFGH"); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "native-fixture-owner");
   stored = encoded; native.thenProbe.mockClear(); native.read.mockReset(); native.write.mockReset(); enroll.mockReset();
   native.read.mockImplementation(async () => ({ value: stored }));
   native.write.mockImplementation(async ({ value }) => { stored = value; });

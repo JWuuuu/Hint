@@ -104,19 +104,21 @@ it("opens the app straight away on a phone that connected before", () => {
   expect(screen.getByText("App page")).toBeTruthy();
 });
 
-it("does not hold the app back when the first check is slow or the server is down", async () => {
+it("keeps the code page visible when the server is slow or down", async () => {
   vi.useFakeTimers();
   state.connect = () => new Promise<string>(() => undefined);
   mount();
   expect(screen.queryByText("App page")).toBeNull();
   await act(async () => { vi.advanceTimersByTime(2500); });
-  expect(screen.getByText("App page")).toBeTruthy();
+  expect(screen.queryByText("App page")).toBeNull();
+  expect(screen.getByLabelText(copy.label)).toBeTruthy();
   cleanup();
   vi.useRealTimers();
   state.connect = refuse("unavailable");
   mount();
   await settle();
-  expect(screen.getByText("App page")).toBeTruthy();
+  expect(screen.queryByText("App page")).toBeNull();
+  expect(screen.getByLabelText(copy.label)).toBeTruthy();
 });
 
 it("leaves Profile alone, and asks nothing of the server, before permission is given", async () => {
@@ -133,4 +135,13 @@ it("has every line in all five languages", () => {
   for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     for (const line of Object.values(TESTER_INVITE_COPY[language])) expect(line.length).toBeGreaterThan(1);
   }
+});
+
+it("retains the entered code and explains a rate limit", async () => {
+  mount(); await settle(); state.connect = refuse("rateLimited");
+  fireEvent.change(screen.getByLabelText(copy.label), { target: { value: "ABCD-EFGH" } });
+  fireEvent.click(screen.getByRole("button", { name: copy.connect })); await settle();
+  expect(screen.getByRole("alert").textContent).toBe(copy.rateLimited);
+  expect((screen.getByLabelText(copy.label) as HTMLInputElement).value).toBe("ABCD-EFGH");
+  expect(screen.queryByText("App page")).toBeNull();
 });

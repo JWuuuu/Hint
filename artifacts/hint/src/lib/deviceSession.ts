@@ -106,6 +106,9 @@ function manager() {
       },
       enroll: async () => {
         const inviteCode = readTesterInvite();
+        // Ask locally first. Empty enrollment probes spend the same shared quota
+        // as real testers, and a sleeping server must not hide the code screen.
+        if (!inviteCode?.trim()) throw new DeviceSessionError("invite");
         const earlier = currentRefusal();
         if (earlier && earlier.code === inviteCode) throw new DeviceSessionError(earlier.reason);
         const response = await fetch(`${base()}/api/device-sessions`, {
@@ -117,6 +120,7 @@ function manager() {
           const reason = code === "INVITE_EXHAUSTED" ? "inviteFull" : code === "INVITE_REQUIRED" || code === "INVITE_INVALID" ? "invite" : null;
           if (reason) { rememberRefusal(inviteCode, reason); throw new DeviceSessionError(reason); }
         }
+        if (response.status === 429) throw new DeviceSessionError("rateLimited");
         if (!response.ok) throw new DeviceSessionError("unavailable");
         forgetRefusal();
         return await response.json() as DeviceSession;

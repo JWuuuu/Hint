@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { TESTER_INVITE_COPY } from "./TesterInviteGate";
 import { useLanguage, type HintLanguage } from "@/lib/i18n";
 import { getDeviceSessionFailure, getDeviceSessionToken, readTesterInvite, saveTesterInvite, subscribeDeviceSession } from "@/lib/deviceSession";
 
@@ -22,7 +23,7 @@ export function DeviceConnectionStatus() {
     void getDeviceSessionToken().catch(() => undefined).finally(() => setRetrying(false));
   };
   return <div role="status" className="mt-3 rounded-2xl border p-4 text-sm leading-relaxed" style={{ color: "var(--hint-text)", borderColor: "var(--hint-border)" }}>
-    <p>{text[failure]}</p>
+    <p>{failure === "rateLimited" ? TESTER_INVITE_COPY[language].rateLimited : text[failure]}</p>
     {(failure === "invite" || failure === "inviteFull") && <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={event => {
       event.preventDefault();
       saveTesterInvite(invite);

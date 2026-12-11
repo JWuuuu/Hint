@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); vi.resetModules();
   localStorage.setItem("hint_anon_id", "fixture-owner");
+  localStorage.setItem("hint_tester_invite_v1", "WXYZ-6789");
   let queue = Promise.resolve();
   vi.stubGlobal("navigator", { locks: { request: (_name: string, _options: unknown, work: () => unknown) => {
     const result = queue.then(work); queue = result.then(() => undefined, () => undefined); return result;
@@ -79,7 +80,7 @@ it("sends a saved tester invite, reports invite failures and connects after a ne
   session.saveTesterInvite("WXYZ-2345");
   expect(await session.getDeviceSessionToken()).toBe("x".repeat(64));
   expect(session.getDeviceSessionFailure()).toBeNull();
-  expect(bodies).toEqual([{}, { inviteCode: "ABCD-EFGH" }, { inviteCode: "WXYZ-2345" }]);
+  expect(bodies).toEqual([{ inviteCode: "WXYZ-6789" }, { inviteCode: "ABCD-EFGH" }, { inviteCode: "WXYZ-2345" }]);
 });
 
 it("saves a tester link's invite and removes it from the address bar", async () => {
@@ -165,4 +166,38 @@ it("trusts a full code for a shorter time, and never a note from the future or a
       vi.setSystemTime(Date.now() + session.REFUSAL_MEMORY_MS.inviteFull);
     }
   } finally { vi.useRealTimers(); }
+});
+
+
+it("never sends an empty-code probe, even after repeated launches", async () => {
+  localStorage.removeItem("hint_tester_invite_v1");
+  const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+  for (let launch = 0; launch < 3; launch++) {
+    vi.resetModules();
+    const session = await import("./deviceSession");
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "invite" });
+  }
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("ten fresh phones use ten enrollment attempts, then reuse their credentials", async () => {
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ token: "x".repeat(64), ownerId: "remote-fixture", expiresAt: "2030-01-01" })));
+  vi.stubGlobal("fetch", fetcher);
+  for (let phone = 0; phone < 10; phone++) {
+    localStorage.clear(); localStorage.setItem("hint_anon_id", `phone-${phone}`); vi.resetModules();
+    const session = await import("./deviceSession");
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "invite" });
+    session.saveTesterInvite("ABCD-EFGH");
+    await session.getDeviceSessionToken();
+    await session.getDeviceSessionToken();
+  }
+  expect(fetcher).toHaveBeenCalledTimes(10);
+  expect(fetcher.mock.calls.every(([, init]) => JSON.parse(String((init as RequestInit).body)).inviteCode === "ABCD-EFGH")).toBe(true);
+});
+
+it("distinguishes an enrollment rate limit from an unreachable server", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));
+  const session = await import("./deviceSession");
+  await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "rateLimited" });
+  expect(session.readTesterInvite()).toBe("WXYZ-6789");
 });
