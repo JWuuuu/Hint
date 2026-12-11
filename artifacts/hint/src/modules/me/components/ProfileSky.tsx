@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type RefObject } from "react";
 import { ArrowRight, Camera, ImagePlus, Pencil, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
@@ -10,7 +10,7 @@ import type { ZodiacSign } from "../../../types/astrology";
 import { signName } from "../../astrology/astrologyLibrary";
 import { ME_COPY, ME_LOCALES } from "../meCopy";
 import { Constellation, UNWRITTEN, ZODIAC_FIGURES, sunSignFromDate, type Figure } from "./Constellation";
-import { placeSignClear, type PlacedSign } from "./profileSign";
+import { placeSignClear, traceSign, type PlacedSign } from "./profileSign";
 import { textClearance, type TextBox } from "../../../components/app/constellationBackground";
 import { birthTimeLabel } from "./ProfileCard";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
@@ -92,6 +92,52 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
   return layout;
 }
 
+/** The joining: how long the light takes to run through the sign, how long the joined sign stays, and the quiet between. */
+const TRACE_MS = 2600, HOLD_MS = 3400, QUIET_MS = [11000, 17000] as const;
+/** In the quiet, a few stars catch the light now and then. */
+const SPARK_GAP_MS = [2600, 4400] as const;
+const between = ([low, high]: readonly [number, number]) => low + Math.random() * (high - low);
+
+/**
+ * The sign's small show. Most of the time it is only stars. Shortly after arriving, and then every so often, the
+ * stars join into the figure, line after line from one end, stay a few seconds and let go. In the quiet between, two
+ * or three stars flare at a time. Nothing plays while the page is hidden or motion is reduced.
+ */
+function useSignShow(root: RefObject<HTMLElement | null>, ready: boolean, shown: readonly number[] | undefined, firstJoinMs: number) {
+  const [joining, setJoining] = useState(false);
+  const [sparks, setSparks] = useState<{ round: number; stars: readonly number[] }>({ round: 0, stars: [] });
+  const lit = useRef(shown); lit.current = shown;
+  useEffect(() => {
+    if (!ready) return;
+    let timer = 0;
+    const still = () => document.hidden || root.current?.closest<HTMLElement>(".me-page")?.dataset.reducedMotion === "true"
+      || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    const wait = (ms: number, then: () => void) => { timer = window.setTimeout(then, ms); };
+    const join = () => {
+      if (still()) return wait(4000, join);
+      setSparks(previous => ({ round: previous.round, stars: [] }));
+      setJoining(true);
+      wait(TRACE_MS + HOLD_MS, () => { setJoining(false); quiet(Date.now() + between(QUIET_MS)); });
+    };
+    const quiet = (until: number) => {
+      const gap = between(SPARK_GAP_MS);
+      if (Date.now() + gap + 1600 >= until) return wait(Math.max(0, until - Date.now()), join);
+      wait(gap, () => {
+        if (!still()) {
+          const open = (lit.current ?? []).flatMap((value, index) => (value > .5 ? [index] : []));
+          const count = 2 + Math.floor(Math.random() * 2);
+          const stars = Array.from({ length: Math.min(count, open.length) }, () => open.splice(Math.floor(Math.random() * open.length), 1)[0]!);
+          setSparks(previous => ({ round: previous.round + 1, stars }));
+        }
+        quiet(until);
+      });
+    };
+    wait(firstJoinMs, join);
+    return () => { window.clearTimeout(timer); setJoining(false); };
+  }, [root, ready, firstJoinMs]);
+  return { joining, sparks };
+}
+
 /**
  * Profile on one sky, with nothing boxed: the person drawn as their Sun
  * constellation (or a photo they chose), their name and birth details, the
@@ -125,6 +171,9 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const sun = calculated ?? (hasBirth ? sunSignFromDate(profile!.birthDate) : null);
   const sky = useSkyLayout(root, sun ? ZODIAC_FIGURES[sun] : UNWRITTEN);
   const mask = `me-sign-clear-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const placed = sky?.sign ?? null;
+  const trace = useMemo(() => (placed ? traceSign(placed.stars, placed.lines, TRACE_MS) : null), [placed]);
+  const show = useSignShow(root, Boolean(placed), sky?.shown, reveal ? 3600 : 1800);
   const picture = useProfilePicture();
   const pictureInput = useRef<HTMLInputElement>(null);
   const [pictureProblem, setPictureProblem] = useState<string | null>(null);
@@ -167,22 +216,28 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
           <rect width={sky.width} height={sky.height} fill="white" />
           {sky.words.map((word, index) => <rect key={index} x={word.left - 8} y={word.top - 6} width={word.right - word.left + 16} height={word.bottom - word.top + 12} rx={7} fill="#2e2e2e" />)}
         </mask></defs>
-        <g className="me-sign" mask={`url(#${mask})`} data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined}>
-          {/* Now and then the stars join into their figure, then let go again. */}
-          {sky.sign.lines.map(([from, to], index) => {
+        <g className="me-sign" mask={`url(#${mask})`} data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined} data-join={show.joining || undefined}>
+          {/* Now and then the light runs through the sign from one end, line after line, and the figure appears; then it lets go. */}
+          <g className="me-sign-lines">{trace?.lines.map(({ from, to, at, draw }) => {
             const a = sky.sign!.stars[from]!, b = sky.sign!.stars[to]!;
-            return <line key={`${from}-${to}`} className="me-sign-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} pathLength={1} style={{ "--i": index } as CSSProperties} />;
-          })}
+            return <line key={`${from}-${to}`} className="me-sign-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} pathLength={1}
+              style={{ "--at": `${at.toFixed(0)}ms`, "--draw": `${draw.toFixed(0)}ms` } as CSSProperties} />;
+          })}</g>
           {/* Real stars, each glinting at its own slow pace, so the sign shimmers without ever pulsing as one. */}
           {sky.sign.stars.map((star, index) => {
-            const glint = star.r * 5;
-            return <g key={index} className="me-sign-place" opacity={sky.shown[index]!.toFixed(2)} data-shown={sky.shown[index]! > .05 || undefined}>
+            const glint = star.r * 5, flare = star.r * 7.5;
+            const spot = (size: number) => `translate(${(star.x - size / 2).toFixed(1)} ${(star.y - size / 2).toFixed(1)}) scale(${(size / 16).toFixed(3)})`;
+            return <g key={index} className="me-sign-place" opacity={sky.shown[index]!.toFixed(2)} data-shown={sky.shown[index]! > .05 || undefined}
+              data-flash={show.sparks.stars.includes(index) ? (show.sparks.round % 2 ? "a" : "b") : undefined}
+              style={{ "--reach": `${(trace?.reach[index] ?? 0).toFixed(0)}ms` } as CSSProperties}>
               <g className="me-sign-star" style={{ "--i": index, "--d": `${(5.6 + (index * 1.73) % 3.6).toFixed(2)}s` } as CSSProperties}>
                 <g className="me-sign-twinkle">
                   <circle className="me-sign-glow" cx={star.x} cy={star.y} r={star.r * 3.4} fill={`url(#${mask}-glow)`} />
-                  <path className="me-sign-spark" d={GLINT} transform={`translate(${(star.x - glint / 2).toFixed(1)} ${(star.y - glint / 2).toFixed(1)}) scale(${(glint / 16).toFixed(3)})`} />
+                  <path className="me-sign-spark" d={GLINT} transform={spot(glint)} />
                 </g>
               </g>
+              {/* The star flares as the light reaches it, and when it catches the light on its own. */}
+              <g className="me-sign-flare"><path d={GLINT} transform={spot(flare)} /></g>
             </g>;
           })}
         </g>
