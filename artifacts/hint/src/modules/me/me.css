@@ -561,7 +561,7 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 [data-hint-theme="dark"] .me-portrait-option[data-highlighted] { background: rgba(232, 222, 238, .1); }
 @media (prefers-reduced-motion: reduce) { .me-portrait { transition: none; } .me-portrait:active { transform: none; } }
 
-/* The person's sign, tall down the left of the page, under everything on it: real stars glinting where the
+/* The person's sign, across the whole page, under everything on it: real stars glinting where the
    constellation's stars are. Each glints at its own slow pace, never in step. About every 18 s the stars join into the
    figure for a few seconds and let go. Behind words the joining lines fade to a trace (an SVG mask), and stars near words
    stay dark, so nothing touches what people read. */

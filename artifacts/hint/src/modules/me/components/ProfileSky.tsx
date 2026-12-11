@@ -22,8 +22,6 @@ const fill = (template: string, values: Record<string, string | number>) =>
 
 type SkyLayout = { width: number; height: number; sign: PlacedSign | null; words: TextBox[]; shown: number[] };
 
-/** How much of the page's width, from the left, the sign may take. */
-const SIGN_WIDTH = 0.6;
 /** How far past its glow a star of the sign starts to fade out near words, in px. */
 const CLEARANCE = 10;
 /** A real star's glint: four soft rays, in a 16 px box. */
@@ -55,7 +53,7 @@ function readSkyWords(scope: HTMLElement, svg: SVGSVGElement): TextBox[] {
 }
 
 /**
- * The person's sign stands tall down the whole left side of Profile, under
+ * The person's sign fills the whole Profile page, edge to edge, under
  * everything on the page, as real stars glinting where the constellation's
  * stars are; now and then they join into the figure. It reads as theirs. It is measured,
  * not laid out by hand: the words, icons and portrait on the page are found on
@@ -73,14 +71,14 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
       const svg = node.querySelector<SVGSVGElement>(".me-thread");
       const portrait = node.querySelector<HTMLElement>(".me-medallion")?.getBoundingClientRect();
       if (!svg || !portrait || !box.width || !box.height) return;
-      // From under the portrait down to just above the dock, the full width; the sign settles into the lower left.
+      // The whole page, from the top down to just above the dock, turned whichever way draws the sign largest.
       // The dock stays put while the page scrolls, so its place is taken as if the page were at the top.
       const dock = document.querySelector<HTMLElement>("[data-app-tabbar]")?.getBoundingClientRect();
       const scrolled = node.closest<HTMLElement>(".hint-app-scroll")?.scrollTop ?? 0;
       const top = 4;
       const bottom = Math.max(box.height - 4, dock ? dock.top - (box.top + scrolled) - 10 : 0);
-      const sign = placeSign(figure, { left: 2, top, width: box.width * SIGN_WIDTH, height: bottom - top },
-        { pad: 14, align: "left", size: [1.7, 2.4, 6], turn: "stand" });
+      const sign = placeSign(figure, { left: 2, top, width: box.width - 4, height: bottom - top },
+        { pad: 14, align: "centre", size: [1.7, 2.4, 6], turn: "stand" });
       const words = readSkyWords(node, svg);
       const shown = sign?.stars.map(star => textClearance(words, star.x, star.y, star.r * 2.6 + CLEARANCE)) ?? [];
       setLayout({ width: box.width, height: Math.max(box.height, bottom + 8), sign, words, shown });

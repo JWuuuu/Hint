@@ -201,7 +201,7 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     for (const [index, href] of ["/app/astrology?tab=chart", "/app/readings", "/app/collection"].entries()) {
       await reachable(places.nth(index)); await expect(places.nth(index)).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
     }
-    // Their constellation (Taurus here) stands down the left side as real stars, with no thread to the portrait.
+    // Their constellation (Taurus here) fills the page as real stars, with no thread to the portrait.
     await expect(page.locator(".me-sign")).toHaveAttribute("data-sign", "taurus");
     await expect(page.locator(".me-sign-star")).toHaveCount(12);
     await expect(page.locator(".me-thread-line")).toHaveCount(0);
