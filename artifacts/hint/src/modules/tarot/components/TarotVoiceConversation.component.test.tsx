@@ -18,7 +18,7 @@ beforeEach(() => {
     callbacks.push(options); options.onStart?.(); return { stop: vi.fn(async () => undefined), cancel };
   });
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 it("keeps listening through three seconds of speech levels without new words, then flushes once after quiet", async () => {
   vi.useFakeTimers();
   const stop = vi.fn(async () => {
@@ -202,4 +202,68 @@ it("resends a failed question without reopening the microphone or duplicating th
   expect(send.mock.calls.map(call => call[0])).toEqual(["Keep this question", "Keep this question"]);
   expect(callbacks).toHaveLength(1);
   expect(screen.getAllByText("Keep this question")).toHaveLength(1);
+});
+
+it("keeps a failed question retryable after pausing while its reply is pending", async () => {
+  let reject!: (error: Error) => void;
+  const voice = playback(); voice.play.mockResolvedValue(false);
+  const send = vi.fn().mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }))
+    .mockResolvedValueOnce("Your answer.");
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);
+  await act(async () => { callbacks[0].onTranscript("Keep my paused question"); callbacks[0].onEnd(); });
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.pause" }));
+  expect((screen.getByRole("button", { name: "tarot.chatVoice.resume" }) as HTMLButtonElement).disabled).toBe(true);
+  await act(async () => reject(new Error("Connection lost")));
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.retryQuestion" }));
+  await waitFor(() => expect(screen.getByText("Your answer.")).toBeTruthy());
+  expect(send.mock.calls.map(call => call[0])).toEqual(["Keep my paused question", "Keep my paused question"]);
+  expect(screen.getAllByText("Keep my paused question")).toHaveLength(1);
+  expect(callbacks).toHaveLength(1);
+});
+
+it("keeps a reply that arrives in the background without speaking or reopening the microphone", async () => {
+  let finish!: (answer: string) => void;
+  const voice = playback();
+  const send = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);
+  await act(async () => { callbacks[0].onTranscript("My background question"); callbacks[0].onEnd(); });
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  fireEvent(document, new Event("visibilitychange"));
+  await act(async () => finish("Your answer is still here."));
+  expect(screen.getByRole("region").textContent).toContain("Your answer is still here.");
+  expect(voice.play).not.toHaveBeenCalled();
+  expect(callbacks).toHaveLength(1);
+  hidden.mockReturnValue(false);
+  fireEvent(document, new Event("visibilitychange"));
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.resume" }));
+  await waitFor(() => expect(callbacks).toHaveLength(2));
+  expect(send).toHaveBeenCalledOnce();
+});
+
+it("can send the next question while interrupted audio is still stopping", async () => {
+  let stopAudio!: (played: boolean) => void;
+  const voice = playback();
+  voice.play.mockImplementationOnce(() => new Promise(resolve => { stopAudio = resolve; }));
+  const send = vi.fn().mockResolvedValueOnce("First answer.").mockResolvedValueOnce(null);
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);
+  await act(async () => { callbacks[0].onTranscript("First question"); callbacks[0].onEnd(); });
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.interrupt" }));
+  await waitFor(() => expect(callbacks).toHaveLength(2));
+  await act(async () => { callbacks[1].onTranscript("Second question"); callbacks[1].onEnd(); });
+  expect(send.mock.calls.map(call => call[0])).toEqual(["First question", "Second question"]);
+  await act(async () => stopAudio(false));
+  expect(screen.getByRole("button", { name: "tarot.chatVoice.retryQuestion" })).toBeTruthy();
+  expect(callbacks).toHaveLength(2);
+});
+
+it("retries only the audio when playback throws after a successful answer", async () => {
+  const voice = playback(); voice.play.mockRejectedValueOnce(new Error("Audio failed")).mockResolvedValueOnce(true);
+  const send = vi.fn(async () => "Keep this answer.");
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);
+  await act(async () => { callbacks[0].onTranscript("My question"); callbacks[0].onEnd(); });
+  expect(screen.getByRole("alert").textContent).toBe("tarot.chatVoice.playbackError");
+  expect(screen.queryByRole("button", { name: "tarot.chatVoice.retryQuestion" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.retryReading" }));
+  await waitFor(() => expect(callbacks).toHaveLength(2));
+  expect(send).toHaveBeenCalledOnce();
 });

@@ -40,3 +40,29 @@ Browser checks were attempted with the existing Today reconnect and Tarot naviga
 7. The existing 78-card deck remains at `/Users/jwu/Projects/Hint/artifacts/hint/tmp/new-deck/`. It was not regenerated, changed, or connected to Hint Card 2 in this pass. Its fine-detail review and the second art style remain separate work.
 
 The previous six speech/mascot fixes and the latest Profile constellation work are preserved in the base revision. No new readiness score is assigned without device evidence.
+
+## Follow-up: paused voice and connection recovery
+
+Rechecked the active development checkout before continuing. It is still `624e99ad149f245d187ef245c0349c41125acc79` on `feat/demo-9-2026-12-11`. Its untracked Swift package workspace metadata was left alone. The deck work is outside this pass.
+
+Four voice regressions were reproduced with failing component tests before the repair:
+
+- A failed request that settled after Pause lost its resend action. The question now remains retryable, and Resume stays disabled while that request is pending.
+- A reply arriving after backgrounding disappeared from the voice transcript. It now stays readable without starting speech or reopening the microphone.
+- Interrupting speech could leave the send lock held until audio stopped, swallowing the next question. The lock now covers the answer request only.
+- An audio exception could be treated as a failed question, offering to send an already answered question again. It now offers audio retry and retains the answer.
+
+The connection panel also now offers Retry after an enrollment rate limit, reusing the saved tester code. Server quotas and credential ownership are unchanged.
+
+Verification on the follow-up code:
+
+- **177 test files, 1,739 tests passed** across the full frontend suite.
+- Frontend TypeScript and launch-intro checks passed.
+- Production Vite build passed, with the existing large-chunk warnings.
+- Whitespace checks passed.
+
+The test runner was invoked directly from the installed dependencies; the package manager's automatic dependency check wanted to reinstall them. No dependency or lockfile changes were made.
+
+Live verification remains blocked in this execution environment. A direct local-port check still returned `Operation not permitted` for `127.0.0.1:5180`, and `xcrun devicectl list devices` timed out initializing CoreDeviceService. These are not passing browser or iPhone tests. The keyboard patch remains unapplied pending device evidence.
+
+All fixes are together on `fix/demo-reliability-2026-12-11` in this checkout. The original development checkout is outside this session's writable directories, so it has not been changed. To continue integration from a session with that checkout writable, verify its current branch and changes, then fetch this local branch and fast-forward it; do not reset or overwrite unrelated work. No remote upload, deployment or phone installation was performed.

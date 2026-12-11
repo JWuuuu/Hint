@@ -36,6 +36,6 @@ export function DeviceConnectionStatus() {
       </label>
       <button type="submit" className="min-h-11 px-3 underline" disabled={retrying || !invite.trim()}>{text.connect}</button>
     </form>}
-    {(failure === "storage" || failure === "unavailable") && <button type="button" className="mt-2 min-h-11 px-3 underline" disabled={retrying} onClick={retry}>{text.retry}</button>}
+    {(failure === "storage" || failure === "unavailable" || failure === "rateLimited") && <button type="button" className="mt-2 min-h-11 px-3 underline" disabled={retrying} onClick={retry}>{text.retry}</button>}
   </div>;
 }

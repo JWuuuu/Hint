@@ -29,6 +29,8 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
   const [reply, setReply] = useState("");
   const [failedQuestion, setFailedQuestion] = useState("");
   const sending = useRef(false);
+  const [waitingForReply, setWaitingForReply] = useState(false);
+  const conversationGeneration = useRef(0);
   const [showTranscript, setShowTranscript] = useState(false);
   const [turns, setTurns] = useState<Array<{ role: "user" | "assistant"; text: string }>>([]);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
@@ -60,7 +62,9 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
 
   async function speak(answer: string, turn: number) {
     setNotice(""); setPlaybackFailed(false); setPhase("speaking");
-    const played = await current.current.playback.play(answer, "voice-conversation");
+    let played = false;
+    try { played = await current.current.playback.play(answer, "voice-conversation"); }
+    catch { /* The answer is already here; only its audio needs retrying. */ }
     if (generation.current !== turn) return;
     if (!played) {
       setPlaybackFailed(true);
@@ -73,22 +77,34 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
   async function sendQuestion(text: string, turn: number) {
     if (sending.current) return;
     sending.current = true;
+    setWaitingForReply(true);
+    const conversation = conversationGeneration.current;
     setNotice(""); setPhase("thinking");
+    let answer: string | null | undefined;
     try {
-      const answer = await current.current.onSend(text);
-      if (generation.current !== turn) return;
-      if (!answer) throw new Error("Reply unavailable");
-      setFailedQuestion("");
-      setReply(answer);
-      setTurns(previous => [...previous, { role: "assistant", text: answer }]);
-      await speak(answer, turn);
-    } catch {
-      if (generation.current !== turn) return;
+      answer = await current.current.onSend(text);
+    } catch { /* Keep the same question available for a deliberate retry. */ }
+    finally {
+      if (conversationGeneration.current === conversation) {
+        sending.current = false;
+        setWaitingForReply(false);
+      }
+    }
+    if (conversationGeneration.current !== conversation) return;
+    // Pausing stops the microphone and audio, but an already sent question still
+    // needs its answer or retry action. Closing ignores late updates to this overlay.
+    if (!answer) {
       setFailedQuestion(text);
       setShowTranscript(true);
       setNotice(current.current.t("tarot.chatVoice.failedQuestion"));
       setPhase("error");
-    } finally { sending.current = false; }
+      return;
+    }
+    setFailedQuestion("");
+    setReply(answer);
+    setTurns(previous => [...previous, { role: "assistant", text: answer }]);
+    if (generation.current !== turn) { setShowTranscript(true); return; }
+    await speak(answer, turn);
   }
 
   async function listen() {
@@ -187,6 +203,8 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
     document.addEventListener("visibilitychange", hidden);
     const removeNative = addNativeAppStateListener(active => { if (!active) pause(); });
     return () => {
+      conversationGeneration.current++;
+      sending.current = false;
       cancel();
       document.removeEventListener("visibilitychange", hidden);
       void removeNative.then(remove => remove()).catch(() => undefined);
@@ -254,7 +272,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
         </div>
         <footer className="relative z-10 px-6 pb-[calc(var(--hint-safe-bottom)+1rem)] pt-3 text-center">
           <div className="flex flex-wrap justify-center gap-4">
-            {failedQuestion && <button type="button" disabled={busy || phase === "thinking"} onClick={() => {
+            {failedQuestion && <button type="button" disabled={busy || waitingForReply} onClick={() => {
               if (sending.current) return;
               cancel(); void sendQuestion(failedQuestion, generation.current);
             }} className="inline-flex min-h-14 items-center gap-2 rounded-full px-4 tarot-action-primary disabled:opacity-40">
@@ -264,7 +282,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
               cancel(); void speak(reply, generation.current);
             }} aria-label={t("tarot.chatVoice.retryReading")} className="grid h-14 w-14 place-items-center rounded-full tarot-action-primary"><RotateCcw size={21} /></button>}
             <div className="space-y-2">
-              <button type="button" disabled={canResume && (busy || Boolean(failedQuestion))} onClick={() => {
+              <button type="button" disabled={canResume && (busy || waitingForReply || Boolean(failedQuestion))} onClick={() => {
                 if (canResume) void listen();
                 else { cancel(); setPhase("paused"); }
               }} aria-label={t(canResume ? "tarot.chatVoice.resume" : "tarot.chatVoice.pause")}

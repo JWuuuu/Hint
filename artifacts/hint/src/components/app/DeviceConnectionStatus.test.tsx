@@ -14,7 +14,7 @@ vi.mock("@/lib/deviceSession", () => ({
 }));
 const { DeviceConnectionStatus } = await import("./DeviceConnectionStatus");
 
-afterEach(() => { cleanup(); state.saved = []; state.connects = 0; });
+afterEach(() => { cleanup(); state.saved = []; state.connects = 0; state.failure = "invite"; state.language = "en"; });
 
 it("asks for a tester invite and connects with the entered code", async () => {
   render(<DeviceConnectionStatus />);
@@ -45,4 +45,14 @@ it("offers retry, not a code field, when the server is simply unavailable", () =
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.getByRole("button", { name: /retry/i })).toBeTruthy();
   state.failure = "invite";
+});
+
+it("lets a rate-limited phone retry with its saved code", async () => {
+  state.failure = "rateLimited";
+  render(<DeviceConnectionStatus />);
+  expect(screen.getByText(/too many connection attempts/i)).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+  await vi.waitFor(() => expect(state.connects).toBe(1));
+  expect(state.saved).toEqual([]);
 });
