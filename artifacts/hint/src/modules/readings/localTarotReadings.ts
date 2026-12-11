@@ -82,6 +82,10 @@ export type LocalTarotReading = {
   createdAt: string;
 };
 
+export function usesGeneralCardMeanings(status: LocalTarotReading["interpretationStatus"]) {
+  return status === "local" || status === "pending";
+}
+
 type LegacyLocalTarotReading = Omit<
   LocalTarotReading,
   "schemaVersion" | "chatMessages"

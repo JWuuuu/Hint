@@ -1,4 +1,4 @@
-import type { LocalTarotReading } from "../../readings/localTarotReadings";
+import { usesGeneralCardMeanings, type LocalTarotReading } from "../../readings/localTarotReadings";
 import { getTarotCardImage } from "./cardImageMap";
 import { getTarotReceiptInsight } from "./receiptPrivacy";
 import { getReceiptCardCaption } from "./receiptCardCaptions";
@@ -59,7 +59,7 @@ export function buildTarotReceiptModel(
   return {
     language,
     spreadType: reading.spreadType,
-    notice: reading.interpretationStatus === "local" || reading.interpretationStatus === "pending"
+    notice: usesGeneralCardMeanings(reading.interpretationStatus)
       ? DEMO_RELIABILITY_COPY[language]["tarot.flow.chat.fallback"] : undefined,
     title: receiptSpreadLabel(reading.spreadType, language),
     date: new Date(reading.createdAt).toLocaleDateString(language, {

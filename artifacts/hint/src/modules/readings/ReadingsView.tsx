@@ -28,6 +28,7 @@ import {
   getLocalTarotReading,
   listLocalTarotReadings,
   subscribeToLocalTarotReadings,
+  usesGeneralCardMeanings,
   type LocalTarotReading,
 } from "./localTarotReadings";
 import {
@@ -49,6 +50,7 @@ import { HistoryFilters } from "./HistoryFilters";
  * Each entry carries a date stamp, a type cue and the original saved words.
  */
 
+type HistoryReading = ReadingSummary & Pick<LocalTarotReading, "interpretationStatus">;
 type HistoryTab = "all" | "tarot" | "daily" | "astrology" | "questions";
 type EntryKind = "tarot" | "daily" | "question" | "ask";
 
@@ -97,7 +99,7 @@ function ReadingCard({
   todayLabel,
   featured = false,
 }: {
-  reading: ReadingSummary;
+  reading: HistoryReading;
   language: HintLanguage;
   todayLabel: string;
   featured?: boolean;
@@ -117,6 +119,9 @@ function ReadingCard({
         </span>
         <span className="hr-entry-title">{displayed.cardName}</span>
         {reading.question && <span className="hr-entry-question"><LocalizedText text={reading.question} /></span>}
+        {usesGeneralCardMeanings(reading.interpretationStatus) && (
+          <span className="hr-interpretation-notice">{t("tarot.flow.chat.fallback")}</span>
+        )}
         {displayed.whisper && <span className="hr-entry-text">{displayed.whisper}</span>}
         {language !== "en" && displayed.whisper && <span className="hr-entry-note">{t("quality.originalText")}</span>}
       </span>
@@ -125,11 +130,12 @@ function ReadingCard({
   );
 }
 
-function tarotToSummary(reading: LocalTarotReading): ReadingSummary {
+function tarotToSummary(reading: LocalTarotReading): HistoryReading {
   return {
     id: reading.id,
     cardName: reading.spreadLabel,
     whisper: reading.shortAnswer,
+    interpretationStatus: reading.interpretationStatus,
     spreadType: reading.spreadType,
     question: reading.question,
     territory: reading.focusLabel ?? "tarot",
@@ -292,7 +298,7 @@ function ReadingList({
   empty,
   limit,
 }: {
-  readings: ReadingSummary[];
+  readings: HistoryReading[];
   language: HintLanguage;
   todayLabel: string;
   empty: string;
@@ -404,8 +410,9 @@ export function ReadingsView() {
     [localReadings],
   );
   const readings = useMemo(() => {
-    const byId = new Map<string, ReadingSummary>();
-    [...tarotHistory, ...dailyHistory, ...apiReadings].forEach((reading) => {
+    const byId = new Map<string, HistoryReading>();
+    // Detail opens the local spread first. A server summary lacks its interpretation status.
+    [...dailyHistory, ...apiReadings, ...tarotHistory].forEach((reading) => {
       byId.set(reading.id, reading);
     });
     return [...byId.values()].sort(
@@ -664,6 +671,9 @@ export function ReadingDetailView() {
             </ArchiveSection>
             <ArchiveSection id="answer" title={t("readings.answer")}>
               <div className="hr-panel">
+                {usesGeneralCardMeanings(tarotReading.interpretationStatus) && (
+                  <p className="hr-interpretation-notice">{t("tarot.flow.chat.fallback")}</p>
+                )}
                 <p className="hr-answer">{tarotReading.shortAnswer}</p>
                 <div className="hr-meanings">
                   {tarotReading.cardMeanings.map((meaning, index) => (

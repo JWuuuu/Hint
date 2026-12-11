@@ -90,6 +90,8 @@ a.hr-entry:active { opacity: .7; }
 .hr-entry-question { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--hint-muted); font-family: var(--font-serif); font-size: .875rem; font-style: italic; line-height: 1.45; }
 .hr-entry-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: var(--hint-muted); font-size: .78rem; line-height: 1.6; }
 .hr-entry[data-featured="true"] .hr-entry-text { -webkit-line-clamp: 5; font-size: .84rem; }
+.hr-interpretation-notice { border-inline-start: 2px solid var(--hr-accent); padding-inline-start: .65rem; color: var(--hint-text); font-size: .875rem; line-height: 1.55; text-wrap: pretty; }
+.hr-panel .hr-interpretation-notice { margin: 0 0 .85rem; }
 .hr-entry-note { color: var(--hint-faint); font-size: .6875rem; line-height: 1.5; }
 .hr-entry-arrow { flex-shrink: 0; margin-top: .2rem; color: var(--hr-accent); }
 .hr-entry-question-card { grid-template-columns: 3.5rem minmax(0, 1fr); }

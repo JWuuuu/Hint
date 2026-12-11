@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionPolicyProvider } from "../../../lib/motionPolicy";
 import { LanguageProvider } from "../../../lib/i18n";
 import { HINT_PREFERENCES_STORAGE_KEY } from "../../../lib/preferences";
+import * as speechPlayback from "../logic/useTarotSpeechPlayback";
 import * as speech from "../../../lib/speechRecognition";
 import type { SpreadChoice } from "../../hold/useHoldFlow";
 import {
@@ -499,6 +500,26 @@ describe("Tarot Room components", () => {
       expect(create.mock.calls[1]![0].question).toBeUndefined();
       expect(create.mock.calls[1]![0].insight).not.toBe(saved.shortAnswer);
     }
+  });
+
+  it.each(["local", "pending", "ready"] as const)("copies and reads aloud the same %s interpretation as the receipt", async interpretationStatus => {
+    const user = userEvent.setup();
+    const play = vi.fn().mockResolvedValue(true);
+    vi.spyOn(speechPlayback, "useTarotSpeechPlayback").mockReturnValue({ id: null, status: "idle", play, stop: vi.fn() });
+    const card = createHiddenDeck()[0]!;
+    const { reading: saved } = saveLocalTarotReading({
+      spreadType: "single", spreadLabel: "One card", interpretationStatus,
+      shortAnswer: "An archived answer.", questionMeaning: "Take one step.", cardMeanings: ["Signal: Your card."],
+      cards: [{ ...card, positionLabel: "Signal", keywords: ["clarity"] }],
+    });
+    renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
+    await user.click(screen.getByRole("button", { name: "Copy response" }));
+    const copied = await navigator.clipboard.readText();
+    await user.click(screen.getByRole("button", { name: "Read aloud" }));
+    expect(play).toHaveBeenCalledWith(copied, "initial-reading");
+    const notice = buildTarotReceiptModel(saved, false).notice;
+    expect(copied.startsWith(notice ? notice + "\n\nAn archived answer." : "An archived answer.")).toBe(true);
+    expect(getLocalTarotReading(saved.id, saved.anonId)?.shortAnswer).toBe("An archived answer.");
   });
 
   it("keeps server-local HTTP success retryable after restoration without replacing cards or chat", async () => {

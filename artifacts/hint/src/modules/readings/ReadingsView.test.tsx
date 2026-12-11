@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ReadingsView, ReadingDetailView } from "./ReadingsView";
+import { saveLocalTarotReading } from "./localTarotReadings";
+import { DEMO_RELIABILITY_COPY } from "../../lib/demoReliabilityCopy";
 import type { HintLanguage } from "../../lib/i18n";
 
 const state = vi.hoisted(() => ({ language: "es" as HintLanguage, readings: [] as Array<Record<string, unknown>>, isError: false, isPending: false, fetchStatus: "idle", refetch: vi.fn() }));
@@ -90,4 +92,32 @@ it("keeps local records visible while a read is pending", () => {
 it("paused empty History is offline, not a claim that nothing was saved", () => {
   state.language = "en"; state.isPending = true; state.fetchStatus = "paused"; localStorage.removeItem("hint_local_question_history_v1");
   render(<ReadingsView />); expect(screen.getByText(/You’re offline/)).toBeTruthy(); expect(document.querySelector(".hr-empty")).toBeNull();
+});
+
+it.each([
+  ["local", "en", true],
+  ["pending", "zh", true],
+  ["ready", "es", false],
+  [undefined, "ja", false],
+] as const)("keeps the %s interpretation label consistent in the archive and detail", (interpretationStatus, language, general) => {
+  state.language = language;
+  const { reading } = saveLocalTarotReading({
+    id: "remote-reading", spreadType: "single", spreadLabel: "One card", interpretationStatus,
+    shortAnswer: "Saved answer", questionMeaning: "Pause.", cardMeanings: ["Signal: Begin."],
+    cards: [{ cardId: "0-fool", name: "The Fool", orientation: "upright", positionLabel: "Signal", keywords: [] }],
+  });
+  // Server summaries lack interpretation status. The detail opens the local reading for this id.
+  state.readings = [{ id: reading.id, cardName: "One card", whisper: "Remote summary",
+    spreadType: "single", territory: "tarot", createdAt: reading.createdAt }];
+  const notice = DEMO_RELIABILITY_COPY[language]["tarot.flow.chat.fallback"]!;
+  const view = render(<ReadingsView />);
+  const entry = screen.getByText("Saved answer").closest("a")!;
+  expect(entry.getAttribute("href")).toBe("/app/readings/remote-reading");
+  expect(entry.textContent?.includes(notice)).toBe(general);
+  expect(screen.queryByText("Remote summary")).toBeNull();
+  view.unmount();
+
+  render(<ReadingDetailView />);
+  const answer = screen.getByText("Saved answer").parentElement!;
+  expect(answer.textContent?.includes(notice)).toBe(general);
 });
