@@ -60,6 +60,24 @@ for (const locale of ["zh", "es", "ja", "ko"] as const) for (const theme of ["br
     }
     const dateNumbers = page.locator("button[aria-label] span.tabular-nums");
     await expect(dateNumbers).toHaveCount(5);
+    const visible = await page.getByTestId("daily-date-strip").evaluate(strip => {
+      const bounds = strip.getBoundingClientRect();
+      return [...strip.querySelectorAll("button")].map(button => {
+        const box = button.getBoundingClientRect();
+        return {
+          width: box.width,
+          overlap: Math.min(bounds.right, box.right) - Math.max(bounds.left, box.left),
+          cropped: [...button.querySelectorAll("span")].some(label => label.scrollWidth > label.clientWidth + 1),
+          selected: button.getAttribute("aria-pressed") === "true",
+        };
+      }).filter(day => day.overlap > 1);
+    });
+    expect(visible.map(day => day.selected)).toEqual([false, true, false]);
+    for (const day of visible) {
+      expect(day.overlap).toBeGreaterThanOrEqual(day.width - 1);
+      expect(day.width).toBeGreaterThanOrEqual(44);
+      expect(day.cropped).toBe(false);
+    }
     for (const number of await dateNumbers.all()) {
       const line = await number.evaluate(element => ({ font: parseFloat(getComputedStyle(element).fontSize), height: parseFloat(getComputedStyle(element).lineHeight) }));
       expect.soft(line.height, "enlarged date glyphs have enough line height").toBeGreaterThanOrEqual(line.font);

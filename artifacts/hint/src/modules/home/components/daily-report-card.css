@@ -1,3 +1,28 @@
+/* Center the selected day between two whole neighbors. Keep the outer
+   dates scrollable and snap back to a whole group after a swipe. */
+.hint-daily-page [role="group"]:has(> button[data-date]) {
+  container-type: inline-size;
+  gap: 4px;
+  scroll-snap-type: x mandatory;
+}
+.hint-daily-page button[data-date] {
+  flex: 0 0 calc((100% - 8px) / 3);
+  min-width: 44px;
+  padding-inline: 2px;
+  text-align: center;
+  scroll-snap-align: center;
+}
+.hint-daily-page button[data-date] > .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+@container (min-width: 376px) {
+  .hint-daily-page button[data-date] {
+    flex-basis: calc((100% - 16px) / 5);
+  }
+}
+
 /* Page appearance exposes the screen background; controls and tarot art keep their own surfaces. */
 .hint-daily-report[data-appearance="page"],
 .hint-daily-report[data-appearance="page"] .hint-report-surface {
