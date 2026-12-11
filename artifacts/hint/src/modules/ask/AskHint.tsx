@@ -223,7 +223,7 @@ export function AskHint() {
           onVoiceStatusChange={setVoiceStatus}
           onOpenVoiceConversation={() => { speech.stop(); setVoiceConversationOpen(true); }}
         />
-        {voiceConversationOpen && <TarotVoiceConversation onSend={chat.sendMessage} busy={chat.isThinking} playback={speech}
+        {voiceConversationOpen && <TarotVoiceConversation onSend={text => { chat.setDraft(text); return chat.sendMessage(text); }} busy={chat.isThinking} playback={speech}
           onClose={() => { speech.stop(); setVoiceConversationOpen(false); }} />}
       </div>
     </div>

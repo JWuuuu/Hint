@@ -19,6 +19,61 @@ beforeEach(() => {
   });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+it("keeps listening through three seconds of speech levels without new words, then flushes once after quiet", async () => {
+  vi.useFakeTimers();
+  const stop = vi.fn(async () => {
+    callbacks[0].onProcessing?.();
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    callbacks[0].onTranscript("The complete final question");
+    callbacks[0].onEnd();
+  });
+  recognition.start.mockImplementation(async (options: HintSpeechOptions) => {
+    callbacks.push(options); options.onStart?.(); return { stop, cancel };
+  });
+  const send = vi.fn(async () => null);
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => callbacks[0].onTranscript("The complete"));
+  for (let elapsed = 0; elapsed < 3000; elapsed += 100) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+      callbacks[0].onLevel?.(0.7);
+    });
+  }
+  expect(stop).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => {
+    callbacks[0].onLevel?.(0.05);
+    await vi.advanceTimersByTimeAsync(1199);
+  });
+  expect(stop).not.toHaveBeenCalled();
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(send).toHaveBeenCalledExactlyOnceWith("The complete final question");
+  expect(stop).toHaveBeenCalledOnce();
+});
+
+it("restarts the pause on new words and waits for stop to return the final transcript", async () => {
+  vi.useFakeTimers();
+  const stop = vi.fn(async () => { callbacks[0].onTranscript("One complete question"); });
+  recognition.start.mockImplementation(async (options: HintSpeechOptions) => {
+    callbacks.push(options); options.onStart?.(); return { stop, cancel };
+  });
+  const send = vi.fn(async () => null);
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => {
+    callbacks[0].onTranscript("One");
+    await vi.advanceTimersByTimeAsync(1100);
+    callbacks[0].onTranscript("One complete");
+    await vi.advanceTimersByTimeAsync(1199);
+  });
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(send).toHaveBeenCalledExactlyOnceWith("One complete question");
+  expect(stop).toHaveBeenCalledOnce();
+});
+
 it("sends one transcript, speaks its reply, then listens for the next turn", async () => {
   const voice = playback(); const send = vi.fn(async () => "Take one small step.");
   render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);

@@ -4,6 +4,7 @@ import { Dialog, DialogSurface, DialogTitle } from "../../../components/ui/dialo
 import { ConstellationBackdrop } from "../../../components/app/ConstellationBackdrop";
 import { useLanguage } from "../../../lib/i18n";
 import { startHintSpeechRecognition, type HintSpeechSession } from "../../../lib/speechRecognition";
+import { isSpeechLevel } from "../../../lib/voiceLevel";
 import { addNativeAppStateListener } from "../../../lib/mobile/appLifecycle";
 import type { useTarotSpeechPlayback } from "../logic/useTarotSpeechPlayback";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
@@ -75,6 +76,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
     let text = "";
     let finished = false;
     let failed = false;
+    let stopping = false;
     setTranscript(""); setNotice(""); setPlaybackFailed(false); setPhase("starting");
     const active = () => generation.current === turn;
     const finish = async () => {
@@ -100,8 +102,16 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
       }
     };
     finishTurn.current = () => {
+      if (!active() || finished || stopping) return;
+      stopping = true;
+      if (silence.current) clearTimeout(silence.current);
       if (session.current) void session.current.stop().then(() => finish());
       else void finish();
+    };
+    const waitForQuiet = () => {
+      if (stopping) return;
+      if (silence.current) clearTimeout(silence.current);
+      silence.current = setTimeout(() => finishTurn.current?.(), 1200);
     };
     silence.current = setTimeout(() => {
       if (!active() || finished) return;
@@ -128,12 +138,12 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
         onLevel: level => {
           if (!active() || finished) return;
           for (const listener of levelListeners.current) listener(level);
+          if (isSpeechLevel(level)) waitForQuiet();
         },
         onTranscript: value => {
           if (!active() || finished) return;
           text = value; setTranscript(value);
-          if (silence.current) clearTimeout(silence.current);
-          silence.current = setTimeout(() => { void finish(); }, 1200);
+          waitForQuiet();
         },
         onError: reason => {
           if (!active() || finished) return;
