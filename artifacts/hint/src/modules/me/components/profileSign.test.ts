@@ -91,14 +91,26 @@ describe("placing the sign on Profile", () => {
     drawn.forEach((d, i) => expect(d / source[i]!).toBeCloseTo(ratio, 6));
   });
 
-  it.each(signs)("keeps %s to the left of the page when asked, and still lights most of what it could anywhere", sign => {
+  it.each(signs)("leans %s to the left when asked, without giving up much of the sign for it", sign => {
     const figure = ZODIAC_FIGURES[sign];
+    const weightedMiddle = (stars: readonly { x: number; r: number }[]) => stars.reduce((sum, star) => sum + star.r * star.x, 0) / stars.reduce((sum, star) => sum + star.r, 0);
+    // In open sky nothing is lost by it, so the sign sits no further right than it would otherwise.
+    const openAny = placeSignClear(figure, PAGE, () => 1, { pad: 14, size: [1.7, 2.4, 6] })!;
+    const openLeft = placeSignClear(figure, PAGE, () => 1, { pad: 14, size: [1.7, 2.4, 6], side: "left" })!;
+    expect(weightedMiddle(openLeft.stars)).toBeLessThanOrEqual(weightedMiddle(openAny.stars) + 1e-6);
+    // Among words it is a preference only: at most a fifth of the sign's light or size is given up for the side.
     const anywhere = placeSignClear(figure, PAGE, lit, { pad: 14, size: [1.7, 2.4, 6] })!;
     const left = placeSignClear(figure, PAGE, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" })!;
-    const weight = left.stars.reduce((sum, star) => sum + star.r, 0);
-    const middle = left.stars.reduce((sum, star) => sum + star.r * star.x, 0) / weight;
-    expect(middle).toBeLessThan(PAGE.left + PAGE.width / 2);
-    expect(left.lit).toBeGreaterThanOrEqual(anywhere.lit * .6);
+    const reach = (stars: readonly { x: number; y: number }[]) => Math.max(...distances(stars));
+    expect(left.lit * Math.pow(reach(left.stars), .85)).toBeGreaterThanOrEqual(anywhere.lit * Math.pow(reach(anywhere.stars), .85) * .8);
+  });
+
+  it.each(signs)("draws no two stars of %s into each other, however close they are", sign => {
+    const placed = placeSignClear(ZODIAC_FIGURES[sign], PAGE, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" })!;
+    placed.stars.forEach((a, i) => placed.stars.slice(i + 1).forEach(b => {
+      // A glint is 5 radii wide; two neighbours may touch at their tips but not cross, unless both are already at the smallest size.
+      if (a.r > 1.2 || b.r > 1.2) expect(2.5 * (a.r + b.r)).toBeLessThanOrEqual(Math.hypot(a.x - b.x, a.y - b.y) + 2.5 * 1.2 + 1e-6);
+    }));
   });
 
   it("keeps the sign as large as it can when the sky is open, and at least 60% of that when words crowd it", () => {

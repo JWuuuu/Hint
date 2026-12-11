@@ -52,6 +52,13 @@ const ROUND = Array.from({ length: 120 }, (_, step) => (step * 3 * Math.PI) / 18
 const SIZES = [1, 0.86, 0.72] as const;
 /** Never drawn smaller than this share of the largest the page could hold at any turn. */
 const SMALLEST = 0.6;
+/** How strongly a larger drawing is preferred (the power its size is raised to in the score). */
+const SIZE_WEIGHT = 0.85;
+/** How much of the score a sign on the far side from `side` gives up: a preference, not a rule. */
+const LEFT_LEAN = 0.18;
+/** A star's radius is at most this share of the way to its nearest neighbour, so two glints (5 radii wide) never overlap. */
+const NEIGHBOUR_SHARE = 0.2;
+const SMALLEST_STAR = 1.2;
 const ANCHORS = [-1, 0, 1] as const;
 
 /**
@@ -64,15 +71,17 @@ export function placeSignClear(figure: Figure, region: Region, lit: (x: number, 
   pad?: number;
   size?: readonly [factor: number, min: number, max: number];
   /**
-   * Which side of the page the sign keeps to. The sky gives no rule for this (only the shape and its handedness are
-   * fixed), so it is a design choice: `left` wants the sign's weight clearly left of the middle.
+   * Which side of the page the sign leans to. The sky gives no rule for this (only the shape and its handedness are
+   * fixed), so it is a design choice: `left` prefers the sign's weight left of the middle, but gives way when the
+   * other side lets the sign be drawn clearly larger or lights clearly more of it.
    */
   side?: "any" | "left";
 } = {}): (PlacedSign & { lit: number }) | null {
   if (!figure.stars.length || region.width <= pad * 2 + 4 || region.height <= pad * 2 + 4) return null;
   const [factor, min, max] = size;
-  const radii = figure.stars.map(star => Math.min(max, Math.max(min, star[2] * factor)));
-  const weight = radii.reduce((sum, r) => sum + r, 0);
+  const wanted = figure.stars.map(star => Math.min(max, Math.max(min, star[2] * factor)));
+  // How near each star's nearest neighbour is, in figure units: a star is never drawn so large that its rays reach it.
+  const nearest = figure.stars.map(([x, y], index) => Math.min(...figure.stars.flatMap(([ox, oy], other) => (other === index ? [] : [Math.hypot(x - ox, y - oy)]))));
   const [cx, cy] = [region.width / 2, region.height / 2];
   let best: { score: number; lit: number; turn: number; stars: SignStar[] } | null = null;
   const fits = ROUND.map(turn => ({ turn, ...fitFigure(figure, region.width, region.height, pad, turn) }));
@@ -81,6 +90,8 @@ export function placeSignClear(figure: Figure, region: Region, lit: (x: number, 
     for (const share of SIZES) {
       const drawn = (scale * share) / largest;
       if (drawn < SMALLEST) continue;
+      const radii = wanted.map((r, index) => Math.max(SMALLEST_STAR, Math.min(r, nearest[index]! * scale * share * NEIGHBOUR_SHARE)));
+      const weight = radii.reduce((sum, r) => sum + r, 0);
       const scaled = fit.map(([x, y]) => [cx + (x - cx) * share, cy + (y - cy) * share] as const);
       const xs = scaled.map(star => star[0]), ys = scaled.map(star => star[1]);
       const slackX = Math.max(0, Math.min(...xs) - pad), slackY = Math.max(0, Math.min(...ys) - pad);
@@ -90,8 +101,9 @@ export function placeSignClear(figure: Figure, region: Region, lit: (x: number, 
         const shining = stars.reduce((sum, star) => sum + star.r * lit(star.x, star.y, star.r), 0) / weight;
         // How far the sign's weight sits left of the middle: 1 at the left edge, 0 in the middle. Full marks from 15%.
         const leftness = 1 - (stars.reduce((sum, star) => sum + star.r * star.x, 0) / weight - region.left) / (region.width / 2);
-        const lean = side === "left" ? .3 + .7 * Math.min(1, Math.max(0, (leftness + .15) / .3)) : 1;
-        const score = shining * Math.sqrt(drawn) * lean;
+        const lean = side === "left" ? 1 - LEFT_LEAN + LEFT_LEAN * Math.min(1, Math.max(0, (leftness + .15) / .3)) : 1;
+        // Size counts nearly as much as light: a crowded sign drawn small reads as a knot, not a figure.
+        const score = shining * Math.pow(drawn, SIZE_WEIGHT) * lean;
         if (!best || score > best.score + 1e-9) best = { score, lit: shining, turn, stars };
       }
     }
