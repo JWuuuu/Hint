@@ -74,10 +74,7 @@ const appNav = () => screen.queryByRole("navigation", { name: "Main navigation" 
 async function completeOnboardingWithSavedAccount() {
   fireEvent.click(screen.getByTestId("button-start-onboarding"));
   fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
-  await waitFor(() => expect(screen.getByTestId("onboarding-focus-self")).toBeTruthy());
-  fireEvent.click(screen.getByTestId("onboarding-focus-self"));
-  fireEvent.click(screen.getByTestId("button-save-onboarding-focus"));
-  fireEvent.click(screen.getByText("returning@hint.test"));
+  fireEvent.click(await screen.findByText("returning@hint.test"));
 }
 
 beforeAll(() => {

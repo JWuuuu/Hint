@@ -123,9 +123,7 @@ test("a new local beta profile returns to the invitation after onboarding", asyn
   await page.getByTestId("onboarding-birth-day").selectOption("29");
   await page.getByTestId("onboarding-birth-year").selectOption("2000");
   await page.getByTestId("button-save-onboarding-profile").click();
-  await page.getByTestId("onboarding-focus-self").click();
   // The welcome steps end here: no email and no sign-in code are asked.
-  await page.getByTestId("button-save-onboarding-focus").click();
   await expect(page.getByTestId("onboarding-email")).toHaveCount(0);
   await expect(page).toHaveURL(/\/app\/compatibility\/invite\/onboarding-fixture/);
   await expect(page.getByRole("heading", { name: "Invite unavailable" })).toBeVisible();

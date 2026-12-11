@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { motion } from "../../lib/quietMotion";
 import { useMotionPolicy } from "../../lib/motionPolicy";
 import { MessageCircle, Sparkles } from "lucide-react";
@@ -9,7 +10,9 @@ import { useAskHintChat } from "./useAskHintChat";
 import { useLanguage } from "../../lib/i18n";
 import { listAskHistory, subscribeToAskHistory } from "./askHistory";
 import { getAnonId } from "../../lib/identity";
-import { useState } from "react";
+import { detectCrisis } from "../../lib/crisisSupport";
+import { roomVisitWasClosed } from "../../components/app/roomVisits";
+import { loadActiveTarotSession } from "../tarot/logic/activeTarotSession";
 import { roomResumeText } from "../../components/app/roomResumeCopy";
 import { BackLink } from "../../components/app/AppChrome";
 import { HintGuideSlot, useHintGuideEnabled } from "../../components/mascot/HintGuide";
@@ -26,6 +29,8 @@ import { TarotVoiceConversation } from "../tarot/components/TarotVoiceConversati
  */
 export function AskHint() {
   const chat = useAskHintChat();
+  const [, navigate] = useLocation();
+  const [blockedQuestion, setBlockedQuestion] = useState<string | null>(null);
   const speech = useTarotSpeechPlayback();
   const speechInConversation = chat.messages.some(message => message.id === speech.id);
   const { t, language } = useLanguage();
@@ -57,6 +62,17 @@ export function AskHint() {
     const hasActivity = chat.messages.length > 0 || chat.isThinking;
     el.scrollTo({ top: hasActivity ? el.scrollHeight : 0, behavior: reduced || !hasActivity ? "auto" : "smooth" });
   }, [chat.messages.length, chat.isThinking, reduced]);
+
+  function openTarot(messageId: string) {
+    const session = roomVisitWasClosed("tarot") ? null : loadActiveTarotSession();
+    if (session && (session.phase !== "question" || session.question.trim())) {
+      setBlockedQuestion(messageId);
+      return;
+    }
+    // The room exit dialog can still cancel navigation. Only carry a saved ID.
+    setBlockedQuestion(null);
+    navigate("/app/tarot", { state: { askMessageId: messageId } });
+  }
 
   const empty = chat.messages.length === 0;
   const companionInHeader = guideEnabled && (!empty || keyboardOpen || chat.isThinking);
@@ -166,7 +182,27 @@ export function AskHint() {
               </div>
             </div>
           ) : (
-            chat.messages.map((m) => <ChatMessage key={m.id} message={m} speech={speech} />)
+            chat.messages.map(message => (
+              <div key={message.id}>
+                <ChatMessage message={message} speech={speech} />
+                {message.role === "user" && chat.historySaved && !detectCrisis(message.content) && (
+                  <div className="text-right text-sm" style={{ color: IVORY.body }}>
+                    <button type="button" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
+                      disabled={chat.isThinking || voiceStatus !== "idle" || chat.draftError}
+                      onClick={() => openTarot(message.id)}>
+                      <Sparkles aria-hidden size={14} />{roomResumeText(language, "askTarot")}
+                    </button>
+                    {blockedQuestion === message.id && (
+                      <div role="status">
+                        <p>{roomResumeText(language, "tarotInProgress")}</p>
+                        <button type="button" className="min-h-11 underline" data-room-target="/app/tarot"
+                          onClick={() => navigate("/app/tarot")}>{t("tarot.room")}</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))
           )}
 
           {chat.isThinking && (

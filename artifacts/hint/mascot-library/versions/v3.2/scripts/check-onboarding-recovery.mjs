@@ -53,7 +53,7 @@ for(const engine of ['chromium','webkit']) {
   assert.equal(await welcome.getByTestId('onboarding-name').evaluate(node=>node===document.activeElement),true);
   await welcome.getByTestId('onboarding-name').fill('Preview Reader');
   await welcome.getByTestId('onboarding-birth-month').selectOption('08');await welcome.getByTestId('onboarding-birth-day').selectOption('18');await welcome.getByTestId('onboarding-birth-year').selectOption('1996');
-  await welcome.getByTestId('button-save-onboarding-profile').click();await welcome.getByTestId('onboarding-focus-self').click();await welcome.getByTestId('button-save-onboarding-focus').click();
+  await welcome.getByTestId('button-save-onboarding-profile').click();
   await welcome.getByTestId('onboarding-email').fill('reader@example.test');await welcome.getByTestId('button-onboarding-auth').click();
   const code=await welcome.locator('.hint-onboarding-step strong').innerText();assert.match(code,/^\d{6}$/);
   await welcome.getByTestId('onboarding-code').fill(code);await welcome.getByTestId('button-onboarding-auth').click();

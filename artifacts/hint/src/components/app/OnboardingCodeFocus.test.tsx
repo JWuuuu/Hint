@@ -48,9 +48,7 @@ async function reachAccountStep(email = 'Robin@Example.test') {
   fireEvent.change(screen.getByTestId('onboarding-birth-day'), { target: { value: '09' } });
   fireEvent.change(screen.getByTestId('onboarding-birth-year'), { target: { value: '1990' } });
   fireEvent.click(screen.getByTestId('button-save-onboarding-profile'));
-  fireEvent.click(await screen.findByTestId('onboarding-focus-self'));
-  fireEvent.click(screen.getByTestId('button-save-onboarding-focus'));
-  fireEvent.change(emailField(), { target: { value: email } });
+  fireEvent.change(await screen.findByTestId('onboarding-email'), { target: { value: email } });
   return view;
 }
 

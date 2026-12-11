@@ -20,10 +20,7 @@ it("opens different-email input from a saved account during onboarding", async (
   render(<OnboardingGate><p>Application</p></OnboardingGate>);
   fireEvent.click(screen.getByTestId("button-start-onboarding"));
   fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
-  await waitFor(() => expect(screen.getByTestId("onboarding-focus-self")).toBeTruthy());
-  fireEvent.click(screen.getByTestId("onboarding-focus-self"));
-  fireEvent.click(screen.getByTestId("button-save-onboarding-focus"));
-  fireEvent.click(screen.getByRole("button", { name: "Use a different email" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Use a different email" }));
   expect((screen.getByTestId("onboarding-email") as HTMLInputElement).value).toBe("");
   expect(screen.queryByText("first@hint.test")).toBeNull();
 });

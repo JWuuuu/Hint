@@ -12,7 +12,7 @@ function literals(node: ts.Node | undefined): string[] {
   return [];
 }
 
-it("onboarding authored copy, including indirect headings, choices and errors, has all five languages", () => {
+it("onboarding authored copy, including indirect headings, fields and errors, has all five languages", () => {
   const source = ts.createSourceFile("OnboardingGate.tsx", readFileSync(resolve(process.cwd(), "src/components/app/OnboardingGate.tsx"), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const copy = new Set<string>();
   const keys = new Set<string>();
@@ -30,7 +30,12 @@ it("onboarding authored copy, including indirect headings, choices and errors, h
     ts.forEachChild(node, visit);
   }
   visit(source);
-  expect(copy.size).toBeGreaterThan(45);
+  // The profile and optional sign-in are the only remaining forms.
+  expect(copy.size).toBeGreaterThanOrEqual(42);
+  expect([...copy]).toEqual(expect.arrayContaining([
+    "Your sky", "What should Hint call you?", "Enter a complete birth date that is not in the future.",
+    "Keep your space", "Six-digit code",
+  ]));
   // Registered Spanish terms legitimately share their spelling with English.
   // These are explicit resource values, not missing-key fallbacks.
   const unchangedSpanish = new Set(["Email", "LEO", "LIBRA"]);

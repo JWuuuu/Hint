@@ -1,6 +1,10 @@
 /** @vitest-environment jsdom */
 
 import type { ReactNode } from "react";
+import { Router, Route, Switch } from "wouter";
+import { RoomVisitBoundary, guardRoomNavigation } from "../../../components/app/RoomVisitBoundary";
+import { AskHint } from "../../ask/AskHint";
+import { saveAskConversation } from "../../ask/askHistory";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,7 +22,7 @@ import {
 } from "../../readings/localTarotReadings";
 import { createHiddenDeck } from "../logic/createHiddenDeck";
 import { clearActiveTarotSession, loadActiveTarotSession, saveActiveTarotSession } from "../logic/activeTarotSession";
-import { markRoomVisitStarted } from "../../../components/app/roomVisits";
+import { markRoomVisitClosed, markRoomVisitStarted } from "../../../components/app/roomVisits";
 import { getAnonId } from "../../../lib/identity";
 import { buildTarotReceiptModel } from "../logic/shareReceipt";
 import * as receiptSharing from "../logic/shareReceipt";
@@ -168,6 +172,87 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("bringing a saved question from Ask to Tarot", () => {
+  function openAsk(firstQuestion = "Should I move?") {
+    markRoomVisitStarted("ask");
+    markRoomVisitStarted("tarot");
+    const createdAt = new Date().toISOString();
+    saveAskConversation({
+      id: "conversation", anonId: getAnonId(), createdAt, updatedAt: createdAt,
+      messages: [
+        { id: "first", role: "user", content: firstQuestion, createdAt },
+        { id: "reply", role: "assistant", content: "What matters most?", createdAt },
+        { id: "second", role: "user", content: "What should I study next?", createdAt },
+      ],
+    });
+    window.history.replaceState({}, "", "/app/ask");
+    renderWithProviders(<Router aroundNav={guardRoomNavigation}><RoomVisitBoundary>
+      <Switch>
+        <Route path="/app/ask"><AskHint /></Route>
+        <Route path="/app/tarot"><TarotRoomFlow /></Route>
+      </Switch>
+    </RoomVisitBoundary></Router>);
+    return screen.getAllByRole("button", { name: "Use this question in Tarot" });
+  }
+
+  it("lets the reader cancel, then edit just the selected question without sending it", async () => {
+    const send = vi.fn();
+    vi.stubGlobal("fetch", send);
+    const questions = openAsk();
+    expect(questions).toHaveLength(2);
+    fireEvent.click(questions[1]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Stay here" }));
+    expect(window.location.pathname).toBe("/app/ask");
+    expect(loadActiveTarotSession()).toBeNull();
+    fireEvent.click(questions[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Leave and start fresh" }));
+    const field = await screen.findByDisplayValue("Should I move?");
+    expect(window.location.pathname + window.location.search).toBe("/app/tarot");
+    expect(window.history.state).toEqual({});
+    fireEvent.change(field, { target: { value: "Where should I move?" } });
+    expect(loadActiveTarotSession()).toMatchObject({ phase: "question", question: "Where should I move?" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("keeps an overlong Ask question editable until it fits the Tarot limit", async () => {
+    const longQuestion = "A".repeat(1001);
+    fireEvent.click(openAsk(longQuestion)[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Leave and start fresh" }));
+    const field = await screen.findByDisplayValue(longQuestion);
+    expect(screen.getByText(/Shorten your question/)).toBeTruthy();
+    const next = screen.getByRole("button", { name: "Next" }) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: longQuestion.slice(1) } });
+    expect(next.disabled).toBe(false);
+  });
+
+  it("never fills from a message the current reader cannot access", async () => {
+    window.history.replaceState({ askMessageId: "other-profile", keep: true }, "", "/app/tarot");
+    renderWithProviders(<TarotRoomFlow />);
+    expect((await screen.findByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+    expect(window.history.state).toEqual({ keep: true });
+  });
+
+  it.each([false, true])("preserves an unfinished Tarot reading when the visit was closed=%s", async closed => {
+    saveActiveTarotSession({
+      phase: "prepare", question: "An earlier question", spreadId: "three", focusLabel: "Tarot room",
+      design: { id: "deep-sea", label: "Deep Sea", mood: "quiet", deckStyleId: "nocturne", backStyle: "nocturne", cardBackId: "moon-tide", cardArtId: "original", backgroundId: "sea", background: "sea", glow: "#fff" },
+      selectedCards: [], revealedIds: [],
+    });
+    const questions = openAsk();
+    if (closed) markRoomVisitClosed("tarot");
+    fireEvent.click(questions[0]!);
+    if (closed) {
+      fireEvent.click(await screen.findByRole("button", { name: "Leave and start fresh" }));
+      await screen.findByDisplayValue("Should I move?");
+    } else {
+      expect(screen.getByText(/You have a reading in progress/)).toBeTruthy();
+      expect(window.location.pathname).toBe("/app/ask");
+    }
+    expect(loadActiveTarotSession()).toMatchObject({ phase: "prepare", question: "An earlier question" });
+  });
 });
 
 describe("Tarot Room components", () => {

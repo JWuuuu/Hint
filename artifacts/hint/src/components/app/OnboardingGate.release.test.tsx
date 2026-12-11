@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The welcome steps as they ship: the made-up email sign-in is left out.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { OnboardingGate } from "./OnboardingGate";
 import { onboardingIsComplete } from "./onboardingState";
@@ -26,52 +26,46 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
-async function reachIntention() {
+function enterProfile() {
   render(<OnboardingGate><p>Inside Hint</p></OnboardingGate>);
   fireEvent.click(screen.getByTestId("button-start-onboarding"));
   fireEvent.change(screen.getByTestId("onboarding-name"), { target: { value: "Robin Example" } });
   fireEvent.change(screen.getByTestId("onboarding-birth-month"), { target: { value: "04" } });
   fireEvent.change(screen.getByTestId("onboarding-birth-day"), { target: { value: "09" } });
   fireEvent.change(screen.getByTestId("onboarding-birth-year"), { target: { value: "1990" } });
-  fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
-  fireEvent.click(await screen.findByTestId("onboarding-focus-self"));
 }
 
-it("enters Hint after the intention step without asking for an email or a code", async () => {
-  await reachIntention();
-  fireEvent.click(screen.getByTestId("button-save-onboarding-focus"));
-  await waitFor(() => expect(screen.getByText("Inside Hint")).toBeTruthy());
+it("enters Hint after a valid profile without collecting an intention or account", async () => {
+  enterProfile();
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("1");
+  fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
+  await screen.findByText("Inside Hint");
   expect(screen.queryByTestId("onboarding-flow")).toBeNull();
   expect(screen.queryByTestId("onboarding-email")).toBeNull();
   expect(mocks.saveLocalAccount).not.toHaveBeenCalled();
   expect(onboardingIsComplete()).toBe(true);
-  expect(JSON.parse(localStorage.getItem("hint_onboarding_preferences_v1")!)).toEqual({ focus: "self" });
+  expect(localStorage.getItem("hint_onboarding_preferences_v1")).toBeNull();
 });
 
-it("counts two steps after the welcome, not three", async () => {
-  await reachIntention();
-  const progress = screen.getByRole("group", { name: "quality.onboardingStep" });
-  expect(progress.children).toHaveLength(2);
-});
-
-it("still needs an intention before it finishes", async () => {
-  render(<OnboardingGate><p>Inside Hint</p></OnboardingGate>);
-  fireEvent.click(screen.getByTestId("button-start-onboarding"));
-  fireEvent.change(screen.getByTestId("onboarding-name"), { target: { value: "Robin Example" } });
-  fireEvent.change(screen.getByTestId("onboarding-birth-month"), { target: { value: "04" } });
-  fireEvent.change(screen.getByTestId("onboarding-birth-day"), { target: { value: "09" } });
-  fireEvent.change(screen.getByTestId("onboarding-birth-year"), { target: { value: "1990" } });
+it("leaves the profile editable after a failed save and finishes on retry", async () => {
+  mocks.saveProfile.mockRejectedValueOnce(new Error("offline"));
+  enterProfile();
   fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
-  fireEvent.click(await screen.findByTestId("button-save-onboarding-focus"));
-  expect(screen.getByRole("alert").textContent).toBe("Choose one area to begin with.");
-  expect(screen.queryByText("Inside Hint")).toBeNull();
+  expect((await screen.findByRole("alert")).textContent).toContain("could not be saved");
+  expect((screen.getByTestId("onboarding-name") as HTMLInputElement).value).toBe("Robin Example");
   expect(onboardingIsComplete()).toBe(false);
+  fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
+  await screen.findByText("Inside Hint");
+  expect(onboardingIsComplete()).toBe(true);
 });
 
-it("keeps the email step in a build that includes the sign-in preview", async () => {
+it("keeps the email step and back navigation in the sign-in preview", async () => {
   vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1");
-  await reachIntention();
-  fireEvent.click(screen.getByTestId("button-save-onboarding-focus"));
-  expect(screen.getByTestId("onboarding-email")).toBeTruthy();
+  enterProfile();
+  fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
+  await screen.findByTestId("onboarding-email");
+  expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("2");
   expect(screen.queryByText("Inside Hint")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "common.back" }));
+  expect((screen.getByTestId("onboarding-name") as HTMLInputElement).value).toBe("Robin Example");
 });
