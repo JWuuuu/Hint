@@ -43,5 +43,26 @@ for (const server of ["answers", "is unavailable"] as const) {
     });
     expect(fit.widened, `"${fit.word}" must not widen Today`).toBeLessThanOrEqual(1);
     expect(fit.pastColumn, `"${fit.word}" stays inside the theme column`).toBeLessThanOrEqual(1);
+    const bar = page.getByTestId("home-check-in");
+    const targets = await bar.locator("button").evaluateAll(buttons => buttons.map(button => {
+      const box = button.getBoundingClientRect();
+      return { width: box.width, height: box.height, overflow: button.scrollWidth - button.clientWidth };
+    }));
+    expect(targets).toHaveLength(3);
+    for (const target of targets) {
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      expect(target.overflow).toBeLessThanOrEqual(1);
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
+    await bar.locator(".hint-home-checkin-label").click();
+    const calendar = page.locator(".hint-home-checkin-calendar");
+    await expect(calendar).toBeVisible();
+    expect(await calendar.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(calendar.locator("button")).toHaveCount(30);
+    const fullSize = await calendar.locator("button").evaluateAll(days =>
+      days.every(day => day.offsetWidth >= 44 && day.offsetHeight >= 44),
+    );
+    expect(fullSize).toBe(true);
   });
 }
