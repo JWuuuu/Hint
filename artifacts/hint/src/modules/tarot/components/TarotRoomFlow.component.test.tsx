@@ -170,6 +170,50 @@ afterEach(() => {
 });
 
 describe("Tarot Room components", () => {
+  it.each([false, true])("keeps preview artwork until the latest selected front loads, reduced=%s", async reduced => {
+    localStorage.setItem(HINT_PREFERENCES_STORAGE_KEY, JSON.stringify({ reduceMotion: reduced, soundAndHaptics: false }));
+    vi.mocked(window.matchMedia).mockImplementation(query => ({ matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
+    const pendingImages: HTMLImageElement[] = [];
+    vi.stubGlobal("Image", vi.fn(function () {
+      const image = document.createElement("img");
+      pendingImages.push(image);
+      return image;
+    }));
+    window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    const preview = await screen.findByTestId("tarot-design-front-preview");
+    const original = preview.querySelector("img")!.src;
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Front/ }));
+    await user.click(screen.getByTestId("tarot-card-front-original"));
+    const abandoned = pendingImages.at(-1)!;
+    await user.click(screen.getByTestId("tarot-card-front-hint-card-2"));
+    const latest = pendingImages.at(-1)!;
+    fireEvent.load(abandoned);
+    expect(preview.querySelectorAll("img")).toHaveLength(1);
+    expect(preview.querySelector("img")!.src).toBe(original);
+    fireEvent.load(latest);
+    if (!reduced) {
+      expect(preview.querySelectorAll("img")).toHaveLength(2);
+      expect(preview.querySelector("img")!.style.opacity).toBe("1");
+      expect(preview.querySelectorAll("img")[1]!.style.opacity).toBe("0");
+    }
+    await waitFor(() => {
+      expect(preview.querySelectorAll("img")).toHaveLength(1);
+      expect(preview.querySelector("img")!.src).toBe(latest.src);
+      expect(preview.querySelector("img")!.style.opacity).toBe("1");
+    });
+    await user.click(screen.getByRole("button", { name: /^Room/ }));
+    await user.click(screen.getByTestId("tarot-room-background-stars"));
+    await user.click(screen.getByTestId("tarot-room-background-dawn"));
+    await waitFor(() => {
+      const backgrounds = document.querySelectorAll<HTMLElement>("[data-design-preview-background]");
+      expect(backgrounds).toHaveLength(1);
+      expect(backgrounds[0]!.dataset.designPreviewBackground).toBe("dawn");
+      expect(backgrounds[0]!.style.opacity).toBe("1");
+    });
+  });
+
   it.each([
     { reduced: false, phase: "prepare" as const, keyboard: false },
     { reduced: false, phase: "pick" as const, keyboard: true },
