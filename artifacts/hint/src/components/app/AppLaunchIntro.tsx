@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { HintTheme } from "./theme";
 import { useSkyDeckPassby } from "./useSkyDeckPassby";
+import { useCoverDecorations } from "../../lib/decorationCover";
 import "./app-launch-intro.css";
 
 export type LaunchIntroVariant = "cinematic";
@@ -20,6 +21,8 @@ export function AppLaunchIntro({
 }) {
   const skyCanvasRef = useRef<HTMLCanvasElement>(null);
   useSkyDeckPassby(skyCanvasRef, firstLaunch, preview);
+  // The opening is animation only: Hint stays out of sight until it starts to clear.
+  useCoverDecorations(!leaving);
 
   return (
     <div
