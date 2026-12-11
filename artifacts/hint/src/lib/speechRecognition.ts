@@ -33,10 +33,14 @@ export type HintSpeechSession = {
 export type HintSpeechOptions = {
   language: string;
   continuous?: boolean;
+  /** Keep the microphone open through pauses; the caller decides when to stop. */
+  keepListening?: boolean;
   signal?: AbortSignal;
   onStart?: () => void;
   onProcessing?: () => void;
   onTranscript: (transcript: string) => void;
+  /** Live loudness from 0 (silence) to 1, several times a second while capturing. */
+  onLevel?: (level: number) => void;
   onError: (reason: "unavailable" | "permission" | "micMissing" | "network" | "no-speech" | "failed" | "backend" | "limit") => void;
   onEnd: () => void;
 };
@@ -68,12 +72,12 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
       speechRecognition: "granted" | "denied";
       microphone: "granted" | "denied";
     }>;
-    start: (options: { language: string; sessionId: string }) => Promise<{ matches?: string[] }>;
+    start: (options: { language: string; sessionId: string; keepListening?: boolean }) => Promise<{ matches?: string[] }>;
     stop: (options: { sessionId: string }) => Promise<void>;
     cancel: (options: { sessionId: string }) => Promise<void>;
     addListener: (
-      event: "partialResults" | "listeningState" | "speechError",
-      callback: (result: { sessionId?: string; matches?: string[]; isFinal?: boolean; status?: string; message?: string }) => void,
+      event: "partialResults" | "listeningState" | "speechError" | "audioLevel",
+      callback: (result: { sessionId?: string; matches?: string[]; isFinal?: boolean; status?: string; message?: string; level?: number }) => void,
     ) => Promise<ListenerHandle>;
   };
   const SpeechRecognition = registerPlugin<NativeSpeechPlugin>("HintSpeechRecognition");
@@ -183,12 +187,24 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
     );
     listenerHandles.push(errorHandle);
     checkCancelled();
+    if (options.onLevel) {
+      const levelHandle = await SpeechRecognition.addListener(
+        "audioLevel",
+        ({ level, sessionId: source }) => {
+          if (source !== sessionId || ended || options.signal?.aborted || typeof level !== "number") return;
+          options.onLevel?.(level);
+        },
+      );
+      listenerHandles.push(levelHandle);
+      checkCancelled();
+    }
     // Cancellation must reach the bridge while its startup call is pending.
     options.signal?.addEventListener("abort", onAbort, { once: true });
     startRequested = true;
     result = await SpeechRecognition.start({
       language: options.language,
       sessionId,
+      ...(options.keepListening ? { keepListening: true } : {}),
     });
     checkCancelled();
   } catch (error) {
@@ -259,6 +275,9 @@ function startBrowserSpeech(options: HintSpeechOptions): HintSpeechSession {
       else interimText = `${interimText} ${transcript}`.trim();
     }
     options.onTranscript(`${finalText} ${interimText}`.trim());
+    // The browser recogniser exposes no loudness. New words are the only sign of
+    // a voice here, so they stand in for one sample; the iPhone app reports real levels.
+    options.onLevel?.(0.6);
   };
   recognition.onerror = (event) => {
     reportError(browserError(event.error));

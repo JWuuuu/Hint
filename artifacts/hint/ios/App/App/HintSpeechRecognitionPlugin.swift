@@ -23,6 +23,18 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
     private var activeRecognitionId: UUID?
     private var activeClientSessionId: String?
     private var gracefulStopTimeout: DispatchWorkItem?
+    /// A kept-open session listens through pauses: when iOS ends a recognition task
+    /// by itself, a fresh task takes over and the words so far are carried forward.
+    private var keepListening = false
+    private var committedTranscript = ""
+    private var segmentTranscript = ""
+    private var taskRestarts: [Date] = []
+    /// Where the microphone tap sends audio. The tap runs on the audio thread, and a
+    /// kept-open session swaps this request when a fresh task takes over.
+    private let tapLock = NSLock()
+    private var tapRequest: SFSpeechAudioBufferRecognitionRequest?
+    /// Touched only from the audio thread.
+    private var lastLevelSentAt: CFTimeInterval = 0
     // Bridge calls can be cancelled before their queued main-thread work runs.
     private let speechCommandLock = NSLock()
     private var speechCommandGeneration: UInt64 = 0
@@ -133,9 +145,10 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         let recognitionId = UUID()
         activeRecognitionId = recognitionId
         activeClientSessionId = sessionId
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.shouldReportPartialResults = true
-        recognitionRequest = request
+        keepListening = call.getBool("keepListening") ?? false
+        committedTranscript = ""
+        segmentTranscript = ""
+        taskRestarts = []
         audioInputEnded = false
 
         do {
@@ -153,41 +166,119 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("Microphone input is unavailable")
                 return
             }
-            inputNode.installTap(onBus: 0, bufferSize: 1_024, format: format) { buffer, _ in
-                request.append(buffer)
+            inputNode.installTap(onBus: 0, bufferSize: 1_024, format: format) { [weak self] buffer, _ in
+                guard let self else { return }
+                self.tapLock.lock()
+                let request = self.tapRequest
+                self.tapLock.unlock()
+                request?.append(buffer)
+                self.reportLevel(of: buffer, recognitionId: recognitionId, sessionId: sessionId)
             }
             tapInstalled = true
             audioEngine.prepare()
             try audioEngine.start()
 
-            recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
-                DispatchQueue.main.async {
-                    guard let self, self.activeRecognitionId == recognitionId else { return }
-                    guard UIApplication.shared.applicationState == .active else {
-                        self.stopRecognition(notify: true)
-                        return
-                    }
-                    if let transcript = result?.bestTranscription.formattedString,
-                       !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        self.notifyListeners("partialResults", data: [
-                            "matches": [transcript],
-                            "isFinal": result?.isFinal ?? false,
-                            "sessionId": sessionId
-                        ])
-                    }
-                    if let error, result?.isFinal != true {
-                        self.notifyListeners("speechError", data: ["message": error.localizedDescription, "sessionId": sessionId])
-                    }
-                    if result?.isFinal == true || error != nil {
-                        self.stopRecognition(notify: true, cancelTask: result?.isFinal != true)
-                    }
-                }
-            }
+            beginRecognitionTask(recognizer: recognizer, recognitionId: recognitionId, sessionId: sessionId)
             notifyListeners("listeningState", data: ["status": "started", "sessionId": sessionId])
             call.resolve(["matches": []])
         } catch {
             stopRecognition(notify: false)
             call.reject("Could not start speech recognition", nil, error)
+        }
+    }
+
+    /// Starts one recognition task on the running microphone. Called once per session,
+    /// and again each time a kept-open session's task ends by itself.
+    private func beginRecognitionTask(recognizer: SFSpeechRecognizer, recognitionId: UUID, sessionId: String) {
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        recognitionRequest = request
+        tapLock.lock()
+        tapRequest = request
+        tapLock.unlock()
+
+        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            DispatchQueue.main.async {
+                // A task that was replaced can still report; only the current one counts.
+                guard let self, self.activeRecognitionId == recognitionId, self.recognitionRequest === request else { return }
+                guard UIApplication.shared.applicationState == .active else {
+                    self.stopRecognition(notify: true)
+                    return
+                }
+                let stopRequested = self.gracefulStopTimeout != nil
+                let heard = result?.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if !heard.isEmpty { self.segmentTranscript = heard }
+                let taskEnded = result?.isFinal == true || error != nil
+                let carriesOn = taskEnded && self.keepListening && !stopRequested
+                    && self.audioEngine.isRunning && recognizer.isAvailable && self.allowsTaskRestart()
+                let transcript = Self.joined(self.committedTranscript, self.segmentTranscript)
+                if !transcript.isEmpty, !heard.isEmpty || taskEnded {
+                    self.notifyListeners("partialResults", data: [
+                        "matches": [transcript],
+                        "isFinal": (result?.isFinal ?? false) && !carriesOn,
+                        "sessionId": sessionId
+                    ])
+                }
+                if carriesOn {
+                    self.committedTranscript = transcript
+                    self.segmentTranscript = ""
+                    self.beginRecognitionTask(recognizer: recognizer, recognitionId: recognitionId, sessionId: sessionId)
+                    return
+                }
+                // After Stop, "no speech" is an ordinary ending, not a failure to report.
+                if let error, result?.isFinal != true, !stopRequested {
+                    self.notifyListeners("speechError", data: ["message": error.localizedDescription, "sessionId": sessionId])
+                }
+                if taskEnded {
+                    self.stopRecognition(notify: true, cancelTask: result?.isFinal != true)
+                }
+            }
+        }
+    }
+
+    /// A recogniser that keeps ending at once must not be restarted in a tight loop.
+    private func allowsTaskRestart() -> Bool {
+        let now = Date()
+        taskRestarts = taskRestarts.filter { now.timeIntervalSince($0) < 10 }
+        guard taskRestarts.count < 4 else { return false }
+        taskRestarts.append(now)
+        return true
+    }
+
+    /// Joins the words of an earlier task and the current one. Chinese and Japanese
+    /// take no space between them; other languages do.
+    private static func joined(_ earlier: String, _ current: String) -> String {
+        if earlier.isEmpty { return current }
+        if current.isEmpty { return earlier }
+        let unspaced: (Character) -> Bool = { character in
+            character.unicodeScalars.contains { (0x2E80...0x9FFF).contains($0.value) || (0xFF00...0xFFEF).contains($0.value) }
+        }
+        if let last = earlier.last, let first = current.first, unspaced(last) || unspaced(first) {
+            return earlier + current
+        }
+        return earlier + " " + current
+    }
+
+    /// Loudness of one microphone buffer as 0...1 on a decibel scale (-50 dB to -10 dB),
+    /// the same mapping as src/lib/voiceLevel.ts, sent about 20 times a second.
+    private func reportLevel(of buffer: AVAudioPCMBuffer, recognitionId: UUID, sessionId: String) {
+        let now = CACurrentMediaTime()
+        guard now - lastLevelSentAt >= 0.05 else { return }
+        guard let samples = buffer.floatChannelData?[0] else { return }
+        let count = Int(buffer.frameLength)
+        guard count > 0 else { return }
+        lastLevelSentAt = now
+        var sum: Float = 0
+        for index in 0..<count {
+            let sample = samples[index]
+            sum += sample * sample
+        }
+        let rms = (sum / Float(count)).squareRoot()
+        let decibels = 20 * log10(max(rms, 0.000_001))
+        let level = min(1, max(0, (decibels + 50) / 40))
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.activeRecognitionId == recognitionId else { return }
+            self.notifyListeners("audioLevel", data: ["level": Double(level), "sessionId": sessionId])
         }
     }
 
@@ -289,6 +380,13 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         if cancelTask { recognitionTask?.cancel() }
         recognitionTask = nil
         recognitionRequest = nil
+        tapLock.lock()
+        tapRequest = nil
+        tapLock.unlock()
+        keepListening = false
+        committedTranscript = ""
+        segmentTranscript = ""
+        taskRestarts = []
         if notify, let sessionId {
             notifyListeners("listeningState", data: ["status": "stopped", "sessionId": sessionId])
         }

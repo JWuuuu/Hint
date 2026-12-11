@@ -1,5 +1,6 @@
 import { apiFetch, apiUrl } from "./api";
 import type { HintSpeechOptions, HintSpeechSession } from "./speechRecognition";
+import { levelFromRms } from "./voiceLevel";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 type SpeechFailure = Parameters<HintSpeechOptions["onError"]>[0];
@@ -140,8 +141,10 @@ export async function startRecordedSpeech(options: HintSpeechOptions): Promise<H
         if (audio?.state !== "running") return;
         analyser.getFloatTimeDomainData(samples);
         const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+        options.onLevel?.(levelFromRms(rms));
         if (rms > .015) { heardSpeech = true; lastSound = Date.now(); }
-        if (heardSpeech && Date.now() - lastSound > 1500) void stop();
+        // A caller that keeps listening ends the turn itself (Confirm, Cancel or its own silence limit).
+        if (heardSpeech && !options.keepListening && Date.now() - lastSound > 1500) void stop();
         else if (!heardSpeech && Date.now() - began > 12000) fail("no-speech");
       }, 100);
     } catch { /* Recording and manual Stop work without audio metering. */ }
