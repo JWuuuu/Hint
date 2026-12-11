@@ -2201,6 +2201,9 @@ for (const visualCase of VISUAL_CASES.slice(0, 3)) {
     ]);
     expect(layers[0]).toBeGreaterThan(layers[1]);
     await page.evaluate(() => document.fonts.ready);
+    // This picture is about the order of the cards on the arc. Hint arrives on her own
+    // clock, so she is left out of it instead of being caught part-way in.
+    await page.addStyleTag({ content: '[data-testid="hint-guide-layer"] { visibility: hidden !important; }' });
     await expect(page.getByTestId("tarot-phone-frame")).toHaveScreenshot(
       `pick-${visualCase.backgroundId}.png`,
       { animations: "disabled", maxDiffPixelRatio: 0.015 },
