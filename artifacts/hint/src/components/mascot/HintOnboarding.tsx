@@ -47,11 +47,12 @@ export function HintOnboardingBackdrop() {
 }
 
 const welcomeCopy: Record<string, { hello: string; body: string; skip: string }> = {
-  en: { hello: "Hi, I’m Hint.", body: "A little space to reflect, one step at a time.", skip: "Skip intro" },
-  zh: { hello: "嗨，我是 Hint。", body: "留一点空间，慢慢听见自己的想法。", skip: "跳过介绍" },
-  es: { hello: "Hola, soy Hint.", body: "Un pequeño espacio para reflexionar, paso a paso.", skip: "Saltar introducción" },
-  ja: { hello: "こんにちは、Hintです。", body: "一歩ずつ、自分の気持ちを見つめる時間を。", skip: "紹介をスキップ" },
-  ko: { hello: "안녕하세요, Hint예요.", body: "한 걸음씩, 내 마음을 돌아보는 작은 공간.", skip: "소개 건너뛰기" },
+  // After the hello, Hint says what Hint is: the daily letter, the cards, the sky, and asking.
+  en: { hello: "Hi, I’m Hint.", body: "Every day I bring you a letter from the universe. Draw a card, read your sky, or just ask me.", skip: "Skip intro" },
+  zh: { hello: "嗨，我是 Hint。", body: "每天，我为你带来一封来自宇宙的信。抽一张牌，看看你的星空，或者直接问我。", skip: "跳过介绍" },
+  es: { hello: "Hola, soy Hint.", body: "Cada día te traigo una carta del universo. Saca una carta, lee tu cielo o simplemente pregúntame.", skip: "Saltar introducción" },
+  ja: { hello: "こんにちは、Hintです。", body: "毎日、宇宙からの手紙をお届けします。カードを引いたり、星を読んだり、気軽に聞いてみてください。", skip: "紹介をスキップ" },
+  ko: { hello: "안녕하세요, Hint예요.", body: "매일 우주에서 온 편지를 전해 드려요. 카드를 뽑고, 별을 읽고, 무엇이든 물어보세요.", skip: "소개 건너뛰기" },
 };
 
 /** Hint's greeting is this far in before Begin starts to appear. */
