@@ -23,7 +23,6 @@ import { getAnonId, getLocalDateString } from "../../../lib/identity";
 import { getDailyReport } from "../data/dailyReport";
 import { DAILY_REPORT_METADATA } from "../data/dailyLuckyCopy";
 import { localizeDailyPull } from "../data/dailyPulls";
-import { getRitualProgress } from "../data/localRitualProgress";
 import { getTarotCardImage } from "../../tarot/logic/cardImageMap";
 import type { DailyPull, DailyScore, DailyScoreKey } from "../types/home.types";
 import { useLanguage } from "../../../lib/i18n";
@@ -318,7 +317,6 @@ export function DailyReportCard({
         language,
         birthDetails: activeBirthDetails ?? undefined,
         dailyHistory: localDailyHistory,
-        ritualStreak: getRitualProgress().currentStreak,
       }),
     [
       activeBirthDetails?.birthDate,

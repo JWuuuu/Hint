@@ -25,6 +25,7 @@ export interface ModuleDefinition {
   hint: string;
   /** Where this tile navigates. Null if locked. */
   href: string | null;
+  preview?: boolean;
   /** When locked, this is shown in lowercase instead of "PREMIUM". */
   lockedNote?: string;
   /** Small monoline SVG glyph rendered inside a 32x32 box. */

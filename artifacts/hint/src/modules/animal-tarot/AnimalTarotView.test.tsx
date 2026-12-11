@@ -51,3 +51,19 @@ it("ignores a departed visit's late sync result and keeps the daily lock", async
   expect(screen.queryByRole("heading", { name: "White Stag" })).toBeNull();
   expect(mocks.receipt.assignedCardId).toBe("black-cat");
 });
+
+it.each([false, true])("keeps the save action and Collection destination together when enabled=%s", async enabled => {
+  vi.stubEnv("VITE_HINT_SHOW_CLOSED_ROOMS", enabled ? "1" : "0");
+  try {
+    const { container } = render(<AnimalTarotView />);
+    await screen.findByRole("heading", { name: "Black Cat" });
+    const save = screen.queryByRole("button", { name: "quality.saveCollection" });
+    expect(Boolean(save)).toBe(enabled);
+    expect(Boolean(container.querySelector('a[href="/app/collection"]'))).toBe(enabled);
+    expect(screen.getByRole("button", { name: /Replay reveal/ })).toBeTruthy();
+    if (save) {
+      fireEvent.click(save);
+      expect(screen.getByRole("button", { name: "quality.savedLocal" })).toBeTruthy();
+    }
+  } finally { vi.unstubAllEnvs(); }
+});

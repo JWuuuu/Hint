@@ -270,11 +270,25 @@ export interface DailyPull {
   createdAt: string;
 }
 
+/**
+ * A saved note from a past day whose card was never opened.
+ */
+export interface DailyNoteOnly {
+  anonId: string;
+  pullDate: string;
+  createdAt: string;
+  isFlipped: false;
+  noteOnly: true;
+  note: string;
+}
+
+export type DailyPullResult = DailyPull | DailyNoteOnly;
+
 export interface DailyPullRequest {
   /** @minLength 1 */
   anonId: string;
   /**
-     * Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings only and future dates are rejected.
+     * Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.
      * @minLength 1
      */
   date?: string;

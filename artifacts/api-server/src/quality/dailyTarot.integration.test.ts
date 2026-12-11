@@ -122,6 +122,30 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
     await expect(service.dailyTarot({ owner: credential.ownerId, feature: "daily-card", dailyKey: next.receipt.dailyKey, open: true, clock: () => new Date("2026-11-03T00:00:00Z") })).rejects.toMatchObject({ code: "DAILY_READING_EXPIRED" });
   });
 
+  it("keeps a sealed note private to its owner across midnight and respects history deletion", async () => {
+    const owner = await issue(), other = await issue();
+    const date = "2001-02-03";
+    const saved = await service.dailyTarot({ owner: owner.ownerId, feature: "daily-card", dailyKey: date,
+      note: "Saved", clock: () => new Date(date + "T23:59:59.999Z") });
+    const read = () => request("/api/daily-pull", owner, { date });
+    const edit = (note: string) => request("/api/daily-pull", owner, { date, note, editedAt: new Date().toISOString() }, "PATCH");
+    const expected = { anonId: owner.ownerId, pullDate: date, createdAt: saved.pull!.createdAt.toISOString(),
+      noteOnly: true, isFlipped: false, note: "Saved" };
+    expect(await (await read()).json()).toEqual(expected);
+    expect((await request("/api/daily-pull", other, { date, anonId: owner.ownerId })).status).toBe(404);
+    expect((await request("/api/daily-pull", other, { date, anonId: owner.ownerId, note: "Forged" }, "PATCH")).status).toBe(404);
+    expect((await get(owner, { dailyKey: date })).status).toBe(409);
+    expect((await open(owner, { dailyKey: date })).status).toBe(409);
+    expect(await (await edit("")).json()).toEqual({ ...expected, note: "" });
+    expect(await (await read()).json()).toEqual({ ...expected, note: "" });
+    const stored = await database.pool.query("SELECT assigned_card_id, opened_at FROM daily_receipts WHERE anonymous_device_id=$1", [owner.ownerId]);
+    expect(stored.rows).toEqual([{ assigned_card_id: saved.receipt.assignedCardId, opened_at: null }]);
+    expect((await request("/api/history", owner, undefined, "DELETE")).status).toBe(204);
+    expect((await read()).status).toBe(409);
+    expect((await edit("Restore")).status).toBe(409);
+    expect((await database.pool.query("SELECT * FROM daily_pulls WHERE anon_id=$1", [owner.ownerId])).rows).toHaveLength(0);
+  });
+
   it("samples server time after waiting for a lock across midnight", async () => {
     const credential = await issue();
     const blocker = await database.pool.connect();

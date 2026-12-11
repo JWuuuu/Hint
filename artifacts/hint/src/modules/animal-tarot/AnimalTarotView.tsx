@@ -291,6 +291,7 @@ export function AnimalTarotView() {
   const revealing = phase === "revealing";
   const loading = phase === "loading";
   const canReplay = Boolean(receipt?.openedAt);
+  const collectionOpen = !roomClosed("/app/collection");
 
 
   function finishReveal(generation: number, delay: number) {
@@ -439,11 +440,11 @@ export function AnimalTarotView() {
               )}
               {revealed && (
                 <>
-                  <button type="button" onClick={saveToCollection} className="animal-primary-button hint-tap-sparkle">
+                  {collectionOpen && <button type="button" onClick={saveToCollection} className="animal-primary-button hint-tap-sparkle">
                     {saved ? <Check size={16} /> : <Bookmark size={16} />}
                     {saved ? t("quality.savedLocal") : saveError ? t("quality.saveRetry") : t("quality.saveCollection")}
-                  </button>
-                  <button type="button" onClick={canReplay ? replayReveal : drawAnimal} className="animal-secondary-button hint-tap-sparkle">
+                  </button>}
+                  <button type="button" onClick={canReplay ? replayReveal : drawAnimal} className={collectionOpen ? "animal-secondary-button hint-tap-sparkle" : "animal-primary-button hint-tap-sparkle"}>
                     <RefreshCcw size={15} /><LocalizedText text={" Replay reveal "} /></button>
                 </>
               )}
@@ -461,7 +462,7 @@ export function AnimalTarotView() {
           <Moon size={17} />
           <span><LocalizedText text={"Open Daily Draw"} /></span>
         </Link>
-        {!roomClosed("/app/collection") && <Link href="/app/collection" className="animal-action-card hint-tap-sparkle hint-card-lift">
+        {collectionOpen && <Link href="/app/collection" className="animal-action-card hint-tap-sparkle hint-card-lift">
           <Bookmark size={17} />
           <span><LocalizedText text={"Open Collection"} /></span>
         </Link>}

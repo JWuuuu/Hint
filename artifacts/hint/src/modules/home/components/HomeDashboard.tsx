@@ -3765,7 +3765,6 @@ export function HomeDashboard() {
         language,
         birthDetails: activeBirthDetails ?? undefined,
         dailyHistory,
-        ritualStreak: ritual.currentStreak,
       });
       if (!dailyReceipt?.assignedCardId || dailyReceipt.dailyKey !== currentDay) return baseReport;
       return {
@@ -3785,7 +3784,6 @@ export function HomeDashboard() {
       dailyReceipt?.dailyKey,
       currentDay,
       language,
-      ritual.currentStreak,
     ],
   );
 

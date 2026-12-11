@@ -631,32 +631,20 @@ function clampScore(score: number): number {
   return Math.max(42, Math.min(96, Math.round(score)));
 }
 
-function ritualBiasFor(streak: number | undefined, key: DailyScoreKey): number {
-  if (!streak) return 0;
-  const capped = Math.min(streak, 14);
-  const base = Math.min(4, Math.floor(capped / 4) + 1);
-  if (key === "career" || key === "study") return Math.max(0, base - 1);
-  if (key === "people") return Math.max(0, base - 2);
-  return base;
-}
-
-function dayOfYear(date: Date): number {
-  const start = new Date(date.getFullYear(), 0, 0);
-  return Math.floor((date.getTime() - start.getTime()) / 86_400_000);
-}
-
 function normalizeDegree(degree: number): number {
   return ((degree % 360) + 360) % 360;
 }
 
 function sunDegreeFor(date: Date): number {
-  const springEquinox = dayOfYear(new Date(date.getFullYear(), 2, 20));
-  return normalizeDegree(((dayOfYear(date) - springEquinox) / 365.2425) * 360);
+  const springEquinox = dayNumber(new Date(date.getFullYear(), 2, 20));
+  return normalizeDegree(((dayNumber(date) - springEquinox) / 365.2425) * 360);
 }
 
 function moonDegreeFor(date: Date, sunDegree: number): number {
   const knownNewMoonUtc = Date.UTC(2000, 0, 6, 18, 14);
-  const daysSince = (date.getTime() - knownNewMoonUtc) / 86_400_000;
+  // Today, Daily and period summaries pass different times for the same card day.
+  const noon = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+  const daysSince = (noon - knownNewMoonUtc) / 86_400_000;
   const phase = ((daysSince % 29.530588853) + 29.530588853) % 29.530588853;
   return normalizeDegree(sunDegree + (phase / 29.530588853) * 360);
 }
@@ -733,7 +721,6 @@ function scoreFor(
   offset: number,
   date: Date,
   birthDetails?: BirthDetails,
-  ritualStreak?: number,
 ): number {
   const todaySun = sunDegreeFor(date);
   const todayMoon = moonDegreeFor(date, todaySun);
@@ -748,8 +735,7 @@ function scoreFor(
       Math.round(aspectBias(moonDistance, key) * 0.7) +
       elementBias(natalSun, todaySun, key) +
       birthChartTexture(birthDetails, key) +
-      transitRhythm +
-      ritualBiasFor(ritualStreak, key),
+      transitRhythm,
   );
 }
 
@@ -916,14 +902,12 @@ export function getDailyReport({
   language = "en",
   birthDetails,
   dailyHistory,
-  ritualStreak,
 }: {
   anonId?: string;
   date?: Date;
   language?: HintLanguage;
   birthDetails?: BirthDetails;
   dailyHistory?: DailyCardMemory[];
-  ritualStreak?: number;
 } = {}): DailyReport {
   const dateString = getLocalDateString(date);
   const copySeed = hash(`${anonId}:${dateString}`);
@@ -933,7 +917,7 @@ export function getDailyReport({
   const scores = SCORE_BASE.map(({ offset, ...score }) => ({
     ...score,
     label: SCORE_LABELS[language][score.key],
-    score: scoreFor(score.key, offset, date, birthDetails, ritualStreak),
+    score: scoreFor(score.key, offset, date, birthDetails),
   }));
   const skyGuided = selectSkyGuidedTarot({
     anonId,

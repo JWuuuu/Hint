@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { DailyPull } from "@workspace/api-client-react";
+import type { DailyPull, DailyPullResult } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
 import { readTextDraft, textDraftKey } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ failures: [] as Array<() => void>, draws: [] as Array<(pull: DailyPull) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ failures: [] as Array<() => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
-  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPull) => void; onError: () => void }) => {
+  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: () => void }) => {
     state.draws.push(callbacks.onSuccess);
     state.failures.push(() => callbacks.onError?.());
   } }),
@@ -290,5 +290,26 @@ it.each([
   fireEvent.click(retry);
   await waitFor(() => expect(readTextDraft(draftKey)).toBeNull());
   expect(note.value).toBe("Keep this");
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("loads and clears a saved note without revealing yesterday's sealed card", async () => {
+  const saved = {
+    anonId: "remote", pullDate: "2026-09-09", createdAt: "2026-09-09T23:59:59Z",
+    noteOnly: true, isFlipped: false, note: "My words",
+  } as const;
+  state.update.mockResolvedValue({ ...saved, note: "" });
+  render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  await act(async () => state.draws[1]!(saved));
+  const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
+  expect(note.value).toBe("My words");
+  expect(screen.queryByText("Keep card")).toBeNull();
+  fireEvent.change(note, { target: { value: "" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(state.update).toHaveBeenCalledWith({
+    data: expect.objectContaining({ date: saved.pullDate, note: "", anonId: "note-recovery-fixture" }),
+  }));
+  await waitFor(() => expect(readTextDraft(textDraftKey("daily", "note-recovery-fixture", saved.pullDate))).toBeNull());
   expect(state.open).not.toHaveBeenCalled();
 });

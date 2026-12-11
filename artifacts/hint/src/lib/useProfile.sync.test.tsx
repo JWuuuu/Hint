@@ -1,0 +1,186 @@
+// @vitest-environment jsdom
+import { type PropsWithChildren } from "react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setAuthTokenGetter, setRequestIdentityGetter } from "@workspace/api-client-react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { clearBirthProfile, readBirthProfile, saveBirthProfile } from "./astro/userBirthProfile";
+import { captureIdentityContext, getAnonId } from "./identity";
+import { useProfile } from "./useProfile";
+
+const input = {
+  name: "Reader", birthDate: "2000-04-17", birthTime: "09:15", birthPlace: "Taipei",
+  latitude: 25.03, longitude: 121.56, timezone: "Asia/Taipei", timezoneOffset: 8,
+};
+const remote = { ...input, anonId: "device-session-owner", createdAt: "2026-01-01T00:00:00Z" };
+const startup = () => new Response("<html>Starting</html>", { headers: { "Content-Type": "text/html" } });
+const fetcher = vi.fn<typeof fetch>();
+let client: QueryClient;
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("hint_anon_id", getAnonId());
+  setAuthTokenGetter(() => "fixture-token");
+  setRequestIdentityGetter(captureIdentityContext);
+  vi.stubGlobal("fetch", fetcher);
+  client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 }, mutations: { gcTime: 0 } } });
+});
+afterEach(() => {
+  cleanup();
+  client.clear();
+  fetcher.mockReset();
+  vi.unstubAllGlobals();
+  setAuthTokenGetter(null);
+  setRequestIdentityGetter(null);
+  localStorage.clear();
+});
+
+function setup() {
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return renderHook(() => useProfile(), { wrapper }).result;
+}
+
+async function emptyProfile() {
+  fetcher.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  const result = setup();
+  await waitFor(() => expect(result.current.isMissing).toBe(true));
+  return result;
+}
+
+it.each<[string, () => Response]>([
+  ["startup page", startup],
+  ["invalid birth date", () => Response.json({ ...remote, birthDate: "2000-02-31" })],
+  ["malformed place", () => Response.json({ ...remote, birthPlace: 123 })],
+  ["missing device owner", () => Response.json({ ...remote, anonId: "" })],
+])("does not import a %s as a profile", async (_, response) => {
+  fetcher.mockResolvedValueOnce(response());
+  const result = setup();
+  await waitFor(() => expect(result.current.isMissing).toBe(true));
+  expect(result.current.storageStatus).toBe("unsaved");
+  expect(readBirthProfile()).toBeNull();
+});
+
+it("imports a valid authenticated profile under the local owner", async () => {
+  fetcher.mockResolvedValueOnce(Response.json(remote));
+  const result = setup();
+  await waitFor(() => expect(result.current.profile).toMatchObject({ ...input, anonId: getAnonId() }));
+  expect(readBirthProfile()).toMatchObject({ ...input, id: getAnonId() });
+  expect(result.current.storageStatus).toBe("synced");
+});
+
+it.each<[string, () => Response]>([
+  ["HTML", startup],
+  ["server error", () => new Response(null, { status: 503 })],
+  ["empty body", () => new Response(null, { status: 204 })],
+  ["missing timestamp", () => Response.json({ ...remote, createdAt: undefined })],
+  ["old name", () => Response.json({ ...remote, name: "Old reader" })],
+  ["old date", () => Response.json({ ...remote, birthDate: "2000-04-18" })],
+  ["old time", () => Response.json({ ...remote, birthTime: "11:11" })],
+  ["old place", () => Response.json({ ...remote, birthPlace: "London" })],
+  ["missing latitude", () => Response.json({ ...remote, latitude: null })],
+  ["old longitude", () => Response.json({ ...remote, longitude: 0 })],
+  ["missing timezone", () => Response.json({ ...remote, timezone: null })],
+  ["old offset", () => Response.json({ ...remote, timezoneOffset: 0 })],
+])("keeps the canonical local profile when the save returns %s", async (_, response) => {
+  const result = await emptyProfile();
+  fetcher.mockResolvedValueOnce(response());
+  await act(async () => {
+    const saved = await result.current.saveProfile(input);
+    expect(saved).toMatchObject({ ...input, anonId: getAnonId() });
+  });
+  expect(result.current.storageStatus).toBe("local");
+  expect(result.current.profile).toMatchObject(input);
+  expect(readBirthProfile()).toMatchObject(input);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("retries a failed save with the canonical fields and keeps the session owner out of local data", async () => {
+  const result = await emptyProfile();
+  fetcher.mockRejectedValueOnce(new TypeError("offline")).mockResolvedValueOnce(Response.json(remote));
+  await act(async () => { await result.current.saveProfile(input); });
+  expect(result.current.storageStatus).toBe("local");
+  await act(async () => {
+    const saved = await result.current.saveProfile({
+      name: " Reader ", birthDate: input.birthDate, birthTime: input.birthTime, birthPlace: input.birthPlace,
+    });
+    expect(saved).toMatchObject({ ...input, anonId: getAnonId() });
+  });
+  const request = fetcher.mock.calls[2][1]!;
+  expect(request.method).toBe("POST");
+  expect(JSON.parse(String(request.body))).toEqual({ ...input, anonId: getAnonId() });
+  expect(result.current.storageStatus).toBe("synced");
+  expect(result.current.profile?.anonId).toBe(getAnonId());
+  act(() => { saveBirthProfile({ ...input, birthTime: "12:00" }); });
+  expect(result.current.storageStatus).toBe("local");
+});
+
+it("does not let a late initial load replace an edit made on the device", async () => {
+  const pending = Promise.withResolvers<Response>();
+  fetcher.mockReturnValueOnce(pending.promise);
+  const result = setup();
+  await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+  act(() => { saveBirthProfile({ ...input, name: "Newer" }); });
+  await act(async () => { pending.resolve(Response.json(remote)); });
+  await waitFor(() => expect(result.current.profile?.name).toBe("Newer"));
+  expect(readBirthProfile()?.name).toBe("Newer");
+  expect(result.current.storageStatus).toBe("local");
+});
+
+it("does not import a late profile after a local deletion", async () => {
+  const pending = Promise.withResolvers<Response>();
+  fetcher.mockReturnValueOnce(pending.promise);
+  const result = setup();
+  await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+  act(clearBirthProfile);
+  await act(async () => { pending.resolve(Response.json(remote)); });
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(result.current.profile).toBeNull();
+  expect(readBirthProfile()).toBeNull();
+  expect(result.current.storageStatus).toBe("unsaved");
+});
+
+it("returns the newer profile when an older save fails after it was confirmed", async () => {
+  const result = await emptyProfile();
+  const pending = Promise.withResolvers<Response>();
+  fetcher.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(Response.json(remote));
+  let first!: Promise<unknown>;
+  act(() => { first = result.current.saveProfile({ ...input, name: "Earlier" }); });
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+  await act(async () => { await result.current.saveProfile(input); });
+  await act(async () => {
+    pending.reject(new TypeError("offline"));
+    await expect(first).resolves.toMatchObject(input);
+  });
+  expect(result.current.profile).toMatchObject(input);
+  expect(result.current.storageStatus).toBe("synced");
+});
+
+it("ignores an earlier successful response after an identical retry fails", async () => {
+  const result = await emptyProfile();
+  const pending = Promise.withResolvers<Response>();
+  fetcher.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(startup());
+  let first!: Promise<unknown>;
+  act(() => { first = result.current.saveProfile(input); });
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+  await act(async () => { await result.current.saveProfile(input); });
+  await act(async () => { pending.resolve(Response.json(remote)); await first; });
+  expect(result.current.storageStatus).toBe("local");
+  expect(result.current.profile).toMatchObject(input);
+});
+
+it("does not restore cleared details when a save completes", async () => {
+  const result = await emptyProfile();
+  const pending = Promise.withResolvers<Response>();
+  fetcher.mockReturnValueOnce(pending.promise);
+  let saved!: Promise<unknown>;
+  act(() => { saved = result.current.saveProfile(input); });
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+  act(clearBirthProfile);
+  await act(async () => {
+    pending.resolve(Response.json(remote));
+    await expect(saved).rejects.toMatchObject({ name: "AbortError" });
+  });
+  expect(result.current.storageStatus).toBe("unsaved");
+  expect(result.current.profile).toBeNull();
+  expect(readBirthProfile()).toBeNull();
+});

@@ -475,10 +475,10 @@ export const SaveProfileResponse = zod.object({
 
 export const GetOrCreateDailyPullBody = zod.object({
   "anonId": zod.string().min(1),
-  "date": zod.string().min(1).optional().describe('Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings only and future dates are rejected.')
+  "date": zod.string().min(1).optional().describe('Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.')
 })
 
-export const GetOrCreateDailyPullResponse = zod.object({
+export const GetOrCreateDailyPullResponse = zod.union([zod.object({
   "anonId": zod.string(),
   "pullDate": zod.string(),
   "cardId": zod.string(),
@@ -487,7 +487,14 @@ export const GetOrCreateDailyPullResponse = zod.object({
   "isFlipped": zod.boolean(),
   "note": zod.string().nullish(),
   "createdAt": zod.string()
-})
+}),zod.object({
+  "anonId": zod.string(),
+  "pullDate": zod.string(),
+  "createdAt": zod.string(),
+  "isFlipped": zod.literal(false),
+  "noteOnly": zod.literal(true),
+  "note": zod.string()
+}).describe('A saved note from a past day whose card was never opened.')])
 
 
 /**
@@ -505,7 +512,7 @@ export const UpdateDailyPullBody = zod.object({
   "editedAt": zod.coerce.date().optional().describe('Original draft edit time; prevents a late pre-deletion draft from recreating cleared history.')
 })
 
-export const UpdateDailyPullResponse = zod.object({
+export const UpdateDailyPullResponse = zod.union([zod.object({
   "anonId": zod.string(),
   "pullDate": zod.string(),
   "cardId": zod.string(),
@@ -514,7 +521,14 @@ export const UpdateDailyPullResponse = zod.object({
   "isFlipped": zod.boolean(),
   "note": zod.string().nullish(),
   "createdAt": zod.string()
-})
+}),zod.object({
+  "anonId": zod.string(),
+  "pullDate": zod.string(),
+  "createdAt": zod.string(),
+  "isFlipped": zod.literal(false),
+  "noteOnly": zod.literal(true),
+  "note": zod.string()
+}).describe('A saved note from a past day whose card was never opened.')])
 
 
 /**

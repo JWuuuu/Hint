@@ -31,6 +31,7 @@ export async function dailyTarot(input: {
   owner: string;
   feature: DailyTarotFeature;
   dailyKey?: string;
+  receiptOnly?: boolean;
   open?: boolean;
   sync?: { assignedCardId: string | null; orientation?: string | null };
   note?: string;
@@ -58,7 +59,32 @@ export async function dailyTarot(input: {
       [receipt] = await tx.select().from(dailyReceiptsTable).where(where).limit(1);
     }
     if (!receipt) throw new Error("Daily assignment unavailable");
-    if (day !== today && !receipt.openedAt) throw new DailyTarotError(409, "DAILY_READING_EXPIRED", "This reading was not opened before its day ended");
+    const expired = day !== today && !receipt.openedAt;
+    const pullWhere = and(eq(dailyPullsTable.anonId, input.owner), eq(dailyPullsTable.pullDate, day));
+    const noteColumns = { note: dailyPullsTable.note, createdAt: dailyPullsTable.createdAt };
+    const [savedPull] = input.feature === "daily-card"
+      ? await tx.select(noteColumns).from(dailyPullsTable).where(pullWhere).limit(1) : [];
+    if (expired && (input.receiptOnly || input.open || input.sync || savedPull?.note == null)) {
+      throw new DailyTarotError(409, "DAILY_READING_EXPIRED", "This reading was not opened before its day ended");
+    }
+    const excluded = receipt.historyExcluded || Boolean(cleared && day <= cleared.throughDay);
+    const edited = input.editedAt ? new Date(input.editedAt) : null;
+    const deliberateNote = input.note !== undefined && edited && cleared && edited > cleared.clearedAt && edited <= now;
+    if (input.feature === "daily-card" && input.note !== undefined && excluded && !deliberateNote) {
+      throw new DailyTarotError(404, "DAILY_HISTORY_CLEARED", "This daily history was cleared");
+    }
+    // A sealed card expires, but an existing note (including a deliberate empty string) survives.
+    // Never create a pull, touch the receipt or look up the card on this path.
+    if (expired) {
+      let saved = savedPull;
+      if (input.note !== undefined) {
+        [saved] = await tx.update(dailyPullsTable).set({ note: input.note }).where(pullWhere).returning(noteColumns);
+      }
+      if (saved?.note == null) throw new Error("Saved note unavailable");
+      const pull = { noteOnly: true as const, anonId: input.owner, pullDate: day, createdAt: saved.createdAt,
+        isFlipped: false as const, note: saved.note };
+      return { receipt: { ...receipt, assignedCardId: null, orientation: null }, pull, serverTime: now };
+    }
     if (input.sync && (input.sync.assignedCardId !== receipt.assignedCardId ||
       (input.sync.orientation != null && input.sync.orientation !== receipt.orientation))) {
       throw new DailyTarotError(409, "DAILY_READING_CONFLICT", "Restore the server's saved daily reading");
@@ -72,14 +98,6 @@ export async function dailyTarot(input: {
 
     let pull: typeof dailyPullsTable.$inferSelect | null = null;
     if (input.feature === "daily-card") {
-      const [savedPull] = await tx.select().from(dailyPullsTable)
-        .where(and(eq(dailyPullsTable.anonId, input.owner), eq(dailyPullsTable.pullDate, day))).limit(1);
-      const excluded = receipt.historyExcluded || Boolean(cleared && day <= cleared.throughDay);
-      const edited = input.editedAt ? new Date(input.editedAt) : null;
-      const deliberateNote = input.note !== undefined && edited && cleared && edited > cleared.clearedAt && edited <= now;
-      if (input.note !== undefined && excluded && !deliberateNote) {
-        throw new DailyTarotError(404, "DAILY_HISTORY_CLEARED", "This daily history was cleared");
-      }
       if (!excluded || deliberateNote || savedPull) {
         [pull] = await tx.insert(dailyPullsTable).values({
           anonId: input.owner, pullDate: day, cardId: card.id, cardName: card.name, whisper: card.whisper,

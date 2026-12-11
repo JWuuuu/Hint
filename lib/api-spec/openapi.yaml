@@ -375,11 +375,11 @@ paths:
               $ref: "#/components/schemas/DailyPullRequest"
       responses:
         "200":
-          description: The user's daily pull for the given date
+          description: The daily pull, or just the saved note for a past sealed card
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DailyPull"
+                $ref: "#/components/schemas/DailyPullResult"
         "400":
           description: Invalid input
           content:
@@ -398,11 +398,11 @@ paths:
               $ref: "#/components/schemas/DailyPullUpdate"
       responses:
         "200":
-          description: The updated daily pull
+          description: The updated daily pull or previously saved note on a past sealed card
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DailyPull"
+                $ref: "#/components/schemas/DailyPullResult"
         "400":
           description: Invalid input
           content:
@@ -967,6 +967,32 @@ components:
         createdAt:
           type: string
 
+    DailyPullResult:
+      oneOf:
+        - $ref: "#/components/schemas/DailyPull"
+        - $ref: "#/components/schemas/DailyNoteOnly"
+
+    DailyNoteOnly:
+      type: object
+      additionalProperties: false
+      description: A saved note from a past day whose card was never opened.
+      required: [anonId, pullDate, createdAt, isFlipped, noteOnly, note]
+      properties:
+        anonId:
+          type: string
+        pullDate:
+          type: string
+        createdAt:
+          type: string
+        isFlipped:
+          type: boolean
+          enum: [false]
+        noteOnly:
+          type: boolean
+          enum: [true]
+        note:
+          type: string
+
     DailyPullRequest:
       type: object
       required:
@@ -978,7 +1004,7 @@ components:
         date:
           type: string
           minLength: 1
-          description: Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings only and future dates are rejected.
+          description: Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.
 
     DailyPullUpdate:
       type: object

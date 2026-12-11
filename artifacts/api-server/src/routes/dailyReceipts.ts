@@ -43,7 +43,7 @@ router.post("/daily-receipts/get-or-create", async (req, res) => {
 
   if (isDailyTarotFeature(parsed.data.featureType)) {
     const result = await dailyTarot({ owner: authenticatedOwner(req), feature: parsed.data.featureType,
-      dailyKey: parsed.data.dailyKey, open: req.method === "PATCH" });
+      dailyKey: parsed.data.dailyKey, receiptOnly: true });
     res.json(serializeDailyReceipt(result.receipt, result.serverTime));
     return;
   }

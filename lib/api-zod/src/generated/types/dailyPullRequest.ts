@@ -10,7 +10,7 @@ export interface DailyPullRequest {
   /** @minLength 1 */
   anonId: string;
   /**
-     * Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings only and future dates are rejected.
+     * Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.
      * @minLength 1
      */
   date?: string;

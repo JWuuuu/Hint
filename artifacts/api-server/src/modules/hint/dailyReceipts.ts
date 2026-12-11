@@ -112,7 +112,7 @@ export async function getOrCreateDailyReceipt({
   dailyKey?: string;
 }) {
   if (isDailyTarotFeature(featureType)) {
-    return (await dailyTarot({ owner: anonymousDeviceId, feature: featureType, dailyKey, clock: () => now ?? new Date() })).receipt;
+    return (await dailyTarot({ owner: anonymousDeviceId, feature: featureType, dailyKey, receiptOnly: true, clock: () => now ?? new Date() })).receipt;
   }
   now ??= new Date();
   const dailyWindow = getServerDailyWindow(

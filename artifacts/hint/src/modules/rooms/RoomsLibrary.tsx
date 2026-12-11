@@ -19,7 +19,7 @@ export function RoomsLibrary() {
     return t(key) === key ? fallback : t(key);
   };
   const visible = groups.filter(({ section }) => filter === "all" || section.key === filter).map(({ section, modules }) => ({ section, modules: modules.filter((module) => {
-    if (!includeUpcoming && (!module.href || module.id === "dream")) return false;
+    if (!includeUpcoming && (!module.href || module.preview)) return false;
     return `${translated(module.id, "title", module.title)} ${translated(module.id, "hint", module.hint)} ${t(`section.${section.key}.label`)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   }) })).filter((group) => group.modules.length);
   const count = visible.reduce((sum, group) => sum + group.modules.length, 0);
@@ -40,7 +40,7 @@ export function RoomsLibrary() {
       <h2 className="mb-3 font-serif text-[24px]" style={{ color: "var(--hint-text)" }}>{t(`section.${section.key}.label`)}</h2>
       <div className="grid grid-cols-2 gap-3">{modules.map((module) => {
         const Sigil = module.sigil;
-        const content = <><div className="mb-4 flex items-start justify-between gap-2"><span className="block size-7 shrink-0" style={{ color: "var(--hint-aqua)" }}><Sigil /></span>{module.id === "dream" || !module.href ? <span className="text-[10px]" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}>{module.href ? t("quality.preview") : t("quality.upcoming")}</span> : <ArrowRight size={16} aria-hidden />}</div><h3 className="break-words font-serif text-[21px] leading-tight">{translated(module.id, "title", module.title)}</h3><p className="mt-2 text-[12px] leading-relaxed" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}>{translated(module.id, "hint", module.hint)}</p></>;
+        const content = <><div className="mb-4 flex items-start justify-between gap-2"><span className="block size-7 shrink-0" style={{ color: "var(--hint-aqua)" }}><Sigil /></span>{module.preview || !module.href ? <span className="text-[10px]" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}>{module.href ? t("quality.preview") : t("quality.upcoming")}</span> : <ArrowRight size={16} aria-hidden />}</div><h3 className="break-words font-serif text-[21px] leading-tight">{translated(module.id, "title", module.title)}</h3><p className="mt-2 text-[12px] leading-relaxed" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}>{translated(module.id, "hint", module.hint)}</p></>;
         const style = { background: "var(--hint-surface-soft)", borderColor: "var(--hint-border)", color: "var(--hint-text)" };
         return module.href ? <Link key={module.id} href={module.href} className="min-w-0 rounded-[20px] border p-4" style={style}>{content}</Link> : <div key={module.id} className="min-w-0 rounded-[20px] border p-4" style={style}>{content}</div>;
       })}</div>

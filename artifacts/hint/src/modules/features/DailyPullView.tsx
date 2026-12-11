@@ -21,7 +21,7 @@ import {
   useGetOrCreateDailyPull,
   useUpdateDailyPull,
 } from "@workspace/api-client-react";
-import type { DailyPull } from "@workspace/api-client-react";
+import type { DailyPullResult } from "@workspace/api-client-react";
 import type { DailyReport, DailyScore, DailyScoreKey } from "../home/types/home.types";
 import { assertCurrentIdentity, getAnonId, getLocalDateString } from "../../lib/identity";
 import { useLanguage } from "../../lib/i18n";
@@ -722,7 +722,7 @@ const pullRequest = { headers: { Accept: "application/json" }, responseType: "js
 export function DailyPullView() {
   const drawMutation = useGetOrCreateDailyPull({ request: pullRequest });
   const updateMutation = useUpdateDailyPull({ request: pullRequest });
-  const [pull, setPull] = useState<DailyPull | null>(null);
+  const [pull, setPull] = useState<DailyPullResult | null>(null);
   const [note, setNote] = useState("");
   const [savedNote, setSavedNote] = useState("");
   const [noteError, setNoteError] = useState(false);
@@ -773,8 +773,11 @@ export function DailyPullView() {
     () => {
       const cached = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: selectedDateKey });
       if (selectedDateKey !== currentDay) {
-        const serverCard = getSyncedDailyCard(pull, selectedDateKey, language);
-        if (pull?.isFlipped && serverCard && serverCard.cardId === pull.cardId) return serverCard;
+        if (pull?.pullDate === selectedDateKey && "noteOnly" in pull) return null;
+        if (pull?.isFlipped) {
+          const serverCard = getSyncedDailyCard(pull, selectedDateKey, language);
+          if (serverCard?.cardId === pull.cardId) return serverCard;
+        }
         if (cached?.openedAt && cached.assignedCardId) {
           const saved = getDailyPullById(cached.assignedCardId, language);
           return saved.cardId === cached.assignedCardId ? saved : null;

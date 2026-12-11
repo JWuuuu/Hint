@@ -32,8 +32,8 @@ import type {
   CompletePersistedCompatibilityInvite200,
   CreatePersistedCompatibilityInvite200,
   CreateTranscriptionParams,
-  DailyPull,
   DailyPullRequest,
+  DailyPullResult,
   DailyPullUpdate,
   DeviceSessionCredential,
   DeviceSessionStatus,
@@ -1148,9 +1148,9 @@ export const getGetOrCreateDailyPullUrl = () => {
 /**
  * @summary Get today's daily pull, drawing and saving one if none exists yet
  */
-export const getOrCreateDailyPull = async (dailyPullRequest: DailyPullRequest, options?: RequestInit): Promise<DailyPull> => {
+export const getOrCreateDailyPull = async (dailyPullRequest: DailyPullRequest, options?: RequestInit): Promise<DailyPullResult> => {
 
-  return customFetch<DailyPull>(getGetOrCreateDailyPullUrl(),
+  return customFetch<DailyPullResult>(getGetOrCreateDailyPullUrl(),
   {
     ...options,
     method: 'POST',
@@ -1219,9 +1219,9 @@ export const getUpdateDailyPullUrl = () => {
 /**
  * @summary Reveal the server-assigned daily card or update its note
  */
-export const updateDailyPull = async (dailyPullUpdate: DailyPullUpdate, options?: RequestInit): Promise<DailyPull> => {
+export const updateDailyPull = async (dailyPullUpdate: DailyPullUpdate, options?: RequestInit): Promise<DailyPullResult> => {
 
-  return customFetch<DailyPull>(getUpdateDailyPullUrl(),
+  return customFetch<DailyPullResult>(getUpdateDailyPullUrl(),
   {
     ...options,
     method: 'PATCH',

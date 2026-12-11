@@ -254,6 +254,7 @@ export const HOME_MODULES: ModuleDefinition[] = [
     title: "Dreams",
     hint: "Tell me what you saw.",
     href: "/app/dream",
+    preview: true,
     sigil: DreamSigil,
     section: "inner-self",
   },

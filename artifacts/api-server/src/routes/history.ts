@@ -21,7 +21,8 @@ import { dailyTarot, DailyTarotError } from "../modules/hint/dailyTarot.js";
 
 const router = Router();
 
-function serializeDailyPull(row: typeof dailyPullsTable.$inferSelect) {
+function serializeDailyPull(row: NonNullable<Awaited<ReturnType<typeof dailyTarot>>["pull"]>) {
+  if ("noteOnly" in row) return { ...row, createdAt: row.createdAt.toISOString() };
   return {
     anonId: row.anonId,
     pullDate: row.pullDate,
