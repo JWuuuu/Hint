@@ -1,0 +1,22 @@
+/* The ritual keeps the selected room colour in both appearances. */
+[data-hint-theme="dark"] .hint-tarot-room {
+  --room-ink: #f3e9ed;
+  --room-body: #d6c9d8;
+  --room-muted: #c2afca;
+  --room-panel: #40334f;
+  --tarot-room-stars-surface: radial-gradient(ellipse at 68% 24%, #59405966, transparent 52%), linear-gradient(180deg, #32263f, #2e253c 48%, #302640);
+  --tarot-room-sea-surface: radial-gradient(ellipse at 62% 24%, #37645e66, transparent 52%), linear-gradient(180deg, #293c40, #28343e 48%, #2e253c);
+  --tarot-room-dawn-surface: radial-gradient(ellipse at 65% 24%, #805d3a55, transparent 52%), linear-gradient(180deg, #40313b, #362b3c 50%, #2e253c);
+  --tarot-room-table: radial-gradient(circle at 50% 44%, #67547a44, #382d4866 52%, #2e253c88);
+}
+[data-hint-theme="dark"] .hint-tarot-room .tarot-room-bottom-glow { opacity: .12; }
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-scroll {
+  --spread-rule: rgb(217 196 234 / 24%);
+  --spread-ink: var(--room-body);
+}
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-story h1 { color: var(--room-ink); }
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-eyebrow,
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-question,
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-match,
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-count { color: var(--room-body); }
+[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-count > span { color: var(--room-muted); }

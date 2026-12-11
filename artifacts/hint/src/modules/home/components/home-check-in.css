@@ -3,7 +3,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: 44px;
   margin: 0 0 14px;
   padding: 0 8px;
   border: 1px solid rgba(174, 143, 191, .24);
@@ -19,7 +19,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -35,7 +35,7 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   color: #786685;
@@ -54,7 +54,7 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-height: 26px;
+  min-height: 44px;
   max-width: 116px;
   padding: 3px 6px;
   border: 1px solid rgba(173, 143, 190, .34);
@@ -68,11 +68,11 @@
 .hint-home-checkin-action svg { flex-shrink: 0; }
 .hint-home-checkin-action:disabled { opacity: .65; }
 .hint-home-checkin-dialog {
-  width: min(362px, calc(100vw - 28px));
+  width: min(362px, calc(100vw - 16px));
   max-height: min(88dvh, 720px);
   overflow-y: auto;
   gap: 12px;
-  padding: 24px 18px 18px;
+  padding: 24px 12px 18px;
   border-color: #e6d9eb;
   border-radius: 24px;
   color: #51445a;
@@ -88,10 +88,10 @@
 .hint-home-checkin-stats strong { font-family: var(--app-font-serif, Georgia, serif); font-size: 25px; font-weight: 500; color: #a082b0; }
 .hint-home-checkin-stats span { font-size: 10px; color: #81718a; }
 .hint-home-checkin-month { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; }
-.hint-home-checkin-month button { display: grid; place-items: center; width: 36px; height: 36px; color: #a38ab4; border-radius: 50%; }
-.hint-home-checkin-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-.hint-home-checkin-weekday { text-align: center; padding: 2px 0 5px; font-size: 10px; color: #a398aa; }
-.hint-home-checkin-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 38px; border: 1px solid transparent; border-radius: 12px; color: #776a80; font-size: 12px; }
+.hint-home-checkin-month button { display: grid; place-items: center; width: 44px; height: 44px; color: #a38ab4; border-radius: 50%; }
+.hint-home-checkin-calendar { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 3px; overflow-x: auto; }
+.hint-home-checkin-weekday { text-align: center; padding: 2px 0 5px; font-size: 11px; color: #776580; }
+.hint-home-checkin-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; border: 1px solid transparent; border-radius: 12px; color: #776a80; font-size: 12px; }
 .hint-home-checkin-date[data-today="true"] { border-color: #c4a4d0; }
 .hint-home-checkin-date[data-completed="true"] { color: #89639f; background: rgba(226, 209, 235, .5); }
 .hint-home-checkin-date[aria-pressed="true"] { border-color: #b898c6; background: rgba(228, 212, 237, .72); }
@@ -101,7 +101,7 @@
 .hint-home-checkin-day-details p { font-size: 11px; color: #9a8ba3; }
 .hint-home-checkin-day-details strong { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: #81628f; }
 .hint-home-checkin-day-details > span { font-size: 11px; line-height: 1.5; color: #9a87a5; }
-.hint-home-checkin-reveal { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; border-radius: 999px; background: #e9dcee; color: #775188; font-size: 12px; }
+.hint-home-checkin-reveal { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border-radius: 999px; background: #e9dcee; color: #775188; font-size: 12px; }
 .hint-home-checkin-storage { color: #a69aac; font-size: 10px; line-height: 1.5; }
 @media (max-width: 374px) {
   .hint-home-checkin { gap: 4px; padding-inline: 6px; }

@@ -496,7 +496,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
     <section
       data-ritual-stage={stage}
       data-intro-step={isFullDeckStage ? introStep : ""}
-      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-4 pb-[calc(var(--hint-safe-bottom)+4.5rem)] pt-[calc(var(--hint-safe-top)+5rem)] ${lightSurface ? "text-[#332d45]" : "text-[#f7ead0]"}`}
+      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden px-4 pb-[calc(var(--hint-safe-bottom)+4.5rem)] pt-[calc(var(--hint-safe-top)+5rem)] ${lightSurface ? "text-[var(--room-ink,#332d45)]" : "text-[#f7ead0]"}`}
     >
       <div className="pointer-events-none absolute inset-0" style={{ background: theme.chamberOverlay }} />
       <motion.div
@@ -542,7 +542,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
           ? { minHeight: Math.max(washHeaderHeight, minimumHeaderHeight) }
           : undefined}
       >
-        <div data-testid="tarot-deck-count" className={`mx-auto mb-2 w-fit max-w-full [overflow-wrap:anywhere] rounded-full border px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] backdrop-blur-md ${lightSurface ? "border-[#d8b96e]/38 bg-white/52 text-[#876c79] shadow-[0_8px_24px_rgba(96,72,104,0.08)]" : "border-[#f1d390]/28 bg-white/10 text-[#f6e0ce]/78 shadow-[0_10px_28px_rgba(0,0,0,0.16)]"}`}>
+        <div data-testid="tarot-deck-count" className={`mx-auto mb-2 w-fit max-w-full [overflow-wrap:anywhere] rounded-full border px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] backdrop-blur-md ${lightSurface ? "border-[#d8b96e]/38 bg-[var(--room-panel,#fff)]/52 text-[var(--room-body,#876c79)] shadow-[0_8px_24px_rgba(96,72,104,0.08)]" : "border-[#f1d390]/28 bg-[var(--room-panel,#fff)]/10 text-[#f6e0ce]/78 shadow-[0_10px_28px_rgba(0,0,0,0.16)]"}`}>
           {deckCountLabel}
         </div>
         <motion.h1
@@ -550,7 +550,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
           initial={stage === "cutting" || reduceMotion ? false : { opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0.01 : 0.22, ease: [0.2, 0.76, 0.2, 1] }}
-          className={`font-serif text-[26px] leading-tight md:text-[34px] ${lightSurface ? "text-[#332d45]" : "text-[#fff0df] drop-shadow-[0_10px_24px_rgba(25,12,25,0.34)]"}`}
+          className={`font-serif text-[26px] leading-tight md:text-[34px] ${lightSurface ? "text-[var(--room-ink,#332d45)]" : "text-[#fff0df] drop-shadow-[0_10px_24px_rgba(25,12,25,0.34)]"}`}
         >
           {title}
         </motion.h1>
@@ -560,7 +560,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
             initial={stage === "cutting" || reduceMotion ? false : { opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0.01 : 0.22, ease: [0.2, 0.76, 0.2, 1] }}
-            className={`mx-auto mt-2 max-w-[22rem] px-3 font-sans text-[12px] font-semibold leading-snug ${lightSurface ? "text-[#756777]" : "text-[#ead7dc]/82"}`}
+            className={`mx-auto mt-2 max-w-[22rem] px-3 font-sans text-[12px] font-semibold leading-snug ${lightSurface ? "text-[var(--room-body,#756777)]" : "text-[#ead7dc]/82"}`}
           >
             {helperCopy}
           </motion.p>
@@ -570,8 +570,8 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
             aria-live="polite"
             className={`mx-auto mt-2 flex w-fit max-w-full [overflow-wrap:anywhere] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-black uppercase tracking-[0.12em] ${
               lightSurface
-                ? "border-[#d8b96e]/30 bg-white/48 text-[#806879]"
-                : "border-[#f1d390]/24 bg-white/8 text-[#f0dce3]/76"
+                ? "border-[#d8b96e]/30 bg-[var(--room-panel,#fff)]/48 text-[var(--room-body,#806879)]"
+                : "border-[#f1d390]/24 bg-[var(--room-panel,#fff)]/8 text-[#f0dce3]/76"
             }`}
             initial={{ opacity: 0, y: 2 }}
             animate={{ opacity: 1, y: 0 }}
@@ -719,7 +719,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
 
       <Dialog open={showDeckNote} onOpenChange={setShowDeckNote}><DialogContent onCloseAutoFocus={event=>{event.preventDefault();deckNoteButton.current?.focus({preventScroll:true});}} className="max-h-[80dvh] overflow-y-auto"><DialogTitle>{deckCopy.title}</DialogTitle><DialogDescription>{deckCopy.body}</DialogDescription>{reduceMotion&&<p className="text-sm leading-relaxed">{deckCopy.reduced}</p>}</DialogContent></Dialog>
       <div className="absolute inset-x-4 bottom-[calc(var(--hint-safe-bottom)+0.8rem)] z-30 mx-auto max-w-[24rem]">
-        {stage === "washing" && <button type="button" data-testid="tarot-deck-choice-note" ref={deckNoteButton} className={`mx-auto mb-1 flex min-h-11 w-full items-center justify-center rounded-xl px-3 text-center text-[11px] leading-relaxed underline underline-offset-4 ${lightSurface?"bg-[#fbf7f1]/85 text-[#67516c]":"bg-[#281d35]/90 text-[#f4e5ef]"}`} onClick={()=>setShowDeckNote(true)}>{deckCopy.short}</button>}
+        {stage === "washing" && <button type="button" data-testid="tarot-deck-choice-note" ref={deckNoteButton} className={`mx-auto mb-1 flex min-h-11 w-full items-center justify-center rounded-xl px-3 text-center text-[11px] leading-relaxed underline underline-offset-4 ${lightSurface?"bg-[var(--room-panel,#fbf7f1)]/85 text-[var(--room-body,#67516c)]":"bg-[#281d35]/90 text-[#f4e5ef]"}`} onClick={()=>setShowDeckNote(true)}>{deckCopy.short}</button>}
         {stage === "washing" && onAutoWash ? (
           <button
             type="button"
@@ -733,7 +733,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
           </button>
         ) : null}
         {stage === "cutReady" && onCutDeck ? (
-          <div className="rounded-[24px] border border-white/66 bg-white/72 p-2 shadow-[0_18px_46px_rgba(90,67,100,0.16)] backdrop-blur-xl">
+          <div className="rounded-[24px] border border-white/66 bg-[var(--room-panel,#fff)]/72 p-2 shadow-[0_18px_46px_rgba(90,67,100,0.16)] backdrop-blur-xl">
             <button
               type="button"
               onClick={onCutDeck}
@@ -745,7 +745,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
               <button
                 type="button"
                 onClick={onWashAgain}
-                className="mt-2 min-h-11 w-full rounded-full text-[12px] font-black text-[#756276] transition active:bg-white/54"
+                className="mt-2 min-h-11 w-full rounded-full text-[12px] font-black text-[var(--room-body,#756276)] transition active:bg-[var(--room-panel,#fff)]/54"
               >
                 {t("tarot.flow.wash.again")}
               </button>

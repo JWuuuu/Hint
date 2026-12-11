@@ -4,12 +4,12 @@ export function getTarotRoomSurfaceBackground(
   backgroundId: RoomBackgroundId | string | undefined,
 ) {
   if (backgroundId === "dawn") {
-    return "radial-gradient(ellipse at 65% 24%, rgba(237,218,190,0.34), transparent 52%), linear-gradient(180deg, #faf6ef 0%, #f4ece4 50%, #eee9e2 100%)";
+    return "var(--tarot-room-dawn-surface, radial-gradient(ellipse at 65% 24%, rgba(237,218,190,0.34), transparent 52%), linear-gradient(180deg, #faf6ef 0%, #f4ece4 50%, #eee9e2 100%))";
   }
   if (backgroundId === "sea") {
-    return "radial-gradient(ellipse at 62% 24%, rgba(203,221,215,0.34), transparent 52%), linear-gradient(180deg, #f8f7f1 0%, #edf1eb 48%, #e9e5ed 100%)";
+    return "var(--tarot-room-sea-surface, radial-gradient(ellipse at 62% 24%, rgba(203,221,215,0.34), transparent 52%), linear-gradient(180deg, #f8f7f1 0%, #edf1eb 48%, #e9e5ed 100%))";
   }
-  return "radial-gradient(ellipse at 68% 24%, rgba(230,210,219,0.34), transparent 52%), linear-gradient(180deg, #faf6f0 0%, #f2e9eb 48%, #e9e2ee 100%)";
+  return "var(--tarot-room-stars-surface, radial-gradient(ellipse at 68% 24%, rgba(230,210,219,0.34), transparent 52%), linear-gradient(180deg, #faf6f0 0%, #f2e9eb 48%, #e9e2ee 100%))";
 }
 
 export function getTarotRoomStarClassName(
