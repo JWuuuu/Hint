@@ -21,6 +21,8 @@ import "./tarot-room-theme.css";
 import { BackLink } from "../../../components/app/AppChrome";
 import { CrisisSupportPanel } from "./CrisisSupportPanel";
 import { detectCrisis } from "../../../lib/crisisSupport";
+import { listAskHistory } from "../../ask/askHistory";
+import { roomResumeText } from "../../../components/app/roomResumeCopy";
 import {
   ArrowLeft,
   ArrowRight,
@@ -1376,7 +1378,10 @@ function QuestionStep({
   const voiceRequestRef = useRef(0);
   const questionFieldRef = useRef<HTMLTextAreaElement | null>(null);
   const intent = getQuestionIntent(question);
-  const canContinue = Boolean(cleanQuestion(question));
+  // Ask accepts longer messages than the Tarot API. Preserve every word for editing.
+  const cleaned = cleanQuestion(question);
+  const tooLong = cleaned.length > 1000 && !detectCrisis(cleaned);
+  const canContinue = Boolean(cleaned) && !tooLong;
 
   // Grow the question box with its text up to five lines, then scroll, like the Ask composer.
   useEffect(() => {
@@ -1586,8 +1591,11 @@ function QuestionStep({
 
       <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
         <div className="mx-auto flex max-w-[520px] flex-wrap items-end justify-end gap-2 rounded-[28px] border border-white/68 bg-[var(--room-panel,#fff)]/76 p-2 shadow-[0_18px_54px_rgba(83,61,93,0.20)] backdrop-blur-xl">
+          {tooLong && <p id="tarot-question-length" role="status" className="w-full px-3 pt-1 text-sm text-[var(--room-ink,#382f45)]">{roomResumeText(language, "shortenQuestion")}</p>}
           <textarea
             ref={questionFieldRef}
+            aria-invalid={tooLong || undefined}
+            aria-describedby={tooLong ? "tarot-question-length" : undefined}
             value={question}
             rows={1}
             onChange={(event) => setQuestion(event.target.value)}
@@ -3999,8 +4007,25 @@ export function TarotRoomFlow() {
     if (!visitOpen.current || backgroundedRitualRef.current || document.visibilityState === "hidden") return;
     if (sendFlow({ type: "ADVANCE", from, generation, step: next })) accepted?.();
   }
+  const [askQuestion] = useState(() => {
+    const id = window.history.state?.askMessageId;
+    if (typeof id !== "string" || archivedRequest || setupRequested) return "";
+    if (restoredSession && (restoredSession.phase !== "question" || restoredSession.question.trim())) return "";
+    for (const conversation of listAskHistory(getAnonId())) {
+      const message = conversation.messages.find(item => item.id === id && item.role === "user");
+      if (message && !detectCrisis(message.content)) return message.content;
+    }
+    return "";
+  });
+  useLayoutEffect(() => {
+    // Do not replay the handoff on browser Back or after clearing a draft.
+    if (typeof window.history.state?.askMessageId !== "string") return;
+    const { askMessageId, ...rest } = window.history.state;
+    window.history.replaceState(rest, "");
+  }, []);
+  const [protectOtherVisit, setProtectOtherVisit] = useState(() => Boolean(freshVisit && askQuestion && loadActiveTarotSession()?.question));
   const [question, setQuestion] = useState(
-    archivedReading?.question ?? restoredSession?.question ?? "",
+    askQuestion || (archivedReading?.question ?? restoredSession?.question ?? ""),
   );
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [spread, setSpread] = useState<SpreadChoice>(
@@ -4160,6 +4185,8 @@ export function TarotRoomFlow() {
     if (!visitOpen.current || archivedReading || (settingsMode && !settingsReturnStep)) return;
     // A new empty entrance must not replace another tab's durable recovery copy.
     if (freshVisit && step === "question" && !question) return;
+    // A prefill alone must never erase another tab's recovery copy.
+    if (protectOtherVisit && step === "question") return;
     // Room settings opened over another step are an overlay: recover the step
     // underneath, not the settings' design screen.
     const stablePhase = getTarotStableRecoveryStep(settingsMode && settingsReturnStep ? settingsReturnStep : step);
@@ -4178,7 +4205,7 @@ export function TarotRoomFlow() {
       readingCreatedAt: readingArchiveRef.current?.createdAt,
     });
     if (question || step !== "question") markRoomVisitStarted("tarot");
-  }, [archivedReading, deck, design, freshVisit, question, revealedIds, selectedCards, settingsMode, settingsReturnStep, spread.id, spreadRecommendation?.focusLabel, step, t]);
+  }, [archivedReading, deck, design, freshVisit, protectOtherVisit, question, revealedIds, selectedCards, settingsMode, settingsReturnStep, spread.id, spreadRecommendation?.focusLabel, step, t]);
 
   async function submitQuestionValue(value: string) {
     const cleaned = cleanQuestion(value);
@@ -4191,6 +4218,7 @@ export function TarotRoomFlow() {
       return;
     }
     clearActiveTarotSession();
+    setProtectOtherVisit(false);
     readingArchiveRef.current = null;
     hapticPulse([8, 26, 8]);
     const localRecommendation = buildLocalSpreadRecommendation(cleaned);
