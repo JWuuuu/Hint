@@ -8,7 +8,7 @@ import { getDailyReport } from "../home/data/dailyReport";
 import { createHiddenDeck } from "../tarot/logic/createHiddenDeck";
 import { saveLocalTarotReading } from "../readings/localTarotReadings";
 import * as sharing from "../tarot/logic/shareReceipt";
-import { ReceiptShareDialog, type ReceiptSource } from "./ReceiptShareDialog";
+import { ReceiptShareDialog, SKIP_TAP_TAIL_MS, type ReceiptSource } from "./ReceiptShareDialog";
 import { buildDailyReceiptModel } from "./receiptModel";
 import { receiptText } from "./receiptStrings";
 import { setHintThemePreference } from "../../lib/preferences";
@@ -108,6 +108,21 @@ it.each(["tarot", "daily"] as const)("shows Skip only while %s is printing, incl
   expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
   expect(shareButton().disabled).toBe(true);
   expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce();
+});
+it("skips as the finger goes down, and that tap does not also open the letter", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  mount(source());
+  const now = vi.spyOn(performance, "now").mockReturnValue(10_000);
+  fireEvent.pointerDown(await screen.findByRole("button", { name: "Skip" }), { pointerType: "touch" });
+  await waitFor(() => expect(shareButton().disabled).toBe(false));
+  expect(document.querySelector(".receipt-printer")?.getAttribute("data-phase")).toBe("complete");
+  // "Read letter" now stands where Skip was; the click that ends the same tap lands on it.
+  now.mockReturnValue(10_000 + SKIP_TAP_TAIL_MS - 1);
+  fireEvent.click(screen.getByRole("button", { name: "Read letter" }));
+  expect(screen.queryByRole("button", { name: "Show receipt" })).toBeNull();
+  now.mockReturnValue(10_000 + SKIP_TAP_TAIL_MS);
+  fireEvent.click(screen.getByRole("button", { name: "Read letter" }));
+  expect(screen.getByRole("button", { name: "Show receipt" })).toBeTruthy();
 });
 it.each(["tarot", "daily"] as const)("waits for the current %s export, starts without a tap, and withholds actions until completion", async kind => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));

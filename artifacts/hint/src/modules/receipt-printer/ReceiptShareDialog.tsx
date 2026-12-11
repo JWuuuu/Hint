@@ -27,6 +27,9 @@ function subscribeTheme(listener: () => void) {
   return () => { window.removeEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener); window.removeEventListener("storage", listener); };
 }
 
+/** How long after Skip is pressed a tap on the control that replaces it is still that same tap. */
+export const SKIP_TAP_TAIL_MS = 600;
+
 export type ReceiptSource = { kind: "tarot"; reading: LocalTarotReading } | { kind: "daily"; report: DailyReport };
 function Paper({ model }: { model: TarotReceiptModel }) {
   if (model.kind === "daily") return <DailyReceiptPaper model={model} />;
@@ -75,6 +78,7 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const closeRef = useRef(onClose); closeRef.current = onClose;
   const shareAbort = useRef<AbortController | null>(null);
   const skipButton = useRef<HTMLButtonElement>(null);
+  const skipPressedAt = useRef(-Infinity);
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState(false);
   // Side by side, an action is about a third of the screen wide. With enlarged text a long word (Spanish
@@ -126,7 +130,15 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   // Offer the reading view once the printed letter and its image are ready.
   const canRead = Boolean(currentImage) && printed && Boolean(model);
   const showReading = reading && canRead;
+  // On a phone Skip answers the finger going down: while the paper feeds the page is busy, and a tap that waits
+  // for its click can arrive after printing has ended, when "Read letter" stands in Skip's place.
+  function skipPrinting(touch = false) {
+    if (touch) skipPressedAt.current = performance.now();
+    setSkippedKey(printKey);
+  }
   function toggleReading() {
+    // The tail of the tap that skipped must not also open the letter.
+    if (performance.now() - skipPressedAt.current < SKIP_TAP_TAIL_MS) return;
     const viewport = printerStage.current?.closest<HTMLElement>(".receipt-share-scroll");
     if (viewport) viewport.scrollTop = 0;
     setReading(value => !value);
@@ -209,7 +221,7 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
       {theme === "dark" && <ReceiptShareSky />}
       <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started ? "subtitle" : "preparing")}</DialogDescription></div></header>
       <div className="receipt-share-body">
-        {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={() => setSkippedKey(printKey)}>{text("skipAnimation")}</button>}
+        {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onPointerDown={event => { if (event.pointerType !== "mouse") skipPrinting(true); }} onClick={() => skipPrinting()}>{text("skipAnimation")}</button>}
         {canRead && <button type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
         <div className="receipt-share-scroll">
           <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")} style={showReading ? { display: "none" } : undefined}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
