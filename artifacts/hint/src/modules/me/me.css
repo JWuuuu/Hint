@@ -592,6 +592,7 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-sky[data-reveal] .me-sign-star { opacity: 0; animation: me-sign-in 900ms ease-out forwards; animation-delay: calc(700ms + var(--i) * 80ms); }
 /* With motion reduced nothing plays, so the figure is shown joined and faint, and still. */
 .me-page[data-reduced-motion="true"] :is(.me-sign-twinkle, .me-sign-line, .me-sign-flare) { animation: none; }
+.me-page[data-reduced-motion="true"] .me-sign-star { opacity: 1; }
 .me-page[data-reduced-motion="true"] .me-sign-twinkle { opacity: .85; }
 .me-page[data-reduced-motion="true"] .me-sign-line { opacity: .3; }
-@media (prefers-reduced-motion: reduce) { .me-sign-twinkle, .me-sign-line, .me-sign-flare { animation: none; } .me-sign-twinkle { opacity: .85; } .me-sign-line { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .me-sign-twinkle, .me-sign-line, .me-sign-flare { animation: none; } .me-sky[data-reveal] .me-sign-star { opacity: 1; } .me-sign-twinkle { opacity: .85; } .me-sign-line { opacity: .3; } }
