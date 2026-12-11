@@ -27,6 +27,8 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
   const [phase, setPhase] = useState<Phase>("starting");
   const [transcript, setTranscript] = useState("");
   const [reply, setReply] = useState("");
+  const [failedQuestion, setFailedQuestion] = useState("");
+  const sending = useRef(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [turns, setTurns] = useState<Array<{ role: "user" | "assistant"; text: string }>>([]);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
@@ -68,6 +70,27 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
     void listen();
   }
 
+  async function sendQuestion(text: string, turn: number) {
+    if (sending.current) return;
+    sending.current = true;
+    setNotice(""); setPhase("thinking");
+    try {
+      const answer = await current.current.onSend(text);
+      if (generation.current !== turn) return;
+      if (!answer) throw new Error("Reply unavailable");
+      setFailedQuestion("");
+      setReply(answer);
+      setTurns(previous => [...previous, { role: "assistant", text: answer }]);
+      await speak(answer, turn);
+    } catch {
+      if (generation.current !== turn) return;
+      setFailedQuestion(text);
+      setShowTranscript(true);
+      setNotice(current.current.t("tarot.chatVoice.failedQuestion"));
+      setPhase("error");
+    } finally { sending.current = false; }
+  }
+
   async function listen() {
     cancel();
     const turn = generation.current;
@@ -90,16 +113,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
       setTurns(previous => [...previous, { role: "user", text: text.trim() }]);
       setTranscript("");
       setReply(""); setPhase("thinking");
-      try {
-        const answer = await current.current.onSend(text.trim());
-        if (!active()) return;
-        if (!answer) throw new Error("Reply unavailable");
-        setReply(answer);
-        setTurns(previous => [...previous, { role: "assistant", text: answer }]);
-        await speak(answer, turn);
-      } catch {
-        if (active()) { setNotice(current.current.t("tarot.chatVoice.replyError")); setPhase("error"); }
-      }
+      await sendQuestion(text.trim(), turn);
     };
     finishTurn.current = () => {
       if (!active() || finished || stopping) return;
@@ -239,12 +253,18 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
           </div>
         </div>
         <footer className="relative z-10 px-6 pb-[calc(var(--hint-safe-bottom)+1rem)] pt-3 text-center">
-          <div className="flex justify-center gap-4">
+          <div className="flex flex-wrap justify-center gap-4">
+            {failedQuestion && <button type="button" disabled={busy || phase === "thinking"} onClick={() => {
+              if (sending.current) return;
+              cancel(); void sendQuestion(failedQuestion, generation.current);
+            }} className="inline-flex min-h-14 items-center gap-2 rounded-full px-4 tarot-action-primary disabled:opacity-40">
+              <RotateCcw size={18} />{t("tarot.chatVoice.retryQuestion")}
+            </button>}
             {playbackFailed && reply && <button type="button" onClick={() => {
               cancel(); void speak(reply, generation.current);
             }} aria-label={t("tarot.chatVoice.retryReading")} className="grid h-14 w-14 place-items-center rounded-full tarot-action-primary"><RotateCcw size={21} /></button>}
             <div className="space-y-2">
-              <button type="button" disabled={canResume && busy} onClick={() => {
+              <button type="button" disabled={canResume && (busy || Boolean(failedQuestion))} onClick={() => {
                 if (canResume) void listen();
                 else { cancel(); setPhase("paused"); }
               }} aria-label={t(canResume ? "tarot.chatVoice.resume" : "tarot.chatVoice.pause")}
@@ -262,6 +282,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
               <p className="tarot-reading-copy font-sans text-[11px] text-[var(--reading-muted)]">{t("tarot.chatVoice.endLabel")}</p>
             </div>
           </div>
+          {failedQuestion && <button type="button" onClick={onClose} className="mt-2 min-h-11 px-4 font-sans text-sm underline">{t("tarot.chatVoice.useText")}</button>}
           <p className="tarot-reading-copy mt-4 font-sans text-[11px] text-[var(--reading-muted)]">{t("tarot.chatVoice.saved")}</p>
         </footer>
       </section>

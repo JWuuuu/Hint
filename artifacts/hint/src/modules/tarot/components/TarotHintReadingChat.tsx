@@ -1135,8 +1135,10 @@ export function TarotHintReadingChat({
 
       <header data-testid="tarot-reading-header" className="relative z-20 flex shrink-0 items-center gap-1 border-b border-[#7b5b91]/8 bg-[var(--reading-header)] px-3 pb-2 pt-[calc(var(--hint-safe-top)+0.5rem)] backdrop-blur-xl">
         <button type="button" onClick={() => leaveTo("/app")} data-room-target="/app"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] hover:bg-[var(--reading-hover)]" aria-label={t("tarot.flow.chat.returnHome")}>
-          <Home size={19} strokeWidth={1.7} />
+          className="hint-glass-button hint-tap-sparkle inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 font-sans text-[12px] font-bold"
+          style={{ color: "var(--hint-text)", background: "color-mix(in srgb, var(--hint-surface-soft) 86%, transparent)", borderColor: "color-mix(in srgb, var(--hint-rose) 20%, var(--hint-border))" }}
+          aria-label={t("tarot.flow.chat.returnHome")}>
+          <Home size={16} strokeWidth={1.6} aria-hidden="true" /><span>{t("common.home")}</span>
         </button>
         <div className="flex min-w-0 flex-1 items-center justify-center">
           <HintGuideSlot priority={55} className="-my-3 h-20 w-20 shrink-0" context={{
@@ -1200,6 +1202,12 @@ export function TarotHintReadingChat({
                 </motion.div>
               ) : (
               <motion.div key="reading-ready" initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0.01 : 0.28, ease: [0.22, 0.8, 0.22, 1] }} className="space-y-5">
+                {readingStatus === "local" && <section role="status" data-testid="tarot-fallback-notice" className="rounded-2xl border border-[var(--reading-accent)] p-4 font-sans text-sm leading-6 text-[var(--reading-body)]">
+                  <p>{t("tarot.flow.chat.fallback")}</p>
+                  <button type="button" onClick={() => setReadingAttempt(attempt => attempt + 1)} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-[var(--reading-accent)]">
+                    <RotateCcw size={16} />{t("tarot.flow.chat.retryReading")}
+                  </button>
+                </section>}
                 <section data-testid="tarot-short-answer" tabIndex={-1} className="rounded-2xl border border-[#b997c9]/40 bg-[var(--reading-answer)] px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#735583]">
                   <h3 className="mb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--reading-accent)]">{t("tarot.flow.chat.answer")}</h3>
                   <p className="font-sans text-[16px] font-bold leading-7 text-[var(--reading-ink)]">{reading.overall_summary}</p>
@@ -1392,7 +1400,7 @@ export function TarotHintReadingChat({
         ) : null}
       </AnimatePresence>
 
-      {voiceConversationOpen && <TarotVoiceConversation onSend={send} busy={chatMutation.isPending} playback={playback}
+      {voiceConversationOpen && <TarotVoiceConversation onSend={text => send(text, unansweredMessage?.content === text ? unansweredMessage.id : undefined)} busy={chatMutation.isPending} playback={playback}
         onClose={() => { playback.stop(); setVoiceConversationOpen(false); }} />}
 
       <AnimatePresence>

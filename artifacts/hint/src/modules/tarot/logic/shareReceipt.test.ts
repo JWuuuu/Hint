@@ -131,6 +131,15 @@ describe("Tarot receipt sharing", () => {
     expect(optedIn.question).toBe(archived.question);
     if (language !== "en") expect(optedIn.labels.originalText).toBe(TRANSLATIONS[language]["quality.originalText"]);
   });
+  it.each(["local", "pending"] as const)("marks %s receipts even when the question is hidden", interpretationStatus => {
+    const reading = { ...archived, interpretationStatus };
+    for (const includeQuestion of [true, false]) {
+      const model = buildTarotReceiptModel(reading, includeQuestion);
+      expect(model.notice).toContain("general card meanings");
+      expect(model.notice).not.toContain(archived.question);
+    }
+    expect(buildTarotReceiptModel({ ...reading, interpretationStatus: "ready" }, false).notice).toBeUndefined();
+  });
   it("unknown card or spread IDs never invent a card or expose archived metadata", () => {
     const unknown = { ...archived, spreadType: "unknown", spreadLabel: "PRIVATE TITLE", cards: [{ ...archived.cards[0]!, cardId: "unknown" }] };
     const model = buildTarotReceiptModel(unknown, false, "https://hint.example/download", "ja");

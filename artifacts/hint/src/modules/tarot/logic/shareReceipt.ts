@@ -11,6 +11,7 @@ import { embeddedCardPicture } from "../../receipt-printer/receiptCardPicture";
 import { inReceiptWorkLine } from "../../receipt-printer/receiptWorkLine";
 import { buildDailyReceiptArtwork, type ReceiptMeasure } from "../../receipt-printer/dailyReceiptArtwork";
 import { buildTarotReceiptArtwork } from "../../receipt-printer/tarotReceiptArtwork";
+import { DEMO_RELIABILITY_COPY } from "../../../lib/demoReliabilityCopy";
 import { receiptText } from "../../receipt-printer/receiptStrings";
 import type { DailyScoreKey } from "../../home/types/home.types";
 import { isNativeShell } from "../../../lib/mobile/runtime";
@@ -23,6 +24,7 @@ export type TarotReceiptModel = {
   spreadType?: string;
   language?: HintLanguage;
   title: string;
+  notice?: string;
   date: string;
   insight: string;
   question?: string;
@@ -57,6 +59,8 @@ export function buildTarotReceiptModel(
   return {
     language,
     spreadType: reading.spreadType,
+    notice: reading.interpretationStatus === "local" || reading.interpretationStatus === "pending"
+      ? DEMO_RELIABILITY_COPY[language]["tarot.flow.chat.fallback"] : undefined,
     title: receiptSpreadLabel(reading.spreadType, language),
     date: new Date(reading.createdAt).toLocaleDateString(language, {
       month: "long",

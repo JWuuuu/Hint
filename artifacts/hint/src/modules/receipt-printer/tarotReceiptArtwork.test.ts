@@ -131,3 +131,12 @@ it("adds private copy without shrinking the card artwork or lettering", () => {
   expect(privateDoc.querySelector('image')?.getAttribute('width')).toBe(publicDoc.querySelector('image')?.getAttribute('width'));
   expect(privateDoc.querySelector('[data-card-text="meaning"]')?.getAttribute('font-size')).toBe(publicDoc.querySelector('[data-card-text="meaning"]')?.getAttribute('font-size'));
 });
+
+it("prints the fallback notice on both the preview roll and exported receipt", () => {
+  for (const attached of [true, false]) {
+    const value = { ...model(3), notice: "General card meanings. Personal reading unavailable." };
+    const doc = parse(buildTarotReceiptArtwork(value, measure, undefined, attached).svg);
+    expect(doc.querySelector('[data-receipt-notice="true"]')?.textContent).toContain("General card meanings.");
+    expect(doc.querySelectorAll("[data-receipt-card]")).toHaveLength(3);
+  }
+});

@@ -514,6 +514,8 @@ describe("Tarot Room components", () => {
     const onArchived = vi.fn();
     const view = renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} roomDesign={ROOM_DESIGN} onArchived={onArchived} />);
     expect(await screen.findByText(local.overall_summary)).toBeTruthy();
+    expect(screen.getByTestId("tarot-fallback-notice").textContent).toContain("general card meanings");
+    expect(screen.getByRole("button", { name: "Refresh the interpretation" })).toBeTruthy();
     await openReadingMenu();
     expect(screen.getByRole("menuitem", { name: "Refresh the interpretation" })).toBeTruthy();
     await waitFor(() => expect(onArchived.mock.lastCall?.[0].interpretationStatus).toBe("local"));
@@ -524,7 +526,7 @@ describe("Tarot Room components", () => {
     expect(screen.getByText(local.overall_summary)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledOnce();
     fetchMock.mockResolvedValueOnce(jsonResponse({ ...local, source: "api", overall_summary: "The complete provider answer." }));
-    await chooseReadingOption("Refresh the interpretation");
+    await user.click(screen.getByRole("button", { name: "Refresh the interpretation" }));
     expect(await screen.findByText("The complete provider answer.")).toBeTruthy();
     await waitFor(() => expect(getLocalTarotReading(saved.id, saved.anonId)?.interpretationStatus).toBe("ready"));
     const final = getLocalTarotReading(saved.id, saved.anonId)!;

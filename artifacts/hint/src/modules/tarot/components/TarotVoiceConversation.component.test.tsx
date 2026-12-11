@@ -188,3 +188,18 @@ it("automatically sends after speech settles and keeps prior turns in the option
   expect(screen.getByRole("region").textContent).toContain("Take your time.");
   expect(screen.getByTestId("tarot-voice-orb").getAttribute("data-reduced-motion")).toBe("true");
 });
+
+it("resends a failed question without reopening the microphone or duplicating the transcript", async () => {
+  const voice = playback(); voice.play.mockResolvedValue(false);
+  const send = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce("Your answer.");
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);
+  await act(async () => { callbacks[0].onTranscript("Keep this question"); callbacks[0].onEnd(); });
+  expect(screen.getByRole("region").textContent).toContain("Keep this question");
+  expect(screen.getByRole("alert").textContent).toBe("tarot.chatVoice.failedQuestion");
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.retryQuestion" }));
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.retryQuestion" }));
+  await waitFor(() => expect(screen.getByText("Your answer.")).toBeTruthy());
+  expect(send.mock.calls.map(call => call[0])).toEqual(["Keep this question", "Keep this question"]);
+  expect(callbacks).toHaveLength(1);
+  expect(screen.getAllByText("Keep this question")).toHaveLength(1);
+});

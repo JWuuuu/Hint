@@ -42,6 +42,9 @@ export function buildTarotReceiptArtwork(
   text(model.date, 325, dateY, 26, 478);
   let cursor = dateY + 44;
   content.push(divider(36, 614, cursor - 17, true));
+  if (model.notice) {
+    cursor = text(model.notice, 325, cursor + 24, 24, 532, palette.ink, 500, 32, 'data-receipt-notice="true"') + 36;
+  }
   if (model.question) {
     cursor = text(`“${model.question}”`, 325, cursor + 28, 30, 532, palette.title, 400, 37) + 42;
   }
@@ -122,7 +125,7 @@ export function buildTarotReceiptArtwork(
     ? `M2 -2H648V${tearY}${zigzag}L2 ${tearY}Z`
     : `M44 2H606Q648 2 648 44V77C625 79 625 105 648 107V${tearY}${zigzag}L2 ${tearY}V107C25 105 25 79 2 77V44Q2 2 44 2Z`;
   // Keep the first path as the flat paper outline for the roll's instant preview.
-  const description = [title, model.title, model.date, model.question, ...model.cards.map((card, index) => `${index + 1}. ${card.position}: ${card.name}, ${receiptText(language, card.orientation)}. ${card.meaning ?? model.insight}`), model.personal ? model.insight : undefined, model.labels.originalText, model.labels.footer].filter(Boolean).join(" ");
+  const description = [title, model.title, model.date, model.notice, model.question, ...model.cards.map((card, index) => `${index + 1}. ${card.position}: ${card.name}, ${receiptText(language, card.orientation)}. ${card.meaning ?? model.insight}`), model.personal ? model.insight : undefined, model.labels.originalText, model.labels.footer].filter(Boolean).join(" ");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(description)}" style="font-family:Georgia,'Times New Roman',serif"><title>${escapeXml(title)}</title><path d="${paperPath}" fill="${palette.paper}" stroke="${palette.line}" stroke-width="1.6"/><g transform="translate(0 ${inset})">${content.join("")}</g></svg>`;
   return { svg, width, height };
 }
