@@ -10,7 +10,7 @@ import type { ZodiacSign } from "../../../types/astrology";
 import { signName } from "../../astrology/astrologyLibrary";
 import { ME_COPY, ME_LOCALES } from "../meCopy";
 import { Constellation, UNWRITTEN, ZODIAC_FIGURES, sunSignFromDate, type Figure } from "./Constellation";
-import { placeSign, type PlacedSign } from "./profileSign";
+import { placeSignClear, type PlacedSign } from "./profileSign";
 import { textClearance, type TextBox } from "../../../components/app/constellationBackground";
 import { birthTimeLabel } from "./ProfileCard";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
@@ -71,16 +71,16 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
       const svg = node.querySelector<SVGSVGElement>(".me-thread");
       const portrait = node.querySelector<HTMLElement>(".me-medallion")?.getBoundingClientRect();
       if (!svg || !portrait || !box.width || !box.height) return;
-      // The whole page, from the top down to just above the dock, turned whichever way draws the sign largest.
+      // The whole page, from the top down to just above the dock; the turn, size and spot are whichever light the most of the sign here.
       // The dock stays put while the page scrolls, so its place is taken as if the page were at the top.
       const dock = document.querySelector<HTMLElement>("[data-app-tabbar]")?.getBoundingClientRect();
       const scrolled = node.closest<HTMLElement>(".hint-app-scroll")?.scrollTop ?? 0;
       const top = 4;
       const bottom = Math.max(box.height - 4, dock ? dock.top - (box.top + scrolled) - 10 : 0);
-      const sign = placeSign(figure, { left: 2, top, width: box.width - 4, height: bottom - top },
-        { pad: 14, align: "centre", size: [1.7, 2.4, 6], turn: "stand" });
       const words = readSkyWords(node, svg);
-      const shown = sign?.stars.map(star => textClearance(words, star.x, star.y, star.r * 2.6 + CLEARANCE)) ?? [];
+      const lit = (x: number, y: number, r: number) => textClearance(words, x, y, r * 2.6 + CLEARANCE);
+      const sign = placeSignClear(figure, { left: 2, top, width: box.width - 4, height: bottom - top }, lit, { pad: 14, size: [1.7, 2.4, 6] });
+      const shown = sign?.stars.map(star => lit(star.x, star.y, star.r)) ?? [];
       setLayout({ width: box.width, height: Math.max(box.height, bottom + 8), sign, words, shown });
     };
     measure();
@@ -158,7 +158,7 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
       detail: collection.unlocked > 0 ? fill(copy.collectionSummary, { unlocked: collection.unlocked, total: collection.total }) : copy.collectionDetail },
   ];
 
-  return <section ref={root} className="me-sky" aria-labelledby="me-sky-name" data-sign={sun ?? undefined} data-reveal={reveal || undefined}>
+  return <section ref={root} className="me-sky" data-own-sky aria-labelledby="me-sky-name" data-sign={sun ?? undefined} data-reveal={reveal || undefined}>
     <svg className="me-thread" aria-hidden="true" focusable="false" width={sky?.width ?? 0} height={sky?.height ?? 0}>
       {sky?.sign && <>
         {/* Behind everything people read, the joining lines fade to a trace, so the words stay clear. */}

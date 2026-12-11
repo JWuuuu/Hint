@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UNWRITTEN, ZODIAC_FIGURES, fitFigure } from "./Constellation";
-import { placeSign } from "./profileSign";
+import { placeSign, placeSignClear } from "./profileSign";
 import type { ZodiacSign } from "../../../types/astrology";
 
 const COLUMN = { left: 10, top: 380, width: 96, height: 250 };
@@ -64,5 +64,38 @@ describe("placing the sign on Profile", () => {
       return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
     };
     for (const sign of signs) expect(size(sign)).toBeCloseTo(88, 0);
+  });
+
+  // A phone page: the portrait, name and places take the middle; the sky around them is open.
+  const PAGE = { left: 2, top: 4, width: 436, height: 800 };
+  const WORDS = [{ left: 150, top: 60, right: 290, bottom: 190 }, { left: 70, top: 200, right: 370, bottom: 330 }, { left: 120, top: 380, right: 400, bottom: 560 }];
+  const inWords = (x: number, y: number, r: number) => WORDS.some(w => x > w.left - r && x < w.right + r && y > w.top - r && y < w.bottom + r);
+  const lit = (x: number, y: number, r: number) => (inWords(x, y, r * 2.6 + 10) ? 0 : 1);
+  const share = (stars: readonly { x: number; y: number; r: number }[]) =>
+    stars.reduce((sum, star) => sum + star.r * lit(star.x, star.y, star.r), 0) / stars.reduce((sum, star) => sum + star.r, 0);
+
+  it.each(signs)("finds the spot on the page where the most of %s can shine", sign => {
+    const figure = ZODIAC_FIGURES[sign];
+    const plain = placeSign(figure, PAGE, { pad: 14, size: [1.7, 2.4, 6], turn: "stand" })!;
+    const chosen = placeSignClear(figure, PAGE, lit, { pad: 14, size: [1.7, 2.4, 6] })!;
+    // Never worse than simply drawing it as large as possible, and what it reports is what is drawn.
+    expect(chosen.lit).toBeGreaterThanOrEqual(share(plain.stars) - 1e-9);
+    expect(chosen.lit).toBeCloseTo(share(chosen.stars), 9);
+    // Still on the page, and still the real shape.
+    for (const star of chosen.stars) {
+      expect(star.x).toBeGreaterThanOrEqual(PAGE.left + 14 - 1e-6); expect(star.x).toBeLessThanOrEqual(PAGE.left + PAGE.width - 14 + 1e-6);
+      expect(star.y).toBeGreaterThanOrEqual(PAGE.top + 14 - 1e-6); expect(star.y).toBeLessThanOrEqual(PAGE.top + PAGE.height - 14 + 1e-6);
+    }
+    const source = distances(figure.stars.map(([x, y]) => ({ x, y }))), drawn = distances(chosen.stars);
+    const ratio = drawn[0]! / source[0]!;
+    drawn.forEach((d, i) => expect(d / source[i]!).toBeCloseTo(ratio, 6));
+  });
+
+  it("keeps the sign as large as it can when the sky is open, and at least 60% of that when words crowd it", () => {
+    const open = placeSignClear(ZODIAC_FIGURES.virgo, PAGE, () => 1, { pad: 14 })!;
+    const plain = placeSign(ZODIAC_FIGURES.virgo, PAGE, { pad: 14, turn: "stand" })!;
+    expect(Math.max(...distances(open.stars))).toBeCloseTo(Math.max(...distances(plain.stars)), 6);
+    const crowded = placeSignClear(ZODIAC_FIGURES.virgo, PAGE, lit, { pad: 14 })!;
+    expect(Math.max(...distances(crowded.stars))).toBeGreaterThanOrEqual(Math.max(...distances(plain.stars)) * .6 - 1e-6);
   });
 });

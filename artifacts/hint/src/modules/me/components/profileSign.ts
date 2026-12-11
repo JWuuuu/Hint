@@ -45,3 +45,48 @@ export function placeSign(figure: Figure, region: Region, { pad = 9, align = "ce
     stars: chosen.stars.map(([x, y, r]) => ({ x: region.left + x + dx, y: region.top + y + dy, r: Math.min(max, Math.max(min, r * factor)) })),
   };
 }
+
+/** Every turn in 3° steps, all the way round: a sign upside down may clear the words where upright it would not. */
+const ROUND = Array.from({ length: 120 }, (_, step) => (step * 3 * Math.PI) / 180);
+/** Sizes tried at each turn, as a share of what fits at that turn. Smaller is only taken when it lights clearly more of the sign. */
+const SIZES = [1, 0.86, 0.72] as const;
+/** Never drawn smaller than this share of the largest the page could hold at any turn. */
+const SMALLEST = 0.6;
+const ANCHORS = [-1, 0, 1] as const;
+
+/**
+ * Places the sign where the most of it can shine on this page. Every phone, language and name leaves different
+ * room around the words, so the turn, the size and the spot are chosen by trying them: each is scored by how much
+ * of the sign (brighter stars count more) is lit, with a lean toward larger. `lit` answers, for a star at x, y with
+ * a drawn radius of r px, how freely it may shine there: 1 in open sky, 0 over words.
+ */
+export function placeSignClear(figure: Figure, region: Region, lit: (x: number, y: number, r: number) => number, { pad = 9, size = [1.3, 1.9, 4.2] }: {
+  pad?: number;
+  size?: readonly [factor: number, min: number, max: number];
+} = {}): (PlacedSign & { lit: number }) | null {
+  if (!figure.stars.length || region.width <= pad * 2 + 4 || region.height <= pad * 2 + 4) return null;
+  const [factor, min, max] = size;
+  const radii = figure.stars.map(star => Math.min(max, Math.max(min, star[2] * factor)));
+  const weight = radii.reduce((sum, r) => sum + r, 0);
+  const [cx, cy] = [region.width / 2, region.height / 2];
+  let best: { score: number; lit: number; turn: number; stars: SignStar[] } | null = null;
+  const fits = ROUND.map(turn => ({ turn, ...fitFigure(figure, region.width, region.height, pad, turn) }));
+  const largest = Math.max(...fits.map(fit => fit.scale));
+  for (const { turn, scale, stars: fit } of fits) {
+    for (const share of SIZES) {
+      const drawn = (scale * share) / largest;
+      if (drawn < SMALLEST) continue;
+      const scaled = fit.map(([x, y]) => [cx + (x - cx) * share, cy + (y - cy) * share] as const);
+      const xs = scaled.map(star => star[0]), ys = scaled.map(star => star[1]);
+      const slackX = Math.max(0, Math.min(...xs) - pad), slackY = Math.max(0, Math.min(...ys) - pad);
+      for (const ax of ANCHORS) for (const ay of ANCHORS) {
+        if ((ax && slackX < 1) || (ay && slackY < 1)) continue;
+        const stars = scaled.map(([x, y], index) => ({ x: region.left + x + ax * slackX, y: region.top + y + ay * slackY, r: radii[index]! }));
+        const shining = stars.reduce((sum, star) => sum + star.r * lit(star.x, star.y, star.r), 0) / weight;
+        const score = shining * Math.sqrt(drawn);
+        if (!best || score > best.score + 1e-9) best = { score, lit: shining, turn, stars };
+      }
+    }
+  }
+  return best && { stars: best.stars, lines: figure.lines, turned: best.turn !== 0, lit: best.lit };
+}
