@@ -22,8 +22,12 @@ const fill = (template: string, values: Record<string, string | number>) =>
 
 type SkyLayout = { width: number; height: number; sign: PlacedSign | null; words: TextBox[]; shown: number[] };
 
+/** How much of the page's width, from the left, the sign may take. */
+const SIGN_WIDTH = 0.6;
 /** How far past its glow a star of the sign starts to fade out near words, in px. */
-const CLEARANCE = 12;
+const CLEARANCE = 10;
+/** A real star's glint: four soft rays, in a 16 px box. */
+const GLINT = "M8 .8C8.6 5.4 10.6 7.4 15.2 8 10.6 8.6 8.6 10.6 8 15.2 7.4 10.6 5.4 8.6.8 8 5.4 7.4 7.4 5.4 8 .8Z";
 
 /**
  * Every line of words on the sky, every icon and the portrait, in the sign's own px. A place's link is not
@@ -51,8 +55,9 @@ function readSkyWords(scope: HTMLElement, svg: SVGSVGElement): TextBox[] {
 }
 
 /**
- * The person's sign is drawn large across the lower left of Profile, under
- * everything on the page, so it reads at a glance as theirs. It is measured,
+ * The person's sign stands tall down the whole left side of Profile, under
+ * everything on the page, as real stars glinting where the constellation's
+ * stars are; now and then they join into the figure. It reads as theirs. It is measured,
  * not laid out by hand: the words, icons and portrait on the page are found on
  * every layout, the sign's lines fade to a faint trace behind each of them, and
  * a star that would sit on or near them stays dark. So it can shine without
@@ -72,12 +77,12 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
       // The dock stays put while the page scrolls, so its place is taken as if the page were at the top.
       const dock = document.querySelector<HTMLElement>("[data-app-tabbar]")?.getBoundingClientRect();
       const scrolled = node.closest<HTMLElement>(".hint-app-scroll")?.scrollTop ?? 0;
-      const top = portrait.bottom - box.top + 12;
+      const top = 4;
       const bottom = Math.max(box.height - 4, dock ? dock.top - (box.top + scrolled) - 10 : 0);
-      const sign = placeSign(figure, { left: 4, top, width: box.width - 8, height: bottom - top },
-        { pad: 16, align: "bottom-left", size: [1.7, 2.4, 6], turn: false });
+      const sign = placeSign(figure, { left: 2, top, width: box.width * SIGN_WIDTH, height: bottom - top },
+        { pad: 14, align: "left", size: [1.7, 2.4, 6], turn: "stand" });
       const words = readSkyWords(node, svg);
-      const shown = sign?.stars.map(star => textClearance(words, star.x, star.y, star.r * 2.4 + CLEARANCE)) ?? [];
+      const shown = sign?.stars.map(star => textClearance(words, star.x, star.y, star.r * 2.6 + CLEARANCE)) ?? [];
       setLayout({ width: box.width, height: Math.max(box.height, bottom + 8), sign, words, shown });
     };
     measure();
@@ -158,22 +163,30 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   return <section ref={root} className="me-sky" aria-labelledby="me-sky-name" data-sign={sun ?? undefined} data-reveal={reveal || undefined}>
     <svg className="me-thread" aria-hidden="true" focusable="false" width={sky?.width ?? 0} height={sky?.height ?? 0}>
       {sky?.sign && <>
-        {/* Behind everything people read, the sign's lines fade to a trace, so its shape stays whole and the words stay clear. */}
-        <defs><mask id={mask} maskUnits="userSpaceOnUse" x={0} y={0} width={sky.width} height={sky.height}>
+        {/* Behind everything people read, the joining lines fade to a trace, so the words stay clear. */}
+        <defs><radialGradient id={`${mask}-glow`}><stop offset="0" className="me-sign-glow-core" /><stop offset="1" className="me-sign-glow-edge" /></radialGradient>
+        <mask id={mask} maskUnits="userSpaceOnUse" x={0} y={0} width={sky.width} height={sky.height}>
           <rect width={sky.width} height={sky.height} fill="white" />
           {sky.words.map((word, index) => <rect key={index} x={word.left - 8} y={word.top - 6} width={word.right - word.left + 16} height={word.bottom - word.top + 12} rx={7} fill="#2e2e2e" />)}
         </mask></defs>
         <g className="me-sign" mask={`url(#${mask})`} data-sign={sun ?? undefined} data-turned={sky.sign.turned || undefined}>
+          {/* Now and then the stars join into their figure, then let go again. */}
           {sky.sign.lines.map(([from, to], index) => {
             const a = sky.sign!.stars[from]!, b = sky.sign!.stars[to]!;
             return <line key={`${from}-${to}`} className="me-sign-line" x1={a.x} y1={a.y} x2={b.x} y2={b.y} pathLength={1} style={{ "--i": index } as CSSProperties} />;
           })}
-          {/* Each star breathes at its own slow pace, so the sign twinkles without ever pulsing as one. */}
-          {sky.sign.stars.map((star, index) => <g key={index} className="me-sign-place" opacity={sky.shown[index]!.toFixed(2)} data-shown={sky.shown[index]! > .05 || undefined}>
-            <g className="me-sign-star" style={{ "--i": index, "--d": `${(4.4 + (index * 1.37) % 2.8).toFixed(2)}s` } as CSSProperties}>
-              <g className="me-sign-twinkle"><circle className="me-sign-glow" cx={star.x} cy={star.y} r={star.r * 2.4} /><circle cx={star.x} cy={star.y} r={star.r} /></g>
-            </g>
-          </g>)}
+          {/* Real stars, each glinting at its own slow pace, so the sign shimmers without ever pulsing as one. */}
+          {sky.sign.stars.map((star, index) => {
+            const glint = star.r * 5;
+            return <g key={index} className="me-sign-place" opacity={sky.shown[index]!.toFixed(2)} data-shown={sky.shown[index]! > .05 || undefined}>
+              <g className="me-sign-star" style={{ "--i": index, "--d": `${(5.6 + (index * 1.73) % 3.6).toFixed(2)}s` } as CSSProperties}>
+                <g className="me-sign-twinkle">
+                  <circle className="me-sign-glow" cx={star.x} cy={star.y} r={star.r * 3.4} fill={`url(#${mask}-glow)`} />
+                  <path className="me-sign-spark" d={GLINT} transform={`translate(${(star.x - glint / 2).toFixed(1)} ${(star.y - glint / 2).toFixed(1)}) scale(${(glint / 16).toFixed(3)})`} />
+                </g>
+              </g>
+            </g>;
+          })}
         </g>
       </>}
     </svg>

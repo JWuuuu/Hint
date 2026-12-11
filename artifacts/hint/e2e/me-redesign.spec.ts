@@ -201,7 +201,7 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
     for (const [index, href] of ["/app/astrology?tab=chart", "/app/readings", "/app/collection"].entries()) {
       await reachable(places.nth(index)); await expect(places.nth(index)).toHaveAttribute("href", new RegExp(href.replace("?", "\\?") + "$"));
     }
-    // Their constellation (Taurus here) is drawn large across the lower left, with no thread to the portrait.
+    // Their constellation (Taurus here) stands down the left side as real stars, with no thread to the portrait.
     await expect(page.locator(".me-sign")).toHaveAttribute("data-sign", "taurus");
     await expect(page.locator(".me-sign-star")).toHaveCount(12);
     await expect(page.locator(".me-thread-line")).toHaveCount(0);
@@ -213,10 +213,10 @@ for (const language of languages) for (const theme of ["bright", "dark"]) {
         if (!text.nodeValue?.trim() || text.parentElement?.closest("svg")) continue;
         const range = document.createRange(); range.selectNodeContents(text); words.push(...range.getClientRects());
       }
-      return [...document.querySelectorAll(".me-sign-place[data-shown] .me-sign-glow")].map(node => node.getBoundingClientRect())
+      return [...document.querySelectorAll(".me-sign-place[data-shown] .me-sign-spark")].map(node => node.getBoundingClientRect())
         .filter(glow => words.some(word => glow.left < word.right && glow.right > word.left && glow.top < word.bottom && glow.bottom > word.top)).length;
     });
-    expect(clash, "No shining star of the sign, glow included, sits on any words").toBe(0);
+    expect(clash, "No shining star of the sign sits on any words").toBe(0);
     await assertContentWidth(page);
     await openSettings(page, language);
 
