@@ -80,7 +80,7 @@ function useSkyLayout(root: RefObject<HTMLElement | null>, figure: Figure): SkyL
       const bottom = Math.max(box.height - 4, dock ? dock.top - (box.top + scrolled) - 10 : 0);
       const words = readSkyWords(node, svg);
       const lit = (x: number, y: number, r: number) => textClearance(words, x, y, r * 2.6 + CLEARANCE);
-      const sign = placeSignClear(figure, { left: 2, top, width: box.width - 4, height: bottom - top }, lit, { pad: 14, size: [1.7, 2.4, 6] });
+      const sign = placeSignClear(figure, { left: 2, top, width: box.width - 4, height: bottom - top }, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" });
       const shown = sign?.stars.map(star => lit(star.x, star.y, star.r)) ?? [];
       setLayout({ width: box.width, height: Math.max(box.height, bottom + 8), sign, words, shown });
     };

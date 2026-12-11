@@ -60,9 +60,14 @@ const ANCHORS = [-1, 0, 1] as const;
  * of the sign (brighter stars count more) is lit, with a lean toward larger. `lit` answers, for a star at x, y with
  * a drawn radius of r px, how freely it may shine there: 1 in open sky, 0 over words.
  */
-export function placeSignClear(figure: Figure, region: Region, lit: (x: number, y: number, r: number) => number, { pad = 9, size = [1.3, 1.9, 4.2] }: {
+export function placeSignClear(figure: Figure, region: Region, lit: (x: number, y: number, r: number) => number, { pad = 9, size = [1.3, 1.9, 4.2], side = "any" }: {
   pad?: number;
   size?: readonly [factor: number, min: number, max: number];
+  /**
+   * Which side of the page the sign keeps to. The sky gives no rule for this (only the shape and its handedness are
+   * fixed), so it is a design choice: `left` wants the sign's weight clearly left of the middle.
+   */
+  side?: "any" | "left";
 } = {}): (PlacedSign & { lit: number }) | null {
   if (!figure.stars.length || region.width <= pad * 2 + 4 || region.height <= pad * 2 + 4) return null;
   const [factor, min, max] = size;
@@ -83,7 +88,10 @@ export function placeSignClear(figure: Figure, region: Region, lit: (x: number, 
         if ((ax && slackX < 1) || (ay && slackY < 1)) continue;
         const stars = scaled.map(([x, y], index) => ({ x: region.left + x + ax * slackX, y: region.top + y + ay * slackY, r: radii[index]! }));
         const shining = stars.reduce((sum, star) => sum + star.r * lit(star.x, star.y, star.r), 0) / weight;
-        const score = shining * Math.sqrt(drawn);
+        // How far the sign's weight sits left of the middle: 1 at the left edge, 0 in the middle. Full marks from 15%.
+        const leftness = 1 - (stars.reduce((sum, star) => sum + star.r * star.x, 0) / weight - region.left) / (region.width / 2);
+        const lean = side === "left" ? .3 + .7 * Math.min(1, Math.max(0, (leftness + .15) / .3)) : 1;
+        const score = shining * Math.sqrt(drawn) * lean;
         if (!best || score > best.score + 1e-9) best = { score, lit: shining, turn, stars };
       }
     }

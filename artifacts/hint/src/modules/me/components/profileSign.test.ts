@@ -91,6 +91,16 @@ describe("placing the sign on Profile", () => {
     drawn.forEach((d, i) => expect(d / source[i]!).toBeCloseTo(ratio, 6));
   });
 
+  it.each(signs)("keeps %s to the left of the page when asked, and still lights most of what it could anywhere", sign => {
+    const figure = ZODIAC_FIGURES[sign];
+    const anywhere = placeSignClear(figure, PAGE, lit, { pad: 14, size: [1.7, 2.4, 6] })!;
+    const left = placeSignClear(figure, PAGE, lit, { pad: 14, size: [1.7, 2.4, 6], side: "left" })!;
+    const weight = left.stars.reduce((sum, star) => sum + star.r, 0);
+    const middle = left.stars.reduce((sum, star) => sum + star.r * star.x, 0) / weight;
+    expect(middle).toBeLessThan(PAGE.left + PAGE.width / 2);
+    expect(left.lit).toBeGreaterThanOrEqual(anywhere.lit * .6);
+  });
+
   it("keeps the sign as large as it can when the sky is open, and at least 60% of that when words crowd it", () => {
     const open = placeSignClear(ZODIAC_FIGURES.virgo, PAGE, () => 1, { pad: 14 })!;
     const plain = placeSign(ZODIAC_FIGURES.virgo, PAGE, { pad: 14, turn: "stand" })!;
