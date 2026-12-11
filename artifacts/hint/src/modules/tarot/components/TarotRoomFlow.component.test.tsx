@@ -174,6 +174,12 @@ afterEach(() => {
 });
 
 describe("bringing a saved question from Ask to Tarot", () => {
+  // Room markers also live in memory, so clearing sessionStorage alone cannot reset them.
+  afterEach(() => {
+    markRoomVisitStarted("ask");
+    markRoomVisitStarted("tarot");
+  });
+
   function openAsk(firstQuestion = "Should I move?") {
     markRoomVisitStarted("ask");
     markRoomVisitStarted("tarot");
