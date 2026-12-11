@@ -138,7 +138,7 @@ test("the post-cut shuffle opens the deck into two halves and riffles every card
   expect(moving.length).toBeGreaterThan(0);
   // Since Nov 4 the shuffle is a riffle (RitualDeckInterleave): the deck splits into two halves, holds,
   // then the cards drop into one stack one at a time, alternating halves from the bottom, and the deck
-  // is squared. Split 0.56 s + hold 0.36 s + riffle 3 s + square 0.24 s = 4.16 s.
+  // is squared. Split 0.4592 s + hold 0.2952 s + riffle 2.46 s + square 0.1968 s = 3.4112 s.
   const duration = moving.at(-1)!.time - moving[0]!.time;
   const cardCount = moving[0]!.cards.length;
   const separations = moving.map(row => Math.max(...row.cards) - Math.min(...row.cards));
@@ -155,8 +155,8 @@ test("the post-cut shuffle opens the deck into two halves and riffles every card
   const arrivals = [...arrivedAt.entries()].sort((a, b) => a[1] - b[1]).map(([index]) => index);
   await info.attach('visible-shuffle-motion', { body: JSON.stringify({ duration, cardCount, widestSeparation, halves,
     departureSpread: spread(departedAt), arrivalSpreadMs: spread(arrivedAt), firstArrivals: arrivals.slice(0, 6), lastArrivals: arrivals.slice(-6) }), contentType: 'application/json' });
-  expect(duration).toBeGreaterThanOrEqual(3600);
-  expect(duration).toBeLessThan(5600);
+  expect(duration).toBeGreaterThanOrEqual(2950);
+  expect(duration).toBeLessThan(4600);
   expect(cardCount).toBe(78);
   // At its widest, every card sits in one of two equal halves, more than two card widths apart.
   expect(halves.left + halves.right).toBe(cardCount);
@@ -166,7 +166,7 @@ test("the post-cut shuffle opens the deck into two halves and riffles every card
   expect(departedAt.size).toBe(cardCount);
   expect(spread(departedAt)).toBeLessThanOrEqual(1);
   expect(arrivedAt.size).toBe(cardCount);
-  expect(spread(arrivedAt)).toBeGreaterThan(1800);
+  expect(spread(arrivedAt)).toBeGreaterThan(1475);
   // Within each half, cards land bottom first: a card never lands before the one beneath it.
   for (let index = 0; index + 2 < cardCount; index++) expect(arrivedAt.get(index + 2)!).toBeGreaterThanOrEqual(arrivedAt.get(index)!);
   // Both halves feed the stack throughout: the first and last ten cards to land come from both sides.

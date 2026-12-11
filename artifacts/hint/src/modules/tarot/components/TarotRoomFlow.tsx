@@ -915,7 +915,7 @@ function SpreadDiagram({
                   }}
                 >
                   <span
-                    className="absolute inset-0 bg-cover bg-center"
+                    className="absolute inset-0 bg-contain bg-center bg-no-repeat"
                     style={{
                       backgroundImage: `url("${cardBackImageUrl}")`,
                       filter: quiet ? undefined : active
@@ -1003,7 +1003,7 @@ function SpreadDiagram({
             style={{ borderRadius: size.radius }}
           >
             <span
-              className="absolute inset-0 bg-cover bg-center"
+              className="absolute inset-0 bg-contain bg-center bg-no-repeat"
               style={{
                 backgroundImage: `url("${cardBackImageUrl}")`,
                 filter: quiet ? undefined : active
@@ -1866,6 +1866,7 @@ function RoomDesignStudioStep({
 }) {
   const { t } = useLanguage();
   const [activePanel, setActivePanel] = useState<DesignPanel>("room");
+  const reduceMotion = useTarotReducedMotion();
   const [customizeOpen, setCustomizeOpen] = useState(settingsMode);
   const [showTokenStyles, setShowTokenStyles] = useState(false);
   const { profile } = useProfile();
@@ -1888,6 +1889,17 @@ function RoomDesignStudioStep({
     getTarotCardImage(cardId, design.cardArtId),
   ).filter((image): image is string => Boolean(image));
   const frontPreviewImage = previewImages[1] ?? previewImages[0] ?? null;
+  const [loadedFrontPreviewImage, setLoadedFrontPreviewImage] = useState(frontPreviewImage);
+  useEffect(() => {
+    if (!frontPreviewImage) return;
+    // Keep the current artwork visible until the replacement is ready to paint.
+    let active = true;
+    const image = new Image();
+    image.onload = () => { if (active) setLoadedFrontPreviewImage(frontPreviewImage); };
+    image.src = frontPreviewImage;
+    if (image.complete && image.naturalWidth > 0) setLoadedFrontPreviewImage(frontPreviewImage);
+    return () => { active = false; image.onload = null; };
+  }, [frontPreviewImage]);
   const unlockedCardBackChoices = TAROT_CARD_BACK_CHOICES.filter((item) =>
     isUnlockedCardBackForBirth(item, personalBacks),
   );
@@ -1981,8 +1993,19 @@ function RoomDesignStudioStep({
           <div className="rounded-[26px] border border-white/64 bg-white/42 p-3 shadow-[0_18px_48px_rgba(96,72,104,0.11)] backdrop-blur-xl">
             <div
               className="relative overflow-hidden rounded-[22px] border border-white/42 p-4"
-              style={{ background: getTarotRoomSurfaceBackground(design.backgroundId) }}
             >
+              <AnimatePresence key={reduceMotion ? "instant" : "fade"} initial={false}>
+                <motion.div
+                  key={design.backgroundId}
+                  data-design-preview-background={design.backgroundId}
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: getTarotRoomSurfaceBackground(design.backgroundId) }}
+                  initial={{ opacity: reduceMotion ? 1 : 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeInOut" }}
+                />
+              </AnimatePresence>
               <div className="absolute inset-0 opacity-60 [background-image:radial-gradient(circle_at_20%_28%,rgba(255,255,255,0.88)_0_1px,transparent_1px),radial-gradient(circle_at_76%_18%,rgba(198,148,73,0.38)_0_1px,transparent_1px)] [background-size:72px_82px]" />
               <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-[1_1_10rem]">
@@ -2027,9 +2050,11 @@ function RoomDesignStudioStep({
                   ))}
                 </div>
                 <div className="relative min-h-[136px] min-w-0 overflow-hidden rounded-[20px] border border-white/46 bg-white/24 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.42)]">
-                  <div
+                  <motion.div
                     className="absolute -inset-6 rounded-full blur-2xl"
-                    style={{ backgroundColor: design.glow }}
+                    initial={false}
+                    animate={{ backgroundColor: design.glow }}
+                    transition={{ duration: reduceMotion ? 0 : 0.25 }}
                   />
                   <div className="relative z-10 grid h-full grid-cols-2 gap-2">
                     <div className="flex min-w-0 flex-col items-center justify-center rounded-[17px] border border-white/46 bg-white/28 px-1 py-2">
@@ -2042,15 +2067,22 @@ function RoomDesignStudioStep({
                       </span>
                     </div>
                     <div className="flex min-w-0 flex-col items-center justify-center rounded-[17px] border border-white/46 bg-white/28 px-1 py-2">
-                      {frontPreviewImage ? (
-                        <span className="block h-[82px] w-[52px] shrink-0 overflow-hidden rounded-[10px] border border-white/82 shadow-[0_12px_24px_rgba(90,65,95,0.16)]">
-                          <img
-                            src={frontPreviewImage}
-                            alt=""
-                            aria-hidden="true"
-                            className="h-full w-full object-cover"
-                            draggable={false}
-                          />
+                      {loadedFrontPreviewImage ? (
+                        <span data-testid="tarot-design-front-preview" className="relative block h-[82px] w-[52px] shrink-0 overflow-hidden rounded-[10px] border border-white/82 shadow-[0_12px_24px_rgba(90,65,95,0.16)]">
+                          <AnimatePresence key={reduceMotion ? "instant" : "fade"} initial={false}>
+                            <motion.img
+                              key={loadedFrontPreviewImage}
+                              src={loadedFrontPreviewImage}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute inset-0 h-full w-full object-contain"
+                              draggable={false}
+                              initial={{ opacity: reduceMotion ? 1 : 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeInOut" }}
+                            />
+                          </AnimatePresence>
                         </span>
                       ) : (
                         <span className="flex h-[94px] w-[60px] items-center justify-center rounded-[12px] border border-white/68 bg-white/34 font-serif text-[22px] text-[#6a536a]">
@@ -2210,21 +2242,17 @@ function RoomDesignStudioStep({
                                   : "border-white/54 bg-white/30"
                               }`}
                             >
-                              <span className="relative block h-16">
-                                {images.slice(0, 3).map((image, index) => (
+                              <span className="grid h-16 grid-cols-3 items-center gap-1">
+                                {images.slice(0, 3).map((image) => (
                                   <span
                                     key={image}
-                                    className="absolute left-1/2 top-1 block h-14 w-9 overflow-hidden rounded-[8px] border border-white/68 shadow-[0_8px_14px_rgba(90,65,95,0.14)]"
-                                    style={{
-                                      transform: `translateX(calc(-50% + ${(index - 1) * 13}px)) rotate(${(index - 1) * 7}deg)`,
-                                      zIndex: index + 1,
-                                    }}
+                                    className="block aspect-[2/3] min-w-0 overflow-hidden rounded-[4px] border border-white/68 shadow-[0_8px_14px_rgba(90,65,95,0.14)]"
                                   >
                                     <img
                                       src={image}
                                       alt=""
                                       aria-hidden="true"
-                                      className="h-full w-full object-cover"
+                                      className="h-full w-full object-contain"
                                       draggable={false}
                                     />
                                   </span>
@@ -2711,16 +2739,16 @@ function RitualShuffleStep({
 }
 
 
-const CUT_TWO_WAY_SPLIT_SECONDS = 0.56;
-const CUT_TWO_WAY_HOLD_SECONDS = 0.36;
+const CUT_TWO_WAY_SPLIT_SECONDS = 0.4592;
+const CUT_TWO_WAY_HOLD_SECONDS = 0.2952;
 // The riffle: from the first card leaving a half to the last card landing.
-const CUT_RIFFLE_SECONDS = 3;
+const CUT_RIFFLE_SECONDS = 2.46;
 // Each card's own flight from its half to the centre stack.
-const CUT_RIFFLE_CARD_SECONDS = 0.34;
+const CUT_RIFFLE_CARD_SECONDS = 0.2788;
 // Cards land a few pixels to their own side, so the interleave reads as a riffle
 // until the deck is squared.
 const CUT_RIFFLE_JOG_PX = 3;
-const CUT_SQUARE_SECONDS = 0.24;
+const CUT_SQUARE_SECONDS = 0.1968;
 const CUT_CARD_SIZE = "h-[134px] w-[84px] min-[430px]:h-[150px] min-[430px]:w-[94px]";
 // Cut packets are larger than the gathered wash card they replace. Each packet
 // starts at that card's scale (WASH_CARD_SIZE / CUT_CARD_SIZE, same centre) and
@@ -4514,6 +4542,7 @@ export function TarotRoomFlow() {
                 backStyle={design.backStyle}
                 cardBackId={design.cardBackId}
                 cardArtId={design.cardArtId}
+                backgroundId={design.backgroundId}
                 theme={getWashTheme(design)}
                 autoReveal
                 onReveal={(visualId) => {

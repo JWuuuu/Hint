@@ -419,6 +419,7 @@ export function TarotRitualChamber({
           backStyle={theme.cardBackStyle}
           cardBackId={theme.cardBackId}
           cardArtId={cardArtId}
+          backgroundId={setup?.backgroundId}
           theme={theme}
         />
       )}
