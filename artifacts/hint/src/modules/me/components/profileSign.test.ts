@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UNWRITTEN, ZODIAC_FIGURES, fitFigure } from "./Constellation";
-import { placeSign, placeSignClear } from "./profileSign";
+import { placeSign, placeSignClear, traceSign } from "./profileSign";
 import type { ZodiacSign } from "../../../types/astrology";
 
 const COLUMN = { left: 10, top: 380, width: 96, height: 250 };
@@ -97,5 +97,27 @@ describe("placing the sign on Profile", () => {
     expect(Math.max(...distances(open.stars))).toBeCloseTo(Math.max(...distances(plain.stars)), 6);
     const crowded = placeSignClear(ZODIAC_FIGURES.virgo, PAGE, lit, { pad: 14 })!;
     expect(Math.max(...distances(crowded.stars))).toBeGreaterThanOrEqual(Math.max(...distances(plain.stars)) * .6 - 1e-6);
+  });
+
+  it.each(signs)("traces %s from one end star, line after line, until the whole sign is joined", sign => {
+    const figure = ZODIAC_FIGURES[sign];
+    const placed = placeSign(figure, PAGE, { pad: 14, turn: "stand" })!;
+    const trace = traceSign(placed.stars, placed.lines, 2400);
+    expect(trace.lines).toHaveLength(figure.lines.length);
+    // The light starts at one star, at once, and every line is drawn from a star it has already reached.
+    expect(Math.min(...trace.lines.map(line => line.at))).toBe(0);
+    trace.lines.forEach((line, index) => {
+      expect([...figure.lines[index]!].sort()).toEqual([line.from, line.to].sort());
+      expect(line.at).toBeCloseTo(trace.reach[line.from]!, 6);
+      expect(line.at + line.draw).toBeGreaterThanOrEqual(trace.reach[line.to]! - 1e-6);
+      // One steady pace: a line twice as long takes twice as long.
+      const px = Math.hypot(placed.stars[line.from]!.x - placed.stars[line.to]!.x, placed.stars[line.from]!.y - placed.stars[line.to]!.y);
+      expect(line.draw / px).toBeCloseTo(trace.lines[0]!.draw / Math.hypot(placed.stars[trace.lines[0]!.from]!.x - placed.stars[trace.lines[0]!.to]!.x, placed.stars[trace.lines[0]!.from]!.y - placed.stars[trace.lines[0]!.to]!.y), 6);
+    });
+    // It is finished in the time asked for, and it began at an end of the figure (a closed ring like Capricorn has none).
+    expect(Math.max(...trace.lines.map(line => line.at + line.draw))).toBeCloseTo(2400, 6);
+    const degree = (star: number) => figure.lines.filter(([a, b]) => a === star || b === star).length;
+    const hasEnd = figure.stars.some((_, star) => degree(star) === 1);
+    expect(degree(trace.reach.indexOf(0))).toBe(hasEnd ? 1 : 2);
   });
 });

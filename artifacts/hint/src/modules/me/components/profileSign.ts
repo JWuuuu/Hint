@@ -90,3 +90,47 @@ export function placeSignClear(figure: Figure, region: Region, lit: (x: number, 
   }
   return best && { stars: best.stars, lines: figure.lines, turned: best.turn !== 0, lit: best.lit };
 }
+
+/** One line of the sign as it is traced: drawn from `from` to `to`, starting `at` ms in and taking `draw` ms. */
+export type TracedLine = { from: number; to: number; at: number; draw: number };
+/** `reach[i]` is when the light arrives at star i, in ms; `total` is when the last line is finished. */
+export type SignTrace = { lines: TracedLine[]; reach: number[]; total: number };
+
+/**
+ * The order the sign joins in: light leaves one end star and runs along the figure at one steady pace, star to
+ * star, splitting where the figure branches, until every line is drawn. Returned per line (same order as `lines`)
+ * so each can be drawn from the star the light has already reached. The whole trace takes `total` ms.
+ */
+export function traceSign(stars: readonly SignStar[], lines: Figure["lines"], total = 2400): SignTrace {
+  const length = (a: number, b: number) => Math.hypot(stars[a]!.x - stars[b]!.x, stars[a]!.y - stars[b]!.y);
+  const joined = stars.map((_, star) => lines.flatMap(([a, b]) => (a === star ? [b] : b === star ? [a] : [])));
+  const reach = stars.map(() => Infinity);
+  let finished = 0;
+  for (;;) {
+    // Start at an end of the figure, the topmost one; a part not joined to the rest starts when the last is done.
+    const waiting = stars.map((_, star) => star).filter(star => reach[star] === Infinity && joined[star]!.length);
+    if (!waiting.length) break;
+    const ends = waiting.filter(star => joined[star]!.length === 1);
+    const start = (ends.length ? ends : waiting).reduce((top, star) => (stars[star]!.y < stars[top]!.y ? star : top));
+    reach[start] = finished;
+    const open = new Set([start]);
+    while (open.size) {
+      const next = [...open].reduce((soonest, star) => (reach[star]! < reach[soonest]! ? star : soonest));
+      open.delete(next);
+      for (const other of joined[next]!) {
+        const arrives = reach[next]! + length(next, other);
+        if (arrives < reach[other]!) { reach[other] = arrives; open.add(other); }
+      }
+    }
+    for (const [a, b] of lines) if (reach[a]! < Infinity && reach[b]! < Infinity) finished = Math.max(finished, Math.min(reach[a]!, reach[b]!) + length(a, b));
+  }
+  const pace = finished > 0 ? total / finished : 0;
+  return {
+    total,
+    reach: reach.map(time => (time === Infinity ? 0 : time * pace)),
+    lines: lines.map(([a, b]) => {
+      const [from, to] = reach[a]! <= reach[b]! ? [a, b] : [b, a];
+      return { from, to, at: reach[from]! * pace, draw: Math.max(1, length(a, b) * pace) };
+    }),
+  };
+}
