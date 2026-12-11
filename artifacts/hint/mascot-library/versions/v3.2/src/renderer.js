@@ -162,6 +162,7 @@ export async function createRenderer(canvas, bundle) {
     return mesh(v,ind);
   }
   const facePainter=createFacePainter(Object.fromEntries(images)['expression-eyes']);
+  let faceRevision=-1;
   const faceMesh=patchMesh(facePainter.box);
   const accentsCanvas=document.createElement('canvas');accentsCanvas.width=accentsCanvas.height=640;
   const accentsContext=accentsCanvas.getContext('2d');
@@ -173,7 +174,10 @@ export async function createRenderer(canvas, bundle) {
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
     if(mipmaps)gl.generateMipmap(gl.TEXTURE_2D);
   }
+  let previousAccents;
   function paintAccents(p){
+    if(previousAccents&&p.question===previousAccents.question&&p.sparkles===previousAccents.sparkles)return;
+    previousAccents={question:p.question,sparkles:p.sparkles};
     const c=accentsContext;c.clearRect(0,0,640,640);
     if(p.question>0){c.save();c.globalAlpha=p.question;c.translate(476,138+(1-p.question)*8);c.rotate(-.12);
       c.font='500 46px Georgia';c.textAlign='center';c.fillStyle='#977188';c.fillText('?',0,0);c.restore();}
@@ -333,7 +337,9 @@ export async function createRenderer(canvas, bundle) {
       gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
       {
         draw(body,'expression-body');
-        dynamicTexture('face',facePainter.paint(pose,look));draw(faceMesh,'face',2);
+        const face=facePainter.paint(pose,look);
+        if(facePainter.revision!==faceRevision){dynamicTexture('face',face);faceRevision=facePainter.revision;}
+        draw(faceMesh,'face',2);
         const envelope=sampleEnvelope(gesture,gestureTime,letter,bundle.letterGeometry);
         if(!presentation.letterScene&&presentation.showEnvelope!==false){
           updateEnvelope(envelope,pose,time,look,gesture,gestureTime);
