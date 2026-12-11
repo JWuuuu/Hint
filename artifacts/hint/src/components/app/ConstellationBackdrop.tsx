@@ -4,6 +4,9 @@ import { createConstellationRenderer, paintConstellationBackground, textClearanc
 import "./constellation-backdrop.css";
 
 const CONSTELLATION_SETTINGS = { strength: .65, motion: .55, glow: .95 };
+/** A page that draws a sky of its own (Profile's sign) marks it; the shared sky steps back to this share there. */
+const OWN_SKY = "[data-own-sky]";
+const STEPPED_BACK = { strength: .3, glow: .4 };
 /** How often the words are found again while the sky moves, in ms. Scrolling asks sooner. */
 const REMEASURE_MS = 400;
 const REMEASURE_SOON_MS = 90;
@@ -68,8 +71,11 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
     let measuredAt = -Infinity;
     let wordsMoved = true;
     const clearance = (x: number, y: number, reach: number) => textClearance(boxes, x, y, reach);
+    let quiet = 0;
+    let quietTarget = 0;
     const measure = (now: number) => {
       boxes = readTextBoxes(themeRoot, canvas);
+      quietTarget = themeRoot.querySelector(OWN_SKY) ? 1 : 0;
       measuredAt = now;
       wordsMoved = false;
     };
@@ -89,7 +95,11 @@ export function ConstellationBackdrop({ paused = false }: { paused?: boolean }) 
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       const backgroundTheme = themeRoot.dataset.hintTheme === "dark" ? "dark" : "bright";
       paintConstellationBackground(context, width, height, backgroundTheme);
-      renderer.draw(context, width, height, elapsedRef.current, { ...CONSTELLATION_SETTINGS, theme: backgroundTheme, clearance });
+      // Stepping back and returning take about a second while the sky moves; a still sky changes at once.
+      quiet = animating ? quiet + (quietTarget - quiet) * .06 : quietTarget;
+      const mix = (full: number, back: number) => full * (1 + (back - 1) * quiet);
+      renderer.draw(context, width, height, elapsedRef.current, { ...CONSTELLATION_SETTINGS, theme: backgroundTheme, clearance,
+        strength: mix(CONSTELLATION_SETTINGS.strength, STEPPED_BACK.strength), glow: mix(CONSTELLATION_SETTINGS.glow, STEPPED_BACK.glow) });
       canvas.dataset.backgroundTheme = backgroundTheme;
     };
     // A still sky (reduced motion, hidden or covered page) is drawn again when the words move.
