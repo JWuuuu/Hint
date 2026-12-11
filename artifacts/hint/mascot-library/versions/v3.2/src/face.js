@@ -3,7 +3,12 @@ import { clamp, ease } from './motion.js';
 export function createFacePainter(eyeImage) {
   const canvas=document.createElement('canvas');canvas.width=448;canvas.height=240;
   const ctx=canvas.getContext('2d'),box={x:196,y:230,width:224,height:120};
+  let previous,revision=0;
   function paint(p,look) {
+    const inputs=[p.eyeLeft,p.eyeRight,p.thought,p.joy,p.attention,p.assurance,p.playful,p.expectant,
+      p.shy,p.sad,p.grumpy,p.tired,p.round,p.yawn,p.speech,p.wide,p.soft,p.reading,p.playfulSide,look.x,look.y];
+    if(previous&&inputs.every((value,index)=>value===previous[index]))return canvas;
+    previous=inputs;revision++;
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,448,240);
     ctx.setTransform(2,0,0,2,-box.x*2,-box.y*2);
     const thinking=p.thought||0,joy=p.joy||0,attention=p.attention||0,assurance=p.assurance||0;
@@ -71,5 +76,5 @@ export function createFacePainter(eyeImage) {
     }
     return canvas;
   }
-  return {paint,box};
+  return {paint,box,get revision(){return revision;}};
 }

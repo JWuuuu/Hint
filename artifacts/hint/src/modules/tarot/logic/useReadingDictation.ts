@@ -3,11 +3,9 @@ import { startHintSpeechRecognition, type HintSpeechSession } from "../../../lib
 import { addNativeAppStateListener } from "../../../lib/mobile/appLifecycle";
 import type { HintLanguage } from "../../../lib/i18n";
 import { isSpeechLevel } from "../../../lib/voiceLevel";
+import { LISTENING_LIMIT_MS, SILENCE_LIMIT_MS } from "../../../lib/speechLimits";
 
-/** Listening ends by itself after this much quiet; Confirm and Cancel end it sooner. */
-export const SILENCE_LIMIT_MS = 60_000;
-/** A noisy room can never look quiet, so one turn also has a hard ceiling. */
-export const LISTENING_LIMIT_MS = 5 * 60_000;
+export { LISTENING_LIMIT_MS, SILENCE_LIMIT_MS } from "../../../lib/speechLimits";
 
 export function useReadingDictation({ draft, onDraft, onComplete, language, t }: {
   draft: string;
@@ -126,9 +124,10 @@ export function useReadingDictation({ draft, onDraft, onComplete, language, t }:
         },
         onTranscript: text => {
           if (!current() || ended) return;
+          const changed = text !== transcript;
           transcript = text;
           latest.current.onDraft([prefix, text.trim()].filter(Boolean).join(" "));
-          if (!stopping.current) waitForQuiet();
+          if (changed && !stopping.current) waitForQuiet();
         },
         onError: reason => {
           if (!current()) return;

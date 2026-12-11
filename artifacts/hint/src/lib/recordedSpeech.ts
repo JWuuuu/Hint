@@ -1,6 +1,7 @@
 import { apiFetch, apiUrl } from "./api";
 import type { HintSpeechOptions, HintSpeechSession } from "./speechRecognition";
 import { levelFromRms } from "./voiceLevel";
+import { LISTENING_LIMIT_MS, SILENCE_LIMIT_MS } from "./speechLimits";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 type SpeechFailure = Parameters<HintSpeechOptions["onError"]>[0];
@@ -126,7 +127,7 @@ export async function startRecordedSpeech(options: HintSpeechOptions): Promise<H
     recorder.start(250);
     options.onStart?.();
     if (ended) return { stop, cancel: async () => cancel() };
-    deadline = setTimeout(() => { void stop(); }, 45000);
+    deadline = setTimeout(() => { void stop(); }, options.keepListening ? LISTENING_LIMIT_MS : 45000);
     // Stop after a spoken phrase. Manual Stop remains available if metering is unsupported.
     try {
       const Context = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -143,8 +144,13 @@ export async function startRecordedSpeech(options: HintSpeechOptions): Promise<H
         const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
         options.onLevel?.(levelFromRms(rms));
         if (rms > .015) { heardSpeech = true; lastSound = Date.now(); }
-        // A caller that keeps listening ends the turn itself (Confirm, Cancel or its own silence limit).
-        if (heardSpeech && !options.keepListening && Date.now() - lastSound > 1500) void stop();
+        if (options.keepListening) {
+          if (Date.now() - lastSound >= SILENCE_LIMIT_MS) {
+            if (heardSpeech) void stop();
+            else fail("no-speech");
+          }
+        }
+        else if (heardSpeech && Date.now() - lastSound > 1500) void stop();
         else if (!heardSpeech && Date.now() - began > 12000) fail("no-speech");
       }, 100);
     } catch { /* Recording and manual Stop work without audio metering. */ }
