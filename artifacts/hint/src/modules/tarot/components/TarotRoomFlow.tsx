@@ -4514,6 +4514,7 @@ export function TarotRoomFlow() {
                 backStyle={design.backStyle}
                 cardBackId={design.cardBackId}
                 cardArtId={design.cardArtId}
+                backgroundId={design.backgroundId}
                 theme={getWashTheme(design)}
                 autoReveal
                 onReveal={(visualId) => {

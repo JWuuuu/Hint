@@ -1,0 +1,50 @@
+.tarot-review {
+  --review-start: #e6d9ef;
+  --review-end: #d7c4e7;
+  --review-ink: #34263f;
+  --review-accent: #705383;
+}
+
+.tarot-review[data-review-background="dawn"] {
+  --review-start: #f2dfbb;
+  --review-end: #e6c88e;
+  --review-ink: #48351c;
+  --review-accent: #896329;
+}
+
+.tarot-review[data-review-background="sea"] {
+  --review-start: #cce7e0;
+  --review-end: #a6d3ca;
+  --review-ink: #183d3b;
+  --review-accent: #356d68;
+}
+
+[data-hint-theme="dark"] .tarot-review {
+  --review-start: #514263;
+  --review-end: #6a537d;
+  --review-ink: #fff8ec;
+  --review-accent: #c9b3dd;
+}
+
+[data-hint-theme="dark"] .tarot-review[data-review-background="dawn"] {
+  --review-start: #634b2e;
+  --review-end: #795b32;
+  --review-ink: #fff8ec;
+  --review-accent: #e6c88e;
+}
+
+[data-hint-theme="dark"] .tarot-review[data-review-background="sea"] {
+  --review-start: #244e4c;
+  --review-end: #326762;
+  --review-ink: #f2fff9;
+  --review-accent: #a6d3ca;
+}
+
+.tarot-review-continue {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--review-accent) 35%, transparent);
+  background: linear-gradient(110deg, var(--review-start), var(--review-end));
+  color: var(--review-ink);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--review-accent) 18%, transparent), inset 0 1px 0 rgb(255 255 255 / 24%);
+}

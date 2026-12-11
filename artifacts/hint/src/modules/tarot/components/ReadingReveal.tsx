@@ -3,12 +3,13 @@ import { motion } from "framer-motion";
 import type { RitualCard } from "../logic/createHiddenDeck";
 import type { TarotCardArtId } from "../logic/cardImageMap";
 import type { TarotCardBackId, TarotCardBackStyle } from "../logic/cardBacks";
-import type { SpreadChoice } from "../../hold/useHoldFlow";
+import type { RoomBackgroundId, SpreadChoice } from "../../hold/useHoldFlow";
 import { TarotCardVisual } from "./TarotCardVisual";
 import type { WashRitualTheme } from "./CardWashRitual";
 import { getSpreadPositionLabel } from "../logic/spreadLabels";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
 import { useLanguage } from "../../../lib/i18n";
+import "./reading-reveal.css";
 
 type ReadingRevealProps = {
   selectedCards: RitualCard[];
@@ -17,6 +18,7 @@ type ReadingRevealProps = {
   backStyle?: TarotCardBackStyle;
   cardBackId?: TarotCardBackId;
   cardArtId?: TarotCardArtId;
+  backgroundId?: RoomBackgroundId;
   theme?: Pick<WashRitualTheme, "chamberOverlay" | "starClassName" | "tableRingColor" | "secondaryRingColor">;
   autoReveal?: boolean;
   onContinue?: () => void;
@@ -55,6 +57,7 @@ export function ReadingReveal({
   backStyle = "nocturne",
   cardBackId,
   cardArtId = "original",
+  backgroundId = "stars",
   theme,
   autoReveal = false,
   onContinue,
@@ -137,7 +140,7 @@ export function ReadingReveal({
   }, [allRevealed, reduceMotion, selectedCards.length]);
 
   return (
-    <section className="relative h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--hint-safe-bottom)+2rem)] pt-[calc(var(--hint-safe-top)+5.25rem)] text-center text-[#332d45]">
+    <section data-review-background={backgroundId} className="tarot-review relative h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--hint-safe-bottom)+2rem)] pt-[calc(var(--hint-safe-top)+5.25rem)] text-center text-[#332d45]">
       <div className="absolute inset-0" style={{ background: pageOverlay }} />
       <div className={`pointer-events-none absolute inset-0 ${starClassName}`} />
       <div className="pointer-events-none absolute inset-x-0 top-[18%] mx-auto h-[58%] max-w-5xl rounded-full blur-3xl" style={{ background: "color-mix(in srgb, var(--hint-rose, #f0b6cf) 12%, transparent)" }} />
@@ -180,10 +183,10 @@ export function ReadingReveal({
           <span className="h-1 w-1 rounded-full" style={{ background: "var(--hint-aqua)" }} />
           <span>{revealedIds.length} / {selectedCards.length}</span>
         </div>
-        <div className="mx-auto mt-3 h-1 w-full max-w-[18rem] overflow-hidden rounded-full" style={{ background: "color-mix(in srgb, var(--hint-border) 62%, transparent)" }}>
+        <div className="mx-auto mt-3 h-1 w-full max-w-[18rem] overflow-hidden rounded-full" style={{ background: "color-mix(in srgb, var(--review-accent) 18%, transparent)" }}>
           <motion.div
             className="h-full rounded-full"
-            style={{ background: "linear-gradient(90deg, var(--hint-aqua), var(--hint-rose), var(--hint-gold))", boxShadow: "0 0 18px color-mix(in srgb, var(--hint-gold) 22%, transparent)" }}
+            style={{ background: "linear-gradient(90deg, var(--review-accent), var(--review-end))", boxShadow: "0 0 18px color-mix(in srgb, var(--review-accent) 22%, transparent)" }}
             initial={{ width: "0%" }}
             animate={{ width: `${Math.round(revealProgress * 100)}%` }}
             transition={{ duration: 0.45, ease: "easeOut" }}
@@ -295,7 +298,7 @@ export function ReadingReveal({
             event.preventDefault();
             onContinue?.();
           }}
-          className="hint-soft-button hint-tap-sparkle relative z-10 mt-10 rounded-full px-7 py-3.5 font-sans text-xs uppercase tracking-[0.18em] transition-[background,transform] hover:scale-[1.02]"
+          className="tarot-review-continue hint-tap-sparkle relative z-10 mt-10 min-h-11 rounded-full px-7 py-3.5 font-sans text-xs uppercase tracking-[0.18em] transition-[background,transform] hover:scale-[1.02]"
         >
           {t("tarot.flow.reveal.read")}
         </button>
