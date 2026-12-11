@@ -2,12 +2,28 @@
 // private response come from the actual local Express API and disposable DB.
 import { test, expect, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
+import { createHash, randomUUID } from "node:crypto";
+import { formatInviteCode, generateInviteCode, inviteCodeHash } from "../../api-server/src/lib/testerInvites";
 const require = createRequire(new URL("../../../lib/db/package.json", import.meta.url));
 const { Pool } = require("pg");
 const url = "postgresql://hint_test:isolated-test-only@127.0.0.1:55439/hint_quality";
-if (process.env.HINT_APP_API_QA !== "1" || process.env.DATABASE_URL !== url) throw new Error("Real API tests require the guarded isolated runner.");
+if (process.env.HINT_APP_API_QA !== "1" || process.env.HINT_TESTER_INVITES_REQUIRED !== "1" || process.env.DATABASE_URL !== url) throw new Error("Real API tests require the guarded isolated runner.");
 const pool = new Pool({ connectionString: url });
 test.afterAll(async () => { await pool.end(); });
+
+// This runner is serial and its server listens on IPv4 loopback. Start each
+// scenario with a fresh local network budget, leaving the real limit in force.
+test.beforeEach(async () => {
+  const address = createHash("sha256").update("127.0.0.1").digest("hex");
+  await pool.query("DELETE FROM request_budgets WHERE bucket_key = $1", [`enrollment:ip:${address}`]);
+});
+
+async function createInvite(devices: number) {
+  const code = generateInviteCode();
+  const { rows } = await pool.query("INSERT INTO tester_invites(code_hash,label,max_devices) VALUES ($1,$2,$3) RETURNING id",
+    [inviteCodeHash(code), `browser-qa-${randomUUID()}`, devices]);
+  return { code: formatInviteCode(code), id: rows[0].id };
+}
 
 async function setup(page: Page) {
   await page.addInitScript(() => {
@@ -26,7 +42,26 @@ async function credentials(page: Page): Promise<{ ownerId: string; token: string
   return page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(key => key.startsWith("hint_device_session_v1:"))!)!));
 }
 async function saveProfile(page: Page, name: string) {
+  const invite = await createInvite(1);
+  const attempts: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/device-sessions") {
+      attempts.push(request.postDataJSON()?.inviteCode);
+    }
+  });
   await page.goto("/app/profile?hintPreview=embedded");
+  await expect(page.getByTestId("input-tester-code")).toBeVisible();
+  await expect(page.getByTestId("button-tester-connect")).toBeDisabled();
+  expect(attempts).toEqual([]);
+  await page.getByTestId("input-tester-code").fill(invite.code);
+  await page.getByTestId("button-tester-connect").click();
+  await expect(page.getByTestId("button-edit-profile")).toBeVisible();
+  const first = await credentials(page);
+  expect((await rows("SELECT invite_id FROM device_sessions WHERE owner_id=$1", first.ownerId))[0]?.invite_id).toBe(invite.id);
+  await page.reload();
+  await expect(page.getByTestId("button-edit-profile")).toBeVisible();
+  expect((await credentials(page)).ownerId).toBe(first.ownerId);
+  expect(attempts).toEqual([invite.code]);
   await page.getByTestId("button-edit-profile").click();
   await page.getByTestId("input-name").fill(name);
   await page.getByTestId("input-birthdate").fill("20000229");
@@ -123,4 +158,18 @@ test("real API: another device cannot read or overwrite a profile using its old 
     expect((await rows("SELECT name FROM profiles WHERE anon_id=$1", first.ownerId))[0].name).toBe("Fictional First Reader");
     expect((await rows("SELECT name FROM profiles WHERE anon_id=$1", second.ownerId))[0].name).toBe("Fictional Own Update");
   } finally { await context.close(); }
+});
+
+test("real API: ten fresh devices on one network exhaust the default hourly budget", async ({ request }) => {
+  // Give the invitation one extra slot so only the network limit can reject the last device.
+  const invite = await createInvite(11);
+  const enroll = () => request.post("http://127.0.0.1:5057/api/device-sessions", {
+    data: { inviteCode: invite.code }, maxRedirects: 0,
+  });
+  const responses = await Promise.all(Array.from({ length: 10 }, enroll));
+  expect(responses.map(response => response.status())).toEqual(Array(10).fill(201));
+  const extra = await enroll();
+  expect(extra.status()).toBe(429);
+  const owners = await rows("SELECT DISTINCT owner_id FROM device_sessions WHERE invite_id=$1", invite.id);
+  expect(owners).toHaveLength(10);
 });
