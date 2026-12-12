@@ -1,14 +1,12 @@
 import { dailyNoteMessages, dailyNoteRestriction, type NoteRestriction } from "./dailyNoteAvailability";
 import { wasDailyHistoryCleared } from "../../lib/clearHistory";
 import { useReadingDays } from "../../lib/useReadingDays";
-import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../lib/useDailyTarotDay";
 import { dailyReadRecovery, watchDailyCard } from "../../lib/dailyRestore";
 import { getCachedDailyReceipt, getSavedOpenedDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../lib/dailyReceipts";
 import { getDailyPullById } from "../home/data/dailyPulls";
 import { withDailyCardIdentity } from "../home/data/dailyCardSync";
-import { listLocalTarotReadings } from "../readings/localTarotReadings";
 import { listLocalDailyReadings, saveLocalDailyReading } from "../readings/localDailyReadings";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -18,13 +16,13 @@ import { AppScreen, SectionLabel } from "../../components/app/AppChrome";
 import { RoomCompanion } from "../../components/mascot/RoomCompanion";
 import { DailyReportCard } from "../home/components/DailyReportCard";
 import { getSyncedDailyCard } from "../home/data/dailyCardSync";
-import { getDailyReport } from "../home/data/dailyReport";
+import { getDailyReport, getDailySignals, type DailySignalOptions } from "../home/data/dailyReport";
 import {
   useGetOrCreateDailyPull,
   useUpdateDailyPull,
 } from "@workspace/api-client-react";
 import type { DailyPullResult } from "@workspace/api-client-react";
-import type { DailyReport, DailyScore, DailyScoreKey } from "../home/types/home.types";
+import type { DailyScore, DailyScoreKey } from "../home/types/home.types";
 import { assertCurrentIdentity, getAnonId, getLocalDateString } from "../../lib/identity";
 import { useLanguage } from "../../lib/i18n";
 import { useProfile } from "../../lib/useProfile";
@@ -33,7 +31,6 @@ import {
   listLocalDailyReadingMemory,
   subscribeToLocalDailyReadings,
 } from "../readings/localDailyReadings";
-import type { DailyCardMemory } from "../../lib/tarot/skyGuidedTarot";
 
 import { readTextDraft, writeTextDraft, clearTextDraft, textDraftKey, type TextDraft } from "../../lib/textDraft";
 
@@ -208,19 +205,21 @@ function periodBadgeKey(period: PeriodMode): string {
   return "dailyPull.badge.daily";
 }
 
+type DailySignals = ReturnType<typeof getDailySignals>;
+
 type PeriodSummary = {
   period: PeriodMode;
   rangeLabel: string;
   overallScore: number;
   scores: DailyScore[];
   strongest: DailyScore;
-  bestDay: DailyReport;
+  bestDay: DailySignals;
   sampleCount: number;
   suggestion: string;
   avoid: string;
 };
 
-function averageScores(reports: DailyReport[]): DailyScore[] {
+function averageScores(reports: DailySignals[]): DailyScore[] {
   return SCORE_ORDER.map((key) => {
     const first = reports[0]!.scores.find((score) => score.key === key)!;
     const average = Math.round(
@@ -238,35 +237,17 @@ function buildPeriodSummary({
   anchor,
   language,
   birthDetails,
-  dailyHistory,
-  serverDays = [],
+  openedDays,
 }: {
-  serverDays?: string[];
   period: PeriodMode;
   anchor: Date;
-  language: ReturnType<typeof useLanguage>["language"];
-  birthDetails?: {
-    birthDate?: string | null;
-    birthTime?: string | null;
-    birthPlace?: string | null;
-    latitude?: number | null;
-    longitude?: number | null;
-    timezoneOffset?: number | null;
-  };
-  dailyHistory?: DailyCardMemory[];
-}): PeriodSummary | null {
-  const dates = datesInPeriod(period, anchor);
-  if (!dates.length) return null;
+  openedDays: Set<string>;
+} & Pick<DailySignalOptions, "language" | "birthDetails">): PeriodSummary | number {
+  const dates = datesInPeriod(period, anchor).filter(date => openedDays.has(getLocalDateString(date)));
+  if (dates.length < 3) return dates.length;
 
-  const reports = dates.map((date) =>
-    getDailyReport({
-      anonId: getAnonId(),
-      date,
-      language,
-      birthDetails,
-      dailyHistory,
-    }),
-  );
+  const anonId = getAnonId();
+  const reports = dates.map(date => getDailySignals({ anonId, date, language, birthDetails }));
   const scores = averageScores(reports);
   const overallScore = Math.round(
     reports.reduce((total, report) => total + report.overallScore, 0) / reports.length,
@@ -284,7 +265,7 @@ function buildPeriodSummary({
     scores,
     strongest,
     bestDay,
-    sampleCount: countReadingDays([...serverDays, ...[...listLocalDailyReadings(), ...listLocalTarotReadings()].map(reading => reading.createdAt)], getLocalDateString(dates[0]!), getLocalDateString(dates[dates.length - 1]!)),
+    sampleCount: dates.length,
     suggestion: middleReport.suggestion,
     avoid: middleReport.avoid,
   };
@@ -314,11 +295,18 @@ function PeriodScoreBar({ score }: { score: DailyScore }) {
   );
 }
 
-function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
+function PeriodSummaryCard({ summary }: { summary: PeriodSummary | number }) {
   const { t } = useLanguage();
 
+  if (typeof summary === "number") {
+    const line = summary === 0
+      ? t("dailyPull.noLetters")
+      : withCount(t(summary === 1 ? "dailyPull.oneLetter" : "dailyPull.lettersOpened"), summary);
+    return <p role="status" className="hint-period-status text-center font-serif text-xl" style={{ color: GLASS.text }}>{line}</p>;
+  }
+
   return (
-    <section className="grid gap-6">
+    <section className="hint-period-summary grid gap-6">
       <div className="grid gap-5">
         <div>
           <p
@@ -341,7 +329,7 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
               {summary.overallScore}
             </span>
             <span className="pb-1.5 font-serif text-[16px]" style={{ color: "var(--hint-score-ink)" }}>
-              {t("daily.score")}
+              {t("dailyPull.symbolicScore")}
             </span>
           </div>
           <p className="mt-4 max-w-md font-sans text-[15px] leading-[1.6]" style={{ color: GLASS.muted }}>
@@ -356,12 +344,12 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="hint-period-highlights grid grid-cols-3 gap-3">
         <div className="min-w-0">
           <p className="font-sans text-[12px] leading-[1.4] uppercase tracking-[0.18em]" style={{ color: GLASS.faint }}>
             {t("dailyPull.strongest")}
           </p>
-          <p className="mt-2 truncate font-serif text-[16px] leading-[1.4]" style={{ color: GLASS.text }}>
+          <p className="mt-2 font-serif text-[16px] leading-[1.4]" style={{ color: GLASS.text }}>
             {summary.strongest.label} · {summary.strongest.score}
           </p>
         </div>
@@ -369,7 +357,7 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
           <p className="font-sans text-[12px] leading-[1.4] uppercase tracking-[0.18em]" style={{ color: GLASS.faint }}>
             {t("dailyPull.bestDay")}
           </p>
-          <p className="mt-2 truncate font-serif text-[16px] leading-[1.4]" style={{ color: GLASS.text }}>
+          <p className="mt-2 font-serif text-[16px] leading-[1.4]" style={{ color: GLASS.text }}>
             {formatShortDate(new Date(`${summary.bestDay.date}T00:00:00`))} · {summary.bestDay.overallScore}
           </p>
         </div>
@@ -377,7 +365,7 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
           <p className="font-sans text-[12px] leading-[1.4] uppercase tracking-[0.18em]" style={{ color: GLASS.faint }}>
             {t("dailyPull.daysRead")}
           </p>
-          <p className="mt-2 truncate font-serif text-[16px] leading-[1.4]" style={{ color: GLASS.text }}>
+          <p className="mt-2 font-serif text-[16px] leading-[1.4]" style={{ color: GLASS.text }}>
             {summary.sampleCount}
           </p>
         </div>
@@ -706,6 +694,7 @@ function DayDateStrip({ options, selectedOffset, onSelect }: {
             aria-current={offset === 0 ? "date" : undefined}
             aria-label={date.toLocaleDateString(language, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
             data-date={getLocalDateString(date)}
+            data-distance={Math.abs(offset - selectedOffset)}
             className="hint-tap-sparkle min-h-[60px] w-[72px] shrink-0 rounded-[14px] border px-1.5 py-2 text-left transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
             style={{
               background: selected ? "var(--hint-special-action-bg)" : "transparent",
@@ -843,18 +832,27 @@ export function DailyPullView() {
   const todayStatus = selectedDateKey === currentDay && receiptCheck?.day === currentDay ? receiptCheck.state : null;
   const receiptError = todayStatus === "failed";
   const savedDays = useMemo(() => {
-    if (!calendarOpen) return new Set<string>();
+    if (!calendarOpen && period === "day") return new Set<string>();
     const owner = getAnonId();
     // The history API returns bare days for Daily and timestamps for Tarot.
     const days = serverDays.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day));
     for (const reading of listLocalDailyReadings(owner)) {
       if (reading.id.startsWith("daily-") && reading.cardId) days.push(reading.id.slice(6));
     }
-    return new Set(days.filter(day => day <= currentDay && !wasDailyHistoryCleared(owner, day)));
-  }, [calendarOpen, currentDay, serverDays, historyVersion]);
+    const todayReceipt = getCachedDailyReceipt("daily-card", { dailyKey: currentDay })
+      ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: currentDay });
+    if (todayReceipt?.openedAt) days.push(currentDay);
+    return new Set(days.filter(day => {
+      if (day > currentDay || wasDailyHistoryCleared(owner, day)) return false;
+      const receipt = day === currentDay ? todayReceipt : getCachedDailyReceipt("daily-card", { dailyKey: day });
+      return !receipt || Boolean(receipt.openedAt && !receipt.historyExcluded);
+    }));
+  }, [calendarOpen, period, currentDay, serverDays, historyVersion, receiptVersion]);
   const syncedDailyCard = useMemo(
     () => {
       const cached = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: selectedDateKey });
+      // A delayed note or an old local row cannot override a sealed receipt.
+      if (cached && !cached.openedAt) return null;
       if (selectedDateKey !== currentDay) {
         if (selectedDateKey > currentDay || cached?.historyExcluded || wasDailyHistoryCleared(getAnonId(), selectedDateKey)) return null;
         if (pull?.pullDate === selectedDateKey && !pull.isFlipped) return null;
@@ -874,9 +872,10 @@ export function DailyPullView() {
         const base = getDailyReport({ anonId: getAnonId(), date: selectedDate, language }).card;
         return withDailyCardIdentity(base, cached.assignedCardId, language);
       }
-      return pull?.isFlipped ? getSyncedDailyCard(pull, selectedDateKey, language) : null;
+      if (todayStatus === "sealed" || pull?.isFlipped !== true) return null;
+      return getSyncedDailyCard(pull, selectedDateKey, language);
     },
-    [language, pull, selectedDateKey, receiptVersion, currentDay, historyVersion, restriction],
+    [language, pull, selectedDateKey, receiptVersion, currentDay, historyVersion, restriction, todayStatus],
   );
   useEffect(() => subscribeToDailyReceiptFallbacks(() => setReceiptVersion(value => value + 1)), []);
   useEffect(() => {
@@ -900,9 +899,8 @@ export function DailyPullView() {
           offset,
           date,
           key: `${offset}:${getLocalDateString(date)}`,
-          label: formatDayLabel(date, offset, t),
-          month: date.toLocaleDateString(language, { month: "short" }),
-          detail: date.toLocaleDateString(document.documentElement.lang || "en", { month: "short", day: "numeric", year: "numeric" }),
+          label: offset === 0 ? t("dailyPull.relative.today") : date.toLocaleDateString(language, { weekday: "short" }),
+          detail: date.toLocaleDateString(language, { month: "short", year: "numeric" }),
           day: date.toLocaleDateString(document.documentElement.lang || "en", { day: "numeric" }),
         };
       }),
@@ -920,9 +918,11 @@ export function DailyPullView() {
           selected: offset === activeOffset,
           label: formatPeriodButtonLabel(period, offset, date, t),
           detail: formatPeriodRange(period, date),
+          shortLabel: period === "week" ? formatShortDate(startOfWeek(date)) : date.toLocaleDateString(language, { month: "short" }),
+          shortDetail: period === "week" ? formatShortDate(endOfPeriod(period, date)) : String(date.getFullYear()),
         };
       }),
-    [activeOffset, period, t, today],
+    [activeOffset, period, t, today, language],
   );
   const periodSummary = useMemo(
     () =>
@@ -933,8 +933,7 @@ export function DailyPullView() {
             anchor: selectedDate,
             language,
             birthDetails: activeBirthDetails ?? undefined,
-            dailyHistory,
-            serverDays,
+            openedDays: savedDays,
           }),
     [
       activeBirthDetails?.birthDate,
@@ -943,8 +942,7 @@ export function DailyPullView() {
       activeBirthDetails?.latitude,
       activeBirthDetails?.longitude,
       activeBirthDetails?.timezoneOffset,
-      dailyHistory,
-      serverDays,
+      savedDays,
       language,
       period,
       selectedDate,
@@ -1210,11 +1208,11 @@ export function DailyPullView() {
               >
                 <ChevronLeft size={17} />
               </button>
-              <div className="min-w-0 text-center">
-                <p className="truncate font-serif text-[20px] leading-[1.3]" style={{ color: GLASS.text }}>
+              <div className="hint-period-heading min-w-0 text-center">
+                <p className="font-serif text-[20px] leading-[1.3]" style={{ color: GLASS.text }}>
                   {activeLabel}
                 </p>
-                <p className="mt-1 truncate font-sans text-[12px] leading-[1.4] font-bold uppercase tracking-[0.13em]" style={{ color: GLASS.faint }}>
+                <p className="mt-1 font-sans text-[12px] leading-[1.4] font-bold uppercase tracking-[0.13em]" style={{ color: GLASS.faint }}>
                   {activeDetail}
                 </p>
               </div>
@@ -1262,7 +1260,8 @@ export function DailyPullView() {
                       type="button"
                       onClick={() => selectPeriod(period, option.offset)}
                       aria-pressed={option.selected}
-                      className="hint-tap-sparkle min-h-[48px] rounded-[12px] border px-1 py-1.5 text-left transition active:scale-[0.98]"
+                      aria-label={`${option.label}, ${option.detail}`}
+                      className="hint-tap-sparkle min-h-[48px] min-w-0 rounded-[12px] border px-1 py-1.5 text-left [overflow-wrap:anywhere] transition active:scale-[0.98]"
                       style={{
                         background: option.selected
                           ? "var(--hint-special-action-bg)"
@@ -1271,11 +1270,11 @@ export function DailyPullView() {
                         color: option.selected ? "var(--hint-special-action-text)" : "var(--hint-text)",
                       }}
                     >
-                      <span className="block truncate font-serif text-[13px] leading-[1.3]" style={{ color: option.selected ? "var(--hint-special-action-text)" : "var(--hint-text)" }}>
-                        {option.label}
+                      <span className="block font-serif text-[13px] leading-[1.3]" style={{ color: option.selected ? "var(--hint-special-action-text)" : "var(--hint-text)" }}>
+                        {period === "year" ? option.label : option.shortLabel}
                       </span>
-                      <span className="mt-1 block truncate font-sans text-[8px] leading-[1.4] font-bold uppercase tracking-normal" style={{ color: option.selected ? "color-mix(in srgb, var(--hint-special-action-text) 72%, transparent)" : "var(--hint-faint)" }}>
-                        {option.detail}
+                      <span className="mt-1 block font-sans text-[8px] leading-[1.4] font-bold uppercase tracking-normal" style={{ color: option.selected ? "color-mix(in srgb, var(--hint-special-action-text) 72%, transparent)" : "var(--hint-faint)" }}>
+                        {option.shortDetail}
                       </span>
                     </button>
                   ))}
@@ -1293,7 +1292,7 @@ export function DailyPullView() {
           ) : null}
         </section>
 
-        {periodSummary ? (
+        {periodSummary !== null ? (
           <PeriodSummaryCard summary={periodSummary} />
         ) : selectedDateKey > currentDay ? (
           <p role="status" className="text-center font-serif text-xl" style={{ color: GLASS.text }}>{calendarCopy[language][2]}</p>

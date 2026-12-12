@@ -896,6 +896,37 @@ function buildEnergyTasks(scores: DailyScore[], copySeed: number, date: Date): D
   return candidates.filter((task, index) => candidates.findIndex((candidate) => candidate.text === task.text) === index).slice(0, 3);
 }
 
+export type DailySignalOptions = {
+  date: Date;
+  language: HintLanguage;
+  birthDetails?: BirthDetails;
+  anonId: string;
+};
+
+// Summaries use the same signals as the day view without picking a card for each date.
+export function getDailySignals({ date, language, birthDetails, anonId }: DailySignalOptions) {
+  const dateString = getLocalDateString(date);
+  const copySeed = hash(`${anonId}:${dateString}`);
+  const text = DAILY_BY_LANGUAGE[language];
+  const scores = SCORE_BASE.map(({ offset, ...score }) => ({
+    ...score,
+    label: SCORE_LABELS[language][score.key],
+    score: scoreFor(score.key, offset, date, birthDetails),
+  }));
+  const overallScore = Math.round(
+    scores.reduce((total, score) => total + score.score, 0) / scores.length,
+  );
+
+  return {
+    date: dateString,
+    copySeed,
+    overallScore,
+    scores,
+    suggestion: pick(text.suggestions, copySeed, 29),
+    avoid: pick(text.avoids, copySeed, 41),
+  };
+}
+
 export function getDailyReport({
   anonId = "guest",
   date = new Date(),
@@ -909,16 +940,11 @@ export function getDailyReport({
   birthDetails?: BirthDetails;
   dailyHistory?: DailyCardMemory[];
 } = {}): DailyReport {
-  const dateString = getLocalDateString(date);
-  const copySeed = hash(`${anonId}:${dateString}`);
   const text = DAILY_BY_LANGUAGE[language];
   const labels = LUCKY_LABELS[language];
-
-  const scores = SCORE_BASE.map(({ offset, ...score }) => ({
-    ...score,
-    label: SCORE_LABELS[language][score.key],
-    score: scoreFor(score.key, offset, date, birthDetails),
-  }));
+  const { date: dateString, copySeed, scores, overallScore, suggestion, avoid } = getDailySignals({
+    date, language, birthDetails, anonId,
+  });
   const skyGuided = selectSkyGuidedTarot({
     anonId,
     date,
@@ -929,10 +955,6 @@ export function getDailyReport({
     ...getDailyPullById(skyGuided.selectedCardId, language),
     skyGuided,
   };
-
-  const overallScore = Math.round(
-    scores.reduce((total, score) => total + score.score, 0) / scores.length,
-  );
 
   const [colorValue, colorHint] = pick(COLORS, copySeed, 3);
   const [jewelryValue, jewelryHint] = pick(JEWELRY, copySeed, 11);
@@ -972,8 +994,8 @@ export function getDailyReport({
     card,
     scores,
     lucky: lucky.map(item => localizeDailyLuckyItem(item, language)),
-    suggestion: pick(text.suggestions, copySeed, 29),
-    avoid: pick(text.avoids, copySeed, 41),
+    suggestion,
+    avoid,
     selfHint: selfHintFor(copySeed, language),
     psychology: psychologyFor(copySeed, language),
     astrologyNote: astrologySummary(date, birthDetails, language),

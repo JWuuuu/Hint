@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DailyPull, DailyPullResult } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
+import { getDailyReport } from "../home/data/dailyReport";
 import { readTextDraft, textDraftKey, writeTextDraft } from "../../lib/textDraft";
 
 const state = vi.hoisted(() => ({ day: "2026-09-10", failures: [] as Array<(error?: unknown) => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
@@ -17,7 +18,7 @@ vi.mock("../../lib/useReadingDays", () => ({ useReadingDays: () => ({ data: stat
 vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }));
 vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => state.day }));
 vi.mock("../../lib/dailyReceipts", () => ({
-  getCachedDailyReceipt: () => null,
+  getCachedDailyReceipt: (_: string, options: { dailyKey?: string }) => options?.dailyKey === state.receipt?.dailyKey ? state.receipt : null,
   getSavedOpenedDailyReceipt: () => null,
   getOrCreateDailyReceipt: () => {
     if (state.offline) return Promise.reject(new Error("offline"));
@@ -121,11 +122,73 @@ it("entering Daily and focusing it again never opens today's assigned card", asy
   expect(screen.queryByText(/still sealed/)).toBeNull();
 });
 
-it("distinguishes the period score from saved activity even with no readings", () => {
+it("never reveals a sealed card from a late pull, calendar visit, period change or reconnection", async () => {
+  state.receipt = { dailyKey: state.day, assignedCardId: "0-fool", openedAt: null };
+  state.days = [state.day];
   render(<DailyPullView />);
+  await act(async () => state.draws[0]!(pull("Existing note")));
+  expect(screen.getByDisplayValue("Existing note")).toBeTruthy();
+  expect(screen.getByText("symbolic score")).toBeTruthy();
+  expect(screen.getByText("5 symbolic signals")).toBeTruthy();
+  expect(screen.getByText(/still sealed/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Week" }));
-  expect(screen.getByText(/symbolic scores/i)).toBeTruthy();
-  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("0");
+  expect(screen.getByText("No letters opened in this period.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Day" }));
+  fireEvent.click(screen.getByTestId("button-calendar-jump"));
+  expect(document.querySelector("[data-saved-day]")).toBeNull();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(document.querySelector("[data-daily-card-id]")).toBeNull();
+  expect(screen.queryByText("Keep card")).toBeNull();
+  expect(state.open).not.toHaveBeenCalled();
+  expect(state.update).not.toHaveBeenCalled();
+  expect(localStorage.getItem("hint_local_daily_readings")).toBeNull();
+});
+
+it.each(["Week", "Month", "Year"])("%s shows only an empty line or a count until three distinct Daily letters are open", period => {
+  state.days = ["2026-09-07T17:00:00Z", "2026-09-11", "2026-02-30", "2026-09-07"];
+  localStorage.setItem("hint_history_cleared_v1:note-recovery-fixture", "2026-09-07");
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([
+    { id: "daily-2026-09-08", anonId: "different-owner", cardId: "17-star" },
+    { id: "daily-2026-09-09", anonId: "note-recovery-fixture", cardId: null },
+  ]));
+  const view = render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: period }));
+  expect(screen.getByText("No letters opened in this period.")).toBeTruthy();
+  for (const [day, count] of [["2026-09-08", "1 letter opened"], ["2026-09-09", "2 letters opened"]] as const) {
+    state.days = [...state.days, day, day];
+    view.rerender(<DailyPullView />);
+    expect(screen.getByText(count)).toBeTruthy();
+    expect(screen.queryByText("Best day")).toBeNull();
+    expect(screen.queryByText("symbolic score")).toBeNull();
+  }
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it.each(["Week", "Month", "Year"])("%s averages only opened dates and chooses its best day among them", period => {
+  const opened = ["2026-09-07", "2026-09-08", "2026-09-09"];
+  state.days = [opened[0]!, opened[1]!, "2026-09-10T17:00:00Z", "2026-09-11"];
+  // Use the saved calendar day even when the reader has moved to another time zone.
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([
+    { id: "daily-2026-09-08", anonId: "note-recovery-fixture", cardId: "0-fool", createdAt: "2026-09-08T10:00:00Z" },
+    { id: "daily-2026-09-09", anonId: "note-recovery-fixture", cardId: "17-star", createdAt: "2026-09-10T12:00:00Z" },
+  ]));
+  const reports = opened.map(day => getDailyReport({ date: new Date(day + "T12:00:00"), anonId: "note-recovery-fixture" }));
+  const best = reports.reduce((a, b) => a.overallScore >= b.overallScore ? a : b);
+  const bestDate = new Date(best.date + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" });
+  const average = (scores: number[]) => String(Math.round(scores.reduce((a, b) => a + b) / scores.length));
+  render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: period }));
+  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("3");
+  expect(screen.getByText("Best day").nextElementSibling?.textContent).toBe(bestDate + " · " + best.overallScore);
+  expect(screen.getByText("symbolic score").previousElementSibling?.textContent).toBe(average(reports.map(r => r.overallScore)));
+  for (const [i, score] of reports[0]!.scores.entries()) {
+    expect(screen.getByText(score.label).nextElementSibling?.textContent).toBe(average(reports.map(r => r.scores[i]!.score)));
+  }
+  expect(screen.getByText(reports[1]!.suggestion)).toBeTruthy();
+  expect(screen.getByText(reports[1]!.avoid)).toBeTruthy();
+  expect(state.open).not.toHaveBeenCalled();
+  expect(state.draws).toHaveLength(1);
 });
 
 it("keeps an offline failure distinct from a sealed card and recovers on reconnect", async () => {
@@ -411,13 +474,12 @@ it.each([
   const { rerender } = render(<DailyPullView />);
   fireEvent.click(screen.getByRole("button", { name: period }));
   fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
-  const count = () => screen.getByText("Days read").nextElementSibling?.textContent;
-  expect(count()).toBe("2");
+  expect(screen.getByText("2 letters opened")).toBeTruthy();
   state.day = after;
   rerender(<DailyPullView />);
-  expect(count()).toBe("2");
+  expect(screen.getByText("2 letters opened")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: new RegExp("^Next " + period + "$", "i") }));
-  expect(count()).toBe("1");
+  expect(screen.getByText("1 letter opened")).toBeTruthy();
 });
 
 it("lets the current week advance when no other week was selected", () => {
@@ -425,10 +487,10 @@ it("lets the current week advance when no other week was selected", () => {
   state.days = ["2026-12-07"];
   const { rerender } = render(<DailyPullView />);
   fireEvent.click(screen.getByRole("button", { name: "Week" }));
-  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("0");
+  expect(screen.getByText("No letters opened in this period.")).toBeTruthy();
   state.day = "2026-12-07";
   rerender(<DailyPullView />);
-  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("1");
+  expect(screen.getByText("1 letter opened")).toBeTruthy();
 });
 
 it("marks only saved daily cards, opens a past local card offline and returns to today", async () => {
@@ -511,7 +573,11 @@ it("keeps the selected date centered when the iPad window changes width without 
     const selected = strip.querySelector('[aria-pressed="true"]')!;
     const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: "A thought before rotation" } });
-    expect(strip.querySelectorAll("[data-date]")).toHaveLength(7);
+    const dates = Array.from(strip.querySelectorAll("[data-date]"));
+    expect(dates.map(date => date.getAttribute("data-distance"))).toEqual(["3", "2", "1", "0", "1", "2", "3"]);
+    expect(selected.getAttribute("aria-label")).toBe("Thursday, September 10, 2026");
+    expect(selected.textContent).toContain("Today");
+    expect(dates[2]?.textContent).toContain("Wed");
     Object.defineProperty(strip, "clientWidth", { value: 320 });
     Object.defineProperties(selected, { offsetWidth: { value: 104 }, offsetLeft: { value: 324 } });
     resize?.();

@@ -32,11 +32,9 @@ const SKY_DECK_CARD_BACK_IMAGE = getTarotCardBackImage(getDefaultTarotCardBackFo
 interface Props {
   /** Outer reveal delay (seconds), used to stage with sibling sections. */
   delay?: number;
-  /** Incrementing key from a parent CTA that should reveal the card immediately. */
-  autoRevealKey?: number;
 }
 
-export function DailyPullCard({ delay = 0, autoRevealKey = 0 }: Props = {}) {
+export function DailyPullCard({ delay = 0 }: Props = {}) {
   const { language, t } = useLanguage();
   const fallbackPull = useMemo(() => getDailyPull(new Date(), language), [language]);
   const [dailyReceipt, setDailyReceipt] = useState<DailyReceipt | null>(null);
@@ -87,15 +85,6 @@ export function DailyPullCard({ delay = 0, autoRevealKey = 0 }: Props = {}) {
       opening.current = false;
     }
   }
-
-  useEffect(() => {
-    if (autoRevealKey <= 0) return;
-    // Let a discarded mount cancel before sending an irreversible reveal.
-    let cancelled = false;
-    queueMicrotask(() => { if (!cancelled) void revealCard(); });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoRevealKey]);
 
   function askAboutCard(text: string) {
     const prompt = `${pull.cardName}: ${pull.whisper}\n\n${text}`;
