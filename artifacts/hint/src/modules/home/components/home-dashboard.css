@@ -100,6 +100,7 @@
 .hint-home-keyword { margin-top: 8px; font-size: 9px; letter-spacing: .17em; color: var(--hint-copy-accent); text-transform: uppercase; }
 .hint-home-card-copy { margin-top: 15px; max-width: 195px; font-size: 16px; line-height: 1.25; color: #554d5d; }
 html:not([data-hint-large-text], [data-hint-ipad]) .hint-home-card-copy:has(time) {
+  max-width: min(195px, calc(100% - 24px));
   text-wrap: balance;
 }
 html:not([data-hint-large-text], [data-hint-ipad]) .hint-home-card-copy time {
