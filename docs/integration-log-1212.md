@@ -2,15 +2,17 @@
 
 ## Phone install · December 12
 
-**Run `5f57f53`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. The log commit after it only changes this file.
+**Run `5f57f53`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
 
 **Included** · 19 jobs covering API deadlines and health checks, the smaller bundle, b1 through b11, the wider iPad layout, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
 
-**Held** · Return and DB await 62 PostgreSQL passes with zero skips. Backend-8 reported all 62 skipped. The Daily app changes require the matching API before distribution. The collector is deferred because Jack chose option B. Models need the live comparison.
+**Waiting for screenshots** · Today, Daily, Voice, Opening, Receipt and QA have handoffs. None includes a complete before and after comparison. All six remain outside the phone build.
+
+**Held** · Return and DB require 62 PostgreSQL passes with zero skips. Backend-8 skipped all 62. Return needs a matching API before distribution. Models await the live comparison. The collector is deferred under option B.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,391 app tests, 45 scripts, 305 in-process API tests and 768 matching iOS assets. Device installation, socket suites and PostgreSQL remain unverified. Jack accepted the existing v3.1 mascot checksum failure.
+**Verified** · 2,391 app tests, 45 scripts, both type checks, 305 in-process API tests, 768 matching iOS assets and unsigned Debug and Release builds. Device installation, socket suites and PostgreSQL remain unverified. The accepted v3.1 mascot checksum failure remains. The backup push failed.
 
 ---
 
@@ -219,6 +221,7 @@ Checked the project’s sibling Hint checkouts for merged history, uncommitted f
 | Safe to retire when idle | `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` | Each tip is in the candidate. Local refs and reflog objects are available in recovery. No stashes or outstanding edits. |
 | Safe to retire as linked worktrees when idle | `hint-b1-ios-texts`, `hint-b2-touch-contrast`, `hint-b3-accessibility`, `hint-b4-history`, `hint-b5-settings-copy`, `hint-b6-failure-report`, `hint-b7-script-split`, `hint-b11-ipad-layout` | Fully merged and clean. Local extras are dependencies, builds, diagnostic logs, caches or identical mobile settings. |
 | Keep for operation | `hint-recovery`, `~/Projects/Hint`, `hint-continuation` | Active candidate, its shared Git object store, and dependencies linked from other copies. |
+| Keep for this round | `hint-today-8`, `hint-daily-8`, `hint-voice-8`, `hint-opening-8`, `hint-receipt-8`, `hint-qa-sweep`, `hint-backend-8` | Pending screenshots, native fixtures and PostgreSQL verification. |
 | Keep for comparison | `hint-ipad-fit` | Merged. Preserve its local baseline backup and capture inputs. |
 | Keep for held work | `hint-return`, `hint-analytics`, `hint-models`, `hint-db` | Unmerged work. The analytics checkout is on the collector branch. |
 | Keep local changes or exports | `hint-daily-access`, `hint-product-experience-1212`, `hint-commercial-1212`, `hint-readability` | Uncommitted changes, patch exports, notes or local output remain. |
@@ -243,3 +246,24 @@ Merge `5f57f53` joins `ccc37d3` and `e5bf6d9` under the relaxed rule. The API no
 The runner, restore checks and history index test match the corresponding files on the separate db branch. The proxy changes and the db branch itself were not merged. The backend-8 handoff reported 62 PostgreSQL cases discovered and all skipped. It did not run the restore drill. The explicit condition for return and db remains unmet.
 
 Before and after the merge, 2,391 app tests, 45 script tests, the shared build, both type checks, launch, mobile build and deferred import checks passed. The in-process run passed 305 API tests and eight build identity checks including the new health assertions. All 15 offline DB script tests and shell syntax checks passed. The socket suites and 62 PostgreSQL cases are pending. Capacitor iOS sync and asset verification matched the same 768 files and digest as iPad fit.
+
+The synced candidate built as unsigned arm64 Debug and Release for iPhone and iPad in isolated copies using cached dependencies. Both matched all 768 assets. The Release app measured 125,658,691 bytes. Debug linked the iPad layout, speech, photo, screenshot and report bridges. No external start URL was configured. Signing, a normal Swift package resolution and on-device launch remain unverified.
+
+### 13:39 · Six UI handoffs reviewed in isolation
+
+The following branches were tested together against `0f5000e`. None has been merged. The shared SE run produced 58 baseline frames, of which 57 were usable. The Mac locked before the post-change run. The local Simulator service refused the connection. No Pro Max comparisons or accepted post-change screenshots were available.
+
+| Job | Reviewed tip | Screenshot evidence |
+| --- | --- | --- |
+| Receipt | `2efa42e` | No pairs. Save, permissions and retry need both states. |
+| Voice | `2a3dcca` | No pairs. The voice controls and interruption states need captures. |
+| Daily | `097cd53` | 12 SE baselines only. Check the date strip and large text. |
+| Today | `b32981d` | 31 usable SE images from two earlier revisions. Check the previous letter and Retry. |
+| Opening | `1734a9e` | 14 SE baselines only. Check first launch, tester access and birthday errors. |
+| QA sweep | `32225c9` | Selected earlier images only. Check the Tarot question area and repeat the affected screens. |
+
+The source review found no relocation of the Today or Daily centre composition. Today uses an existing text slot. Daily changes how dates and captions fit. Astrology components and the iPad layout rules match the candidate. Screen positions still need a paired visual comparison on the SE and iPhone 18 Pro Max in both themes.
+
+The first combined run failed one of 2,444 app tests. Opening moved birthday errors into a `message` property. In the isolated copy, added `message` beside `label` and `detail` in the property scanner in `onboardingCopy.test.ts`. Kept all five languages and all assertions. A deliberately untranslated message failed the test and removing it restored the pass. Carry this test adjustment into the Opening merge if the branch still needs it.
+
+With that adjustment, 2,444 app tests, 45 scripts, both type checks, the shared and mobile builds, launch and deferred imports, 305 in-process API tests, eight in-process identity checks and 15 offline DB tests passed. Isolated unsigned arm64 Debug and Release builds matched all 769 preview assets. The actual Xcode project retains the 768 assets of `5f57f53`.
