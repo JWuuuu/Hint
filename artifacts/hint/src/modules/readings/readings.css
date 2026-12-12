@@ -1,7 +1,4 @@
-/* History — a dated archive on the shared sky.
-   One filter row, then entries that read like a journal:
-   a calendar stamp, a type cue, the saved words. Surfaces stay translucent so
-   the shell's constellation background continues behind them. */
+/* History starts with the latest saved letter, followed by totals and filters. */
 .hr-page {
   --hr-accent: #8f6c9f;
   --hr-gold: #a9844f;
@@ -39,8 +36,8 @@
   backdrop-filter: blur(16px) saturate(1.12);
 }
 
-/* Count ledger: three numbers in one band, divided by hairlines. */
-.hr-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.7rem 0 0; padding: .85rem 0; border-radius: 1.25rem; }
+/* Give the visible counters equal space, even when only one remains. */
+.hr-ledger { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 1rem 0 0; padding: .85rem 0; border-radius: 1.25rem; }
 .hr-ledger > div { min-width: 0; padding: 0 .75rem; text-align: center; }
 .hr-ledger > div + div { border-left: 1px solid var(--hr-line); }
 .hr-ledger dt { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem; color: var(--hint-muted); font-size: .6875rem; line-height: 1.4; }
@@ -72,7 +69,8 @@
 /* Entries */
 .hr-entry { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: start; gap: .85rem; padding: .95rem 1rem; border-radius: 1.2rem; color: inherit; text-decoration: none; }
 a.hr-entry:active { opacity: .7; }
-.hr-entry[data-featured="true"] { padding: 1.2rem 1.1rem; background: var(--hr-surface-strong); border-color: color-mix(in srgb, var(--hr-accent) 30%, var(--hr-line)); }
+.hr-entry[data-featured="true"] { grid-template-columns: minmax(0, 1fr) auto; padding: 1.2rem 1.1rem; background: var(--hr-surface-strong); border-color: color-mix(in srgb, var(--hr-accent) 30%, var(--hr-line)); }
+.hr-entry-date { font-size: .8125rem; color: var(--hint-muted); }
 .hr-stamp { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 2.8rem; padding-right: .75rem; border-right: 1px solid var(--hr-line); color: var(--hint-text); text-align: center; }
 .hr-stamp-day { font-family: var(--font-serif); font-size: 1.45rem; line-height: 1.05; font-variant-numeric: lining-nums; }
 .hr-stamp-month { margin-top: .15rem; color: var(--hint-muted); font-size: .625rem; line-height: 1.3; }
@@ -89,7 +87,7 @@ a.hr-entry:active { opacity: .7; }
 .hr-entry[data-featured="true"] .hr-entry-title { font-size: 1.4rem; line-height: 1.2; }
 .hr-entry-question { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--hint-muted); font-family: var(--font-serif); font-size: .875rem; font-style: italic; line-height: 1.45; }
 .hr-entry-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: var(--hint-muted); font-size: .78rem; line-height: 1.6; }
-.hr-entry[data-featured="true"] .hr-entry-text { -webkit-line-clamp: 5; font-size: .84rem; }
+.hr-entry[data-featured="true"] .hr-entry-text { display: block; white-space: nowrap; text-overflow: ellipsis; font-size: .84rem; }
 .hr-interpretation-notice { border-inline-start: 2px solid var(--hr-accent); padding-inline-start: .65rem; color: var(--hint-text); font-size: .875rem; line-height: 1.55; text-wrap: pretty; }
 .hr-panel .hr-interpretation-notice { margin: 0 0 .85rem; }
 .hr-entry-note { color: var(--hint-faint); font-size: .6875rem; line-height: 1.5; }
@@ -155,6 +153,7 @@ a.hr-entry:active { opacity: .7; }
 /* Narrow phones and large text */
 @container (max-width: 21rem) {
   .hr-entry { grid-template-columns: 3.2rem minmax(0, 1fr); gap: .7rem; padding: .85rem .85rem; }
+  .hr-entry[data-featured="true"] { grid-template-columns: minmax(0, 1fr); }
   .hr-entry-arrow { display: none; }
   .hr-entry-question-card { grid-template-columns: 3.2rem minmax(0, 1fr); }
   .hr-stamp { padding-right: .5rem; }
@@ -166,7 +165,7 @@ a.hr-entry:active { opacity: .7; }
 /* Large text: three side-by-side counters cannot hold whole words like
    "Questions", so the ledger stacks them as label-and-count rows. */
 @container (max-width: 16rem) {
-  .hr-ledger { grid-template-columns: minmax(0, 1fr); padding: .2rem 0; }
+  .hr-ledger { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); padding: .2rem 0; }
   .hr-ledger > div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem 1rem; text-align: left; }
   .hr-ledger > div + div { border-left: 0; border-top: 1px solid var(--hr-line); }
   .hr-ledger dt { justify-content: flex-start; min-width: 0; }

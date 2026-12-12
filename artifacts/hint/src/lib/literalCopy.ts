@@ -428,7 +428,6 @@ This account is stored for this browser while provider login is being wired.|本
 · Soon|· 即将推出|· Próximamente|・近日予定|· 출시 예정
 Memory|记录|Memoria|記録|기록
 Your Hint memory|你的 Hint 记录|Tu memoria de Hint|あなたのHintの記録|나의 Hint 기록
-These are shortcuts to Astrology tools. They are not saved reading records.|以下是占星工具入口，并非已保存的阅读记录。|Estos enlaces abren herramientas de astrología, no lecturas guardadas.|占星術ツールへのリンクです。保存されたリーディングではありません。|점성술 도구의 바로가기이며 저장된 리딩 기록은 아닙니다.
 Signal path|线索路径|Ruta de señales|手がかりの道|신호의 길
 Reveal is opening|正在揭示|Abriendo la revelación|公開を始めています|공개를 시작하는 중
 of|／|de|／|/
@@ -529,9 +528,9 @@ Tarot reading|塔罗解读|Lectura de tarot|タロットリーディング|타�
 HINT TAROT|HINT 塔罗|TAROT HINT|HINT タロット|HINT 타로
 YOUR READING|你的解读|TU LECTURA|あなたのリーディング|나의 리딩
 Open your own reading in Hint|在 Hint 开启你的解读|Abre tu propia lectura en Hint|Hintで自分のリーディングを始めよう|Hint에서 나만의 리딩 시작하기
-My Hint tarot reading|我的 Hint 塔罗解读|Mi lectura de tarot de Hint|私のHintタロットリーディング|나의 Hint 타로 리딩
-A reading from Hint|来自 Hint 的解读|Una lectura de Hint|Hintのリーディング|Hint의 리딩
-Share your Hint reading|分享你的 Hint 解读|Comparte tu lectura de Hint|Hintのリーディングを共有|Hint 리딩 공유하기
+My letter from Hint|我的 Hint 来信|Mi carta de Hint|Hintから届いた私の手紙|Hint가 내게 보낸 편지
+A letter from Hint|来自 Hint 的信|Una carta de Hint|Hintからの手紙|Hint에서 온 편지
+Share your letter|分享来信|Comparte tu carta|手紙を共有|편지 공유하기
 Card reflection · original English|牌卡反思 · 英文原文|Reflexión de las cartas · original en inglés|カードの振り返り・英語の原文|카드 성찰 · 영어 원문
 `);
 

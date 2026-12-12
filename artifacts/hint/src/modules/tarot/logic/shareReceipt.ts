@@ -270,10 +270,10 @@ export async function shareTarotReceipt(
       requireActive(signal);
       try {
         await Share.share({
-          title: translateText("My Hint tarot reading", language),
-          text: translateText("A reading from Hint", language),
+          title: translateText("My letter from Hint", language),
+          text: translateText("A letter from Hint", language),
           files: [uri.uri],
-          dialogTitle: translateText("Share your Hint reading", language),
+          dialogTitle: translateText("Share your letter", language),
         });
       } catch (error) {
         if (isTarotShareCancellation(error)) return "cancelled" as const;
@@ -305,7 +305,7 @@ export async function shareTarotReceipt(
   }
   if (canShareFile && webNavigator.share) {
     try {
-      await webNavigator.share({ title: translateText("My Hint tarot reading", language), files: [file] });
+      await webNavigator.share({ title: translateText("My letter from Hint", language), files: [file] });
     } catch (error) {
       if (isTarotShareCancellation(error)) return "cancelled" as const;
       throw error;

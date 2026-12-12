@@ -14,6 +14,7 @@ import { useReadingsHistory } from "./useReadingsHistory";
 import { HISTORY_RECOVERY_COPY } from "./recoveryCopy";
 import type { ReadingSummary } from "@workspace/api-client-react";
 import { getAnonId } from "../../lib/identity";
+import { getCachedDailyReceipt, getSavedOpenedDailyReceipt } from "../../lib/dailyReceipts";
 import { useLanguage, type HintLanguage } from "../../lib/i18n";
 import {
   getLocalDailyReading,
@@ -51,7 +52,7 @@ import { HistoryFilters } from "./HistoryFilters";
  * Each entry carries a date stamp, a type cue and the original saved words.
  */
 
-type HistoryReading = ReadingSummary & Pick<LocalTarotReading, "interpretationStatus"> & { savedLocally?: boolean };
+type HistoryReading = ReadingSummary & Pick<LocalTarotReading, "interpretationStatus"> & { savedLocally?: boolean; openedAt?: string };
 type HistoryTab = "all" | "tarot" | "daily" | "astrology" | "questions";
 type EntryKind = "tarot" | "daily" | "question" | "ask";
 
@@ -79,6 +80,19 @@ const KIND_ICONS: Record<EntryKind, typeof BookOpen> = { tarot: Sparkles, daily:
 
 function readingKind(reading: ReadingSummary): EntryKind {
   return reading.spreadType === "daily-pull" ? "daily" : "tarot";
+}
+
+function dailyOpeningTime(reading: ReadingSummary & { cardId?: string }, anonId: string) {
+  if (!reading.cardId || !/^daily-\d{4}-\d{2}-\d{2}$/.test(reading.id)) return;
+  const options = { anonId, dailyKey: reading.id.slice(6) };
+  const receipt = getCachedDailyReceipt("daily-card", options) ?? getSavedOpenedDailyReceipt("daily-card", options);
+  if (!receipt?.openedAt || receipt.historyExcluded || receipt.assignedCardId !== reading.cardId) return;
+  return receipt.openedAt;
+}
+
+function savedTime(reading: HistoryReading) {
+  const time = Date.parse(reading.openedAt ?? reading.createdAt);
+  return Number.isFinite(time) ? time : -Infinity;
 }
 
 function displayReading(reading: ReadingSummary, language: HintLanguage) {
@@ -109,22 +123,31 @@ function ReadingCard({
   const displayed = displayReading(reading, language);
   const kind = readingKind(reading);
   const spread = SPREAD_LABELS[reading.spreadType as SpreadType] ?? (reading.spreadType === "daily-pull" ? "Daily" : reading.spreadType);
+  const date = new Date(reading.createdAt);
+  const summary = featured
+    ? (displayed.whisper?.trim() || reading.question?.trim() || HISTORY_COPY[language].openReading).replace(/\s+/g, " ")
+    : displayed.whisper;
 
   return (
-    <Link href={`/app/readings/${reading.id}`} className="hr-entry" data-kind={kind} data-featured={featured ? "true" : undefined}>
-      <DateStamp iso={reading.createdAt} todayLabel={todayLabel} language={language} />
+    <Link href={`/app/readings/${encodeURIComponent(reading.id)}`} className="hr-entry" data-kind={kind} data-featured={featured ? "true" : undefined}>
+      {!featured && <DateStamp iso={reading.createdAt} todayLabel={todayLabel} language={language} />}
       <span className="hr-entry-body">
         <span className="hr-entry-meta">
           <KindCue kind={kind} label={t(kind === "daily" ? "readings.tab.daily" : "readings.tab.tarot")} />
-          {kind === "tarot" && <span className="hr-entry-spread"><LocalizedText text={spread} /></span>}
+          {featured && Number.isFinite(date.getTime()) && (
+            <time className="hr-entry-date" dateTime={date.toISOString()}>
+              {date.toLocaleDateString(HISTORY_LOCALES[language], { dateStyle: "medium" })}
+            </time>
+          )}
+          {kind === "tarot" && !featured && <span className="hr-entry-spread"><LocalizedText text={spread} /></span>}
           {reading.savedLocally && <span className="hr-local">{t("quality.savedLocal")}</span>}
         </span>
         <span className="hr-entry-title">{displayed.cardName}</span>
-        {reading.question && <span className="hr-entry-question"><LocalizedText text={reading.question} /></span>}
+        {!featured && reading.question && <span className="hr-entry-question"><LocalizedText text={reading.question} /></span>}
+        {summary && <span className="hr-entry-text">{summary}</span>}
         {usesGeneralCardMeanings(reading.interpretationStatus) && (
           <span className="hr-interpretation-notice">{t("tarot.flow.chat.fallback")}</span>
         )}
-        {displayed.whisper && <span className="hr-entry-text">{displayed.whisper}</span>}
         {language !== "en" && displayed.whisper && <span className="hr-entry-note">{t("quality.originalText")}</span>}
       </span>
       <ArrowUpRight size={16} className="hr-entry-arrow" aria-hidden="true" />
@@ -136,7 +159,7 @@ function tarotToSummary(reading: LocalTarotReading): HistoryReading {
   return {
     id: reading.id,
     cardName: reading.spreadLabel,
-    whisper: reading.shortAnswer,
+    whisper: reading.shortAnswer.trim() || reading.structuredReading?.overall_summary || reading.questionMeaning,
     interpretationStatus: reading.interpretationStatus,
     spreadType: reading.spreadType,
     question: reading.question,
@@ -215,7 +238,9 @@ function QuestionCard({
         </span>
         <p className="hr-entry-title">{item.question}</p>
         <p className="hr-entry-text"><LocalizedText text={item.focus} /></p>
-        <Link href={`/app/readings/${item.readingId ?? item.id}`} className="hr-open-link">{HISTORY_COPY[language].openReading}</Link>
+        <Link href={`/app/readings/${encodeURIComponent(item.readingId ?? item.id)}`} className="hr-open-link">
+          {item.readingId ? HISTORY_COPY[language].openReading : HISTORY_COPY[language].openQuestion}
+        </Link>
       </div>
     </article>
   );
@@ -234,13 +259,14 @@ function HistoryLedger({
   dailyCount: number;
   questionCount: number;
 }) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const copy = HISTORY_COPY[language];
   const stats = [
-    { id: "readings", icon: BookOpen, value: readingCount, label: copy.readings },
+    { id: "readings", icon: BookOpen, value: readingCount, label: t("readings.saved") },
     { id: "daily", icon: CalendarDays, value: dailyCount, label: copy.daily },
     { id: "questions", icon: HelpCircle, value: questionCount, label: copy.questions },
-  ];
+  ].filter(stat => stat.value > 0);
+  if (!stats.length) return null;
   return (
     <dl className="hr-ledger">
       {stats.map(({ id, icon: Icon, value, label }) => <div key={id} data-stat={id}>
@@ -349,7 +375,7 @@ function AstrologyArchiveGrid({ profile }: { profile: BirthProfile | null }) {
   return (
     <div className="hr-astro">
       <div className="astro-theme"><SavedLetters /></div>
-      <p className="hr-note"><LocalizedText text={"These are shortcuts to Astrology tools. They are not saved reading records."} /></p>
+      <p className="hr-note">{HISTORY_COPY[language].astrologyTools}</p>
       <ul className="hr-shortcuts">
         {items.map((item) => (
           <li key={item.id}>
@@ -384,7 +410,7 @@ export function ReadingsView() {
   const { data, isPending, isError, error, fetchStatus, refetch } = useReadingsHistory(anonId);
   const isPaused = fetchStatus === "paused";
   const [activeTab, setActiveTab] = useState<HistoryTab>("all");
-  const [localReadings, setLocalReadings] = useState<ReadingSummary[]>(() =>
+  const [localReadings, setLocalReadings] = useState(() =>
     listLocalDailyReadings(anonId),
   );
   const [questionHistory, setQuestionHistory] = useState<QuestionHistoryItem[]>(() =>
@@ -396,32 +422,21 @@ export function ReadingsView() {
   const [birthProfile, setBirthProfile] = useState<BirthProfile | null>(() => readBirthProfile());
   const [askHistory, setAskHistory] = useState(() => listAskHistory(anonId));
   useEffect(() => subscribeToAskHistory(() => setAskHistory(listAskHistory(anonId))), [anonId]);
-  const apiReadings = useMemo(() => (data ?? []) as ReadingSummary[], [data]);
-  const tarotHistory = useMemo(
-    () =>
-      tarotReadings
-        .map(tarotToSummary)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    [tarotReadings],
-  );
-  const dailyHistory = useMemo(
-    () =>
-      [...localReadings].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      ),
-    [localReadings],
-  );
   const readings = useMemo(() => {
     const byId = new Map<string, HistoryReading>();
-    // Detail opens the local spread first. A server summary lacks its interpretation status.
-    for (const reading of dailyHistory) byId.set(reading.id, { ...reading, savedLocally: true });
-    for (const reading of apiReadings) byId.set(reading.id, reading);
-    for (const reading of tarotHistory) byId.set(reading.id, { ...reading, savedLocally: true });
-    return [...byId.values()].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-  }, [apiReadings, dailyHistory, tarotHistory]);
+    for (const reading of data ?? []) byId.set(reading.id, reading);
+    // Detail opens local letters first. Keep their words and interpretation status here too.
+    for (const reading of localReadings) {
+      // Daily stores the calendar day at noon. Only the newest day competes for
+      // the top spot, so read its opening time once, outside the sort.
+      const openedAt = reading === localReadings[0] ? dailyOpeningTime(reading, anonId) : undefined;
+      byId.set(reading.id, { ...reading, openedAt, savedLocally: true });
+    }
+    for (const reading of tarotReadings) {
+      byId.set(reading.id, { ...tarotToSummary(reading), savedLocally: true });
+    }
+    return [...byId.values()].sort((a, b) => savedTime(b) - savedTime(a));
+  }, [anonId, data, localReadings, tarotReadings]);
   const displayedQuestionHistory = useMemo(
     () => mergeQuestionHistory(questionHistory, tarotReadings),
     [questionHistory, tarotReadings],
@@ -473,34 +488,42 @@ export function ReadingsView() {
   }, []);
 
   const nothingLoaded = readings.length === 0 && displayedQuestionHistory.length === 0 && askHistory.length === 0;
+  const showFirstLetter = !lastReading && !isPending && !isPaused && !isError;
 
   return (
     <AppScreen>
       <div className="hr-page">
-      <ScreenHeader
-        eyebrow={t("readings.eyebrow")}
-        // The page carries the name people tapped in the dock.
-        title={t("nav.history")}
-        subtitle={t("readings.subtitle")}
-        backHref="/app"
-      />
-
-      <HistoryRecoveryNotice cause={error} offline={isPaused} error={isError} onRetry={() => void refetch()} />
-
-      <HistoryFilters>
-        {historyTabs.map((tab) => (
-          <button key={tab.key} type="button" className="hr-filter" aria-pressed={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}>
-            <span>{tab.label}</span>
-            {!nothingLoaded && tab.count !== null && <span className="hr-filter-count">{tab.count}</span>}
-          </button>
-        ))}
-      </HistoryFilters>
+      <ScreenHeader title={t("nav.history")} backHref="/app" />
 
       {activeTab === "all" && lastReading && (
         <ArchiveSection id="last" title={t("readings.last")}>
           <ReadingCard reading={lastReading} language={language} todayLabel={todayLabel} featured />
         </ArchiveSection>
       )}
+      {activeTab === "all" && showFirstLetter && (
+        <div className="hr-panel hr-first-reading">
+          <Sparkles size={22} strokeWidth={1.5} aria-hidden="true" />
+          <p>{t("readings.empty")}</p>
+          <Link href="/app/tarot" className="hr-primary">{t("home.startReading")}</Link>
+        </div>
+      )}
+
+      <HistoryRecoveryNotice cause={error} offline={isPaused} error={isError} onRetry={() => void refetch()} />
+
+      {activeTab === "all" && <HistoryLedger
+        readingCount={readings.length}
+        dailyCount={dailyEntries.length}
+        questionCount={displayedQuestionHistory.length + askHistory.length}
+      />}
+
+      <HistoryFilters>
+        {historyTabs.map((tab) => (
+          <button key={tab.key} type="button" className="hr-filter" aria-pressed={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}>
+            <span>{tab.label}</span>
+            {tab.count !== null && tab.count > 0 && <span className="hr-filter-count">{tab.count}</span>}
+          </button>
+        ))}
+      </HistoryFilters>
 
       {(activeTab === "all" || activeTab === "questions") && askHistory.length > 0 && <ArchiveSection id="ask" title={t("quality.askHistory")}>
         <ol className="hr-list">{askHistory.map(conversation => <li key={conversation.id}>
@@ -537,15 +560,7 @@ export function ReadingsView() {
         </ArchiveSection>
       ) : (
         <>
-          {nothingLoaded && (isError ? (
-            <EmptyPanel>{HISTORY_RECOVERY_COPY[language].noLocal}</EmptyPanel>
-          ) : (
-            <div className="hr-panel hr-first-reading">
-              <Sparkles size={22} strokeWidth={1.5} aria-hidden="true" />
-              <p>{t("readings.empty")}</p>
-              <Link href="/app/tarot" className="hr-primary">{t("home.startReading")}</Link>
-            </div>
-          ))}
+          {nothingLoaded && isError && <EmptyPanel>{HISTORY_RECOVERY_COPY[language].noLocal}</EmptyPanel>}
 
           {earlierReadings.length > 0 && <ArchiveSection id="recent" title={t("readings.recent")}>
             <ReadingList readings={earlierReadings} language={language} todayLabel={todayLabel} empty={t("readings.recentEmpty")} />
@@ -554,12 +569,6 @@ export function ReadingsView() {
           {displayedQuestionHistory.length > 0 && <ArchiveSection id="questions" title={t("readings.questions")}>
             <QuestionList items={displayedQuestionHistory} todayLabel={todayLabel} empty={t("readings.questionsEmpty")} limit={4} />
           </ArchiveSection>}
-
-          {!nothingLoaded && <HistoryLedger
-            readingCount={readings.length}
-            dailyCount={dailyEntries.length}
-            questionCount={displayedQuestionHistory.length + askHistory.length}
-          />}
 
           {/* Astrology tools and saved letters close the archive: they are references, not entries. */}
           <ArchiveSection id="astrology" title={t("readings.tab.astrology")}>
@@ -573,7 +582,7 @@ export function ReadingsView() {
 }
 
 export function ReadingDetailView() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [location, navigate] = useLocation();
   const pathname = location.split(/[?#]/, 1)[0] ?? "";
   const readingPathIndex = pathname.indexOf("/readings/");
@@ -615,7 +624,7 @@ export function ReadingDetailView() {
             <ScreenHeader
               eyebrow={t("readings.detail")}
               title={tarotReading.spreadLabel}
-              subtitle={tarotReading.focusLabel ?? t("readings.savedTarot")}
+              subtitle={tarotReading.focusLabel ?? t("readings.tab.tarot")}
               backHref="/app/readings"
               backLabel={t("nav.history")}
               backClassName="min-h-11"
@@ -686,21 +695,22 @@ export function ReadingDetailView() {
   }
 
   if (fallbackReading) {
+    const daily = readingKind(fallbackReading) === "daily";
     return (
       <AppScreen>
         <div className="hr-page hr-detail">
         <ScreenHeader
           eyebrow={t("readings.detail")}
-          title={fallbackReading.cardName}
-          subtitle={t("readings.savedReading")}
+          title={displayReading(fallbackReading, language).cardName}
+          subtitle={t(daily ? "readings.tab.daily" : "readings.tab.tarot")}
           backHref="/app/readings"
           backLabel={t("nav.history")}
         />
         <HistoryRecoveryNotice cause={error} offline={fetchStatus === "paused"} error={isError} detail onRetry={() => void refetch()} />
         <ReadingDetailMeta
-          spreadType={String(fallbackReading.spreadType)}
-          createdAt={fallbackReading.createdAt}
-          question={fallbackReading.question ?? undefined}
+          spreadType={daily ? t("readings.tab.daily") : SPREAD_LABELS[fallbackReading.spreadType as SpreadType] ?? fallbackReading.spreadType}
+          createdAt={(dailyReading && dailyOpeningTime(dailyReading, anonId)) ?? fallbackReading.createdAt}
+          question={daily ? undefined : fallbackReading.question ?? undefined}
         />
         <div className="hr-panel" data-hero="true">
           <p className="hr-answer">{fallbackReading.whisper}</p>

@@ -41,6 +41,19 @@ const ready = async () => {
   await waitFor(() => expect(shareButton().disabled).toBe(false));
 };
 
+it.each([
+  ["en", "saved letters"],
+  ["zh", "已保存的来信"],
+  ["es", "cartas guardadas"],
+  ["ja", "保存した手紙"],
+  ["ko", "저장한 편지"],
+] as const)("points to saved letters in the %s receipt dialog, outside the printed paper", async (language, label) => {
+  localStorage.setItem("hint-language", language);
+  mount();
+  await waitFor(() => expect(screen.getByRole("dialog").querySelector("header p")?.textContent).toContain(label));
+  expect(screen.getByTestId("tarot-receipt-paper").textContent).not.toContain(label);
+});
+
 it("opens directly to the public printer and completes automatically with reduced motion", async () => {
   const view = mount();
   expect(screen.queryByRole("checkbox")).toBeNull();

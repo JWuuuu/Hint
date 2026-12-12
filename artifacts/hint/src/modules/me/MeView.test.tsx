@@ -72,6 +72,20 @@ it("opens on one sky: an invitation to add birth details, three places, and the 
   expect(screen.queryByRole("textbox", { name: /email/i })).toBeNull();
 });
 
+it.each([
+  ["en", "Saved letters"],
+  ["zh", "已保存的来信"],
+  ["es", "Cartas guardadas"],
+  ["ja", "保存した手紙"],
+  ["ko", "저장한 편지"],
+] as const)("labels the %s Profile link to saved letters without a zero count", (language, label) => {
+  state.language = language;
+  render(<MeView />);
+  const link = screen.getByRole("link", { name: new RegExp(label) });
+  expect(link.getAttribute("href")).toBe("/app/readings");
+  expect(link.textContent).not.toContain("0");
+});
+
 it("says how many letters were kept on their star and opens history", () => {
   const card = (cardId: string, name: string, orientation: "upright" | "reversed") => ({ cardId, name, orientation, positionLabel: "Now", keywords: [] });
   const reading = (id: string, question: string, createdAt: string) => ({
@@ -301,7 +315,7 @@ it("asks inside the page before clearing history, then clears once and offers a 
   // Nothing is deleted by the first tap: the page states what goes and waits for an answer.
   expect(state.deleteHistory).not.toHaveBeenCalled();
   expect(window.confirm).not.toHaveBeenCalled();
-  const question = screen.getByRole("group", { name: /Delete your readings/ });
+  const question = screen.getByRole("group", { name: /Delete your saved letters/ });
   expect(document.activeElement).toBe(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.keepHistory }));
   const confirm = screen.getByTestId("button-confirm-clear-history");
   expect(question.contains(confirm)).toBe(true);
