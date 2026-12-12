@@ -17,6 +17,11 @@ function usedPermissions(root, read, failures) {
   const keys = new Set(["NSCameraUsageDescription", "NSMicrophoneUsageDescription"]);
   for (const file of globSync("**/*.swift", { cwd: resolve(root, app), exclude: ["public/**"] })) {
     let source = read(app + "/" + file).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
+    // iOS supplies the notification prompt. Only the reminder's alert and sound
+    // request has been reviewed. Extra options or calls still need review.
+    if (file === "HintDailyReminderPlugin.swift" && source.includes("let center = UNUserNotificationCenter.current()")) {
+      source = source.replace("center.requestAuthorization(options: [.alert, .sound])", "");
+    }
     // Leave new permission requests visible until their purpose key is reviewed.
     for (const [request, key] of nativeRequests) {
       if (!source.match(request)) continue;

@@ -44,6 +44,14 @@ test("an additional usage key needs translations and a new authorization call ne
   assert.match(checkEdit(photo, text => text.replace(".addOnly", ".readWrite")), /permission review.*requestAuthorization/);
 });
 
+test("only the reviewed local reminder prompt can request alerts and sound", () => {
+  const plugin = "ios/App/App/HintDailyReminderPlugin.swift";
+  const request = "center.requestAuthorization(options: [.alert, .sound])";
+  assert.match(checkEdit(plugin, text => text.replace(".alert, .sound", ".alert, .sound, .badge")), /permission review.*requestAuthorization/);
+  assert.match(checkEdit(plugin, text => text + request), /permission review.*requestAuthorization/);
+  assert.match(checkEdit("ios/App/App/HintPhotoLibraryPlugin.swift", text => text + request), /permission review.*requestAuthorization/);
+});
+
 test("the release preflight rejects an empty Korean receipt prompt", t => {
   // Copy just the preflight inputs. Never change the checkout under test.
   const fixture = mkdtempSync(join(tmpdir(), "hint-ios-permissions-"));
