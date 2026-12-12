@@ -574,7 +574,8 @@ function CalendarJumpMenu({
                   data-saved-day={saved ? key : undefined}
                   aria-current={sameLocalDay(date, today) ? "date" : undefined}
                   aria-pressed={selected}
-                  aria-describedby={`calendar-day-${key}`}
+                  aria-label={date.toLocaleDateString(language, { dateStyle: "full" })}
+                  aria-describedby={saved ? "daily-saved-label" : undefined}
                   type="button"
                   onClick={() => onSelect(date, mode)}
                   className="relative min-h-11 rounded-[13px] font-sans text-[13px] tabular-nums transition active:scale-[0.96]"
@@ -589,9 +590,6 @@ function CalendarJumpMenu({
                   }}
                 >
                   {date.getDate()}
-                  <span hidden id={`calendar-day-${key}`}>
-                    {date.toLocaleDateString(language, { dateStyle: "full" })}{saved ? ", " + calendarCopy[language][1] : ""}
-                  </span>
                   {saved && <span aria-hidden className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-current" />}
                 </button>
               );
@@ -599,7 +597,7 @@ function CalendarJumpMenu({
           </div>
           {cells.some(date => savedDays.has(getLocalDateString(date))) && (
             <p className="mt-2 flex items-center justify-center gap-2 text-xs" style={{ color: GLASS.text }}>
-              <span aria-hidden className="size-1.5 rounded-full bg-current" />{calendarCopy[language][1]}
+              <span aria-hidden className="size-1.5 rounded-full bg-current" /><span id="daily-saved-label">{calendarCopy[language][1]}</span>
             </p>
           )}
         </>

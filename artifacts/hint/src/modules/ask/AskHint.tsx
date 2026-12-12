@@ -80,7 +80,7 @@ export function AskHint() {
   const starters = [t("ask.starter.1"), t("ask.starter.2"), t("ask.starter.3")];
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center"
+    <div className="hint-ask flex h-full min-h-0 w-full flex-col items-center"
       onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setKeyboardOpen(true); }}
       onBlurCapture={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setKeyboardOpen(false); }}>
       <div ref={layoutRef} className="flex h-full min-h-0 w-full max-w-[42rem] flex-col overflow-y-auto">
@@ -117,6 +117,7 @@ export function AskHint() {
         {/* Scrollable thread */}
         <div
           ref={scrollRef}
+          role="region" aria-label={t("module.ask.title")}
           className="hint-app-scroll flex-1 scroll-pb-12 space-y-8 px-5 py-6"
         >
           {empty ? (
@@ -176,7 +177,7 @@ export function AskHint() {
                       }}
                     >
                       <span>{starter}</span>
-                      <Sparkles size={14} style={{ color: GOLD.ink }} />
+                      <Sparkles aria-hidden size={14} style={{ color: GOLD.ink }} />
                     </button>
                   ))}
                 </div>
@@ -208,6 +209,7 @@ export function AskHint() {
 
           {chat.isThinking && (
             <motion.div
+              role="status"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               className="flex items-center gap-3 py-1"

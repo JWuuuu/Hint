@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import { useHintPreferences } from "./preferences";
 import { addNativeAppStateListener } from "./mobile/appLifecycle";
@@ -43,7 +43,7 @@ export function MotionPolicyProvider({ children }: { children: ReactNode }) {
       .catch(() => { /* Browser visibility remains available without a native bridge. */ });
     return () => { disposed = true; void remove?.(); };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.hintReduceMotion = String(reduced);
     document.documentElement.dataset.hintMotionPaused = String(!pageVisible);
   }, [reduced, pageVisible]);

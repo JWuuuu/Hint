@@ -1373,7 +1373,8 @@ function DailyHintSection({
               onClick={revealDailyCard}
               disabled={revealed || revealing}
               className="hint-pressable hint-tap-sparkle mx-auto block rounded-[20px] outline-none transition-transform duration-200 hover:translate-y-[-2px] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--hint-aqua)_80%,white)]"
-              aria-label={revealed ? `Daily tarot card: ${report.card.cardName}` : "Tap to open today's sky card"}
+              aria-label={revealed ? `${translateText("Today's tarot card", report.language)}: ${report.card.cardName}`
+                : translateText("Reveal today's Hint card", report.language)}
             >
               <ThemeAwareDailyCard report={report} revealed={revealed} revealing={revealing} />
             </button>
@@ -1392,7 +1393,7 @@ function DailyHintSection({
                     "linear-gradient(135deg, color-mix(in srgb, var(--hint-surface) 82%, transparent), color-mix(in srgb, var(--hint-rose, #cf4f92) 14%, transparent))",
                   boxShadow: "0 14px 28px rgba(31,25,34,0.10)",
                 }}
-                aria-label="Tap to open today's sky card"
+                aria-label={translateText("Reveal today's Hint card", report.language)}
               >
                 {revealing && (
                   <span
@@ -2225,6 +2226,7 @@ function TodayAppHeader({
   language: string;
   profileName?: string | null;
 }) {
+  const { t } = useLanguage();
   return (
     <motion.header
       initial={{ opacity: 0, y: 10 }}
@@ -2245,7 +2247,7 @@ function TodayAppHeader({
       </div>
       <Link
         href="/app/profile"
-        aria-label="Open profile"
+        aria-label={t("nav.me")}
         onPointerDown={() => triggerFeedback("select")}
         className="hint-liquid-panel hint-pressable hint-tap-sparkle grid size-11 shrink-0 place-items-center rounded-full font-serif text-[17px] leading-none active:scale-95"
         style={{ color: "var(--hint-text)" }}
@@ -2737,12 +2739,13 @@ export function ReferenceDailyRevealOverlay({
       className="hint-daily-reveal-scroll fixed inset-0 z-[200] overflow-x-hidden overflow-y-auto px-5 pb-[calc(1.1rem+var(--hint-safe-bottom))] pt-[calc(1.35rem+var(--hint-safe-top))] outline-none"
       data-testid="home-daily-reveal"
       data-review-controls={import.meta.env.DEV && reviewControls ? "true" : undefined}
-      aria-label={`${translateText("Today's tarot card", report.language)}: ${report.card.cardName}`}
+      aria-label={flipped ? `${translateText("Today's tarot card", report.language)}: ${report.card.cardName}`
+        : translateText("Today's tarot card", report.language)}
       initial={reduced ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.28, ease: "easeOut" }}
     >
-      <DialogTitle className="sr-only">{report.card.cardName}</DialogTitle>
+      <DialogTitle className="sr-only">{flipped ? report.card.cardName : translateText("Today's tarot card", report.language)}</DialogTitle>
       <div
         aria-hidden
         className="fixed inset-0"
@@ -2788,6 +2791,13 @@ export function ReferenceDailyRevealOverlay({
       >
         <ArrowLeft size={20} strokeWidth={1.8} />
       </button>
+      <div className="absolute z-20 left-1/2 top-[calc(var(--hint-safe-top)+0.1rem)] -translate-x-1/2">
+        <HintGuideSlot priority={210}
+          delivery={delivery.slot}
+          context={dailyGuideContext({ ready: !revealing, revealed: detailsReady, opening: fresh && !detailsReady, error: saveError })}
+          className="h-[72px] w-[72px]" />
+      </div>
+
       <button
         type="button"
         aria-label={t(saved ? "quality.savedLocal" : saveError ? "quality.saveRetry" : "quality.saveCollection")}
@@ -2810,13 +2820,6 @@ export function ReferenceDailyRevealOverlay({
       >
         {saved ? <Check size={18} strokeWidth={1.7} /> : <Bookmark size={18} strokeWidth={1.7} />}
       </button>
-
-      <div className="absolute z-20 left-1/2 top-[calc(var(--hint-safe-top)+0.1rem)] -translate-x-1/2">
-        <HintGuideSlot priority={210}
-          delivery={delivery.slot}
-          context={dailyGuideContext({ ready: !revealing, revealed: detailsReady, opening: fresh && !detailsReady, error: saveError })}
-          className="h-[72px] w-[72px]" />
-      </div>
 
       <motion.div
         className="relative z-10 mx-auto flex min-h-full w-full max-w-[430px] flex-col items-center text-center"
@@ -2919,7 +2922,9 @@ export function ReferenceDailyRevealOverlay({
             disabled={revealing || delivery.active || flipped}
             onClick={handleFlipCard}
             className="hint-pressable relative z-10 h-full w-full rounded-[20px] border-0 bg-transparent p-0 text-left disabled:cursor-default"
-            aria-label={flipped ? `${report.card.cardName} revealed` : "Today's tarot card is turning"}
+            aria-label={flipped ? report.card.cardName : translateText(
+              revealing || delivery.active ? "Opening Today’s Hint" : "Reveal Today’s Hint", report.language,
+            )}
           >
             <motion.div
               className="relative h-full w-full"

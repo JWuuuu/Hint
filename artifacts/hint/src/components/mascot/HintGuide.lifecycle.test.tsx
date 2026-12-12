@@ -43,6 +43,8 @@ it.each(['greeting','reduced motion'])('keeps hidden welcome actions out of focu
   await waitFor(()=>expect(welcome.dataset.phase).toBeDefined());
   const begin=view.getByTestId('button-start-onboarding'),profiles=welcome.querySelector('summary')!;
   expect(welcome.dataset.actions).toBe('waiting');
+  expect(view.getAllByRole('button', {name:'Hint'})).toHaveLength(1);
+  expect(view.getByTestId('hint-guide-layer').getAttribute('aria-hidden')).toBe('true');
   expect(view.getByRole('button',{name:'Skip intro'}).closest('[inert]')).toBeNull();
   expect(begin.closest('[inert]')).not.toBeNull();
   expect(profiles.closest('[inert]')).not.toBeNull();

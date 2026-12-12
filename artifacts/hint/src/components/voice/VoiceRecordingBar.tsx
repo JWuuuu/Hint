@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { barHeight, pushLevel } from "../../lib/voiceLevel";
+import { useMotionPolicy } from "../../lib/motionPolicy";
 import "./voice-recording-bar.css";
 
 /** Marks across the wave; with the tick below the bar shows about 3.5 seconds of sound. */
@@ -25,11 +26,16 @@ type Props = Omit<WaveProps, "label" | "className"> & {
 
 /** The sound wave alone: quiet is a dot, a voice is a bar, the newest sound enters at the right. */
 export function VoiceWave({ status, subscribeLevel, label, className = "" }: WaveProps) {
+  const { reduced, pageVisible } = useMotionPolicy();
+  const moving = status === "listening" && !reduced && pageVisible;
   const [history, setHistory] = useState(quiet);
   const peak = useRef(0), held = useRef(0), fresh = useRef(false);
-  useEffect(() => subscribeLevel(level => { peak.current = Math.max(peak.current, level); fresh.current = true; }), [subscribeLevel]);
   useEffect(() => {
-    if (status !== "listening") return;
+    if (reduced || !pageVisible) return;
+    return subscribeLevel(level => { peak.current = Math.max(peak.current, level); fresh.current = true; });
+  }, [reduced, pageVisible, subscribeLevel]);
+  useEffect(() => {
+    if (!moving) return;
     const timer = setInterval(() => {
       // Capture routes report 10 to 20 times a second. A tick with no new sample
       // fades the last one instead of dropping to a dot between two loud samples.
@@ -38,7 +44,7 @@ export function VoiceWave({ status, subscribeLevel, label, className = "" }: Wav
       setHistory(previous => pushLevel(previous, held.current, WAVE_MARKS));
     }, WAVE_TICK_MS);
     return () => clearInterval(timer);
-  }, [status]);
+  }, [moving]);
   return <div className={`hint-voice-wave ${className}`} data-status={status} role="img" aria-label={label}>
     {history.map((level, index) => <span key={index} data-voice-mark style={{ height: `${barHeight(level, MAX_BAR)}px` }} />)}
   </div>;

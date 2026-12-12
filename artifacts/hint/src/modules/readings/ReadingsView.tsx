@@ -650,13 +650,13 @@ export function ReadingDetailView() {
                           {image ? (
                             <img
                               src={image}
-                              alt={card.name}
+                              alt=""
                               className={`h-full w-full object-contain ${card.orientation === "reversed" ? "rotate-180" : ""}`}
                             />
                           ) : null}
                         </div>
                         <p className="hr-drawn-card-position">{card.positionLabel}</p>
-                        <p className="hr-drawn-card-name">{card.name}</p>
+                        <p className="hr-drawn-card-name">{card.name}<span className="sr-only">, {t(`tarot.flow.chat.${card.orientation}`)}</span></p>
                       </div>
                     );
                   })}

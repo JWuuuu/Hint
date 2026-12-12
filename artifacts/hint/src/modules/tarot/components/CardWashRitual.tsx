@@ -586,7 +586,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
       <div
         ref={tableRef}
         data-testid="tarot-wash-table"
-        role="application"
+        role="group"
         aria-label={t("tarot.flow.wash.aria")}
         tabIndex={stage === "washing" ? 0 : -1}
         className={`relative z-10 mt-3 touch-none overflow-hidden rounded-[32px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7b5b91]/55 ${
@@ -641,7 +641,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
             <div className="pointer-events-none absolute inset-[4%] rounded-full border opacity-25" style={{ borderColor: theme.tableRingColor }} />
           </>
         )}
-        <div className="pointer-events-none absolute inset-0">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         {ritualCards.map((card, index) => {
           const fullDeck = getIntroDeckTransform(index, ritualCards.length, introStep);
           const introCardsAreSmall = introStep === "stack" || introStep === "spread" || introStep === "closing";
@@ -718,7 +718,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
       </div>
 
       <Dialog open={showDeckNote} onOpenChange={setShowDeckNote}><DialogContent onCloseAutoFocus={event=>{event.preventDefault();deckNoteButton.current?.focus({preventScroll:true});}} className="max-h-[80dvh] overflow-y-auto"><DialogTitle>{deckCopy.title}</DialogTitle><DialogDescription>{deckCopy.body}</DialogDescription>{reduceMotion&&<p className="text-sm leading-relaxed">{deckCopy.reduced}</p>}</DialogContent></Dialog>
-      <div className="absolute inset-x-4 bottom-[calc(var(--hint-safe-bottom)+0.8rem)] z-30 mx-auto max-w-[24rem]">
+      <div data-ritual-actions className="absolute inset-x-4 bottom-[calc(var(--hint-safe-bottom)+0.8rem)] z-30 mx-auto max-w-[24rem]">
         {stage === "washing" && <button type="button" data-testid="tarot-deck-choice-note" ref={deckNoteButton} className={`mx-auto mb-1 flex min-h-11 w-full items-center justify-center rounded-xl px-3 text-center text-[11px] leading-relaxed underline underline-offset-4 ${lightSurface?"bg-[var(--room-panel,#fbf7f1)]/85 text-[var(--room-body,#67516c)]":"bg-[#281d35]/90 text-[#f4e5ef]"}`} onClick={()=>setShowDeckNote(true)}>{deckCopy.short}</button>}
         {stage === "washing" && onAutoWash ? (
           <button

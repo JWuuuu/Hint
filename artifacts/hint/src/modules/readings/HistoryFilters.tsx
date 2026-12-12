@@ -59,12 +59,14 @@ export function HistoryFilters({ children }: { children: ReactNode }) {
     if (target) reveal(target);
   };
 
+  const previousButton = <button type="button" className="hr-filter-edge" data-direction="previous" aria-label={copy.previousFilters} onClick={() => move("previous")}><ChevronLeft size={18} aria-hidden="true" /></button>;
   return <div className="hr-filter-strip" data-controls-below={edges.below && (edges.previous || edges.next) ? "true" : undefined}>
+    {edges.previous && !edges.below && previousButton}
     <div ref={row} className="hr-filters" role="group" aria-label={copy.filter} onScroll={measure}
       onFocus={event => { if (event.target.matches(".hr-filter")) reveal(event.target); }}>
       {children}
     </div>
-    {edges.previous && <button type="button" className="hr-filter-edge" data-direction="previous" aria-label={copy.previousFilters} onClick={() => move("previous")}><ChevronLeft size={18} aria-hidden="true" /></button>}
+    {edges.previous && edges.below && previousButton}
     {edges.next && <button type="button" className="hr-filter-edge" data-direction="next" aria-label={copy.nextFilters} onClick={() => move("next")}><ChevronRight size={18} aria-hidden="true" /></button>}
   </div>;
 }

@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MotionPolicyProvider } from "../../lib/motionPolicy";
 import { VoiceRecordingBar, WAVE_MARKS, WAVE_TICK_MS } from "./VoiceRecordingBar";
 
 const labels = { listening: "Listening", starting: "Getting the microphone ready", processing: "Turning your voice into text", cancel: "Cancel voice input", confirm: "Use these words" };
@@ -16,6 +17,20 @@ it("starts as a row of dots and names what it is doing", () => {
   expect(screen.getByRole("img", { name: "Listening" })).toBeTruthy();
   expect(heights()).toHaveLength(WAVE_MARKS);
   expect(new Set(heights())).toEqual(new Set(["3px"]));
+});
+
+it("keeps voice actions available without animating levels under Reduce Motion", () => {
+  const levels = vi.fn(() => () => {});
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  try {
+    render(<MotionPolicyProvider><VoiceRecordingBar status="listening" subscribeLevel={levels}
+      onCancel={vi.fn()} onConfirm={vi.fn()} labels={labels} /></MotionPolicyProvider>);
+    expect(screen.getByRole("img", { name: labels.listening })).toBeTruthy();
+    expect(screen.getByRole("button", { name: labels.confirm }).matches(":disabled")).toBe(false);
+    expect(levels).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it("grows a bar at the right edge when a voice arrives and slides it left", () => {

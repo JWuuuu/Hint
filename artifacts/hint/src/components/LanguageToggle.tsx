@@ -97,6 +97,7 @@ export function LanguageToggle({ className = "", compact = false, menuPlacement 
                 key={option.code}
                 type="button"
                 role="option"
+                lang={option.htmlLang}
                 aria-selected={selected}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => chooseLanguage(option.code)}

@@ -238,15 +238,15 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
       <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started || error ? "subtitle" : "preparing")}</DialogDescription></div></header>
       <div className="receipt-share-body">
         {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onPointerDown={event => { if (event.pointerType !== "mouse") skipPrinting(true); }} onClick={() => skipPrinting()}>{text("skipAnimation")}</button>}
-        {canRead && <button type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
-        <div className="receipt-share-scroll">
+        {canRead && <button type="button" className="receipt-share-skip" aria-expanded={showReading} aria-controls="receipt-share-content" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
+        <div id="receipt-share-content" className="receipt-share-scroll">
           <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")} style={showReading ? { display: "none" } : undefined}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
           {showReading && model && <ReceiptReadingLetter model={model} />}
           {error && <div className="receipt-share-error" role="alert"><p>{text(error)}</p><button ref={retryButton} type="button" disabled={status === "busy" || ((error === "shareError" || error === "saveError" || error === "savePermission") && (!currentImage || !printed))} onClick={() => { if (error === "shareError") void share(); else if (error === "saveError" || error === "savePermission") void save(); else setAttempt(value => value + 1); }}>{text("tryAgain")}</button></div>}
         </div>
       </div>
       {started && !printed && !error && <p className="sr-only" role="status">{text("printing")}</p>}
-      <footer className="receipt-share-footer" aria-hidden={!printed} style={{ visibility: printed ? "visible" : "hidden" }}>
+      <footer className="receipt-share-footer" inert={!printed} aria-hidden={!printed} style={{ visibility: printed ? "visible" : "hidden" }}>
         {footerMessage && <p role="status">{footerMessage}</p>}
         <div ref={setActionsRow} data-stacked={actionsStacked ? "true" : undefined}><button type="button" disabled={!started || status === "busy"} onClick={replay}><RotateCcw size={16} aria-hidden="true" />{text("replay")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void save()}><Download size={16} aria-hidden="true" />{text("save")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void share()}><Share2 size={16} aria-hidden="true" />{text("share")}</button></div>
       </footer>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion } from "../../../lib/quietMotion";
+import { receiptCardName } from "../logic/receiptCopy";
 import type { RitualCard } from "../logic/createHiddenDeck";
 import { getTarotCardImage, type TarotCardArtId } from "../logic/cardImageMap";
 import type { TarotCardBackId, TarotCardBackStyle } from "../logic/cardBacks";
@@ -63,7 +64,7 @@ export function ReadingReveal({
   onContinue,
   onReveal,
 }: ReadingRevealProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
   const localizedPositionLabels = t(
     `tarot.spread.${spread.id}.positionLabels`,
@@ -157,7 +158,7 @@ export function ReadingReveal({
   return (
     <section data-review-background={backgroundId} className="tarot-review relative h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--hint-safe-bottom)+2rem)] pt-[calc(var(--hint-safe-top)+5.25rem)] text-center text-[var(--room-ink,#332d45)]">
       <div className="absolute inset-0" style={{ background: pageOverlay }} />
-      <div className={`pointer-events-none absolute inset-0 ${starClassName}`} />
+      <div aria-hidden className={`pointer-events-none absolute inset-0 ${starClassName}`} />
       <div className="pointer-events-none absolute inset-x-0 top-[18%] mx-auto h-[58%] max-w-5xl rounded-full blur-3xl" style={{ background: "color-mix(in srgb, var(--hint-rose, #f0b6cf) 12%, transparent)" }} />
       <motion.div
         aria-hidden
@@ -185,7 +186,7 @@ export function ReadingReveal({
       />
 
       <div className="relative z-30 mx-auto mb-7 max-w-3xl sm:mb-9">
-        <p className="font-serif text-[30px] leading-tight text-[var(--room-ink,#332d45)]">{title}</p>
+        <h1 aria-live="polite" className="font-serif text-[30px] leading-tight text-[var(--room-ink,#332d45)]">{title}</h1>
         <p className="mt-3 font-sans text-sm text-[var(--room-body,#746276)]">{subtitle}</p>
         <div className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-full border border-[#d8b96e]/30 bg-[var(--room-panel,#fff)]/48 px-3 py-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--room-body,#756777)] shadow-[0_8px_22px_rgba(86,62,92,0.08)] backdrop-blur-md">
           <span className="text-[var(--room-body,#9a7442)]">
@@ -214,12 +215,13 @@ export function ReadingReveal({
           const revealed = revealedIds.includes(card.visualId);
           const label =
             localizedPositionLabels[index] ?? getSpreadPositionLabel(spread, index);
+          const name = revealed ? receiptCardName(card.cardId, index, language) : "";
           const canReveal = !autoReveal && !revealed && readyToReveal;
           const isNextAutoCard = autoReveal && !revealed && revealedIds.length === index;
           return (
             <motion.div
               key={card.visualId}
-              layoutId={`spread-card-${card.visualId}`}
+              layoutId={reduceMotion ? undefined : `spread-card-${card.visualId}`}
               initial={{ opacity: 0, y: 18, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={
@@ -228,7 +230,9 @@ export function ReadingReveal({
                   : { delay: index * 0.08, type: "spring", stiffness: 165, damping: 23 }
               }
               className={`relative grid justify-items-center gap-3 text-center ${canReveal ? "cursor-pointer" : ""}`}
-              onClick={canReveal ? () => onReveal(card.visualId) : undefined}
+              onClick={canReveal ? (event) => {
+                if (!(event.target as Element).closest("button")) onReveal(card.visualId);
+              } : undefined}
             >
               <motion.div
                 animate={{
@@ -276,19 +280,15 @@ export function ReadingReveal({
                   cardBackId={cardBackId}
                   cardArtId={cardArtId}
                   positionLabel={label}
-                  ariaLabel={
-                    revealed
-                      ? undefined
-                      : t("tarot.flow.reveal.faceDown").replace(
-                          "{position}",
-                          label,
-                        )
-                  }
+                  onClick={canReveal ? () => onReveal(card.visualId) : undefined}
+                  ariaLabel={revealed
+                    ? `${label}, ${name}, ${t(`tarot.flow.chat.${card.orientation}`)}`
+                    : t("tarot.flow.reveal.faceDown").replace("{position}", label)}
                   showFrontCaption={false}
                   className={cardSizeClass}
                 />
               </motion.div>
-              <div className="grid justify-items-center gap-1.5">
+              <div aria-hidden="true" className="grid justify-items-center gap-1.5">
                 <p className="max-w-[7rem] rounded-[14px] border border-[#7b5b91]/14 bg-[var(--room-panel,#fff)]/52 px-3 py-1.5 text-center font-sans text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-[var(--room-body,#6d5d70)] text-balance shadow-[0_6px_18px_rgba(83,65,92,0.06)] [overflow-wrap:anywhere]">
                   {label}
                 </p>

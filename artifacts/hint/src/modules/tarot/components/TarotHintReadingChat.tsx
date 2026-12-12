@@ -381,6 +381,7 @@ function toApiCardDraw(card: RitualCard, index: number, spread: SpreadChoice): T
 }
 
 type CardDetailPreviewProps = {
+  spreadId: string;
   cards: RitualCard[];
   reading: StructuredTarotReading;
   activeIndex: number;
@@ -395,6 +396,7 @@ type CardDetailPreviewProps = {
 };
 
 function CardDetailPreview({
+  spreadId,
   cards,
   reading,
   activeIndex,
@@ -407,6 +409,7 @@ function CardDetailPreview({
   onClose,
   onReturnFocus,
 }: CardDetailPreviewProps) {
+  const { language } = useLanguage();
   const [zoom, setZoom] = useState(1);
   const zoomValue = useMotionValue(1);
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
@@ -414,6 +417,8 @@ function CardDetailPreview({
   const card = cards[activeIndex];
   const interpretation = reading.cards[activeIndex];
   const cardCount = cards.length;
+  const position = language === "en" ? interpretation?.position : receiptPosition(spreadId, activeIndex, language);
+  const cardName = card && (language === "en" ? card.name : receiptCardName(card.cardId, activeIndex, language));
 
   function selectCard(index: number) {
     zoomValue.jump(1);
@@ -460,9 +465,9 @@ function CardDetailPreview({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogSurface asChild aria-label={card.name} aria-describedby={undefined} onCloseAutoFocus={onReturnFocus}>
+    <DialogSurface asChild aria-label={cardName} aria-describedby={undefined} onCloseAutoFocus={onReturnFocus}>
     <motion.div
-      className="absolute inset-0 z-[75] flex flex-col overflow-hidden"
+      className="tarot-card-detail absolute inset-0 z-[75] flex flex-col overflow-hidden"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -491,7 +496,7 @@ function CardDetailPreview({
           <p className="font-sans text-[11px] uppercase tracking-[0.26em] text-[color:var(--tarot-page-muted,#9c7891)]">
             {t("tarot.flow.chat.cardPreview")}
           </p>
-          <DialogTitle asChild><p className="mt-0.5 [overflow-wrap:anywhere] font-serif text-[19px] leading-tight text-[color:var(--tarot-page-ink,#342940)]">{card.name}</p></DialogTitle>
+          <DialogTitle asChild><p className="mt-0.5 [overflow-wrap:anywhere] font-serif text-[19px] leading-tight text-[color:var(--tarot-page-ink,#342940)]">{cardName}</p></DialogTitle>
         </div>
         <span className="grid h-11 w-11 place-items-center font-sans text-[11px] tabular-nums text-[color:var(--tarot-page-muted,#8b7a88)]">
           {activeIndex + 1}/{cardCount}
@@ -556,7 +561,7 @@ function CardDetailPreview({
               cardBackId={cardBackId}
               cardArtId={cardArtId}
               positionLabel={interpretation.position}
-              ariaLabel={`${interpretation.position}, ${card.name}, ${t(`tarot.flow.chat.${card.orientation}`)}`}
+              ariaLabel={`${position}, ${cardName}, ${t(`tarot.flow.chat.${card.orientation}`)}`}
               showFrontCaption={false}
               className="!h-[300px] !w-[188px] min-[410px]:!h-[340px] min-[410px]:!w-[212px]"
             />
@@ -1119,6 +1124,7 @@ export function TarotHintReadingChat({
       <AnimatePresence>
         {saveNotice && (
           <motion.div
+            role="status"
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -1226,7 +1232,9 @@ export function TarotHintReadingChat({
                         {visualCard ? <TarotCardVisual card={visualCard} faceDown={false} revealed instantReveal compact
                           backStyle={backStyle} cardBackId={cardBackId} cardArtId={cardArtId} positionLabel={card.position}
                           ariaLabel={formatChatCopy(t("tarot.flow.chat.previewCardAria"), {
-                            position: card.position, card: card.card_name, orientation: t(`tarot.flow.chat.${card.orientation}`),
+                            position: language === "en" ? card.position : receiptPosition(spread.id, index, language),
+                            card: language === "en" ? card.card_name : receiptCardName(visualCard.cardId, index, language),
+                            orientation: t(`tarot.flow.chat.${card.orientation}`),
                           })}
                           showFrontCaption={false}
                           onClick={() => {
@@ -1396,6 +1404,7 @@ export function TarotHintReadingChat({
       <AnimatePresence>
         {cardPreviewIndex !== null ? (
           <CardDetailPreview
+            spreadId={spread.id}
             cards={selectedCards}
             reading={reading}
             activeIndex={cardPreviewIndex}

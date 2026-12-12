@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { useHintPreferences } from "../../../lib/preferences";
+import { useLanguage } from "../../../lib/i18n";
+import { useMotionPolicy } from "../../../lib/motionPolicy";
 import type { RitualCard } from "../logic/createHiddenDeck";
 import type { TarotCardArtId } from "../logic/cardImageMap";
 import {
@@ -129,18 +130,18 @@ export function TarotCardVisual({
   reduceMotion: motionPreference,
   onClick,
 }: TarotCardVisualProps) {
-  const { preferences } = useHintPreferences();
-  const reduceMotion = motionPreference ?? preferences.reduceMotion;
+  const { t } = useLanguage();
+  const { reduced } = useMotionPolicy();
+  const reduceMotion = reduced || motionPreference;
   const isFront = Boolean(card && (revealed || card.revealed) && !faceDown);
   const accessibleLabel = ariaLabel ?? (isFront && card
-    ? `${card.name}, ${card.orientation === "reversed" ? "reversed" : "upright"}`
-    : "Face-down tarot card");
+    ? `${card.name}, ${t(`tarot.flow.chat.${card.orientation}`)}`
+    : t("tarot.flow.design.cardBack"));
+  const Card = onClick ? motion.button : motion.div;
 
   return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick}
+    <Card
+      {...(onClick ? { type: "button" as const, onClick } : { role: "img" })}
       aria-label={accessibleLabel}
       aria-pressed={pressed}
       aria-controls={ariaControls}
@@ -189,6 +190,6 @@ export function TarotCardVisual({
           </div>
         )}
       </motion.div>
-    </motion.button>
+    </Card>
   );
 }

@@ -599,7 +599,9 @@
 [data-hint-reduce-motion="true"] *::before,
 [data-hint-reduce-motion="true"] *::after {
   animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
   transition-duration: 0.001ms !important;
 }

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LanguageProvider } from "../../lib/i18n";
+import { LANGUAGE_OPTIONS, LanguageProvider } from "../../lib/i18n";
 import { MotionPolicyProvider } from "../../lib/motionPolicy";
 import { getAnonId } from "../../lib/identity";
 import { getDailyReport } from "../home/data/dailyReport";
@@ -40,6 +40,23 @@ const ready = async () => {
   expect(screen.queryByRole("button", { name: "Tap to reveal" })).toBeNull();
   await waitFor(() => expect(shareButton().disabled).toBe(false));
 };
+
+it.each(LANGUAGE_OPTIONS)("names the receipt, reading view and sharing controls in $code", async ({ code }) => {
+  localStorage.setItem("hint-language", code);
+  mount();
+  const label = (key: Parameters<typeof receiptText>[1]) => receiptText(code, key);
+  expect(screen.getByRole("dialog", { name: label("title") })).toBeTruthy();
+  const back = screen.getByRole("button", { name: label("close") });
+  const read = await screen.findByRole("button", { name: label("readLetter") });
+  expect(back.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  for (const key of ["replay", "save", "share"] as const) {
+    expect(screen.getByRole("button", { name: label(key) })).toBeTruthy();
+  }
+  fireEvent.click(read);
+  expect(screen.getByRole("button", { name: label("showReceipt"), expanded: true })).toBeTruthy();
+  expect(screen.getByTestId("receipt-reading-letter").lang).toBe(code);
+  expect(screen.queryAllByRole("button", { name: "" })).toHaveLength(0);
+});
 
 it("opens directly to the public printer and completes automatically with reduced motion", async () => {
   const view = mount();

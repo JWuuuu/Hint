@@ -103,6 +103,7 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
               cancel: t("tarot.voice.cancel"), confirm: t("tarot.voice.confirm") }} /> : <>
             <textarea
               ref={taRef}
+              aria-label={t("module.ask.title")}
               rows={1}
               value={text}
               onChange={(e) => setText(e.target.value)}

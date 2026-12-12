@@ -2,6 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import App from "./App";
+import { TESTER_INVITE_COPY } from "./components/app/TesterInviteGate";
+import { LANGUAGE_OPTIONS } from "./lib/i18n";
+import { translateText } from "./lib/LocalizedText";
 import { configureApiClient } from "./lib/api";
 import { getAnonId, initializeLocalIdentity, startIdentityCoordination } from "./lib/identity";
 import { captureTesterInviteFromUrl } from "./lib/deviceSession";
@@ -70,6 +73,8 @@ async function openApp(path = "/app") {
   const click = (id: string) => fireEvent.click(screen.getByTestId(id));
   const enter = (id: string, value: string) => fireEvent.change(screen.getByTestId(id), { target: { value } });
 
+  const language = LANGUAGE_OPTIONS.find(option => option.htmlLang === document.documentElement.lang)!.code;
+  expect(screen.getByRole("button", { name: translateText("Begin", language) })).toBe(screen.getByTestId("button-start-onboarding"));
   click("button-start-onboarding");
   const connect = await screen.findByTestId("button-tester-connect") as HTMLButtonElement;
   await waitFor(() => expect(connect.disabled).toBe(false));
@@ -79,6 +84,22 @@ async function openApp(path = "/app") {
   expect(calls).toEqual([]);
   return { view, calls, enter, click, owner };
 }
+
+it.each(LANGUAGE_OPTIONS)("names the opening and tester controls in $code, including an invalid code", async ({ code, htmlLang }) => {
+  localStorage.setItem("hint-language", code);
+  const { click, enter } = await openApp();
+  const copy = TESTER_INVITE_COPY[code];
+  expect(document.documentElement.lang).toBe(htmlLang);
+  const field = screen.getByRole("textbox", { name: copy.label });
+  const connect = screen.getByRole("button", { name: copy.connect });
+  expect(field.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole("button", { name: copy.notNow })).toBeTruthy();
+  // Refused invites are remembered across screen visits.
+  enter("input-tester-code", "TEST-" + code.toUpperCase());
+  click("button-tester-connect");
+  await waitFor(() => expect(field.getAttribute("aria-invalid")).toBe("true"));
+  expect(document.getElementById(field.getAttribute("aria-describedby")!)?.textContent).toBe(copy.invalid);
+});
 
 it("opens recovery without spending the invite and keeps the code when cancelled", async () => {
   vi.stubEnv("VITE_HINT_RECOVERY", "1");
