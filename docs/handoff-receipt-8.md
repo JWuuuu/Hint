@@ -1,8 +1,10 @@
 # Receipts and sharing
 
-The local branch `job/receipt-8-1212` starts at `22dd694`. Commit `2037edf` contains the fixes and regression tests. Scan App Features owns integration.
+The local branch `job/receipt-8-1212` starts at `22dd694`. Commits `2037edf` and `d8f4ecd` contain the fixes and regression tests.
 
-**Private demo estimate** was 7.5/10 in [the prior review](quality-goal.md). The fixes and automated checks support a provisional 8/10. Visual acceptance and native permission checks are still open.
+**Scan App Features can merge this branch now.** The simulator review is complete. Please keep the signed-phone checks below on the demo checklist.
+
+**Private demo estimate** was 7.5/10 in [the prior review](quality-goal.md). After the fixes, native Simulator review and local tests, the estimate is 8/10. Native permission changes still need a signed phone.
 
 ## Changes
 
@@ -24,11 +26,17 @@ Angelina's paper, illustrations, export layout, timing and card images are uncha
 | Mobile build and Capacitor iOS copy | Passed. The 768 bundled files matched. The build emitted source map and chunk size warnings. |
 | Native sources | iOS release preflight, project lint and Swift type check of the updated Photos plugin against the arm64 iOS 27.2 Simulator SDK passed. |
 
-## Simulator review pending
+## Simulator review
 
-The Mac locked before the receipt capture run. No new receipt screenshots have been reviewed. The isolated mobile fixtures in `tmp/screens/before` and `tmp/screens/after` are ready for the shared Xcode runner. A temporary component smoke test completed all ten fixture states with stubbed image preparation. That check supplies no visual evidence.
+[Open the 56 before and after pairs](receipt-8/README.md). The 112 iOS app window captures cover seven states on iPhone SE and iPhone 18 Pro Max in light and dark at standard and largest text. The native body font sizes were 17 and 53 points. The isolated build used a synthetic Tarot reading, local Daily data and simulated Photos denial and share cancellation. The baseline is `22dd694`.
 
-Capture the Tarot receipt, Read letter, denied Photos save, Print again and Daily receipt on iPhone SE and iPhone 18 Pro Max in light and dark. The driver uses a synthetic three-card reading, stubs denial and cancellation and blocks remote requests. A real permission change, Settings round trip and native share sheet still require a signed phone.
+The title, back arrow and mode button stay clear of the underlying Home pill, wordmark and question on both phones. The baseline did not reproduce all three reported overlaps in these settled receipt views. In the baseline, **Show receipt** covered reading text and cancelling a share produced a false failure notice. The revised mode row clears the paper. Cancelling keeps the same reading without a success or failure notice. Replay shows Skip and the printer again.
+
+At largest text on SE, the original Tarot paper viewport was 141 pt high. The first pass left only 129 pt. Compact header and action spacing raised it to 305 pt. The denial message and both recovery buttons now fit in a 343 pt scrolling pane. Open Settings and Try again are visible above the footer in all eight configurations. Long letters still scroll.
+
+The source frames show the reading before the receipt opens. In [light mode](receipt-8/standard/iphone-se/after/light-source.jpg), the mascot briefly crosses the Hint wordmark during the reading's entrance animation. At [largest text on SE](receipt-8/largest/iphone-se/after/dark-source.jpg), the reading's message placeholder is cut short. Both are on the reading screen outside the receipt.
+
+After the short-screen adjustment, 180 targeted tests in 17 files passed again, along with the 14-state fixture smoke check, mobile build, 768-file iOS asset comparison and static release preflight.
 
 ## Phone check
 
