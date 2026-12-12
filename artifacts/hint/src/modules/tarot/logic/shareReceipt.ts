@@ -231,11 +231,10 @@ export async function saveTarotReceipt(blob: Blob, fileName: string, { signal }:
 
 export function isTarotShareCancellation(error: unknown) {
   if (error instanceof DOMException && error.name === "AbortError") return true;
-  const message = error instanceof Error
-    ? error.message
-    : typeof error === "string"
-      ? error
-      : "";
+  // The iOS bridge can return a plain rejection object or an Error.
+  const message = typeof error === "object" && error !== null && "message" in error
+    ? error.message : error;
+  if (typeof message !== "string") return false;
   const normalizedMessage = message.trim().toLowerCase();
   return normalizedMessage === "share canceled" || normalizedMessage === "share cancelled";
 }

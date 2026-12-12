@@ -12,8 +12,13 @@ import { ReceiptShareDialog, SKIP_TAP_TAIL_MS, type ReceiptSource } from "./Rece
 import { buildDailyReceiptModel } from "./receiptModel";
 import { receiptText } from "./receiptStrings";
 import { setHintThemePreference } from "../../lib/preferences";
+import * as runtime from "../../lib/mobile/runtime";
+
+const openSettings = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/mobile/photoLibrary", () => ({ photoLibrary: { openSettings } }));
 
 beforeEach(() => {
+  openSettings.mockReset();
   localStorage.clear(); localStorage.setItem("hint_anon_id", getAnonId());
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
@@ -431,4 +436,69 @@ it("keeps a slow share sheet open past the preparation deadline and accepts canc
     expect(sharing.saveTarotReceipt).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Ready to share.");
   } finally { vi.useRealTimers(); }
+});
+
+
+it("opens iOS Settings only on request, then retries the same image after permission changes", async () => {
+  vi.spyOn(runtime, "getMobilePlatform").mockReturnValue("ios");
+  vi.mocked(sharing.saveTarotReceipt).mockRejectedValueOnce({ code: "PHOTO_PERMISSION_DENIED" }).mockResolvedValueOnce("photos");
+  mount(); await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Save image" }));
+  const settings = await screen.findByRole("button", { name: "Open Settings" });
+  expect(openSettings).not.toHaveBeenCalled();
+  fireEvent.click(settings);
+  await waitFor(() => expect(openSettings).toHaveBeenCalledOnce());
+  expect(sharing.saveTarotReceipt).toHaveBeenCalledOnce();
+  expect(sharing.shareTarotReceipt).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("Saved to Photos");
+  expect(screen.queryByRole("alert")).toBeNull();
+  const saves = vi.mocked(sharing.saveTarotReceipt).mock.calls;
+  expect(saves[1][0]).toBe(saves[0][0]);
+  expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce();
+});
+
+it("keeps manual instructions and sharing available if iOS cannot open Settings", async () => {
+  vi.spyOn(runtime, "getMobilePlatform").mockReturnValue("ios");
+  vi.mocked(sharing.saveTarotReceipt).mockRejectedValueOnce({ code: "PHOTO_PERMISSION_DENIED" });
+  openSettings.mockRejectedValueOnce(new Error("Settings unavailable"));
+  mount(); await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Save image" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open Settings" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Open Settings" })).toBeNull());
+  expect(screen.getByRole("alert").textContent).toContain("Allow Hint");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Try again" }));
+  expect(shareButton().disabled).toBe(false);
+});
+
+it("returns to the same reading after cancelling share, then reprints from the top with focus", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const close = vi.fn();
+  mount(source(), close);
+  fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
+  await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Read letter" }));
+  const dialog = screen.getByRole("dialog");
+  const viewport = dialog.querySelector<HTMLElement>(".receipt-share-scroll")!;
+  const stage = dialog.querySelector<HTMLElement>(".receipt-share-printer-stage")!;
+  const focus = vi.spyOn(stage, "focus").mockImplementation(() => {
+    expect(stage.style.display).not.toBe("none");
+  });
+  dialog.scrollTop = 220;
+  viewport.scrollTop = 720;
+  fireEvent.click(shareButton());
+  await screen.findByText("Ready to share.");
+  expect(close).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByTestId("receipt-reading-letter")).toBeTruthy();
+  expect(viewport.scrollTop).toBe(720);
+  fireEvent.click(screen.getByRole("button", { name: "Print again" }));
+  expect(dialog.scrollTop).toBe(0);
+  expect(viewport.scrollTop).toBe(0);
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  expect(screen.queryByTestId("receipt-reading-letter")).toBeNull();
+  expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
+  expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce();
+  expect(sharing.shareTarotReceipt).toHaveBeenCalledOnce();
+  expect(sharing.saveTarotReceipt).not.toHaveBeenCalled();
 });
