@@ -23,8 +23,8 @@ A cable install is a debug build. Record the device, OS, commit, build number an
 
 ## Verify access
 
-1. Run the isolated browser suite from `artifacts/hint` with `node scripts/run-app-api-qa.mjs`, using the disposable database and local production assets described by the runner. It checks a fresh code form, exactly one enrollment, reload with the same identity, and ten valid same-network requests followed by a rate limit. Use a fresh disposable database and a single worker. Avoid starting the capacity test across an hour boundary.
-2. Check the deployed invitation limits, remaining slots and network budget. The source defaults to ten attempts per network per hour and 200 globally per day. One wrong code consumes one attempt. Leave headroom by staggering signups. Keep a separate valid reviewer invite available.
+1. Run the isolated browser suite from `artifacts/hint` with `node scripts/run-app-api-qa.mjs`, using the disposable database and local production assets described by the runner. It checks a fresh code form, exactly one enrollment, reload with the same identity, and ten legacy requests sharing an invitation followed by a rate limit. Use a fresh disposable database and a single worker. Avoid starting the capacity test across an hour boundary.
+2. Check the deployed invitation limits, remaining slots and network budget. The [API defaults](../artifacts/api-server/docs/testflight-access.md#deployment-configuration) allow ten attempts per installation and 60 per network each hour, with 1,000 globally per day. One wrong code consumes one attempt. Leave headroom by staggering signups. Keep a separate valid reviewer invite available.
 3. Check service readiness after idle time and time a real connection against the ten-second enrollment timeout. Verify the database lifetime, backups, restore plan and model availability in the hosting account. Confirm profile and reading history survive a restart.
 4. Verify the reviewer can enter with a fresh identity. Check privacy, support and download links on a phone, plus review instructions and the next available build number.
 

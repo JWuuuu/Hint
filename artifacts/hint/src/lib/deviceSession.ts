@@ -12,6 +12,23 @@ const failures = new Map<string, DeviceSessionFailure | null>();
 const EVENT = "hint:device-connection";
 const base = () => (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
 const INVITE_KEY = "hint_tester_invite_v1";
+
+// Called under the identity lock. Share one quota key across profiles for the
+// hourly window without sending the profile ID or a permanent device identifier.
+export function budgetInstallationId() {
+  const key = "hint_device_budget_v1:" + encodeURIComponent(base());
+  const period = Math.floor(Date.now() / 3_600_000) + ":";
+  try {
+    const saved = localStorage.getItem(key);
+    const current = saved?.startsWith(period) ? saved.slice(period.length) : "";
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(current)) return current;
+    const id = crypto.randomUUID();
+    localStorage.setItem(key, period + id);
+    if (localStorage.getItem(key) === period + id) return id;
+  } catch { /* Do not spend an invite or a recovery code if storage is unavailable. */ }
+  throw new DeviceSessionError("storage");
+}
+
 // The server refused this exact code (or the lack of one). Every refused attempt
 // counts against the shared per-IP enrollment limit, so do not ask again until the
 // saved code changes or the refusal has aged out. The refusal is kept on the device:
@@ -283,7 +300,7 @@ function manager() {
         const inviteCode = inviteForEnrollment();
         const { response, body } = await deviceRequest(10_000, async signal => {
           const response = await fetch(`${base()}/api/device-sessions`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inviteCode }),
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inviteCode, installationId: budgetInstallationId() }),
             credentials: "omit", redirect: "error", signal,
           });
           const body = response.ok || response.status === 403 ? await response.json() : null;

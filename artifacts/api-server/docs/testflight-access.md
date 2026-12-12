@@ -39,12 +39,28 @@ participant binding. Owner history deletion invalidates owned invitations/result
   rightmost forwarded address. Verify every ingress path before rollout.
 - `HINT_DEVICE_ENROLLMENT_CLOSED=1`: closes new connections without revoking current
   installations. No shared enrollment secret is embedded in the app.
-- Enrollment defaults: 10 connections per trusted IP/hour and 200 globally/day.
-  Set `HINT_ENROLLMENT_PER_IP_HOUR` / `HINT_ENROLLMENT_GLOBAL_DAY` to adjust.
+- Enrollment allows 10 attempts per installation and 60 per trusted IP in an hour,
+  with a ceiling of 1,000 per day. Configure `HINT_ENROLLMENT_PER_DEVICE_HOUR`,
+  `HINT_ENROLLMENT_PER_IP_HOUR` and `HINT_ENROLLMENT_GLOBAL_DAY`.
+- Recovery allows 8 attempts per installation and 48 per trusted IP in an hour,
+  with a ceiling of 1,000 per hour. Configure `HINT_RECOVERY_PER_DEVICE_HOUR`,
+  `HINT_RECOVERY_PER_IP_HOUR` and `HINT_RECOVERY_GLOBAL_HOUR`.
 - Paid admission defaults: 500 request units globally/day, 30 per trusted IP/minute
   and 8 concurrent jobs. `HINT_PROVIDER_GLOBAL_DAY`, `HINT_PROVIDER_PER_IP_MINUTE`,
   `HINT_PROVIDER_MAX_CONCURRENT` adjust them. Existing per-feature
   `AI_LIMIT_<FEATURE>_PER_MINUTE` / `_PER_DAY` settings remain supported.
+
+On enrollment and recovery, the app sends a random `installationId` in the JSON
+body. All local profiles share this value for one UTC hour on one API origin.
+It grants no access. The server stores only a digest for each quota. Without a
+valid installation ID, retries share a bucket by invite or recovery code, falling
+back to the network for malformed codes. Client IDs can change, so the IP and
+global checks always apply. Invalid attempts count. A quota refusal returns HTTP
+429 and `Retry-After` in seconds without spending other counters or a code.
+
+PostgreSQL reserves the specific counter rows in a consistent order. Only
+provider admission locks the lease table while checking and adding a lease.
+Enrollment, recovery and other ordinary requests never acquire that lock.
 
 These are request ceilings, not a monetary meter. A compatibility request can use
 multiple provider calls. Provider-dashboard spending caps remain a release gate.
@@ -74,7 +90,7 @@ against the exact manifest embedded in the API build.
 | Reading and journal history | `readings`, `daily_pulls`, `journal_entries`: card identity, reading date, optional question/note/journal text and mood. Owner-scoped APIs; some Tarot/chat content stays in client storage rather than these tables. | Clear History transaction deletes the owning installation's server history. Failed deletion retains it. |
 | Reveal locks and deletion markers | `daily_receipts`, `history_clears`: owner, feature/day/card/orientation, reveal timestamps, history exclusion and deletion boundary. | Kept when history is cleared so the card cannot change or recreate deleted history. They are not returned as restored reading history. |
 | Invitations and results | `compatibility_invites`: random link token, owner/accepter UUIDs, immutable birth input snapshots/results, consent time, expiry, job lease. | Invite lasts seven days. Result access requires creator/accepter credential. Creator Clear History deletes the invite/result and invalidates the link. Link expiry alone does not erase a saved result. |
-| Quotas and work leases | `request_budgets`, `provider_leases`: hashed trusted-IP keys, owner IDs, counters and deadlines. No question or birth input. | Expired quota/lease rows are removed during subsequent budget operations. Limits survive process/database restarts. |
+| Quotas and work leases | `request_budgets`, `provider_leases`: hashed installation, fallback and trusted-IP keys, owner IDs, counters and deadlines. No question or birth input. | Expired quota/lease rows are removed during subsequent budget operations. Limits survive process/database restarts. |
 | Legacy remote rows | Previous anonymous-owner records remain stored but cannot be claimed by submitting an old ID. Legacy invites expire and are rejected by runtime ownership checks. | Retained for separately reviewed, independently verified migration or deletion. No automatic import/claim is exposed. |
 | Operational logs | Request UUID, sanitized route, method, status and safe error classification. Body, query values, Bearer tokens and raw provider/database errors are omitted. | Host log retention is an operator setting and must be reviewed before TestFlight deployment. |
 

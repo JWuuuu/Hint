@@ -44,6 +44,8 @@ it("isolates restored credentials and local drafts, including after a restart", 
   expect(localStorage.getItem("hint_onboarding_complete_v3")).toBe("1");
   expect(request.mock.calls[0]![0]).toBe("/api/device-recovery");
   expect(request.mock.calls[0]![1].credentials).toBe("omit");
+  const { budgetInstallationId } = await import("./deviceSession");
+  expect(JSON.parse(request.mock.calls[0]![1].body).installationId).toBe(budgetInstallationId());
   vi.resetModules();
   expect(await (await import("./deviceSession")).getDeviceSessionToken("restore")).toBe(session.token);
   expect(request).toHaveBeenCalledTimes(1);
@@ -206,4 +208,16 @@ it.each(["lost reply", "failed save", "ignored profile switch"])("remembers an i
   await identity.switchLocalProfile("original");
   expect(restarted.hasInterruptedTransfer()).toBe(false);
   expect(localStorage.getItem("hint_journal_draft_v1:original")).toBe("retain");
+});
+
+it("leaves recovery unspent if the quota key cannot be saved", async () => {
+  const { recoverReader, hasInterruptedTransfer } = await import("./deviceRecovery");
+  const write = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function(this: Storage, key, value) {
+    if (key.startsWith("hint_device_budget_v1:")) throw new Error("Storage full");
+    write.call(this, key, value);
+  });
+  await expect(recoverReader(first, next)).rejects.toThrow("storage");
+  expect(request).not.toHaveBeenCalled();
+  expect(hasInterruptedTransfer()).toBe(false);
 });
