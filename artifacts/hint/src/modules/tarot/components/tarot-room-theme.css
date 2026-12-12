@@ -122,6 +122,22 @@
   --tarot-room-table: radial-gradient(circle at 50% 44%, #fff7da20, transparent 72%);
 }
 
+/* Only StepShell needs a row below the controls. Size the first row from
+   the controls themselves so wrapped labels also clear the scroll area. */
+.tarot-room-frame:has(> .tarot-step-viewport) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tarot-room-frame:has(> .tarot-step-viewport) > [data-tarot-navigation] {
+  position: relative;
+}
+
+/* Keep the edge still while a step moves. The mask reveals the room itself. */
+.tarot-step-viewport {
+  --hint-scroll-fade: 8px;
+  mask-image: linear-gradient(transparent, black var(--hint-scroll-fade));
+}
+
 /* Keep the light points at the edges, away from the reading column. */
 .tarot-room-specks {
   pointer-events: none;

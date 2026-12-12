@@ -1,5 +1,7 @@
 /** @vitest-environment jsdom */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { ReactNode } from "react";
 import { Router, Route, Switch } from "wouter";
 import { RoomVisitBoundary, guardRoomNavigation } from "../../../components/app/RoomVisitBoundary";
@@ -9,6 +11,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HintGuideProvider } from "../../../components/mascot/HintGuide";
 import { MotionPolicyProvider } from "../../../lib/motionPolicy";
 import { TAROT_CARD_BACK_CHOICES } from "../logic/cardBacks";
 import { getDailyPullById } from "../../home/data/dailyPulls";
@@ -560,6 +563,46 @@ describe("Tarot Room components", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     await screen.findByRole("heading", { name: /^Three cards$/ });
   });
+
+  it("keeps the question and room picker titles with Hint below the navigation", async () => {
+    const roomStyles = readFileSync(resolve(__dirname, "tarot-room-theme.css"), "utf8");
+    renderWithProviders(<HintGuideProvider enabled><style>{roomStyles}</style><TarotRoomFlow /></HintGuideProvider>);
+    const navigation = document.querySelector("[data-tarot-navigation]")!;
+
+    async function checkStep(name: string) {
+      const title = await screen.findByRole("heading", { name });
+      const scroll = title.closest(".hint-app-scroll")!;
+      const viewport = scroll.parentElement!;
+      expect(viewport.hasAttribute("data-guide-fade")).toBe(true);
+      expect(viewport.classList.contains("row-start-2")).toBe(true);
+      expect(viewport.parentElement).toBe(navigation.parentElement);
+      expect(getComputedStyle(navigation.parentElement!).gridTemplateRows).toBe("auto minmax(0, 1fr)");
+      expect(getComputedStyle(navigation).position).toBe("relative");
+      expect(getComputedStyle(viewport).getPropertyValue("--hint-scroll-fade")).toBe("8px");
+      expect(scroll.querySelector("[data-hint-guide-slot]")).toBeTruthy();
+      expect(scroll.contains(navigation)).toBe(false);
+    }
+
+    await checkStep("What do you need help seeing clearly?");
+    fireEvent.click(screen.getByRole("button", { name: "Tarot room setup" }));
+    await checkStep("Decorate your room.");
+  });
+
+  it("reserves the reading guide's full height beside the title", () => {
+    renderWithProviders(<HintGuideProvider enabled>
+      <TarotHintReadingChat selectedCards={[]} spread={SINGLE_SPREAD} archiveOnOpen={false} onBack={vi.fn()} />
+    </HintGuideProvider>);
+    const header = screen.getByTestId("tarot-reading-header");
+    const title = within(header).getByRole("heading", { name: "Hint" });
+    const slot = header.querySelector("[data-hint-guide-slot]")!;
+    expect(slot.parentElement).toBe(title.parentElement);
+    expect(slot.parentElement?.className).toContain("items-center");
+    expect(slot.parentElement?.className).toContain("gap-2");
+    expect(slot.className).toContain("h-14 w-14");
+    expect(slot.className).not.toMatch(/-m[ytb]-/);
+    expect(within(header).getByRole("button", { name: "Reading options" })).toBeTruthy();
+  });
+
   it("answers first and pairs each card with its explanation in the chat", async () => {
     const user = userEvent.setup();
     const cards = createHiddenDeck().slice(0, 3);

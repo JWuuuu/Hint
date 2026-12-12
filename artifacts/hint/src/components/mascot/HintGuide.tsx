@@ -35,8 +35,8 @@ export const IDLE_YAWN_MS = 60_000;
 const NOD_AFTER_MS = 140, NOD_WINDOW_MS = 1500;
 
 /** Narrows the stage to the boxes of the ancestors that scroll or clip a node. */
-function clipArea(node: Element, stage: Area): Area {
-  const area = { ...stage };
+function clipArea(node: Element, stage: Area) {
+  const area = { ...stage, mask: "" };
   let position = getComputedStyle(node).position;
   for (let element = node.parentElement; element && element !== document.body && element !== document.documentElement && position !== "fixed"; element = element.parentElement) {
     const style = getComputedStyle(element);
@@ -46,6 +46,13 @@ function clipArea(node: Element, stage: Area): Area {
     const box = element.getBoundingClientRect();
     if (clips(style.overflowX || style.overflow)) { area.left = Math.max(area.left, box.left);area.right = Math.min(area.right, box.right); }
     if (clips(style.overflowY || style.overflow)) { area.top = Math.max(area.top, box.top);area.bottom = Math.min(area.bottom, box.bottom); }
+    // The guide is drawn outside the scroll body. Match its soft edge on the
+    // stage, leaving the canvas free to use its own entrance mask.
+    if (element.hasAttribute("data-guide-fade")) {
+      const fade = parseFloat(style.getPropertyValue("--hint-scroll-fade"));
+      const top = box.top - stage.top;
+      if (fade > 0) area.mask = `linear-gradient(transparent ${top}px, black ${top + fade}px)`;
+    }
     position = style.position;
   }
   return area;
@@ -145,10 +152,10 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
     let disposed = false;
     const stage = overlay.current, drawing = canvas.current;
     let activeNode: HTMLDivElement | null = null, previousWidth = 0;
-    let activeDock: Element | null = null;
+    let activeContainer: Element | null = null;
     let deliveryNode: HTMLDivElement | null = null, hadDelivery = false;
     const resize = new ResizeObserver(() => synchronize.current(true));
-    let clip = "", vacantSince = 0, holdTimer = 0, slotVisible = false;
+    let clip = "", mask = "", vacantSince = 0, holdTimer = 0, slotVisible = false;
     let vacancyObserver: MutationObserver | null = null;
     function stopWatchingVacancy() { vacancyObserver?.disconnect();vacancyObserver = null; }
     // The clip belongs to her new place. While she is still sinking into the portal at
@@ -157,10 +164,11 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
     function applyClip() {
       const value = departing ? "" : clip;
       stage.style.clipPath = value;stage.dataset.clip = value || "none";
+      stage.style.maskImage = departing ? "" : mask;
     }
-    function setClip(value: string) {
-      if (value === clip) return;
-      clip = value;applyClip();
+    function setClip(value: string, fade = "") {
+      if (value === clip && fade === mask) return;
+      clip = value;mask = fade;applyClip();
     }
     function sync(followLayout = false, tracking = false) {
       const viewport = window.visualViewport;
@@ -196,7 +204,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
         if (holdTimer) { window.clearTimeout(holdTimer);holdTimer = 0; }
         selected.current = null;lastContext.current = "";
         if (activeNode) { resize.unobserve(activeNode); delete activeNode.dataset.guideSelected; } activeNode = null;
-        if (activeDock) resize.unobserve(activeDock);activeDock = null;setClip("");
+        if (activeContainer) resize.unobserve(activeContainer);activeContainer = null;setClip("");
         player.current.setContext({ room: "away", phase: "idle", audioPlaying: false });
         player.current.setMotionPolicy({ reduced: currentPolicy.current.reduced, visible: currentPolicy.current.pageVisible });return;
       }
@@ -205,11 +213,11 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       if (activeNode !== slot.node) {
         if (activeNode) { resize.unobserve(activeNode); delete activeNode.dataset.guideSelected; }
         activeNode = slot.node; activeNode.dataset.guideSelected = "true"; resize.observe(activeNode);
-        // Larger navigation labels move the perch without resizing its 64px slot.
-        // Observe the dock as well so Hint follows that reflow without a scroll.
-        if (activeDock) resize.unobserve(activeDock);
-        activeDock = slot.node.closest("[data-app-tabbar]");
-        if (activeDock) resize.observe(activeDock);
+        // Larger navigation labels can move the slot without resizing it.
+        // Watch the dock or the viewport below the controls as well.
+        if (activeContainer) resize.unobserve(activeContainer);
+        activeContainer = slot.node.closest("[data-app-tabbar], [data-guide-fade]");
+        if (activeContainer) resize.observe(activeContainer);
       }
       const bounds = slot.node.getBoundingClientRect(), screen = stage.getBoundingClientRect();
       const target = slot.delivery?.target.current ?? null;
@@ -225,7 +233,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       const px = (value: number) => `${Math.max(0, Math.round(value * 100) / 100)}px`;
       setClip(area.top <= screen.top + .5 && area.left <= screen.left + .5 && area.bottom >= screen.bottom - .5 && area.right >= screen.right - .5 ? ""
         : area.bottom <= area.top || area.right <= area.left ? "inset(50%)"
-        : `inset(${px(area.top - screen.top)} ${px(screen.right - area.right)} ${px(screen.bottom - area.bottom)} ${px(area.left - screen.left)})`);
+        : `inset(${px(area.top - screen.top)} ${px(screen.right - area.right)} ${px(screen.bottom - area.bottom)} ${px(area.left - screen.left)})`, area.mask);
       const visible = delivering || bounds.width > 0 && bounds.height > 0 && bounds.bottom > area.top && bounds.top < area.bottom && bounds.right > area.left && bounds.left < area.right;
       slotVisible = visible;
       stage.style.zIndex = String(Math.max(20, slot.priority));
