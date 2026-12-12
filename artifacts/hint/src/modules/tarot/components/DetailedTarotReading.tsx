@@ -53,33 +53,33 @@ export function DetailedTarotReading({ request, saved, savedContext = "", feedba
     }
   }
 
-  const headingClass = "font-sans text-[11px] uppercase tracking-[0.16em] text-[#735f70]";
+  const headingClass = "font-sans text-[11px] uppercase tracking-[0.16em] text-[var(--reading-muted)]";
   const label = t(status === "loading" ? "tarot.flow.chat.deepLoading" : detail
     ? expanded ? "tarot.flow.chat.deepHide" : "tarot.flow.chat.deepShow"
     : status === "error" ? "tarot.flow.chat.deepRetry" : "tarot.flow.chat.deepOpen");
 
   return (
-    <section aria-label={t("tarot.flow.chat.deepTitle")} className="tarot-reading-motion border-t border-[#d8b96e]/28 pt-4" data-reduced-motion={reduceMotion}>
-      <h3 className="font-serif text-[19px] text-[#3b3045]">{t("tarot.flow.chat.deepTitle")}</h3>
-      <p className="mt-1.5 font-sans text-[12.5px] leading-5 text-[#625467]">{t("tarot.flow.chat.deepBody")}</p>
+    <section aria-label={t("tarot.flow.chat.deepTitle")} className="tarot-reading-motion border-t border-[var(--room-border)] pt-4" data-reduced-motion={reduceMotion}>
+      <h3 className="font-serif text-[19px] text-[var(--reading-ink)]">{t("tarot.flow.chat.deepTitle")}</h3>
+      <p className="mt-1.5 font-sans text-[12.5px] leading-5 text-[var(--reading-body)]">{t("tarot.flow.chat.deepBody")}</p>
       <div className="tarot-detail-disclosure" data-open={!detail} aria-hidden={Boolean(detail)} inert={Boolean(detail)}>
         <div className="tarot-detail-clip">
           <div className="pt-3">
-            <label htmlFor={contextId} className="block font-sans text-[12px] leading-5 text-[#625467]">{t("tarot.flow.chat.deepContextLabel")}</label>
+            <label htmlFor={contextId} className="block font-sans text-[12px] leading-5 text-[var(--reading-body)]">{t("tarot.flow.chat.deepContextLabel")}</label>
             <textarea ref={contextInput} id={contextId} rows={2} maxLength={600} value={context} disabled={status === "loading"}
               onChange={(event) => { setContext(event.target.value); onContextChange?.(event.target.value); }}
               placeholder={t("tarot.flow.chat.deepContextPlaceholder")}
-              className="mt-1.5 min-h-20 w-full resize-none rounded-[12px] border border-[#7b5b91]/18 bg-white/65 px-3 py-2 font-sans text-[16px] leading-6 text-[#44374d] outline-none focus:border-[#7b5b91]/50 disabled:opacity-60" />
+              className="mt-1.5 min-h-20 w-full resize-none rounded-[12px] border border-[var(--room-border)] bg-[var(--room-panel)] px-3 py-2 font-sans text-[16px] leading-6 text-[var(--reading-ink)] outline-none focus:border-[var(--room-accent)] disabled:opacity-100" />
           </div>
         </div>
       </div>
       <button ref={toggleButton} type="button" onClick={() => void open()} disabled={status === "loading"}
         aria-expanded={expanded} aria-controls={contentId}
-        className="tarot-reading-press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] tarot-action-primary px-4 py-3 font-sans text-[13px] font-semibold disabled:opacity-70">
+        className="tarot-reading-press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-[14px] tarot-action-primary px-4 py-3 font-sans text-[13px] font-semibold">
         {status === "loading" && <LoaderCircle aria-hidden="true" size={15} className="tarot-reading-spinner" />}{label}
       </button>
       <div className="min-h-10 pt-2">
-        <p role={status === "error" ? "alert" : "status"} className={`font-sans text-[11px] leading-5 ${status === "error" ? "text-[#8b5167]" : "text-center text-[#735f70]"}`}>
+        <p role={status === "error" ? "alert" : "status"} className={`font-sans text-[11px] leading-5 ${status === "error" ? "text-[var(--reading-error)]" : "text-center text-[var(--reading-muted)]"}`}>
           {t(status === "loading" ? "tarot.flow.chat.deepLoadingBody" : status === "error" ? "tarot.flow.chat.deepError" : "tarot.flow.chat.deepDemo")}
         </p>
       </div>
@@ -95,41 +95,41 @@ export function DetailedTarotReading({ request, saved, savedContext = "", feedba
           {detail && <div className="tarot-detail-content space-y-5 pt-3">
             <section>
               <h4 className={headingClass}>{t("tarot.flow.chat.deepWhy")}</h4>
-              {context.trim() && <p className="mt-2 border-l border-[#d8b96e]/50 pl-3 font-serif text-[13px] italic leading-5 text-[#735f70]">{context.trim()}</p>}
-              <p className="mt-2 font-serif text-[16px] leading-7 text-[#3b3045]">{detail.overall_summary}</p>
+              {context.trim() && <p className="mt-2 border-l border-[var(--room-border)] pl-3 font-serif text-[13px] italic leading-5 text-[var(--reading-muted)]">{context.trim()}</p>}
+              <p className="mt-2 font-serif text-[16px] leading-7 text-[var(--reading-ink)]">{detail.overall_summary}</p>
             </section>
             <section>
               <h4 className={headingClass}>{t("tarot.flow.chat.cards")}</h4>
               <ol aria-label={t("tarot.flow.chat.cards")} className="mt-3 list-none space-y-4">
                 {detail.cards.map((card, index) => <li key={`${index}-${card.card_name}`}>
-                  <h5 className="font-serif text-[16px] text-[#3b3045]">{index + 1}. {card.position} · {card.card_name}</h5>
-                  <p className="mt-1 font-sans text-[13px] leading-6 text-[#625467]">{card.meaning}</p>
+                  <h5 className="font-serif text-[16px] text-[var(--reading-ink)]">{index + 1}. {card.position} · {card.card_name}</h5>
+                  <p className="mt-1 font-sans text-[13px] leading-6 text-[var(--reading-body)]">{card.meaning}</p>
                 </li>)}
               </ol>
             </section>
             {detail.cards_connection && <section>
               <h4 className={headingClass}>{t("tarot.flow.chat.deepConnection")}</h4>
-              <p className="mt-2 font-sans text-[13px] leading-6 text-[#625467]">{detail.cards_connection}</p>
+              <p className="mt-2 font-sans text-[13px] leading-6 text-[var(--reading-body)]">{detail.cards_connection}</p>
             </section>}
             {detail.watch_for && <section>
               <h4 className={headingClass}>{t("tarot.flow.chat.deepWatch")}</h4>
-              <p className="mt-2 font-sans text-[13px] leading-6 text-[#625467]">{detail.watch_for}</p>
+              <p className="mt-2 font-sans text-[13px] leading-6 text-[var(--reading-body)]">{detail.watch_for}</p>
             </section>}
             <section>
               <h4 className={headingClass}>{t("tarot.flow.chat.deepNext")}</h4>
-              <p className="mt-2 font-sans text-[13px] leading-6 text-[#55475e]">{detail.final_action_advice}</p>
+              <p className="mt-2 font-sans text-[13px] leading-6 text-[var(--reading-body)]">{detail.final_action_advice}</p>
             </section>
-            {onFeedback && <fieldset className="border-t border-[#d8b96e]/28 pt-4">
-              <legend className="float-left mb-3 w-full font-serif text-[15px] leading-6 text-[#44374d]">{t("tarot.flow.chat.deepFeedbackQuestion")}</legend>
+            {onFeedback && <fieldset className="border-t border-[var(--room-border)] pt-4">
+              <legend className="float-left mb-3 w-full font-serif text-[15px] leading-6 text-[var(--reading-ink)]">{t("tarot.flow.chat.deepFeedbackQuestion")}</legend>
               <div className="clear-both grid grid-cols-3 gap-2">
                 {(["yes", "somewhat", "no"] as const).map((value) => <button key={value} type="button" aria-pressed={feedback === value} onClick={() => onFeedback(value)}
-                  className="tarot-reading-press min-h-11 rounded-[12px] border border-[#7b5b91]/20 bg-white/60 px-2 py-2 font-sans text-[12px] text-[#625467] aria-pressed:border-[#735583] aria-pressed:bg-[#735583]/10">
+                  className="tarot-reading-press min-h-11 rounded-[12px] tarot-room-pill px-2 py-2 font-sans text-[12px] text-[var(--reading-body)]">
                   {t(`tarot.flow.chat.deepFeedback.${value}`)}
                 </button>)}
               </div>
-              <p role="status" className="mt-2 min-h-5 font-sans text-[11px] leading-5 text-[#735f70]">{feedback ? t("tarot.flow.chat.deepFeedbackThanks") : t("tarot.flow.chat.deepFeedbackPrivacy")}</p>
+              <p role="status" className="mt-2 min-h-5 font-sans text-[11px] leading-5 text-[var(--reading-muted)]">{feedback ? t("tarot.flow.chat.deepFeedbackThanks") : t("tarot.flow.chat.deepFeedbackPrivacy")}</p>
             </fieldset>}
-            <button type="button" className="tarot-reading-press min-h-11 w-full rounded-[12px] border border-[#7b5b91]/20 bg-white/60 px-3 py-2 font-sans text-[13px] text-[#625467]"
+            <button type="button" className="tarot-reading-press min-h-11 w-full rounded-[12px] tarot-room-pill px-3 py-2 font-sans text-[13px] text-[var(--reading-body)]"
               onClick={() => {
                 setExpanded(false);
                 const target = toggleButton.current?.closest("article")?.querySelector<HTMLElement>('[data-testid="tarot-short-answer"]') ?? toggleButton.current;

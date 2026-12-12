@@ -31,13 +31,58 @@
   --reading-transcript: rgba(55, 48, 74, .96);
   --reading-hover: rgba(173, 151, 201, .12);
 }
-/* The detail header sits outside the reading's text panels. */
-.tarot-reading-theme .tarot-card-detail-header {
-  --tarot-page-muted: var(--reading-body);
+/* Ask also uses the voice sheet. Only inherit the room while inside Tarot. */
+.tarot-reading-theme[data-tarot-room],
+[data-tarot-room] .tarot-reading-theme {
+  --reading-base: var(--room-panel);
+  --reading-ink: var(--room-ink);
+  --reading-body: var(--room-body);
+  --reading-muted: var(--room-muted);
+  --reading-accent: var(--room-accent);
+  --reading-error: var(--room-ink);
+  --reading-header: color-mix(in srgb, var(--room-panel) 74%, transparent);
+  --reading-composer: color-mix(in srgb, var(--room-panel) 86%, transparent);
+  --reading-input: var(--room-panel);
+  --reading-control: var(--room-control);
+  --reading-answer: var(--room-panel);
+  --reading-bubble: var(--room-control);
+  --reading-transcript: var(--room-control);
+  --reading-hover: var(--room-control);
 }
-[data-hint-theme="dark"] .tarot-reading-theme .tarot-card-detail-header {
-  --tarot-page-ink: var(--hint-ivory);
+.tarot-reading-menu[data-tarot-room] {
+  border-color: var(--room-border);
+  background: var(--room-panel);
+  color: var(--room-ink);
+  box-shadow: 0 12px 36px var(--room-shadow);
 }
+.tarot-reading-menu [role="menuitem"] svg { color: var(--room-accent); }
+.tarot-reading-menu [role="menuitem"]:is(:focus, [data-highlighted]) {
+  background: var(--room-control);
+  color: var(--room-ink);
+}
+.tarot-reading-menu [role="menuitem"][data-disabled] {
+  opacity: 1;
+  color: var(--room-muted);
+  text-decoration: line-through;
+}
+[data-tarot-room] .hint-reply-dots i { background: var(--room-accent); }
+[data-tarot-room] .hint-voice-orb {
+  color: var(--room-on-accent);
+  background: radial-gradient(circle at 32% 28%, var(--room-panel), var(--room-accent-soft) 44%, var(--room-accent-end));
+  box-shadow: 0 20px 70px var(--room-shadow);
+}
+[data-tarot-room] .hint-voice-bars i { background: currentColor; }
+[data-tarot-room] .hint-voice-orb .hint-voice-ring {
+  border-color: var(--room-border);
+}
+[data-tarot-room] .hint-voice-orb:is([data-phase="starting"], [data-phase="thinking"], [data-phase="preparing"]) .hint-voice-ring {
+  border-top-color: var(--room-accent);
+  border-right-color: var(--room-accent-end);
+}
+[data-tarot-room] .tarot-reading-theme button:hover:not(.tarot-action-primary) {
+  background: var(--room-control);
+}
+[data-tarot-room] .tarot-reading-theme #tarot-voice-transcript { border-color: var(--room-border); }
 /* This surface has no stars behind the text. Avoid rectangular halos on the gradient. */
 .tarot-room-surface .tarot-reading-copy::before { content: none; }
 .tarot-reading-copy {

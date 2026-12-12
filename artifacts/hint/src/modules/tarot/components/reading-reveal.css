@@ -1,162 +1,262 @@
-.tarot-review {
-  --review-start: #e6d9ef;
-  --review-end: #d7c4e7;
-  --review-ink: #34263f;
-  --review-accent: #705383;
+/* The review gradient is the reference for each room, including archived designs. */
+[data-tarot-room="stars"] {
+  --room-accent: #5f4670;
+  --room-accent-soft: #e6d9ef;
+  --room-accent-end: #d7c4e7;
+  --room-on-accent: #34263f;
 }
 
-.tarot-review[data-review-background="dawn"] {
-  --review-start: #f2dfbb;
-  --review-end: #e6c88e;
-  --review-ink: #48351c;
-  --review-accent: #896329;
+[data-hint-theme="dark"] [data-tarot-room="stars"] {
+  --room-accent: #cbb6de;
+  --room-accent-soft: #514263;
+  --room-accent-end: #6a537d;
+  --room-on-accent: #fff8ec;
 }
 
-.tarot-review[data-review-background="sea"] {
-  --review-start: #cce7e0;
-  --review-end: #a6d3ca;
-  --review-ink: #183d3b;
-  --review-accent: #356d68;
+[data-tarot-room="dawn"] {
+  --room-accent: #735325;
+  --room-accent-soft: #f2dfbb;
+  --room-accent-end: #e6c88e;
+  --room-on-accent: #48351c;
 }
 
-[data-hint-theme="dark"] .tarot-review {
-  --review-start: #514263;
-  --review-end: #6a537d;
-  --review-ink: #fff8ec;
-  --review-accent: #c9b3dd;
+[data-hint-theme="dark"] [data-tarot-room="dawn"] {
+  --room-accent: #e6c88e;
+  --room-accent-soft: #634b2e;
+  --room-accent-end: #795b32;
+  --room-on-accent: #fff8ec;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="dawn"] {
-  --review-start: #634b2e;
-  --review-end: #795b32;
-  --review-ink: #fff8ec;
-  --review-accent: #e6c88e;
+[data-tarot-room="sea"] {
+  --room-accent: #2b5c58;
+  --room-accent-soft: #cce7e0;
+  --room-accent-end: #a6d3ca;
+  --room-on-accent: #183d3b;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="sea"] {
-  --review-start: #244e4c;
-  --review-end: #326762;
-  --review-ink: #f2fff9;
-  --review-accent: #a6d3ca;
+[data-hint-theme="dark"] [data-tarot-room="sea"] {
+  --room-accent: #a8d4cb;
+  --room-accent-soft: #244e4c;
+  --room-accent-end: #326762;
+  --room-on-accent: #f2fff9;
 }
 
-.tarot-review[data-review-background="moon"] {
-  --review-start: #d5e4fa;
-  --review-end: #b8cee8;
-  --review-ink: #233753;
-  --review-accent: #405d89;
+[data-tarot-room="moon"] {
+  --room-accent: #38537b;
+  --room-accent-soft: #d5e4fa;
+  --room-accent-end: #b8cee8;
+  --room-on-accent: #233753;
 }
 
-.tarot-review[data-review-background="jade"] {
-  --review-start: #d3ead9;
-  --review-end: #b4d8bd;
-  --review-ink: #213e2d;
-  --review-accent: #41694e;
+[data-hint-theme="dark"] [data-tarot-room="moon"] {
+  --room-accent: #b8cee8;
+  --room-accent-soft: #293c61;
+  --room-accent-end: #435b7e;
+  --room-on-accent: #f4faff;
 }
 
-.tarot-review[data-review-background="silk"] {
-  --review-start: #f9dbe5;
-  --review-end: #eac0d1;
-  --review-ink: #56213d;
-  --review-accent: #893c63;
+[data-tarot-room="jade"] {
+  --room-accent: #375c44;
+  --room-accent-soft: #d3ead9;
+  --room-accent-end: #b4d8bd;
+  --room-on-accent: #213e2d;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="moon"] {
-  --review-start: #293c61;
-  --review-end: #435b7e;
-  --review-ink: #f4faff;
-  --review-accent: #b8cee8;
+[data-hint-theme="dark"] [data-tarot-room="jade"] {
+  --room-accent: #b4d8bd;
+  --room-accent-soft: #28483a;
+  --room-accent-end: #3c604b;
+  --room-on-accent: #f0fff4;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="jade"] {
-  --review-start: #28483a;
-  --review-end: #3c604b;
-  --review-ink: #f0fff4;
-  --review-accent: #b4d8bd;
+[data-tarot-room="silk"] {
+  --room-accent: #82385e;
+  --room-accent-soft: #f9dbe5;
+  --room-accent-end: #eac0d1;
+  --room-on-accent: #56213d;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="silk"] {
-  --review-start: #56263f;
-  --review-end: #763b59;
-  --review-ink: #fff5f9;
-  --review-accent: #eac0d1;
+[data-hint-theme="dark"] [data-tarot-room="silk"] {
+  --room-accent: #eac0d1;
+  --room-accent-soft: #56263f;
+  --room-accent-end: #763b59;
+  --room-on-accent: #fff5f9;
 }
 
-.tarot-review[data-review-background="eclipse"] {
-  --review-start: #ece4d7;
-  --review-end: #d6c9b6;
-  --review-ink: #423321;
-  --review-accent: #775939;
+[data-tarot-room="eclipse"] {
+  --room-accent: #634b30;
+  --room-accent-soft: #ece4d7;
+  --room-accent-end: #d6c9b6;
+  --room-on-accent: #423321;
 }
 
-.tarot-review[data-review-background="aurora"] {
-  --review-start: #d4efdf;
-  --review-end: #c8c8eb;
-  --review-ink: #2e3251;
-  --review-accent: #514d85;
+[data-hint-theme="dark"] [data-tarot-room="eclipse"] {
+  --room-accent: #e6cea1;
+  --room-accent-soft: #413c33;
+  --room-accent-end: #5d5143;
+  --room-on-accent: #fff7df;
 }
 
-.tarot-review[data-review-background="dunes"] {
-  --review-start: #f7e5c3;
-  --review-end: #e6c196;
-  --review-ink: #442b17;
-  --review-accent: #86552d;
+[data-tarot-room="aurora"] {
+  --room-accent: #4d4a7f;
+  --room-accent-soft: #d4efdf;
+  --room-accent-end: #c8c8eb;
+  --room-on-accent: #2e3251;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="eclipse"] {
-  --review-start: #413c33;
-  --review-end: #5d5143;
-  --review-ink: #fff7df;
-  --review-accent: #e6cea1;
+[data-hint-theme="dark"] [data-tarot-room="aurora"] {
+  --room-accent: #83d5c6;
+  --room-accent-soft: #2f5056;
+  --room-accent-end: #52407b;
+  --room-on-accent: #fafaff;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="aurora"] {
-  --review-start: #2f5056;
-  --review-end: #52407b;
-  --review-ink: #fafaff;
-  --review-accent: #83d5c6;
+[data-tarot-room="dunes"] {
+  --room-accent: #704726;
+  --room-accent-soft: #f7e5c3;
+  --room-accent-end: #e6c196;
+  --room-on-accent: #442b17;
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="dunes"] {
-  --review-start: #563b26;
-  --review-end: #6c4a2c;
-  --review-ink: #fff5dc;
-  --review-accent: #e7be89;
+[data-hint-theme="dark"] [data-tarot-room="dunes"] {
+  --room-accent: #ecca9a;
+  --room-accent-soft: #563b26;
+  --room-accent-end: #6c4a2c;
+  --room-on-accent: #fff5dc;
 }
 
-.tarot-review-continue {
+[data-tarot-room="wisteria"] {
+  --room-accent: #604173;
+  --room-accent-soft: #f2e7fb;
+  --room-accent-end: #d4c0e4;
+  --room-on-accent: #37254b;
+}
+
+[data-hint-theme="dark"] [data-tarot-room="wisteria"] {
+  --room-accent: #edc3ff;
+  --room-accent-soft: #39274f;
+  --room-accent-end: #563c65;
+  --room-on-accent: #feefff;
+}
+
+[data-tarot-room="lotus"] {
+  --room-accent: #255b5f;
+  --room-accent-soft: #def5e8;
+  --room-accent-end: #c3dedc;
+  --room-on-accent: #123d43;
+}
+
+[data-hint-theme="dark"] [data-tarot-room="lotus"] {
+  --room-accent: #a4f2d4;
+  --room-accent-soft: #19353d;
+  --room-accent-end: #2b514e;
+  --room-on-accent: #e7fffe;
+}
+
+/* Mix in sRGB so the panels, labels and progress track follow the same room. */
+[data-tarot-room],
+[data-hint-theme] .tarot-room-surface[data-tarot-room] {
+  --room-ink: var(--room-on-accent);
+  --room-body: color-mix(in srgb, var(--room-ink) 70%, var(--room-accent));
+  --room-muted: color-mix(in srgb, var(--room-ink) 42%, var(--room-accent));
+  --room-panel: color-mix(in srgb, var(--room-accent-soft) 31%, white);
+  --room-control: color-mix(in srgb, var(--room-accent-soft) 38%, var(--room-panel));
+  --room-track: color-mix(in srgb, var(--room-accent) 17%, var(--room-panel));
+  --room-border: color-mix(in srgb, var(--room-accent) 32%, transparent);
+  --room-shadow: color-mix(in srgb, var(--room-accent) 15%, transparent);
+}
+
+[data-hint-theme="dark"] [data-tarot-room],
+[data-hint-theme="dark"] .tarot-room-surface[data-tarot-room] {
+  --room-panel: color-mix(in srgb, var(--room-accent-soft) 38%, #10121c);
+  --room-shadow: color-mix(in srgb, var(--room-panel) 48%, transparent);
+}
+
+@layer components {
+  [data-tarot-room] :where(button, a, select, textarea, input, [role="menuitem"]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+[data-tarot-room] :is(button, a, select, textarea, input, [role="menuitem"]):focus-visible {
+  outline: 2px solid var(--room-accent);
+  outline-offset: 2px;
+}
+
+[data-tarot-room] .tarot-room-primary,
+[data-tarot-room] .tarot-action-primary:enabled,
+[data-tarot-room] .tarot-action-primary:enabled:hover {
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--review-accent) 35%, transparent);
-  background: linear-gradient(110deg, var(--review-start), var(--review-end));
-  color: var(--review-ink);
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--review-accent) 18%, transparent), inset 0 1px 0 rgb(255 255 255 / 24%);
+  border: 1px solid var(--room-border);
+  background: linear-gradient(110deg, var(--room-accent-soft), var(--room-accent-end));
+  color: var(--room-on-accent);
+  box-shadow: 0 9px 24px var(--room-shadow), inset 0 1px 0 rgb(255 255 255 / 24%);
 }
 
-.tarot-review[data-review-background="wisteria"] {
-  --review-start: #f2e7fb;
-  --review-end: #d4c0e4;
-  --review-ink: #37254b;
-  --review-accent: #634376;
+[data-tarot-room] :is(.tarot-room-primary, .tarot-action-primary):enabled:is(:active, :hover) {
+  border-color: var(--room-accent);
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="wisteria"] {
-  --review-start: #39274f;
-  --review-end: #563c65;
-  --review-ink: #feefff;
-  --review-accent: #edc3ff;
+[data-tarot-room] :is(.tarot-room-primary, .tarot-action-primary):disabled {
+  opacity: 1;
+  background: var(--room-track);
+  color: var(--room-ink);
+  border: 1px dashed var(--room-border);
+  box-shadow: none;
 }
 
-.tarot-review[data-review-background="lotus"] {
-  --review-start: #def5e8;
-  --review-end: #c3dedc;
-  --review-ink: #123d43;
-  --review-accent: #275f63;
+[data-tarot-room] .tarot-room-pill { min-width: 44px; min-height: 44px; }
+
+[data-tarot-room] .tarot-room-pill,
+[data-tarot-room] .tarot-room-chip {
+  background: var(--room-control);
+  border: 1px solid var(--room-border);
+  color: var(--room-accent);
+  box-shadow: 0 4px 14px var(--room-shadow);
 }
 
-[data-hint-theme="dark"] .tarot-review[data-review-background="lotus"] {
-  --review-start: #19353d;
-  --review-end: #2b514e;
-  --review-ink: #e7fffe;
-  --review-accent: #a4f2d4;
+[data-tarot-room] .tarot-room-chip {
+  background: color-mix(in srgb, var(--room-control) 75%, transparent);
+  box-shadow: none;
+}
+
+[data-tarot-room] .tarot-room-pill:is(:hover, :active, [aria-pressed="true"]) {
+  border-color: var(--room-accent);
+  background: var(--room-accent-soft);
+  color: var(--room-on-accent);
+}
+
+/* BackLink reads these inline. Keep the aliases on that one link. */
+[data-tarot-room] .tarot-room-home {
+  --hint-text: var(--room-ink);
+  --hint-surface-soft: var(--room-control);
+  --hint-rose: var(--room-accent);
+  --hint-border: var(--room-border);
+}
+[data-tarot-room] .hint-glass-button::before { background: none; }
+[data-tarot-room] .hint-tap-sparkle::after {
+  --hint-gold: var(--room-accent);
+  --hint-aqua: var(--room-accent-end);
+}
+
+.tarot-pick-tray {
+  border-color: var(--room-border);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--room-panel) 72%, transparent),
+    color-mix(in srgb, var(--room-accent-soft) 36%, transparent));
+}
+.tarot-pick-slot {
+  border-color: var(--room-accent);
+  background: var(--room-control);
+  box-shadow: 0 6px 16px var(--room-shadow);
+}
+.tarot-pick-number {
+  color: var(--room-ink);
+  text-shadow: 0 0 3px var(--room-panel);
+}
+.tarot-review-track { background: var(--room-track); }
+.tarot-review-fill {
+  background: var(--room-accent);
+  box-shadow: 0 0 12px var(--room-shadow);
 }

@@ -140,10 +140,6 @@
 .tarot-room-specks-sea { opacity: .28; }
 .tarot-room-specks-dawn { opacity: .18; }
 
-[data-hint-theme="dark"] .hint-tarot-room .tarot-spread-scroll {
-  --spread-rule: rgb(217 196 234 / 24%);
-  --spread-ink: var(--room-body);
-}
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-story h1 { color: var(--room-ink); }
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-eyebrow,
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-question,

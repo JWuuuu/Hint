@@ -507,6 +507,23 @@ describe("Tarot Room components", () => {
     if (keyboard) expect(document.activeElement).toBe(back);
   }, 15000);
 
+  it("keeps the chosen room on Reveal, the progress line and Read my Hint", async () => {
+    const deck = createHiddenDeck();
+    saveActiveTarotSession({
+      phase: "pick", question: "Where should I start?", spreadId: "three", focusLabel: "Three cards",
+      design: { ...ROOM_DESIGN, id: "sea", label: "Deep Sea", mood: "Quiet", deckStyleId: "rose", background: "#fff", glow: "#fff" },
+      selectedCards: deck.slice(0, 3), revealedIds: [], deck,
+    });
+    renderWithProviders(<TarotRoomFlow />);
+    const reveal = await screen.findByRole("button", { name: "Reveal Reading" });
+    expect(reveal.closest("[data-tarot-room]")?.getAttribute("data-tarot-room")).toBe("sea");
+    fireEvent.click(reveal);
+    const read = await screen.findByRole("button", { name: /read my hint/i }, { timeout: 4000 });
+    const review = read.closest("[data-tarot-room]");
+    expect(review?.getAttribute("data-tarot-room")).toBe("sea");
+    expect(review?.querySelector(".tarot-review-track .tarot-review-fill")).toBeTruthy();
+  });
+
   it("does not mistake next for an ex-partner when recommending an offline spread", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
     renderWithProviders(<TarotRoomFlow />);
@@ -776,6 +793,7 @@ describe("Tarot Room components", () => {
     const view = renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={reading} archiveOnOpen={false} />);
     const room = view.container.querySelector<HTMLElement>("[data-room-background]");
     expect(room?.dataset.roomBackground).toBe(expected);
+    expect(room?.dataset.tarotRoom).toBe(expected);
     expect(room?.style.background).toBe(`var(--tarot-room-${expected}-surface)`);
   });
 
@@ -1810,6 +1828,8 @@ describe("Tarot Room components", () => {
     const retry = await screen.findByRole("menuitem", {
       name: "Refresh the interpretation",
     });
+    expect(retry.closest("[data-tarot-room]")?.getAttribute("data-tarot-room")).toBe("sea");
+    expect(screen.getByTestId("tarot-fallback-notice").closest("[data-tarot-room]")?.getAttribute("data-tarot-room")).toBe("sea");
     expect(
       screen.queryByText("The retried interpretation arrived intentionally."),
     ).toBeNull();
