@@ -13,6 +13,7 @@ import { IdentityRecovery } from "./components/app/IdentityRecovery";
 import { captureTesterInviteFromUrl } from "./lib/deviceSession";
 import "./index.css";
 import "./lib/mobile/ios-layout.css";
+import "./lib/mobile/ipad.css";
 import "./lib/mobile/dynamic-type.css";
 
 startFailureReport();

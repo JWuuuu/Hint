@@ -1,3 +1,4 @@
+import { observePadLayout } from "./padLayout";
 import { observeDynamicType } from "./dynamicType";
 import { configureAbortCompatibility } from "./abortCompatibility";
 
@@ -55,7 +56,10 @@ export function configureMobileRuntime() {
   root.dataset.hintPlatform = getMobilePlatform();
   root.dataset.hintNative = isNativeShell() ? "true" : "false";
   if (isNativeShell()) lockNativeViewportScale();
-  if (root.dataset.hintPlatform === "ios" && isNativeShell()) observeDynamicType();
+  if (root.dataset.hintPlatform === "ios" && isNativeShell()) {
+    observePadLayout();
+    observeDynamicType();
+  }
   syncViewport();
 
   window.addEventListener("resize", syncViewport, { passive: true });

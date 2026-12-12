@@ -6,7 +6,7 @@ import "./readings.css";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { DAILY_TAROT_DECK, getDailyPullById } from "../home/data/dailyPulls";
 import { listAskHistory, subscribeToAskHistory } from "../ask/askHistory";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowUpRight, BookOpen, CalendarDays, HelpCircle, MessageCircle, Orbit, Sparkles } from "lucide-react";
 import { AppScreen, ScreenHeader } from "../../components/app/AppChrome";
@@ -42,6 +42,7 @@ import { getTarotCardImage, readingCardFace } from "../tarot/logic/cardImageMap"
 import { readBirthProfile } from "../../lib/astro/userBirthProfile";
 import type { BirthProfile } from "../../types/astrology";
 import { HISTORY_COPY, HISTORY_LOCALES } from "./historyCopy";
+import { usePadPanes } from "../../lib/mobile/padLayout";
 import { HistoryFilters } from "./HistoryFilters";
 
 /**
@@ -108,6 +109,8 @@ function KindCue({ kind, label }: { kind: EntryKind; label: ReactNode }) {
   return <span className="hr-kind" data-kind={kind}><Icon size={12} strokeWidth={1.7} aria-hidden="true" />{label}</span>;
 }
 
+const SelectedLetter = createContext<string | undefined>(undefined);
+
 function ReadingCard({
   reading,
   language,
@@ -120,6 +123,7 @@ function ReadingCard({
   featured?: boolean;
 }) {
   const { t } = useLanguage();
+  const selected = useContext(SelectedLetter);
   const displayed = displayReading(reading, language);
   const kind = readingKind(reading);
   const spread = SPREAD_LABELS[reading.spreadType as SpreadType] ?? (reading.spreadType === "daily-pull" ? "Daily" : reading.spreadType);
@@ -129,7 +133,7 @@ function ReadingCard({
     : displayed.whisper;
 
   return (
-    <Link href={`/app/readings/${encodeURIComponent(reading.id)}`} className="hr-entry" data-kind={kind} data-featured={featured ? "true" : undefined}>
+    <Link href={`/app/readings/${encodeURIComponent(reading.id)}`} className="hr-entry" aria-current={selected === reading.id ? "page" : undefined} data-kind={kind} data-featured={featured ? "true" : undefined}>
       {!featured && <DateStamp iso={reading.createdAt} todayLabel={todayLabel} language={language} />}
       <span className="hr-entry-body">
         <span className="hr-entry-meta">
@@ -228,6 +232,7 @@ function QuestionCard({
   todayLabel: string;
 }) {
   const { language, t } = useLanguage();
+  const selected = useContext(SelectedLetter);
   return (
     <article className="hr-entry hr-entry-question-card" data-kind="question">
       <DateStamp iso={item.createdAt} todayLabel={todayLabel} language={language} />
@@ -238,7 +243,7 @@ function QuestionCard({
         </span>
         <p className="hr-entry-title">{item.question}</p>
         <p className="hr-entry-text"><LocalizedText text={item.focus} /></p>
-        <Link href={`/app/readings/${encodeURIComponent(item.readingId ?? item.id)}`} className="hr-open-link">
+        <Link href={`/app/readings/${encodeURIComponent(item.readingId ?? item.id)}`} className="hr-open-link" aria-current={selected === (item.readingId ?? item.id) ? "page" : undefined}>
           {item.readingId ? HISTORY_COPY[language].openReading : HISTORY_COPY[language].openQuestion}
         </Link>
       </div>
@@ -404,7 +409,25 @@ function ArchiveSection({ title, children, id }: { title: ReactNode; children: R
   );
 }
 
+function readingIdFromPath(location: string) {
+  const pathname = location.split(/[?#]/, 1)[0] ?? "";
+  const readingPathIndex = pathname.indexOf("/readings/");
+  const encodedId =
+    readingPathIndex >= 0
+      ? pathname.slice(readingPathIndex + "/readings/".length).split("/", 1)[0]
+      : "";
+  let id = encodedId;
+  try {
+    id = decodeURIComponent(encodedId);
+  } catch {
+    // Keep the raw identifier if an old saved URL contains malformed escaping.
+  }
+  return id;
+}
+
 export function ReadingsView() {
+  const panes = usePadPanes();
+  const [location, navigate] = useLocation();
   const { language, t } = useLanguage();
   const anonId = getAnonId();
   const { data, isPending, isError, error, fetchStatus, refetch } = useReadingsHistory(anonId);
@@ -490,7 +513,19 @@ export function ReadingsView() {
   const nothingLoaded = readings.length === 0 && displayedQuestionHistory.length === 0 && askHistory.length === 0;
   const showFirstLetter = !lastReading && !isPending && !isPaused && !isError;
 
-  return (
+  const requestedId = panes ? readingIdFromPath(location) : "";
+  const first = activeTab === "all" ? lastReading
+    : activeTab === "daily" ? dailyEntries[0]
+    : activeTab === "tarot" ? tarotEntries[0] : undefined;
+  const question = activeTab === "questions" ? displayedQuestionHistory[0] : undefined;
+  const selected = requestedId || first?.id || question?.readingId || question?.id;
+
+  function filter(tab: HistoryTab) {
+    setActiveTab(tab);
+    if (requestedId && tab !== activeTab) navigate("/app/readings", { replace: true });
+  }
+
+  const list = (
     <AppScreen>
       <div className="hr-page">
       <ScreenHeader title={t("nav.history")} backHref="/app" />
@@ -518,7 +553,7 @@ export function ReadingsView() {
 
       <HistoryFilters>
         {historyTabs.map((tab) => (
-          <button key={tab.key} type="button" className="hr-filter" aria-pressed={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}>
+          <button key={tab.key} type="button" className="hr-filter" aria-pressed={activeTab === tab.key} onClick={() => filter(tab.key)}>
             <span>{tab.label}</span>
             {tab.count !== null && tab.count > 0 && <span className="hr-filter-count">{tab.count}</span>}
           </button>
@@ -579,23 +614,24 @@ export function ReadingsView() {
       </div>
     </AppScreen>
   );
+
+  if (!panes) return list;
+  return (
+    <div className="ipad-history">
+      <SelectedLetter.Provider value={selected}>{list}</SelectedLetter.Provider>
+      {selected && (
+        <section key={selected} className="ipad-letter" aria-label={t("readings.detail")}>
+          <ReadingDetailView letterId={selected} />
+        </section>
+      )}
+    </div>
+  );
 }
 
-export function ReadingDetailView() {
+export function ReadingDetailView({ letterId }: { letterId?: string } = {}) {
   const { language, t } = useLanguage();
   const [location, navigate] = useLocation();
-  const pathname = location.split(/[?#]/, 1)[0] ?? "";
-  const readingPathIndex = pathname.indexOf("/readings/");
-  const encodedId =
-    readingPathIndex >= 0
-      ? pathname.slice(readingPathIndex + "/readings/".length).split("/", 1)[0]
-      : "";
-  let id = encodedId;
-  try {
-    id = decodeURIComponent(encodedId);
-  } catch {
-    // Keep the raw identifier if an old saved URL contains malformed escaping.
-  }
+  const id = letterId ?? readingIdFromPath(location);
   const anonId = getAnonId();
   const { data, isPending, isError, error, fetchStatus, refetch } = useReadingsHistory(anonId);
   const tarotReading = getLocalTarotReading(id, anonId);
@@ -621,7 +657,7 @@ export function ReadingDetailView() {
         <div className="relative z-10 h-full">
           <AppScreen>
             <div className="hr-page hr-detail">
-            <ScreenHeader
+            <ScreenHeader showBack={!letterId}
               eyebrow={t("readings.detail")}
               title={tarotReading.spreadLabel}
               subtitle={tarotReading.focusLabel ?? t("readings.tab.tarot")}
@@ -699,7 +735,7 @@ export function ReadingDetailView() {
     return (
       <AppScreen>
         <div className="hr-page hr-detail">
-        <ScreenHeader
+        <ScreenHeader showBack={!letterId}
           eyebrow={t("readings.detail")}
           title={displayReading(fallbackReading, language).cardName}
           subtitle={t(daily ? "readings.tab.daily" : "readings.tab.tarot")}
@@ -724,7 +760,7 @@ export function ReadingDetailView() {
     return (
       <AppScreen>
         <div className="hr-page hr-detail">
-        <ScreenHeader
+        <ScreenHeader showBack={!letterId}
           eyebrow={t("readings.questionDetail")}
           title={SPREAD_LABELS[question.spreadType] ?? question.spreadType}
           subtitle={question.focus}
@@ -746,7 +782,7 @@ export function ReadingDetailView() {
 
   if (isPending || isError || fetchStatus === "paused") {
     return <AppScreen><div className="hr-page hr-detail">
-      <ScreenHeader eyebrow={t("nav.history")} title={t("readings.detail")} backHref="/app/readings" backLabel={t("nav.history")} />
+      <ScreenHeader showBack={!letterId} eyebrow={t("nav.history")} title={t("readings.detail")} backHref="/app/readings" backLabel={t("nav.history")} />
       <HistoryRecoveryNotice cause={error} offline={fetchStatus === "paused"} error={isError} detail onRetry={() => void refetch()} />
       {!isError && fetchStatus !== "paused" && <p className="hr-loading" role="status">{t("readings.loading")}</p>}
     </div></AppScreen>;
@@ -755,7 +791,7 @@ export function ReadingDetailView() {
   return (
     <AppScreen>
       <div className="hr-page hr-detail">
-      <ScreenHeader
+      <ScreenHeader showBack={!letterId}
         eyebrow={t("nav.history")}
         title={t("readings.notFound")}
         subtitle={t("readings.notFoundBody")}
