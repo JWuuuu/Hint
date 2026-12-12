@@ -28,7 +28,8 @@ beforeEach(() => provider.create.mockReset());
 describe("Tarot provider contract", () => {
   it("uses the shared reader rules and supplied history in every reading mode without promoting user context to system instructions", async () => {
     const spreadHistory = JSON.stringify({ readings: [{ question: "Will we reconnect this month?", cards: [{ name: "The Tower", orientation: "reversed", position: "Obstacle" }] }], omittedReadings: 2 });
-    provider.create.mockResolvedValue(completion());
+    provider.create.mockResolvedValueOnce(completion("Try one small exercise today.\nQUOTE: Take one step."))
+      .mockResolvedValue(completion());
     await generateTarotReading({ ...input, spreadHistory });
     await generateStructuredTarotReading({ ...input, spreadHistory });
     await generateStructuredTarotReading({ ...input, question: "我们这个月会复合吗？", spreadHistory });

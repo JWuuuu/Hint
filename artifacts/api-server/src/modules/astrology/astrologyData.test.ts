@@ -1,8 +1,10 @@
+import { astrologyCircuit } from "../../lib/providerCircuit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateBirthChart } from "./astrologyApiClient";
 import { getNatalProxy, getSynastryProxy, getTransitsProxy } from "./astroProxyService";
 
 beforeEach(() => {
+  astrologyCircuit.reset();
   vi.stubEnv("ASTROLOGYAPI_API_KEY", "ak-test-fixture");
   vi.stubEnv("ASTROLOGYAPI_USER_ID", "test-fixture");
 });
@@ -123,9 +125,7 @@ describe("calculated astrology data", () => {
   it("returns unavailable without sample guidance on provider failure and allows retry", async () => {
     const fetch = vi.fn().mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce(new Response(JSON.stringify({ transit_date: "09-09-2026", transit_relation: [] }), { status: 200 }));
     vi.stubGlobal("fetch", fetch);
-    const result = await getTransitsProxy(profile, "2026-09-22", "daily");
-    expect(result.mode).toBe("fallback");
-    expect(result.transits).toEqual([]);
+    await expect(getTransitsProxy(profile, "2026-09-22", "daily")).rejects.toMatchObject({ name: "ProviderUnavailable", provider: "astrology" });
     const retry = await getTransitsProxy(profile, "2026-09-22", "daily");
     expect(retry.mode).toBe("live");
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -142,7 +142,7 @@ describe("calculated astrology data", () => {
     vi.stubGlobal("fetch", fetch);
     const creator = { ...profile, id: "synastry-retry-creator" };
     const partner = { ...profile, id: "synastry-retry-partner", birthDate: "1997-04-18" };
-    expect(await getSynastryProxy(creator, partner)).toMatchObject({ mode: "fallback", aspects: [] });
+    await expect(getSynastryProxy(creator, partner)).rejects.toMatchObject({ name: "ProviderUnavailable", provider: "astrology" });
     online = true;
     const retry = await getSynastryProxy(creator, partner);
     expect(retry).toMatchObject({ schemaVersion:2, source: "astrologyapi", mode: "live", cached: false, aspects: [{ from: "venus", to: "moon", type: "trine", fromOwner:"user", toOwner:"partner" }] });

@@ -61,7 +61,8 @@ export async function generateAmbientChatReply(params: {
     messages,
   }, { signal: params.signal });
 
-  const reply = response.choices[0]?.message?.content?.trim() ?? "";
-  if (!reply) throw new EmptyAmbientReplyError();
+  const choice = response.choices[0];
+  const reply = choice?.message.content?.trim();
+  if (choice?.finish_reason !== "stop" || choice.message.refusal || !reply) throw new EmptyAmbientReplyError();
   return reply;
 }

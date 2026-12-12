@@ -1,6 +1,6 @@
 import { Router, raw, type Request, type RequestHandler } from "express";
 import { toFile } from "openai";
-import { withProviderDeadline } from "../lib/providerCancellation.js";
+import { openaiCircuit, openaiRequest } from "../lib/providerCircuit.js";
 import { requestTimeout } from "../lib/requestPolicy.js";
 import * as z from "zod";
 import {
@@ -38,11 +38,12 @@ const transcription: RequestHandler[] = [raw({ type: req => supportedAudio(audio
   const language = tag.split("-")[0]!.toLowerCase();
   if (!["en", "zh", "es", "ja", "ko"].includes(language)) { res.status(400).json({ error: "Unsupported language.", code: "UNSUPPORTED_LANGUAGE" }); return; }
   if (!openaiApiKey) { res.status(503).json({ error: "Voice transcription is not configured.", code: "SPEECH_UNAVAILABLE" }); return; }
+  openaiCircuit.check();
   if (!await consumeAiBudget(req, res, { feature: "transcription", dailyLimit: 30 })) return;
   const signal = aiRequestSignal(req);
   const prompt = language === "zh" && !traditionalChineseTag.test(tag) ? simplifiedChinesePrompt : undefined;
   try {
-    const result = await withProviderDeadline(requestTimeout.provider, async signal => getOpenAIClient().audio.transcriptions.create({
+    const result = await openaiRequest(requestTimeout.provider, async signal => getOpenAIClient().audio.transcriptions.create({
       model: openaiTranscriptionModel,
       file: await toFile(req.body, `voice.${audioTypes[mime]}`, { type: mime }),
       language, response_format: "json", ...(prompt ? { prompt } : {}),
@@ -70,11 +71,12 @@ router.post("/speech", withAiLease(async (req, res) => {
     return;
   }
 
+  openaiCircuit.check();
   if (!await consumeAiBudget(req, res, { feature: "speech", dailyLimit: 10 })) {
     return;
   }
 
-  const audio = await withProviderDeadline(requestTimeout.provider, async signal => {
+  const audio = await openaiRequest(requestTimeout.provider, async signal => {
     const speech = await getOpenAIClient().audio.speech.create({
       model: openaiTtsModel,
       voice: openaiTtsVoice,
@@ -84,7 +86,9 @@ router.post("/speech", withAiLease(async (req, res) => {
       response_format: "mp3",
     }, { signal });
 
-    return Buffer.from(await speech.arrayBuffer());
+    const bytes = Buffer.from(await speech.arrayBuffer());
+    if (!bytes.length) throw new Error("No speech returned");
+    return bytes;
   });
 
   res

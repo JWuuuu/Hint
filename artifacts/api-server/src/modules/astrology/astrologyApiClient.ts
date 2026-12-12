@@ -1,3 +1,4 @@
+import { astrologyCircuit } from "../../lib/providerCircuit";
 import { requestTimeout } from "../../lib/requestPolicy";
 import { withProviderDeadline } from "../../lib/providerCancellation";
 import crypto from "node:crypto";
@@ -556,7 +557,7 @@ async function providerPost(endpoint: string, payload: Record<string, unknown>) 
 
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`ASTROLOGY_PROVIDER_${response.status}`);
+      throw Object.assign(new Error("Chart data unavailable"), { status: response.status, retryAfter: response.headers.get("Retry-After") });
     }
 
     return response.json() as Promise<unknown>;
@@ -787,18 +788,13 @@ export async function calculateBirthChart(input: BirthProfileInput, options: { f
   if (!config.configured || !providerPayload) {
     chart = buildFallbackChart(input, providerPayload ? "provider-unavailable" : "missing-location");
   } else {
-    try {
+    // The two responses form one calculation. Never cache a half-finished
+    // chart under the same key as a complete result.
+    chart = await astrologyCircuit.run(async () => {
       const planetsPayload = await providerPost("planets/tropical", providerPayload);
-      let chartPayload: unknown;
-      try {
-        chartPayload = await providerPost("western_chart_data", providerPayload);
-      } catch {
-        chartPayload = undefined;
-      }
-      chart = normalizeProviderChart(input, planetsPayload, chartPayload);
-    } catch {
-      chart = buildFallbackChart(input, "provider-error");
-    }
+      const chartPayload = await providerPost("western_chart_data", providerPayload);
+      return normalizeProviderChart(input, planetsPayload, chartPayload);
+    });
   }
 
   if (chart.source === "api") chartCache.set(key, chart);

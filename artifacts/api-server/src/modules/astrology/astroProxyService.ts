@@ -1,3 +1,4 @@
+import { astrologyCircuit, nasaCircuit, openaiRequest } from "../../lib/providerCircuit";
 import { requestTimeout, retryRead } from "../../lib/requestPolicy";
 import { withProviderDeadline } from "../../lib/providerCancellation";
 import crypto from "node:crypto";
@@ -411,7 +412,7 @@ async function astrologyProviderPost(endpoint: string, payload: Record<string, u
     });
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error(`ASTROLOGYAPI_${response.status}`);
+      throw Object.assign(new Error("Chart data unavailable"), { status: response.status, retryAfter: response.headers.get("Retry-After") });
     }
     return response.json() as Promise<unknown>;
   });
@@ -487,16 +488,13 @@ export async function getGeoDetailsProxy(place: string, maxRows = 6) {
   let source = "fallback";
 
   if (providerConfigured()) {
-    try {
+    results = await astrologyCircuit.run(async () => {
       const payload = await astrologyProviderPost("geo_details", { place: query, maxRows: safeMaxRows, max_rows: safeMaxRows });
-      const liveResults = normalizeGeoRows(payload, query, safeMaxRows);
-      if (liveResults.length) {
-        results = liveResults;
-        mode = "live";
-        source = "astrologyapi";
-      }
-    } catch {
-      results = [];
+      return normalizeGeoRows(payload, query, safeMaxRows);
+    });
+    if (results.length) {
+      mode = "live";
+      source = "astrologyapi";
     }
   }
   if (!results.length) results = fallbackGeoPlaces(query, safeMaxRows);
@@ -523,14 +521,12 @@ export async function getTimezoneProxy(latitude: number, longitude: number, date
   let timezone: TimezoneResult = fallback;
 
   if (providerConfigured()) {
-    try {
+    timezone = await astrologyCircuit.run(async () => {
       const payload = await astrologyProviderPost("timezone_with_dst", { latitude, longitude, date: astrologyApiDate(date) });
-      timezone = normalizeTimezonePayload(payload, date);
-      mode = "live";
-      source = "astrologyapi";
-    } catch {
-      timezone = fallback;
-    }
+      return normalizeTimezonePayload(payload, date);
+    });
+    mode = "live";
+    source = "astrologyapi";
   }
 
   const response = { source, mode, cached: false, fetchedAt: new Date().toISOString(), latitude, longitude, ...timezone };
@@ -579,7 +575,7 @@ export async function getTransitsProxy(profile: AstroProfile, date: string, rang
   let source = "fallback";
 
   if (!missing.length && providerConfigured() && payload) {
-    try {
+    await astrologyCircuit.run(async () => {
       const endpoint = range === "weekly" ? "natal_transits/weekly" : "natal_transits/daily";
       const result = await astrologyProviderPost(endpoint, payload);
       const root = result && typeof result === "object" ? result as Record<string, unknown> : {};
@@ -589,11 +585,9 @@ export async function getTransitsProxy(profile: AstroProfile, date: string, rang
       if (!returnedDate) throw new Error("Missing transit date");
       calculationDate = returnedDate;
       transits = normalizeTransitRows(result, date);
-      mode = "live";
-      source = "astrologyapi";
-    } catch {
-      transits = [];
-    }
+    });
+    mode = "live";
+    source = "astrologyapi";
   }
 
   const response = {
@@ -634,23 +628,25 @@ export async function getSynastryProxy(userProfile: AstroProfile, partnerProfile
     plainEnglish: { main: "Both calculated birth charts are needed.", comfort: "", tension: "", advice: "" } });
   if (fullChartValidation(userProfile).length || fullChartValidation(partnerProfile).length) return unavailable();
   // Composite chart aspects are not cross-person aspects. Use actual natal positions.
-  try {
-    const [user, partner] = await Promise.all([getNatalProxy(userProfile), getNatalProxy(partnerProfile)]);
-    if (user.source !== "astrologyapi" || partner.source !== "astrologyapi" || user.mode !== "live" || partner.mode !== "live") return unavailable();
-    const usable = (chart: typeof user.chart) => chart.placements.some(p => p.sign && typeof p.degree === "number" && p.degree >= 0 && p.degree < 30);
-    if (!usable(user.chart) || !usable(partner.chart)) return unavailable();
-    const aspects = compareChartPositions(user.chart.placements, partner.chart.placements);
-    const response: SynastryProxyResponse = { schemaVersion: 2, source: "astrologyapi" as const, mode: "live" as const, cached: false,
-      fetchedAt: new Date().toISOString(), calculation: { method: SYNASTRY_POLICY.version, aspectSource: "hint-geometry", zodiacSystem: "tropical", orbs: SYNASTRY_POLICY.orbs },
-      natal: { user, partner }, aspects,
-      summary: { comfort: aspects.some(a => a.tier === "Soft") ? "Soft" : "Unclear", tension: aspects.some(a => a.tier === "Challenging") ? "Challenging" : "Unclear",
-        communication: aspects.find(a => a.from === "mercury" || a.to === "mercury")?.tier ?? "Unclear",
-        attraction: aspects.find(a => ["venus", "mars"].includes(a.from) || ["venus", "mars"].includes(a.to))?.tier ?? "Unclear",
-        growth: aspects.find(a => ["jupiter", "saturn"].includes(a.from) || ["jupiter", "saturn"].includes(a.to))?.tier ?? "Unclear" },
-      plainEnglish: { main: "Two calculated natal charts, compared with the Hint angular policy v1.", comfort: "", tension: "", advice: "" } };
-    cacheSet(synastryCache, key, response, 30 * DAY);
-    return response;
-  } catch { return unavailable(); }
+  // After cooldown finish the first chart before starting the second. A
+  // parallel call here would reject its own recovery probe and cancel both.
+  const [user, partner] = astrologyCircuit.needsProbe()
+    ? [await getNatalProxy(userProfile), await getNatalProxy(partnerProfile)]
+    : await Promise.all([getNatalProxy(userProfile), getNatalProxy(partnerProfile)]);
+  if (user.source !== "astrologyapi" || partner.source !== "astrologyapi" || user.mode !== "live" || partner.mode !== "live") return unavailable();
+  const usable = (chart: typeof user.chart) => chart.placements.some(p => p.sign && typeof p.degree === "number" && p.degree >= 0 && p.degree < 30);
+  if (!usable(user.chart) || !usable(partner.chart)) return unavailable();
+  const aspects = compareChartPositions(user.chart.placements, partner.chart.placements);
+  const response: SynastryProxyResponse = { schemaVersion: 2, source: "astrologyapi" as const, mode: "live" as const, cached: false,
+    fetchedAt: new Date().toISOString(), calculation: { method: SYNASTRY_POLICY.version, aspectSource: "hint-geometry", zodiacSystem: "tropical", orbs: SYNASTRY_POLICY.orbs },
+    natal: { user, partner }, aspects,
+    summary: { comfort: aspects.some(a => a.tier === "Soft") ? "Soft" : "Unclear", tension: aspects.some(a => a.tier === "Challenging") ? "Challenging" : "Unclear",
+      communication: aspects.find(a => a.from === "mercury" || a.to === "mercury")?.tier ?? "Unclear",
+      attraction: aspects.find(a => ["venus", "mars"].includes(a.from) || ["venus", "mars"].includes(a.to))?.tier ?? "Unclear",
+      growth: aspects.find(a => ["jupiter", "saturn"].includes(a.from) || ["jupiter", "saturn"].includes(a.to))?.tier ?? "Unclear" },
+    plainEnglish: { main: "Two calculated natal charts, compared with the Hint angular policy v1.", comfort: "", tension: "", advice: "" } };
+  cacheSet(synastryCache, key, response, 30 * DAY);
+  return response;
 }
 
 async function fetchNasaApod(apiKey: string, date?: string) {
@@ -693,14 +689,13 @@ export async function getNasaApodProxy(date?: string) {
     return { source: "NASA APOD", mode: "fallback", imageUrl: null, title: "NASA visual unavailable", cached: false, fetchedAt: new Date().toISOString() };
   }
 
-  try {
-    const normalized = await fetchNasaApod(apiKey, date);
-    cacheSet(nasaCache, key, normalized, DAY);
-    return normalized;
-  } catch {
-    // Do not cache today's picture as a different day's result.
-    return { source: "NASA APOD", mode: "fallback", imageUrl: null, title: "NASA visual unavailable", cached: false, fetchedAt: new Date().toISOString() };
-  }
+  const normalized = await nasaCircuit.run(async () => {
+    const visual = await fetchNasaApod(apiKey, date);
+    if (!visual.imageUrl || (date && visual.date !== date)) throw new Error("Missing dated visual");
+    return visual;
+  });
+  cacheSet(nasaCache, key, normalized, DAY);
+  return normalized;
 }
 
 function localInterpretation(kind: InterpretationKind) {
@@ -716,8 +711,8 @@ export async function getAstroInterpretationProxy(input: { kind: InterpretationK
   if (cached) return { ...cached, cached: true };
   if (!openaiApiKey) return localInterpretation(input.kind);
 
-  try {
-    const response = await withProviderDeadline(requestTimeout.provider, signal => getOpenAIClient().chat.completions.create({
+  const text = await openaiRequest(requestTimeout.provider, async signal => {
+    const response = await getOpenAIClient().chat.completions.create({
       model: openaiModel,
       temperature: 0.25,
       max_completion_tokens: input.kind === "reportPreview" ? 120 : 180,
@@ -738,15 +733,17 @@ export async function getAstroInterpretationProxy(input: { kind: InterpretationK
           }),
         },
       ],
-    }, { signal }));
-    const fallback = localInterpretation(input.kind);
-    const text = response.choices[0]?.message?.content?.trim() || ("text" in fallback && typeof fallback.text === "string" ? fallback.text : (fallback.bullets ?? []).join("\n"));
-    const normalized = { mode: "live", text, cached: false, fetchedAt: new Date().toISOString() };
-    cacheSet(gptCache, key, normalized, 30 * DAY);
-    return normalized;
-  } catch {
-    return localInterpretation(input.kind);
-  }
+    }, { signal });
+    const choice = response.choices[0];
+    const content = choice?.message.content?.trim();
+    if (choice?.finish_reason !== "stop" || choice.message.refusal || !content) {
+      throw new Error("Interpretation did not complete");
+    }
+    return content;
+  });
+  const normalized = { mode: "live", text, cached: false, fetchedAt: new Date().toISOString() };
+  cacheSet(gptCache, key, normalized, 30 * DAY);
+  return normalized;
 }
 
 export function getAstroProxyStatus() {

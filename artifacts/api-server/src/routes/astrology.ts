@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "../lib/providerCircuit";
 import { InviteError, createCompatibilityInvite, findCompatibilityInvite, publicCompatibilityInvite, completeCompatibilityInvite, readCompatibilityResult } from "../modules/astrology/compatibilityStore.js";
 import { birthDetailsError } from "@workspace/api-zod";
 import { authenticatedOwner } from "../lib/deviceSession";
@@ -134,11 +135,7 @@ router.post("/astro/natal", withAstrologyBudget(async (req, res) => {
     return;
   }
 
-  try {
-    res.json(await getNatalProxy(parsed.data.profile));
-  } catch {
-    res.status(503).json({ error: "Natal chart calculation is unavailable right now." });
-  }
+  res.json(await getNatalProxy(parsed.data.profile));
 }));
 
 router.post("/astro/transits", withAstrologyBudget(async (req, res) => {
@@ -149,11 +146,7 @@ router.post("/astro/transits", withAstrologyBudget(async (req, res) => {
   }
 
   const range = req.query.range === "weekly" ? "weekly" : "daily";
-  try {
-    res.json(await getTransitsProxy(parsed.data.profile, parsed.data.date ?? new Date().toISOString().slice(0, 10), range));
-  } catch {
-    res.status(503).json({ error: "Transit calculation is unavailable right now." });
-  }
+  res.json(await getTransitsProxy(parsed.data.profile, parsed.data.date ?? new Date().toISOString().slice(0, 10), range));
 }));
 
 router.post("/astro/synastry", withAstrologyBudget(async (req, res) => {
@@ -163,11 +156,7 @@ router.post("/astro/synastry", withAstrologyBudget(async (req, res) => {
     return;
   }
 
-  try {
-    res.json(await getSynastryProxy(parsed.data.userProfile, parsed.data.partnerProfile));
-  } catch {
-    res.status(503).json({ error: "Synastry calculation is unavailable right now." });
-  }
+  res.json(await getSynastryProxy(parsed.data.userProfile, parsed.data.partnerProfile));
 }));
 
 router.get("/visual/nasa/apod", withAstrologyBudget(async (req, res) => {
@@ -192,12 +181,8 @@ router.post("/astrology/birth-chart", withAstrologyBudget(async (req, res) => {
     return;
   }
 
-  try {
-    const chart = await calculateBirthChart(parsed.data);
-    res.json(chart);
-  } catch {
-    res.status(503).json({ error: "Chart calculation is unavailable right now." });
-  }
+  const chart = await calculateBirthChart(parsed.data);
+  res.json(chart);
 }));
 
 router.post("/astrology/recalculate-chart", withAstrologyBudget(async (req, res) => {
@@ -207,12 +192,8 @@ router.post("/astrology/recalculate-chart", withAstrologyBudget(async (req, res)
     return;
   }
 
-  try {
-    const chart = await calculateBirthChart(parsed.data, { force: true });
-    res.json(chart);
-  } catch {
-    res.status(503).json({ error: "Chart calculation is unavailable right now." });
-  }
+  const chart = await calculateBirthChart(parsed.data, { force: true });
+  res.json(chart);
 }));
 
 router.post("/compatibility/invite", async (req, res) => {
@@ -243,7 +224,10 @@ router.post("/compatibility/invite/:token/complete", withAiLease(async (req, res
           scoreMethod: "Symbolic comparison of calculated placements; scores are reflection prompts, not measured relationship outcomes." };
       }, authenticatedOwner(req));
     if (!res.headersSent) res.status(outcome.status).json(outcome);
-  } catch (error) { if (!res.headersSent) res.status(error instanceof InviteError ? error.status : 503).json({ error: error instanceof InviteError ? error.message : "Compatibility unavailable." }); }
+  } catch (error) {
+    if (error instanceof ProviderUnavailable) throw error;
+    if (!res.headersSent) res.status(error instanceof InviteError ? error.status : 503).json({ error: error instanceof InviteError ? error.message : "Compatibility unavailable." });
+  }
 }));
 router.get("/compatibility/:id", async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) { res.status(404).json({ error: "Compatibility result not found." }); return; }

@@ -152,6 +152,8 @@ export async function generateSpreadRecommendation(question: string, signal?: Ab
     ],
   }, { signal });
 
-  const content = response.choices[0]?.message?.content ?? "";
+  const choice = response.choices[0];
+  if (choice?.finish_reason !== "stop" || choice.message.refusal) throw new Error("Spread selection did not complete");
+  const content = choice.message.content ?? "";
   return spreadRecommendationSchema.parse(parseJsonObject(content));
 }
