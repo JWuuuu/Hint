@@ -2,17 +2,17 @@
 
 ## Phone install · December 12
 
-**Run `c52cf098`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
+**Run `0a60cd01`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
 
-**Included** · 22 jobs. This round added Daily, Today, Opening. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
+**Included** · 23 jobs. This round added Daily, Today, Opening, Voice. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
 
-**Waiting for integration** · Voice, Receipt, QA sweep, iPad polish.
+**Waiting for integration** · Receipt, QA sweep, iPad polish.
 
 **Held** · Return and DB require 62 PostgreSQL passes with zero skips. Backend-8 skipped all 62. Return needs a matching API before distribution. Models await the live comparison. The collector is deferred under option B.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,425 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
+**Verified** · 2,445 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
 
 ---
 
@@ -289,3 +289,9 @@ The preview and the merged app passed 2,409 tests, 45 script checks, both type c
 Merge `c52cf098` joins `703f0a12` and [`24236cf3`](handoff-today-8.md). Opening was integrated first while the Today handoff held the SE date fix. The final handoff cleared the hold after fresh standard-size captures. Verified 76 pairs against 22dd694 plus eight Retry results. The SE date keeps a 15 pt gap and the card remains in place. The check-in dialog clears the mascot and large text flows below the opened card. The eight retries restored the sealed state without opening the card. Live reconnection and rollover still need a phone.
 
 The preview and the merged app passed 2,425 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `a96b62f2003254bdeb1c2121d12df66f707a415bff3f6a327de891d39293cbb9`.
+
+### 14:52 · Merged voice-8
+
+Merge `0a60cd01` joins `c88217a7` and [`8290123d`](handoff-voice-8.md). Verified 40 paired views across both phones, both text sizes and both themes. The first paused draft capture showed a mascot overlap. The final images show a clear title and visible draft. The transcript scrolls to the latest line. Real microphone permission, recognition, audio routing and interruptions still need a signed phone.
+
+The preview and the merged app passed 2,445 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `bae687f380578591f266622c0cd662aa5f03dc2eeefbaf5397a1ddced710f7fe`.
