@@ -752,6 +752,23 @@
 }
 .receipt-share-error p { width: 100%; }
 .receipt-share-error button { max-width: 100%; border-color: currentColor; }
+/* On short phones, leave enough of the scrolling pane for the printer and
+   both Photos actions. The letter and exported paper keep their own sizes. */
+@media (max-height: 740px) {
+  [data-hint-large-text] .receipt-share-dialog .receipt-share-header {
+    padding-block: calc(var(--hint-safe-top) + 6px) 6px;
+  }
+  [data-hint-large-text] .receipt-share-dialog .receipt-share-header h2 {
+    font-size: calc(26px + 5px * (var(--hint-type-scale) - 1));
+    line-height: 1.15;
+  }
+  [data-hint-large-text] .receipt-share-dialog :is(.receipt-share-header, .receipt-share-footer) p {
+    font-size: var(--hint-caption-type) !important;
+  }
+  [data-hint-large-text] .receipt-share-dialog .receipt-share-error { padding-block: 8px; gap: 8px; }
+  [data-hint-large-text] .receipt-share-dialog .receipt-share-error p { font-size: var(--hint-control-type); line-height: 1.35; }
+  [data-hint-large-text] .receipt-share-dialog :is(.receipt-share-footer, .receipt-share-error) button { padding-block: 6px; }
+}
 .receipt-printer--share {
   --receipt-case-shadow: rgba(73, 35, 50, .10);
   --receipt-resting-shadow: rgba(83, 48, 58, .15);
