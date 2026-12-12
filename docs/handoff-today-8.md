@@ -1,14 +1,8 @@
 # Today and return visits
 
-**Scan App Features** should hold `job/today-8-1212` until the final standard-size date check below. The branch starts at `22dd694`. The app changes and tests are in `72043d0`, `1b33b9b`, `715385c` and `e1a7525`. No merge, push, deployment or phone installation was performed here.
+**Scan App Features** can merge `job/today-8-1212` for the private demo. The branch starts at `22dd694`. The app changes and tests are in `72043d0`, `1b33b9b`, `715385c` and `e1a7525`. No merge, push, deployment or phone installation was performed here.
 
-**Demo assessment** moved from [7/10](quality-goal.md) to a provisional 8/10 based on the Simulator comparisons and the two recovery paths. Physical reconnection and day rollover still need a phone.
-
-## Final date check
-
-The [standard SE capture](review-today-colours/standard/iphone-se/after/light-today.jpg) at `715385c` showed “Dec 11” intact but touching the edge of the card. A separate text-only follow-up in `e1a7525` reduces the available line on SE from 194 to 170 pt. With the measured 23 pt left inset and card edge at 208 pt, the expected gap is 15 pt. Pro Max keeps its 195 pt cap. The fix excludes enlarged text and iPad.
-
-The Mac locked before the updated Simulator run. Recheck standard light and dark on both phones with the latest build, including Today, Preparing, Offline, Retry recovery and the scrolled tile view. Replace the standard after screenshots when verified. The largest-size captures remain applicable.
+**Demo assessment** moved from [7/10](quality-goal.md) to 8/10 based on the Simulator comparisons and the two recovery paths. Physical reconnection and day rollover still need a phone.
 
 ## What changed
 
@@ -44,7 +38,7 @@ Original heading, check-in, calendar and night action colours also return where 
 
 ## Simulator evidence
 
-I compared the light and dark pairs at both system text settings in the iOS Simulator. The isolated Debug app used HomeDashboard, DailyPullView and the app shell with sample letters and controlled responses. No live account was used. All 226 screenshots are under [review-today-colours](review-today-colours). The `9a5361f` build predates Dynamic Type support. The largest after captures use `1b33b9b` for the top views and `715385c` for the scrolled tiles. Standard text uses `715385c` for the after views.
+I compared the light and dark pairs at both system text settings in the iOS Simulator. The isolated Debug app used HomeDashboard, DailyPullView and the app shell with sample letters and controlled responses. No live account was used. All 226 screenshots are under [review-today-colours](review-today-colours). The `9a5361f` build predates Dynamic Type support. The largest after captures use `1b33b9b` for the top views and `715385c` for the scrolled tiles. The standard after captures use `e1a7525`.
 
 | iPhone and text | Colour reference | Before | After |
 | --- | --- | --- | --- |
@@ -52,6 +46,8 @@ I compared the light and dark pairs at both system text settings in the iOS Simu
 | 18 Pro Max, standard | [9a5361f (16)](review-today-colours/standard/iphone-18-pro-max/9a5361f) | [22dd694 (18)](review-today-colours/standard/iphone-18-pro-max/22dd694) | [after (22)](review-today-colours/standard/iphone-18-pro-max/after) |
 | SE, largest | [9a5361f (18)](review-today-colours/largest/iphone-se/9a5361f) | [22dd694 (20)](review-today-colours/largest/iphone-se/22dd694) | [after (20)](review-today-colours/largest/iphone-se/after) |
 | 18 Pro Max, largest | [9a5361f (16)](review-today-colours/largest/iphone-18-pro-max/9a5361f) | [22dd694 (20)](review-today-colours/largest/iphone-18-pro-max/22dd694) | [after (20)](review-today-colours/largest/iphone-18-pro-max/after) |
+
+In the [standard SE view](review-today-colours/standard/iphone-se/after/light-today.jpg), the date had touched the card after the first adjustment. The final run keeps “Dec 11” together and leaves 15 pt between the text box and card. Both [Pro Max](review-today-colours/standard/iphone-18-pro-max/after/dark-today.jpg) and SE keep their card positions.
 
 The [SE calendar before](review-today-colours/largest/iphone-se/22dd694/dark-calendar.jpg) shows the mascot covering the stats. The [same calendar after](review-today-colours/largest/iphone-se/after/dark-calendar.jpg) and [scrolled Retry action](review-today-colours/largest/iphone-se/after/light-calendar-action.jpg) are clear. At standard size the mascot also clears the [bottom action](review-today-colours/standard/iphone-se/after/light-offline-calendar.jpg).
 
