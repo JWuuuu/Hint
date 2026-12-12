@@ -4,13 +4,12 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { errorHandler } from "./lib/errorHandler";
 import { logger } from "./lib/logger";
-import { allowedOrigin } from "./lib/accessPolicy";
+import { allowedOrigin, trustedProxies } from "./lib/accessPolicy";
 import { requestContext, safeRequestPath } from "./lib/requestContext";
 
 const app: Express = express();
 app.disable("x-powered-by");
-const trustedProxies = process.env.HINT_TRUSTED_PROXIES?.split(",").map(value => value.trim()).filter(Boolean);
-if (trustedProxies?.length) app.set("trust proxy", trustedProxies);
+app.set("trust proxy", trustedProxies(process.env.HINT_TRUSTED_PROXIES));
 app.use(requestContext);
 
 // Baseline response hardening for a JSON API behind a TLS-terminating proxy.

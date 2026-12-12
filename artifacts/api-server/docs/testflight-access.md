@@ -33,8 +33,10 @@ participant binding. Owner history deletion invalidates owned invitations/result
 - `HINT_ALLOWED_ORIGINS`: comma-separated exact web origins. Native origins
   `capacitor://localhost` and `https://localhost` are allowed. Development alone
   permits HTTP(S) loopback origins. Never use `*` for production web access.
-- `HINT_TRUSTED_PROXIES`: explicit trusted proxy IPs/CIDRs understood by Express.
-  Leave unset without a proxy. Raw client `X-Forwarded-For` is not authoritative.
+- `HINT_TRUSTED_PROXIES` accepts a hop count or a comma-separated list of trusted
+  proxy IPs/CIDRs. Leave it unset or use `0` for direct connections. The Render
+  blueprint sets `1` for a single trusted ingress that appends or replaces the
+  rightmost forwarded address. Verify every ingress path before rollout.
 - `HINT_DEVICE_ENROLLMENT_CLOSED=1`: closes new connections without revoking current
   installations. No shared enrollment secret is embedded in the app.
 - Enrollment defaults: 10 connections per trusted IP/hour and 200 globally/day.
@@ -139,11 +141,9 @@ network behavior, provider accuracy or backup recovery.
 
 ### Open operational gates for the first TestFlight beta
 
-- Supply the actual HTTPS API/public hosts, exact web CORS origins and verified
-  trusted proxy IPs/CIDRs. `render.yaml` does not invent these values. Confirm
-  accepted/rejected origins and the resulting client IP from the real ingress;
-  leaving proxy trust unset behind a proxy aggregates IP quotas, while trusting
-  unverified forwarding headers lets a caller evade them.
+- Supply the intended HTTPS API/public hosts and exact web CORS origins. Confirm
+  accepted and rejected origins, then run the [proxy checks](../../../docs/deploy-migration-10.md)
+  with two networks. Use verified proxy addresses if the path length varies.
 - Set pilot enrollment/provider limits and provider-dashboard spending caps, with
   alerts and a named operator able to close enrollment or revoke a credential.
   The enrollment endpoint is unauthenticated but requires a valid tester code

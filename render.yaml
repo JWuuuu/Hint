@@ -39,5 +39,8 @@ services:
         fromDatabase:
           name: mydailyhint-db
           property: connectionString
+      # One ingress hop. Verify the rightmost forwarded IP before opening enrollment.
+      - key: HINT_TRUSTED_PROXIES
+        value: "1"
       - key: LOG_LEVEL
         value: info

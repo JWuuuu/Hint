@@ -9,7 +9,7 @@ export function positiveLimit(name: string, fallback: number) {
   const value = Number(process.env[name]);
   return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
-/** Express resolves forwarded addresses only through the explicitly configured trusted proxy list. */
+/** Use the client resolved by Express under the configured proxy policy. */
 export function trustedIpKey(req: Request) {
   return crypto.createHash("sha256").update(req.ip || req.socket.remoteAddress || "unknown").digest("hex");
 }
