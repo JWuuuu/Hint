@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B6FA11ED0000000000000031 /* HintFailureReportPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6FA11ED0000000000000030 /* HintFailureReportPlugin.swift */; };
+		B6FA11ED0000000000000021 /* HintFailureReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6FA11ED0000000000000020 /* HintFailureReport.swift */; };
+		B6FA11ED0000000000000011 /* HintCrashMarker.c in Sources */ = {isa = PBXBuildFile; fileRef = B6FA11ED0000000000000010 /* HintCrashMarker.c */; };
 		A17A0C102E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17A0C112E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift */; };
 		B27A0C402E7061D100C0D3E1 /* HintRoomStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27A0C412E7061D100C0D3E1 /* HintRoomStorePlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -25,6 +28,10 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B6FA11ED0000000000000030 /* HintFailureReportPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintFailureReportPlugin.swift; sourceTree = "<group>"; };
+		B6FA11ED0000000000000020 /* HintFailureReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintFailureReport.swift; sourceTree = "<group>"; };
+		B6FA11ED0000000000000010 /* HintCrashMarker.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = HintCrashMarker.c; sourceTree = "<group>"; };
+		B6FA11ED0000000000000000 /* HintCrashMarker.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HintCrashMarker.h; sourceTree = "<group>"; };
 		A17A0C112E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintPhotoLibraryPlugin.swift; sourceTree = "<group>"; };
 		B27A0C412E7061D100C0D3E1 /* HintRoomStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintRoomStorePlugin.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -83,6 +90,10 @@
 			children = (
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				B6FA11ED0000000000000030 /* HintFailureReportPlugin.swift */,
+				B6FA11ED0000000000000020 /* HintFailureReport.swift */,
+				B6FA11ED0000000000000010 /* HintCrashMarker.c */,
+				B6FA11ED0000000000000000 /* HintCrashMarker.h */,
 				5CE7E0012F1A3C0000AB0001 /* SceneDelegate.swift */,
 				A17A0C002E7061D100C0D3E1 /* HintSpeechRecognitionPlugin.swift */,
 				A17A0C022E7061D100C0D3E1 /* HintDeviceCredentialPlugin.swift */,
@@ -189,6 +200,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				B6FA11ED0000000000000031 /* HintFailureReportPlugin.swift in Sources */,
+				B6FA11ED0000000000000021 /* HintFailureReport.swift in Sources */,
+				B6FA11ED0000000000000011 /* HintCrashMarker.c in Sources */,
 				5CE7E0022F1A3C0000AB0002 /* SceneDelegate.swift in Sources */,
 				A17A0C012E7061D100C0D3E1 /* HintSpeechRecognitionPlugin.swift in Sources */,
 				A17A0C032E7061D100C0D3E1 /* HintDeviceCredentialPlugin.swift in Sources */,
@@ -347,7 +361,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = App/Hint.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -359,6 +373,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mydailyhint.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OBJC_BRIDGING_HEADER = App/HintCrashMarker.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -370,7 +385,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = App/Hint.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -381,6 +396,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mydailyhint.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_OBJC_BRIDGING_HEADER = App/HintCrashMarker.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

@@ -1,42 +1,33 @@
 import { LocalizedText } from "../lib/LocalizedText";
-import { lazy, useState } from "react";
+import { lazy, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { RouteLoader } from "./RouteLoader";
-import { loadTarotRoom, loadAstrologyRoom, getPreloadedTarotRoom, getPreloadedAstrologyRoom } from "./roomPreload";
+import { home, daily, tarot, astrology, ask, readings, profile, preloadRoom } from "./roomPreload";
+import { afterPaint } from "../lib/preload";
+import { roomPage } from "./roomPage";
+import { useMotionPolicy } from "../lib/motionPolicy";
 import { RedirectTo } from "../shared/navigation/RedirectTo";
 import { profileAccessEnabled, roomClosed } from "../lib/releaseFeatures";
 
-const HomeDashboard = lazy(() => import("../modules/home/components/HomeDashboard").then(module => ({ default: module.HomeDashboard })));
-const AskHint = lazy(() => import("../modules/ask").then(module => ({ default: module.AskHint })));
-const LoginView = lazy(() => import("../modules/auth").then(module => ({ default: module.LoginView })));
+const HomeDashboard = roomPage(home, module => module.HomeDashboard);
+const DailyPullView = roomPage(daily, module => module.DailyPullView);
+const TarotRoom = roomPage(tarot, module => module.TarotRoom);
+const AstrologyView = roomPage(astrology, module => module.AstrologyView);
+const AskHint = roomPage(ask, module => module.AskHint);
+const ReadingDetailView = roomPage(readings, module => module.ReadingDetailView);
+const ReadingsView = roomPage(readings, module => module.ReadingsView);
+const MeView = roomPage(profile, module => module.MeView);
+
+const includeLogin = import.meta.env.MODE !== "mobile" || import.meta.env.VITE_HINT_SHOW_PROFILE_ACCESS === "1";
+const LoginView = includeLogin && lazy(() => import("../modules/auth").then(module => ({ default: module.LoginView })));
 const RoomsLibrary = lazy(() => import("../modules/rooms").then(module => ({ default: module.RoomsLibrary })));
-const ReadingDetailView = lazy(() => import("../modules/readings/ReadingsView").then(module => ({ default: module.ReadingDetailView })));
-const ReadingsView = lazy(() => import("../modules/readings/ReadingsView").then(module => ({ default: module.ReadingsView })));
-const MeView = lazy(() => import("../modules/me").then(module => ({ default: module.MeView })));
 const AnimalTarotView = lazy(() => import("../modules/animal-tarot").then(module => ({ default: module.AnimalTarotView })));
-const CardCollectionView = lazy(() => import("../modules/collection").then(module => ({ default: module.CardCollectionView })));
-const LazyAstrologyView = lazy(() => loadAstrologyRoom().then(module => ({ default: module.AstrologyView })));
-function AstrologyView() {
-  const [Room] = useState(() => getPreloadedAstrologyRoom()?.AstrologyView ?? LazyAstrologyView);
-  return <Room />;
-}
+const includeClosedRooms = import.meta.env.MODE !== "mobile" || import.meta.env.VITE_HINT_SHOW_CLOSED_ROOMS === "1";
+const CardCollectionView = includeClosedRooms && lazy(() => import("../modules/collection").then(module => ({ default: module.CardCollectionView })));
 const CompatibilityView = lazy(() => import("../modules/features/CompatibilityView").then(module => ({ default: module.CompatibilityView })));
-const DailyPullView = lazy(() => import("../modules/features/DailyPullView").then(module => ({ default: module.DailyPullView })));
 const DreamView = lazy(() => import("../modules/features/DreamView").then(module => ({ default: module.DreamView })));
 const JournalView = lazy(() => import("../modules/features/JournalView").then(module => ({ default: module.JournalView })));
-const PersonalitiesView = lazy(() => import("../modules/features/PersonalitiesView").then(module => ({ default: module.PersonalitiesView })));
-
-const LazyTarotRoom = lazy(() =>
-  loadTarotRoom().then((module) => ({ default: module.TarotRoom })),
-);
-function TarotRoom() {
-  // A resolved import must render synchronously: a fresh React.lazy promise
-  // still paints Suspense's loading state even when the network cache is warm.
-  // Keep this choice for the mounted visit; switching component types later
-  // would reset a cold-started reading when an unrelated parent rerenders.
-  const [Room] = useState(() => getPreloadedTarotRoom()?.TarotRoom ?? LazyTarotRoom);
-  return <Room />;
-}
+const PersonalitiesView = includeClosedRooms && lazy(() => import("../modules/features/PersonalitiesView").then(module => ({ default: module.PersonalitiesView })));
 
 export const LEGACY_PRODUCT_ROUTES = [
   "/tarot",
@@ -100,6 +91,16 @@ function ProductPage() {
   const [location] = useLocation();
   const path = currentProductPath(location);
 
+  // This effect commits only once the actual room has rendered. Never warm
+  // Tarot or Astrology behind the welcome animation, consent or tester code.
+  const { pageVisible } = useMotionPolicy();
+  useEffect(() => {
+    if (!pageVisible) return;
+    if (path === "/") return afterPaint(() => preloadRoom("/app/daily"));
+    if (path === "/profile") return afterPaint(() => preloadRoom("/app/tarot"));
+    return;
+  }, [path, pageVisible]);
+
   if (roomClosed(path)) return <RedirectTo to="/app" />;
   if (path === "/") return <HomeDashboard />;
   if (path === "/daily") return <DailyPullView />;
@@ -107,7 +108,7 @@ function ProductPage() {
   if (path === "/tarot" || path.startsWith("/tarot/")) return <TarotRoom />;
   if (path === "/animal-tarot" || path.startsWith("/animal-tarot/")) return <AnimalTarotView />;
   if (path === "/astrology") return <AstrologyView />;
-  if (path === "/collection") return <CardCollectionView />;
+  if (path === "/collection" && CardCollectionView) return <CardCollectionView />;
   if (path === "/profile") return <MeView />;
   if (path === "/profile/settings") return <MeView section="settings" />;
   if (path === "/settings") return <RedirectTo to="/app/profile/settings" />;
@@ -116,11 +117,11 @@ function ProductPage() {
   if (path === "/rooms") return <RoomsLibrary />;
   if (path.startsWith("/readings/")) return <ReadingDetailView />;
   if (path === "/readings") return <ReadingsView />;
-  if (path === "/login" || path === "/signup") return profileAccessEnabled() ? <LoginView /> : <RedirectTo to="/app/profile" />;
+  if (path === "/login" || path === "/signup") return LoginView && profileAccessEnabled() ? <LoginView /> : <RedirectTo to="/app/profile" />;
   if (path === "/compatibility" || path.startsWith("/compatibility/")) return <CompatibilityView />;
   if (path === "/dream") return <DreamView />;
   if (path === "/journal") return <JournalView />;
-  if (path === "/personalities") return <PersonalitiesView />;
+  if (path === "/personalities" && PersonalitiesView) return <PersonalitiesView />;
 
   return (
     <div className="h-full overflow-y-auto px-6 pb-32 pt-[calc(2rem+var(--hint-safe-top))]" style={{ color: "var(--hint-text)" }}>

@@ -24,6 +24,12 @@ type AuthFailureHandler = (token: string, confirmedInvalid?: boolean) => void;
 let _authFailureHandler: AuthFailureHandler | null = null;
 let _requestIdentityGetter: (() => RequestIdentityContext) | null = null;
 let _requestGuard: RequestGuard | null = null;
+type RequestFailureHandler = (status: number | "timeout" | "network") => void;
+let _requestFailureHandler: RequestFailureHandler | null = null;
+
+export function setRequestFailureHandler(handler: RequestFailureHandler | null) {
+  _requestFailureHandler = handler;
+}
 
 export function setRequestGuard(guard: RequestGuard | null): void {
   _requestGuard = guard;
@@ -400,6 +406,7 @@ export async function customFetch<T = unknown>(
   if (_authTokenGetter) assertAuthDestination(input);
   const identity = _requestIdentityGetter?.();
   const { signal, dispose, waitFor } = createRequestLifetime(callerSignal, identity?.signal);
+  let sent = false;
   const checkCancelled = () => {
     if (signal?.aborted) throw signal.reason ?? new DOMException("Request cancelled", "AbortError");
     identity?.assertCurrent();
@@ -443,6 +450,7 @@ export async function customFetch<T = unknown>(
     checkCancelled();
     // Again at the last moment: the guard's answer may have changed while the credential was fetched.
     _requestGuard?.(guardUrl, method);
+    sent = true;
     const response = await waitFor(fetch(input, { ...init, signal, method, headers, redirect: "error", credentials: "omit" }));
     checkCancelled();
 
@@ -462,5 +470,11 @@ export async function customFetch<T = unknown>(
     const result = await waitFor(parseSuccessBody(response, responseType, requestInfo));
     checkCancelled();
     return result as T;
+  } catch (error) {
+    // Observers receive no request, response body, exception or credentials.
+    if (sent && (!signal.aborted || signal.reason?.name === "TimeoutError")) {
+      _requestFailureHandler?.(signal.aborted ? "timeout" : error instanceof ApiError ? error.status : "network");
+    }
+    throw error;
   } finally { dispose(); }
 }

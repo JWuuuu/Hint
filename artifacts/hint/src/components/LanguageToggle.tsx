@@ -37,7 +37,7 @@ export function LanguageToggle({ className = "", compact = false, menuPlacement 
         className={
           compact
             ? "hint-tap-sparkle relative grid size-11 place-items-center rounded-full border font-sans text-[8px] font-bold uppercase tracking-[0.04em] transition-colors"
-            : "inline-flex h-11 items-center gap-2 rounded-[8px] border px-3 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors md:h-9"
+            : "inline-flex h-11 items-center gap-2 rounded-[8px] border px-3 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors"
         }
         style={{
           color: "var(--hint-text)",
@@ -97,10 +97,11 @@ export function LanguageToggle({ className = "", compact = false, menuPlacement 
                 key={option.code}
                 type="button"
                 role="option"
+                lang={option.htmlLang}
                 aria-selected={selected}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => chooseLanguage(option.code)}
-                className="flex h-11 w-full items-center justify-between rounded-[13px] px-3 text-left font-sans text-[12px] font-semibold transition-colors md:h-9"
+                className="flex h-11 w-full items-center justify-between rounded-[13px] px-3 text-left font-sans text-[12px] font-semibold transition-colors"
                 style={{
                   color: selected ? "var(--hint-text)" : "var(--hint-muted)",
                   background: selected ? "color-mix(in srgb, var(--hint-rose) 16%, var(--hint-surface-soft))" : "transparent",

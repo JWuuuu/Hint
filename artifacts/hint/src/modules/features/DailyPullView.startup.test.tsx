@@ -15,7 +15,7 @@ const origin = vi.hoisted(() => {
 vi.mock("../../lib/useReadingDays", () => ({ useReadingDays: () => ({ data: [] }) }));
 vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }));
 vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => "2026-12-11" }));
-vi.mock("../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => null }));
+vi.mock("../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => null }));
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 afterEach(() => {

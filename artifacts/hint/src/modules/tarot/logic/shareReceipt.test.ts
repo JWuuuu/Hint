@@ -162,6 +162,9 @@ describe("Tarot receipt sharing", () => {
     });
     expect(nativeMocks.share).toHaveBeenCalledWith(
       expect.objectContaining({
+        title: "My letter from Hint",
+        text: "A letter from Hint",
+        dialogTitle: "Share your letter",
         files: ["file:///receipt/hint-reading.png"],
       }),
     );

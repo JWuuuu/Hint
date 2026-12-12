@@ -9,6 +9,8 @@ import { SERVICE_CONSENT_COPY } from "../../../lib/serviceConsentCopy";
 import { ME_COPY } from "../meCopy";
 import { noteHelpOpened, type HelpDestination } from "../helpReturn";
 import { IconTile, SettingsRow } from "./SettingsList";
+import { CopyReportRow } from "../../../components/app/FailureReport";
+import { AppVersion } from "./AppVersion";
 import { ConfirmQuestion } from "./ConfirmQuestion";
 
 type StorageStatus = "synced" | "local" | "unsaved";
@@ -82,7 +84,7 @@ export function LetterClose({ onOpenStorage, onOpenServices, storageStatus }: { 
         <details className="me-data-disclosure">
           <summary className="me-disclosure-summary"><IconTile icon={Trash2} /><span><strong>{copy.clearLabel}</strong><span>{copy.clearIntro}</span></span><ChevronDown size={16} aria-hidden="true" /></summary>
           {asking
-            ? <ConfirmQuestion question={t("quality.clearConfirm")} confirmLabel={clearing ? t("profile.keeping") : t("me.clearHistory")} cancelLabel={words.keepHistory}
+            ? <ConfirmQuestion question={t("quality.clearConfirm")} confirmLabel={clearing ? copy.clearing : t("me.clearHistory")} cancelLabel={words.keepHistory}
                 busy={clearing} confirmTestId="button-confirm-clear-history" onConfirm={() => void clearHistory()}
                 onCancel={() => { returnFocus.current = true; setAsking(false); }} />
             : !retryLocal.current && <SettingsRow row={{ id: "clear-history", icon: Trash2, label: t("me.clearHistory"), detail: copy.clearDetail, danger: true, onClick: () => { setClearError(false); setAsking(true); } }} />}
@@ -105,9 +107,10 @@ export function LetterClose({ onOpenStorage, onOpenServices, storageStatus }: { 
           <span className="me-row-copy"><strong>{link.label}</strong></span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>)}
+        <CopyReportRow />
       </nav>
     </section>
 
-    <div className="me-signoff"><span className="me-signoff-seal" aria-hidden="true"><span>H</span></span><p>{copy.footer}</p></div>
+    <div className="me-signoff"><span className="me-signoff-seal" aria-hidden="true"><span>H</span></span><p>{copy.footer}</p><AppVersion /></div>
   </footer>;
 }

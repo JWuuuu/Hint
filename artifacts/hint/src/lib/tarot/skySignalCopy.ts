@@ -1,5 +1,4 @@
-import type { HintLanguage } from "../i18n";
-import { LITERAL_COPY } from "../literalCopy";
+import { literalCopy, type HintLanguage } from "../i18n";
 import type { SkySignal } from "./skyGuidedTarot";
 
 type Copy = { moon: string; element: string; sun: string; mercury: string; venusSaturn: string; phases: string[] };
@@ -16,8 +15,8 @@ const PHASE_IDS = ["new-moon", "waxing-moon", "full-moon", "waning-moon", "balsa
 /** Translate presentation only. Canonical signal IDs, values and selection stay untouched. */
 export function skySignalLabel(signal: SkySignal, language: HintLanguage = "en"): string {
   const copy = SKY_SIGNAL_COPY[language];
-  const sign = signal.zodiac && LITERAL_COPY[signal.zodiac]?.[language];
-  const element = signal.element && LITERAL_COPY[signal.element]?.[language];
+  const sign = signal.zodiac && literalCopy[language]?.[signal.zodiac];
+  const element = signal.element && literalCopy[language]?.[signal.element];
   if (signal.source === "daily-sky") {
     if (signal.id.startsWith("moon-house-") && sign) return copy.moon.replace("{sign}", sign);
     if (signal.id.startsWith("dominant-") && element) return copy.element.replace("{element}", element);
@@ -28,5 +27,5 @@ export function skySignalLabel(signal: SkySignal, language: HintLanguage = "en")
     if (phase >= 0) return copy.phases[phase]!;
   }
   // Unknown provider/authored signals retain their meaning rather than being guessed.
-  return LITERAL_COPY[signal.label]?.[language] ?? signal.label;
+  return literalCopy[language]?.[signal.label] ?? signal.label;
 }

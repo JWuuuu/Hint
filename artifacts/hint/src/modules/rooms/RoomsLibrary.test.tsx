@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "../../lib/i18n";
 import { RoomsLibrary } from "./RoomsLibrary";
 
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(() => { vi.unstubAllEnvs(); cleanup(); localStorage.clear(); });
 
 it.each([["en", "Dreams", "Preview"], ["zh", "梦境", "预览"]])("keeps Dreams behind the preview filter in %s", (language, title, badge) => {
   localStorage.setItem("hint-language", language);
@@ -65,4 +65,14 @@ it("finds a live room by its English name after switching languages and resets p
   expect(toggle).toHaveProperty("checked", false);
   expect(search).toHaveProperty("value", "");
   expect(document.activeElement).toBe(search);
+});
+
+it.each(["en", "zh", "es", "ja", "ko"])("only lists rooms available in the mobile build in %s", language => {
+  vi.stubEnv("MODE", "mobile");
+  localStorage.setItem("hint-language", language);
+  const { container } = render(<LanguageProvider><RoomsLibrary /></LanguageProvider>);
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(container.querySelector('a[href="/app/tarot"]')).toBeTruthy();
+  expect(container.querySelector('a[href="/app/collection"], a[href="/app/personalities"], a[href="/app/dream"]')).toBeNull();
+  expect(container.textContent).not.toMatch(/preview|预览|vista previa|プレビュー|미리보기|coming soon/i);
 });

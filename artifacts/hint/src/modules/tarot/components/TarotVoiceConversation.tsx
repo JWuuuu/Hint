@@ -224,7 +224,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
       event.preventDefault();
       if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
     }}>
-      <section className="tarot-reading-theme absolute inset-0 z-[80] flex flex-col bg-[var(--reading-base)] text-[var(--reading-ink)]" data-testid="tarot-voice-conversation">
+      <section data-voice-conversation className="tarot-reading-theme absolute inset-0 z-[80] flex flex-col bg-[var(--reading-base)] text-[var(--reading-ink)]" data-testid="tarot-voice-conversation">
         <ConstellationBackdrop paused={canResume} />
         <header className="relative z-10 flex items-center justify-between px-4 pb-3 pt-[calc(var(--hint-safe-top)+0.75rem)]">
           <DialogTitle className="pl-2 font-serif text-[23px]">Hint</DialogTitle>
@@ -275,7 +275,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
             {failedQuestion && <button type="button" disabled={busy || waitingForReply} onClick={() => {
               if (sending.current) return;
               cancel(); void sendQuestion(failedQuestion, generation.current);
-            }} className="inline-flex min-h-14 items-center gap-2 rounded-full px-4 tarot-action-primary disabled:opacity-40">
+            }} className="inline-flex min-h-14 items-center gap-2 rounded-full px-4 tarot-action-primary">
               <RotateCcw size={18} />{t("tarot.chatVoice.retryQuestion")}
             </button>}
             {playbackFailed && reply && <button type="button" onClick={() => {
@@ -289,7 +289,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
                 className="grid h-14 w-14 place-items-center rounded-full bg-[var(--reading-control)] text-[var(--reading-accent)] disabled:opacity-40">
                 {canResume ? <Play size={22} fill="currentColor" /> : <Pause size={22} fill="currentColor" />}
               </button>
-              <p className="tarot-reading-copy font-sans text-[11px] text-[var(--reading-muted)]">{t(canResume ? "tarot.chatVoice.resumeLabel" : "tarot.chatVoice.pauseLabel")}</p>
+              <p aria-hidden="true" className="tarot-reading-copy font-sans text-[11px] text-[var(--reading-muted)]">{t(canResume ? "tarot.chatVoice.resumeLabel" : "tarot.chatVoice.pauseLabel")}</p>
             </div>
             {phase === "speaking" && <button type="button" onClick={() => { void listen(); }} aria-label={t("tarot.chatVoice.interrupt")}
               className="grid h-14 w-14 place-items-center rounded-full tarot-action-primary"><Mic size={22} /></button>}
@@ -297,7 +297,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
               className="grid h-14 w-14 place-items-center rounded-full tarot-action-primary"><Check size={22} /></button>}
             <div className="space-y-2">
               <button type="button" onClick={onClose} aria-label={t("tarot.chatVoice.end")} className="grid h-14 w-14 place-items-center rounded-full bg-[var(--reading-control)] text-[var(--reading-body)]"><X size={23} /></button>
-              <p className="tarot-reading-copy font-sans text-[11px] text-[var(--reading-muted)]">{t("tarot.chatVoice.endLabel")}</p>
+              <p aria-hidden="true" className="tarot-reading-copy font-sans text-[11px] text-[var(--reading-muted)]">{t("tarot.chatVoice.endLabel")}</p>
             </div>
           </div>
           {failedQuestion && <button type="button" onClick={onClose} className="mt-2 min-h-11 px-4 font-sans text-sm underline">{t("tarot.chatVoice.useText")}</button>}

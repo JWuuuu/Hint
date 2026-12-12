@@ -8,6 +8,8 @@ import { onboardingIsComplete } from "./onboardingState";
 
 type GuideFrame = (frame: { state: { clock: number; reducedMotion: boolean } }) => void;
 const guide = vi.hoisted(() => ({ enabled: false, frame: null as GuideFrame | null }));
+const warm = vi.hoisted(() => ({ tester: vi.fn(), room: vi.fn() }));
+vi.mock("../../product/roomPreload", () => ({ testerGate: { warm: warm.tester }, preloadRoom: warm.room }));
 const mocks = vi.hoisted(() => ({ saveLocalAccount: vi.fn(), saveProfile: vi.fn(), navigate: vi.fn() }));
 vi.mock("wouter", () => ({ useLocation: () => ["/app", mocks.navigate] }));
 vi.mock("../../lib/auth", () => ({ useLocalAccount: () => null, saveLocalAccount: mocks.saveLocalAccount }));
@@ -183,4 +185,20 @@ it("lets the keyboard submit the profile and ignores repeated submissions while 
   expect(mocks.saveProfile).toHaveBeenCalledOnce();
   await act(async () => save.resolve());
   expect(screen.getByText("Inside Hint")).toBeTruthy();
+});
+
+it("warms only the code form during the opening and waits for the next step to prepare Today", () => {
+  vi.useFakeTimers();
+  warm.tester.mockClear();
+  warm.room.mockClear();
+  guide.enabled = true;
+  render(<OnboardingGate>Inside Hint</OnboardingGate>);
+  expect(warm.tester).not.toHaveBeenCalled();
+  act(() => { vi.advanceTimersByTime(3000); });
+  expect(warm.tester).toHaveBeenCalledOnce();
+  expect(warm.room).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Skip intro"));
+  act(() => { vi.advanceTimersByTime(3000); });
+  expect(warm.room.mock.calls).toEqual([["/app"]]);
+  expect(screen.queryByText("Inside Hint")).toBeNull();
 });

@@ -2,6 +2,11 @@ import { astroText, type AstroCopy } from "./astrologyCopy";
 import type { HintLanguage } from "@/lib/i18n";
 
 export const TOGETHER_COPY = {
+  consentLine: ["I agree to share these birth details for this chart comparison.", "我同意分享这些出生资料，用于这次合盘。", "Acepto compartir estos datos de nacimiento para comparar las cartas.", "今回のチャート比較のために、出生情報を共有することに同意します。", "이번 차트 비교를 위해 출생 정보를 공유하는 데 동의합니다."],
+  consentIntro: ["Only enter your birth details if you want to share them. Hint will compare the two charts.", "如果你愿意分享出生资料，请在下方填写。Hint 会用这些资料为你们合盘。", "Introduce tus datos de nacimiento solo si deseas compartirlos. Hint comparará las dos cartas.", "出生情報の共有に同意する場合のみ入力してください。Hintがふたりのチャートを比較します。", "출생 정보를 공유하고 싶을 때만 입력하세요. Hint가 두 사람의 차트를 비교해 드려요."],
+  boundary: ["Use the chart to start a conversation. It can’t predict your future together. Both people must agree to share their details.", "让合盘成为你们聊天的起点。它无法预言你们的未来。双方都需要同意分享各自的资料。", "La carta puede abrir una conversación. No predice vuestro futuro. Ambas personas deben aceptar compartir sus datos.", "ふたりで話すきっかけにしてみてください。チャートで未来は決まりません。情報の共有には双方の同意が必要です。", "차트를 보며 대화를 시작해 보세요. 두 사람의 미래를 예측할 수는 없어요. 정보 공유에는 두 사람 모두의 동의가 필요해요."],
+  planets: ["Venus in {venus} and Mars in {mars} offer two ways to explore how you relate to each other.", "金星落在{venus}，火星落在{mars}。从这两个位置出发，看看你们相处时的样子。", "Venus en {venus} y Marte en {mars} ofrecen dos pistas sobre cómo os relacionáis.", "金星は{venus}、火星は{mars}。このふたつの星を手がかりに、ふたりの関わり方を見てみましょう。", "금성은 {venus}, 화성은 {mars}에 있어요. 이 두 별을 통해 서로를 대하는 방식을 살펴보세요."],
+  example: ["Sample chart", "示例星盘", "Carta de ejemplo", "チャート例", "예시 차트"],
   invite: ["Invite them into the conversation", "邀请对方一起探索", "Invita a esa persona", "相手を招待する", "상대를 초대해요"],
   inviteNote: ["They enter their own birth details and consent. The full result is private to the two participating devices; invitations expire after seven days.", "对方填写自己的出生资料并同意后，完整结果仅向双方参与设备开放。邀请七天后失效。", "La otra persona añade sus datos y acepta. Solo los dos dispositivos participantes acceden al resultado completo; la invitación caduca a los siete días.", "相手が出生データを入力し同意します。結果全体は参加する2台の端末のみ閲覧でき、招待は7日で期限切れになります。", "상대가 출생 정보를 입력하고 동의해요. 전체 결과는 참여한 두 기기에서만 볼 수 있으며 초대는 7일 뒤 만료돼요."],
   create: ["Create invite link", "建立邀请链接", "Crear invitación", "招待リンクを作成", "초대 링크 만들기"],

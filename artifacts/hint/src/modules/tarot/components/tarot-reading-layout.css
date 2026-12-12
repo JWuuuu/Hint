@@ -4,8 +4,8 @@
   --reading-ink: #44374d;
   --reading-body: #51465e;
   --reading-muted: #574961;
-  --reading-accent: #796582;
-  --reading-error: #8b5167;
+  --reading-accent: #574961;
+  --reading-error: #473542;
   --reading-header: rgba(255, 249, 244, .70);
   --reading-composer: rgba(255, 249, 244, .82);
   --reading-input: rgba(255, 255, 255, .78);
@@ -20,8 +20,8 @@
   --reading-ink: #f1edf5;
   --reading-body: #d9d2e2;
   --reading-muted: #d6cde3;
-  --reading-accent: #bca8d6;
-  --reading-error: #e6a4bd;
+  --reading-accent: #ede2f3;
+  --reading-error: #ffc4dc;
   --reading-header: rgba(46, 37, 60, .70);
   --reading-composer: rgba(46, 37, 60, .82);
   --reading-input: rgba(65, 58, 86, .86);
@@ -31,12 +31,14 @@
   --reading-transcript: rgba(55, 48, 74, .96);
   --reading-hover: rgba(173, 151, 201, .12);
 }
+.tarot-reading-theme textarea::placeholder { color: var(--reading-muted); opacity: 1; }
+.tarot-reading-menu [role="menuitem"][data-disabled] { color: #574961; opacity: 1; }
+.tarot-reading-menu [role="menuitem"]:focus { color: #44374d; background: #eee7f0; }
+
 /* The detail header sits outside the reading's text panels. */
 .tarot-reading-theme .tarot-card-detail-header {
   --tarot-page-muted: var(--reading-body);
-}
-[data-hint-theme="dark"] .tarot-reading-theme .tarot-card-detail-header {
-  --tarot-page-ink: var(--hint-ivory);
+  --tarot-page-ink: var(--reading-ink);
 }
 /* This surface has no stars behind the text. Avoid rectangular halos on the gradient. */
 .tarot-room-surface .tarot-reading-copy::before { content: none; }
@@ -64,11 +66,11 @@
   box-shadow: 0 6px 18px rgba(91, 65, 100, .13);
 }
 .tarot-action-primary:enabled:hover { background: #6d5976; }
-.tarot-action-primary:disabled { background: #dfd8e1; color: #817186; box-shadow: none; }
+.tarot-action-primary:disabled { background: #dfd8e1; color: #51465e; box-shadow: none; }
 .tarot-action-secondary {
   border: 1px solid rgba(121, 101, 130, .17);
   background: rgba(253, 249, 250, .78);
-  color: #716078;
+  color: #51465e;
   box-shadow: 0 3px 12px rgba(91, 65, 100, .05);
 }
 .tarot-action-secondary:enabled:hover { background: #f0eaf1; }

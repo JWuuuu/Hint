@@ -50,7 +50,7 @@ scene.people.title|Personas a tu alrededor|周囲の人々|주변 사람들
 scene.people.body|Amistades, compañeros y tensiones sociales.|友人、同級生、同僚との関係や緊張。|친구, 학우, 동료와의 관계 및 긴장.
 scene.people.question|¿Qué debería comprender de mis relaciones actuales?|今の人間関係について何を理解すればよいですか？|현재 대인관계에서 무엇을 이해해야 할까요?
 scene.career.title|Oportunidades laborales|仕事の機会|취업 기회
-scene.career.body|Entrevistas, ofertas, búsqueda de empleo y próximos pasos.|面接、内定、求職のタイミングと次の行動。|면접, 제안, 구직 시기와 다음 행동.
+scene.career.body|Una entrevista, una oferta o el momento de cambiar de trabajo.|面接や内定、転職のタイミングについて。|면접이나 입사 제안, 이직 시기에 관해 물어보세요.
 scene.career.question|¿Qué debería saber de mi próxima oportunidad laboral?|次の仕事の機会について何を知っておくとよいですか？|다음 취업 기회에 대해 무엇을 알아야 할까요?
 studio.deck|Mazo|デッキ|덱
 studio.cards|Cartas|カード|카드
@@ -127,7 +127,7 @@ design.settingsTitle|Decora tu sala.|部屋を飾りましょう。|방을 꾸�
 design.setupTitle|Tu lectura está lista.|リーディングの準備ができました。|리딩이 준비되었습니다.
 design.settingsBody|Elige el ambiente, las ilustraciones y el reverso para tus próximas lecturas.|今後のリーディングで使う雰囲気、絵柄、裏面を選びましょう。|다음 리딩에 사용할 분위기, 카드 그림과 뒷면을 고르세요.
 design.setupBody|La tirada y el reverso de tu signo están preparados. Empieza o ajusta el estilo.|スプレッドと星座の裏面を準備しました。始めるか、見た目を調整できます。|스프레드와 별자리 카드 뒷면이 준비되었습니다. 시작하거나 모양을 조정하세요.
-design.livePreview|Vista previa de la sala|部屋のプレビュー|방 미리보기
+design.livePreview|Tu sala|あなたの部屋|나의 타로방
 design.readySetup|Preparación lista|準備完了|설정 완료
 design.yourRoom|Tu sala de tarot|あなたのタロットルーム|나의 타로 방
 design.roomStyle|Estilo de la sala|部屋のスタイル|방 스타일
@@ -144,11 +144,11 @@ design.save|Guardar sala|部屋を保存|방 저장
 design.begin|Comenzar el ritual|儀式を始める|의식 시작
 design.room|Sala|部屋|방
 design.spread|Tirada|スプレッド|스프레드
-design.cardBackHelpPersonal|Los estilos básicos y de {sign} están incluidos. Los premium usan fichas.|基本と{sign}の裏面は利用できます。プレミアムにはトークンを使います。|기본 및 {sign} 뒷면은 포함됩니다. 프리미엄에는 토큰을 사용합니다.
-design.cardBackHelpGuest|Incluye estilos básicos. Los reversos del zodiaco aparecen al configurar el perfil.|基本スタイルを利用できます。星座の裏面はプロフィール設定後に表示されます。|기본 스타일이 포함됩니다. 별자리 뒷면은 프로필 설정 후 표시됩니다.
-design.token|Ficha|トークン|토큰
-design.showMyBacks|Mostrar solo los reversos de mi signo|自分の星座の裏面のみ表示|내 별자리 뒷면만 표시
-design.showTokenStyles|Mostrar estilos con fichas|トークンのスタイルを表示|토큰 스타일 표시
+design.cardBackHelpPersonal|Puedes usar los reversos de {sign} y los diseños básicos.|{sign}のデザインと定番の裏面を選べます。|{sign} 전용 디자인과 기본 카드 뒷면을 사용할 수 있어요.
+design.cardBackHelpGuest|Elige un reverso. Añade tu fecha de nacimiento en Perfil para ver los diseños de tu signo.|お好きな裏面を選んでください。プロフィールに誕生日を入力すると、星座のデザインも選べます。|마음에 드는 뒷면을 고르세요. 프로필에 생일을 입력하면 내 별자리 디자인도 볼 수 있어요.
+design.token|Bloqueado|ロック中|잠김
+design.showMyBacks|Ver solo los disponibles|選べるデザインのみ表示|사용 가능한 디자인만 보기
+design.showTokenStyles|Ver diseños bloqueados|ロック中のデザインも表示|잠긴 디자인도 보기
 `);
 add("tarot.flow.", `
 prepare.title|Mantén tu pregunta en mente.|質問を心に留めてください。|질문을 마음에 담아주세요.
@@ -216,12 +216,12 @@ chat.nextStep|Próximo paso|次の一歩|다음 단계
 chat.wantMore|¿Quieres profundizar?|もっと知りたいですか？|더 알고 싶나요?
 chat.deepTitle|Profundiza en tu lectura|リーディングを深める|리딩 깊이 살펴보기
 chat.deepBody|Explora cómo se conectan las cartas, qué aporta cada posición y tu próximo paso.|カードのつながり、各位置の意味、次の一歩を探ります。|카드의 연결, 각 위치의 의미와 다음 단계를 살펴보세요.
-chat.deepOpen|Explorar más · Demo gratis|深く読む・無料デモ|깊이 읽기 · 무료 데모
-chat.deepDemo|Gratis durante la demo. No usa créditos.|デモ期間中は無料です。クレジットは使いません。|데모 기간에는 무료입니다. 크레딧을 사용하지 않습니다.
+chat.deepOpen|Leer un poco más|もう少し深く読む|조금 더 읽기
+chat.deepDemo|Esta lectura es gratuita.|このリーディングは無料です。|이번 리딩은 무료예요.
 chat.deepLoading|Profundizando…|詳しく読んでいます…|더 깊이 읽는 중…
 chat.deepLoadingBody|La respuesta original permanece mientras Hint explora las mismas cartas.|同じカードを詳しく読む間も、元の答えは残ります。|Hint가 같은 카드를 살펴보는 동안 원래 답변은 유지됩니다.
 chat.deepError|No se pudo terminar. La respuesta original se conserva. Reintenta cuando quieras.|詳しい解釈を完了できませんでした。元の答えは保持されています。再試行できます。|깊은 해석을 완료하지 못했습니다. 원래 답변은 유지됩니다. 다시 시도하세요.
-chat.deepRetry|Reintentar lectura profunda · Demo gratis|詳しい解釈を再試行・無料デモ|깊은 해석 재시도 · 무료 데모
+chat.deepRetry|Reintentar la lectura completa|詳しい解釈をもう一度読む|자세한 리딩 다시 시도하기
 chat.deepShow|Leer la interpretación profunda|詳しい解釈を読む|깊은 해석 읽기
 chat.deepHide|Cerrar interpretación profunda|詳しい解釈を閉じる|깊은 해석 닫기
 chat.deepContextLabel|Un detalle para ayudar a Hint · Opcional|Hintが理解するための補足・任意|Hint가 이해할 수 있는 세부사항 · 선택
@@ -235,7 +235,7 @@ chat.deepFeedback.yes|Sí|はい|네
 chat.deepFeedback.somewhat|Un poco|少し|어느 정도
 chat.deepFeedback.no|Aún no|まだ|아직요
 chat.deepFeedbackThanks|Gracias. Tu opinión se guarda con esta lectura en este dispositivo.|ありがとうございます。感想はこの端末のリーディングと一緒に保存されます。|감사합니다. 의견은 이 기기의 리딩과 함께 저장됩니다.
-chat.deepFeedbackPrivacy|Opinión opcional de la demo, guardada solo en este dispositivo.|デモの感想は任意で、この端末だけに保存されます。|선택적인 데모 의견이며 이 기기에만 저장됩니다.
+chat.deepFeedbackPrivacy|Tu opinión es opcional y se guarda solo en este dispositivo.|感想の入力は任意です。この端末にのみ保存されます。|의견은 선택 사항이며 이 기기에만 저장돼요.
 chat.saved|Guardado en el historial. Puedes salir y volver después.|履歴に保存しました。離れても後で戻れます。|기록에 저장되었습니다. 나갔다가 돌아와도 됩니다.
 chat.saveFailed|Los cambios no se guardaron aquí. Mantén la página abierta y reintenta.|変更をこの端末に保存できませんでした。ページを開いたまま再試行してください。|이 기기에 변경 사항을 저장하지 못했습니다. 페이지를 유지하고 다시 시도하세요.
 chat.notSaved|Esta lectura no se ha guardado.|このリーディングは未保存です。|이 리딩은 저장되지 않았습니다.

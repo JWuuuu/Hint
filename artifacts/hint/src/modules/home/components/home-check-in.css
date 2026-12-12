@@ -8,7 +8,7 @@
   padding: 0 8px;
   border: 1px solid rgba(174, 143, 191, .24);
   border-radius: 999px;
-  color: #725582;
+  color: var(--hint-copy-body);
   background: linear-gradient(110deg, rgba(249, 245, 252, .72), rgba(242, 231, 246, .48));
   font-family: var(--app-font-sans);
 }
@@ -23,7 +23,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #725282;
+  color: var(--hint-copy-body);
   font-size: 11px;
   font-weight: 600;
   white-space: normal;
@@ -37,7 +37,7 @@
   min-height: 44px;
   padding: 0;
   border: 0;
-  color: #786685;
+  color: var(--hint-copy-body);
   background: none;
 }
 .hint-home-checkin-trail svg { display: block; width: 100%; max-width: 160px; height: 23px; overflow: visible; }
@@ -59,13 +59,12 @@
   border: 1px solid rgba(173, 143, 190, .34);
   border-radius: 999px;
   background: rgba(245, 235, 249, .76);
-  color: #775086;
+  color: var(--hint-copy-accent);
   font-size: 10px;
   line-height: 1.2;
   white-space: normal;
 }
 .hint-home-checkin-action svg { flex-shrink: 0; }
-.hint-home-checkin-action:disabled { opacity: .65; }
 .hint-home-checkin-dialog {
   width: min(362px, calc(100vw - 16px));
   grid-template-columns: minmax(0, 1fr);
@@ -76,35 +75,35 @@
   padding: 24px 12px 18px;
   border-color: #e6d9eb;
   border-radius: 24px;
-  color: #51445a;
+  color: var(--hint-copy-ink);
   background: linear-gradient(150deg, #fffdfa, #f6eff8);
   font-family: var(--app-font-sans);
 }
 .hint-home-checkin-dialog [data-slot="dialog-title"],
-.hint-home-checkin-dialog h2 { padding-right: 44px; color: #604c6d; font-family: var(--app-font-serif, Georgia, serif); font-size: 23px; font-weight: 500; }
+.hint-home-checkin-dialog h2 { padding-right: 44px; color: var(--hint-copy-ink); font-family: var(--app-font-serif, Georgia, serif); font-size: 23px; font-weight: 500; }
 .hint-home-checkin-dialog [data-slot="dialog-description"],
-.hint-home-checkin-dialog h2 + p { color: #8a7a94; font-size: 12px; line-height: 1.5; }
+.hint-home-checkin-dialog h2 + p { color: var(--hint-copy-muted); font-size: 12px; line-height: 1.5; }
 .hint-home-checkin-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .hint-home-checkin-stats > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 8px; padding: 10px 6px; border-radius: 14px; background: rgba(233, 220, 240, .44); }
-.hint-home-checkin-stats strong { font-family: var(--app-font-serif, Georgia, serif); font-size: 25px; font-weight: 500; color: #a082b0; }
-.hint-home-checkin-stats span { font-size: 10px; color: #81718a; }
+.hint-home-checkin-stats strong { font-family: var(--app-font-serif, Georgia, serif); font-size: 25px; font-weight: 500; color: var(--hint-copy-accent); }
+.hint-home-checkin-stats span { font-size: 10px; color: var(--hint-copy-muted); }
 .hint-home-checkin-month { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; }
-.hint-home-checkin-month button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; color: #a38ab4; border-radius: 50%; }
+.hint-home-checkin-month button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; color: var(--hint-copy-accent); border-radius: 50%; }
 .hint-home-checkin-month span { text-align: center; }
 .hint-home-checkin-calendar { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 3px; overflow-x: auto; }
-.hint-home-checkin-weekday { text-align: center; padding: 2px 0 5px; font-size: 11px; color: #776580; }
-.hint-home-checkin-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; border: 1px solid transparent; border-radius: 12px; color: #776a80; font-size: 12px; }
+.hint-home-checkin-weekday { text-align: center; padding: 2px 0 5px; font-size: 11px; color: var(--hint-copy-muted); }
+.hint-home-checkin-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; border: 1px solid transparent; border-radius: 12px; color: var(--hint-copy-body); font-size: 12px; }
 .hint-home-checkin-date[data-today="true"] { border-color: #c4a4d0; }
-.hint-home-checkin-date[data-completed="true"] { color: #89639f; background: rgba(226, 209, 235, .5); }
-.hint-home-checkin-date[aria-pressed="true"] { border-color: #b898c6; background: rgba(228, 212, 237, .72); }
-.hint-home-checkin-date[data-future="true"] { color: #bdb2c3; }
+.hint-home-checkin-date[data-completed="true"] { color: var(--hint-copy-accent); background: rgba(226, 209, 235, .5); }
+.hint-home-checkin-date[aria-pressed="true"] { color: var(--hint-copy-ink); border-color: #b898c6; background: rgba(228, 212, 237, .72); }
+.hint-home-checkin-date[data-future="true"]:not([aria-pressed="true"]) { color: var(--hint-copy-muted); }
 .hint-home-checkin-date-dot { width: 3px; height: 3px; margin: 4px; border-radius: 50%; background: #ddd0e4; }
 .hint-home-checkin-day-details { display: grid; gap: 7px; min-height: 78px; padding: 12px; border: 1px solid #e9dfed; border-radius: 15px; }
-.hint-home-checkin-day-details p { font-size: 11px; color: #9a8ba3; }
-.hint-home-checkin-day-details strong { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: #81628f; }
-.hint-home-checkin-day-details > span { font-size: 11px; line-height: 1.5; color: #9a87a5; }
-.hint-home-checkin-reveal { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border-radius: 999px; background: #e9dcee; color: #775188; font-size: 12px; }
-.hint-home-checkin-storage { color: #a69aac; font-size: 10px; line-height: 1.5; }
+.hint-home-checkin-day-details p { font-size: 11px; color: var(--hint-copy-muted); }
+.hint-home-checkin-day-details strong { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--hint-copy-accent); }
+.hint-home-checkin-day-details > span { font-size: 11px; line-height: 1.5; color: var(--hint-copy-muted); }
+.hint-home-checkin-reveal { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border-radius: 999px; background: #e9dcee; color: var(--hint-copy-accent); font-size: 12px; }
+.hint-home-checkin-storage { color: var(--hint-copy-muted); font-size: 10px; line-height: 1.5; }
 /* At 320px the seven 44px targets need almost the entire screen. Use
    the sheet's side padding for the calendar only, preserving text insets. */
 @media (max-width: 367px) {
@@ -126,14 +125,11 @@
 /* Night: the check-in bar and its calendar sheet take the page's plum glass instead of a bright pill. */
 [data-hint-theme="dark"] .hint-home-checkin {
   border-color: var(--hint-night-line, rgba(226, 202, 226, .2));
-  color: var(--hint-night-body, #d6c9d8);
   background: linear-gradient(110deg, rgba(92, 78, 122, .42), rgba(64, 54, 90, .34));
 }
 [data-hint-theme="dark"] .hint-home-checkin button:focus-visible,
 [data-hint-theme="dark"] .hint-home-checkin-dialog button:focus-visible { outline-color: var(--hint-night-lavender, #d9c4ea); }
-[data-hint-theme="dark"] .hint-home-checkin-label { color: var(--hint-night-pearl, #f3e9ed); }
 [data-hint-theme="dark"] .hint-home-checkin-label svg { color: var(--hint-night-lavender, #d9c4ea); }
-[data-hint-theme="dark"] .hint-home-checkin-trail { color: var(--hint-night-faint, #b9a9bd); }
 [data-hint-theme="dark"] .hint-home-checkin-orbit { stroke: rgba(217, 196, 234, .3); }
 [data-hint-theme="dark"] .hint-home-checkin-orbit-done { stroke: var(--hint-night-candle, #dcc08e); }
 [data-hint-theme="dark"] .hint-home-checkin-star { fill: #3b3150; stroke: #b7a2cb; }
@@ -143,31 +139,16 @@
 [data-hint-theme="dark"] .hint-home-checkin-action {
   border-color: rgba(217, 196, 234, .3);
   background: rgba(217, 196, 234, .13);
-  color: var(--hint-night-pearl, #f3e9ed);
+  color: var(--hint-copy-ink);
 }
 [data-hint-theme="dark"] .hint-home-checkin-dialog {
   border-color: var(--hint-night-line, rgba(226, 202, 226, .2));
-  color: var(--hint-night-body, #d6c9d8);
   background: linear-gradient(150deg, #3a3049, #2e253c);
 }
-[data-hint-theme="dark"] .hint-home-checkin-dialog [data-slot="dialog-title"],
-[data-hint-theme="dark"] .hint-home-checkin-dialog h2 { color: var(--hint-night-pearl, #f3e9ed); }
-[data-hint-theme="dark"] .hint-home-checkin-dialog [data-slot="dialog-description"],
-[data-hint-theme="dark"] .hint-home-checkin-dialog h2 + p { color: var(--hint-night-faint, #b9a9bd); }
 [data-hint-theme="dark"] .hint-home-checkin-stats > div { background: rgba(217, 196, 234, .1); }
-[data-hint-theme="dark"] .hint-home-checkin-stats strong { color: var(--hint-night-lavender, #d9c4ea); }
-[data-hint-theme="dark"] .hint-home-checkin-stats span { color: var(--hint-night-faint, #b9a9bd); }
-[data-hint-theme="dark"] .hint-home-checkin-month button { color: var(--hint-night-lavender, #d9c4ea); }
-[data-hint-theme="dark"] .hint-home-checkin-weekday { color: var(--hint-night-faint, #b9a9bd); }
-[data-hint-theme="dark"] .hint-home-checkin-date { color: var(--hint-night-body, #d6c9d8); }
 [data-hint-theme="dark"] .hint-home-checkin-date[data-today="true"] { border-color: #b7a2cb; }
-[data-hint-theme="dark"] .hint-home-checkin-date[data-completed="true"] { color: var(--hint-night-pearl, #f3e9ed); background: rgba(217, 196, 234, .16); }
+[data-hint-theme="dark"] .hint-home-checkin-date[data-completed="true"] { background: rgba(217, 196, 234, .16); }
 [data-hint-theme="dark"] .hint-home-checkin-date[aria-pressed="true"] { border-color: var(--hint-night-lavender, #d9c4ea); background: rgba(217, 196, 234, .22); }
-[data-hint-theme="dark"] .hint-home-checkin-date[data-future="true"] { color: rgba(185, 169, 189, .55); }
 [data-hint-theme="dark"] .hint-home-checkin-date-dot { background: rgba(217, 196, 234, .34); }
 [data-hint-theme="dark"] .hint-home-checkin-day-details { border-color: var(--hint-night-line, rgba(226, 202, 226, .2)); }
-[data-hint-theme="dark"] .hint-home-checkin-day-details p,
-[data-hint-theme="dark"] .hint-home-checkin-day-details > span { color: var(--hint-night-faint, #b9a9bd); }
-[data-hint-theme="dark"] .hint-home-checkin-day-details strong { color: var(--hint-night-lavender, #d9c4ea); }
-[data-hint-theme="dark"] .hint-home-checkin-reveal { background: rgba(217, 196, 234, .18); color: var(--hint-night-pearl, #f3e9ed); }
-[data-hint-theme="dark"] .hint-home-checkin-storage { color: rgba(185, 169, 189, .78); }
+[data-hint-theme="dark"] .hint-home-checkin-reveal { background: rgba(217, 196, 234, .18); color: var(--hint-copy-ink); }

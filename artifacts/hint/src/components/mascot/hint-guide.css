@@ -3,6 +3,8 @@
 .hint-guide-actor{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
 .hint-guide-slot{position:relative}
 .hint-guide-hit{position:absolute;inset:8%;border:0;padding:0;background:transparent;border-radius:36%;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Only the slot drawing Hint should offer a VoiceOver action. */
+.hint-guide-slot:not([data-guide-selected]) > .hint-guide-hit{visibility:hidden}
 .hint-guide-hit:focus-visible{outline:2px solid var(--hint-accent,#a67ca4);outline-offset:2px}
 .hint-guide-actor[hidden],.hint-guide-overlay img[hidden]{display:none}
 .hint-guide-overlay img{width:100%;height:100%;display:block;pointer-events:none}

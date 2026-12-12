@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkIosPermissions } from "./ios-permissions.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const staticOnly = process.argv.includes("--static");
@@ -36,10 +37,10 @@ if (capacitorConfig.webDir !== "dist/public") {
   failures.push("capacitor.config.json must point iOS at dist/public");
 }
 
-requireText("ios/App/App/Info.plist", "NSMicrophoneUsageDescription", "Microphone permission copy");
-// The profile picture picker offers "Take Photo"; without this key iOS closes the app when it is chosen.
-requireText("ios/App/App/Info.plist", "NSCameraUsageDescription", "Camera permission copy");
-requireText("ios/App/App/Info.plist", "NSSpeechRecognitionUsageDescription", "Speech permission copy");
+failures.push(...checkIosPermissions(root, read));
+requireText("ios/App/App/HintPhotoLibraryPlugin.swift", "PHPhotoLibrary.requestAuthorization(for: .addOnly)", "Add-only receipt permission");
+requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "registerPluginInstance(HintPhotoLibraryPlugin())", "Photo plugin registration");
+requireText("ios/App/App.xcodeproj/project.pbxproj", "HintPhotoLibraryPlugin.swift in Sources", "Photo plugin build membership");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "SFSpeechRecognizer", "Native speech recognition");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "AVAudioEngine", "Native microphone capture");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "format.sampleRate > 0", "Microphone format guard");
@@ -85,7 +86,7 @@ for (const mode of ["Portrait", "PortraitUpsideDown", "LandscapeLeft", "Landscap
     failures.push(`Missing iPad orientation: ${mode}`);
   }
 }
-// Hint uses only the system's HTTPS. Saying so in Info.plist answers the export question on every upload.
+// Hint relies on system HTTPS and Keychain. Capacitor hashes a UUID with the system SHA-256 API.
 if (!/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(read("ios/App/App/Info.plist"))) {
   failures.push("Info.plist must declare ITSAppUsesNonExemptEncryption as false");
 }

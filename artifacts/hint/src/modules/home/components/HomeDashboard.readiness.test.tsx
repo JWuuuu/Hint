@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HomeDashboard } from "./HomeDashboard";
-import { LanguageProvider } from "../../../lib/i18n";
+import { translateText } from "../../../lib/LocalizedText";
+import { LANGUAGE_OPTIONS, LanguageProvider } from "../../../lib/i18n";
 import { getDailyPullById } from "../data/dailyPulls";
 const state = vi.hoisted(() => ({ day: "2026-11-10", restore: vi.fn(), open: vi.fn(), saved: null as Record<string, unknown> | null }));
 vi.mock("../../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => state.day }));
@@ -15,7 +16,7 @@ vi.mock("../../../components/mascot/useDailyReveal", () => ({ useDailyReveal: ()
 vi.mock("../../../lib/feedback", () => ({ triggerFeedback: () => undefined }));
 vi.mock("../../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: true, pageVisible: true }) }));
 vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: async () => async () => undefined }));
-vi.mock("../../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => null }));
+vi.mock("../../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => null }));
 vi.mock("../../readings/localDailyReadings", () => ({ listLocalDailyReadings: () => [], listLocalDailyReadingMemory: () => [], saveLocalDailyReading: () => null, subscribeToLocalDailyReadings: () => () => undefined }));
 function receipt(opened = false, day = state.day) { return { id: "fictional", anonId: "reader", dailyKey: day, assignedCardId: "17-star", source: "server", openedAt: opened ? `${day}T12:00:00Z` : null, syncStatus: "synced" }; }
 function deferred() { let resolve!: (v: ReturnType<typeof receipt>) => void; const promise = new Promise<ReturnType<typeof receipt>>(r => { resolve = r; }); return { promise, resolve }; }
@@ -23,6 +24,20 @@ const theme = () => document.querySelector(".hint-home-theme-title")!.textConten
 const mount = () => render(<LanguageProvider><HomeDashboard /></LanguageProvider>);
 beforeEach(() => { localStorage.clear(); state.saved = null; state.day = "2026-11-10"; state.restore.mockReset(); state.open.mockReset(); vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} }); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it.each(LANGUAGE_OPTIONS)("labels the Today card before and after opening in $code", async ({ code }) => {
+  localStorage.setItem("hint-language", code);
+  state.restore.mockResolvedValue(receipt(false));
+  const sealed = mount();
+  const trigger = await sealed.findByRole("button", { name: translateText("Reveal Today’s Hint", code) });
+  expect(trigger.dataset.testid).toBe("home-reveal-action");
+  expect(sealed.queryAllByRole("button", { name: "" })).toHaveLength(0);
+  sealed.unmount();
+  state.restore.mockResolvedValue(receipt(true));
+  const opened = mount();
+  expect(await opened.findByRole("button", { name: translateText("View card again", code) })).toBeTruthy();
+  expect(opened.queryAllByRole("link", { name: "" })).toHaveLength(0);
+});
 
 it.each([false, true])("does not publish a provisional theme before authoritative restore (opened=%s)", async opened => {
   const pending = deferred(); state.restore.mockReturnValue(pending.promise); const view = mount();

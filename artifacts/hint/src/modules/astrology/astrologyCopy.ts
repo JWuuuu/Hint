@@ -412,20 +412,6 @@ const copy = {
     "ふたつのチャートのつながりを、相性スコアではなく関係のテーマとして読みます。",
     "두 차트의 실제 연결을 살펴봐요. 관계를 점수로 정의하지 않아요.",
   ],
-  preview: [
-    "Deeper reports · in preview",
-    "深入报告 · 预览",
-    "Informes ampliados · vista previa",
-    "詳細レポート・プレビュー",
-    "심층 보고서 · 미리보기",
-  ],
-  previewNote: [
-    "Full personal reports are not available yet. Your calculated placements and learning library are available now.",
-    "完整个人报告尚未提供。已计算配置和知识库现在即可探索。",
-    "Los informes personales completos aún no están disponibles. Ya puedes explorar tus posiciones y la biblioteca.",
-    "詳細な個人レポートは準備中です。計算済み配置と学習ガイドは利用できます。",
-    "전체 개인 보고서는 준비 중이에요. 계산된 배치와 학습 가이드는 이용할 수 있어요.",
-  ],
   footer: [
     "A space for reflection, not a fixed prediction. Birth details stay with your local device profile; no cross-device account sync.",
     "用于自我反思，不是确定预测。出生资料属于此设备的本机档案，不提供跨设备账号同步。",

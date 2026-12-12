@@ -29,7 +29,7 @@ export function ServicesPanel({ onBack }: { onBack: () => void }) {
     : words.offNote;
 
   return <section className="me-edit-page me-services-page" aria-labelledby="me-services-heading">
-    <button type="button" onClick={onBack} className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</button>
+    <button type="button" onClick={onBack} className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.settings}</button>
     <header className="me-heading">
       <h1 id="me-services-heading" tabIndex={-1}>{words.label}</h1>
       <p>{words.intro}</p>

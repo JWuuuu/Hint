@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "../../lib/i18n";
+import { useMotionPolicy } from "../../lib/motionPolicy";
 import { LocalizedText } from "../../lib/LocalizedText";
 import { onboardingDetails } from "../app/onboardingDetails";
 import { LocalProfileSwitcher } from "../app/LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideFrames } from "./HintGuide";
 import { triggerHaptic } from "../../lib/feedback";
 import type { HintSceneContext } from "../../../mascot-library/versions/v3.2/src/index";
+import { renderer, textures } from "./guideRenderer";
 import "./hint-onboarding.css";
 
 const MET_KEY = "hint_guide_welcome_seen_v32";
@@ -25,7 +27,10 @@ export function HintOnboardingBackdrop() {
   const recordedWelcome = useRef(false);
   useEffect(() => {
     let disposed = false;
-    void import("../../../mascot-library/versions/v3.2/src/index").then(({ createJourneySky }) => {
+    // The sky and character share the renderer. Start the texture map with
+    // the sky instead of waiting for the slot to register and render again.
+    textures.warm();
+    void renderer.load().then(({ createJourneySky }) => {
       if (!disposed && canvas.current) sky.current = createJourneySky(canvas.current);
     }).catch(() => {});
     return () => { disposed = true;sky.current = null; };
@@ -71,7 +76,8 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   const guideEnabled = useHintGuideEnabled();
   const [arrived, setArrived] = useState(false);
   const lastPhase = useRef<string | null>(null);
-  const waiting = introduction && guideEnabled && !arrived;
+  const { reduced } = useMotionPolicy();
+  const waiting = introduction && guideEnabled && !arrived && !reduced;
   useEffect(() => {
     if (!waiting) return;
     // The opening never holds the way in for good, even if its frames stop arriving.
@@ -93,7 +99,7 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   });
   return <section ref={root} className={`hint-guide-welcome${leaving ? " hint-guide-welcome-leaving" : ""}`} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid="hint-guide-welcome"
     data-actions={waiting ? "waiting" : introduction ? "arrived" : undefined}>
-    <header className="hint-guide-welcome-header"><span>Hint</span><button type="button" onClick={onSkip}>{copy.skip}</button></header>
+    <header className="hint-guide-welcome-header"><span aria-hidden="true">Hint</span><button type="button" onClick={onSkip}>{copy.skip}</button></header>
     <div className="hint-guide-welcome-stage">
       <h1 className="hint-guide-welcome-bubble">{copy.hello}</h1>
       <HintGuideSlot priority={110} context={onboardingGuideContext("welcome", false, introduction)} className="hint-guide-welcome-slot" />

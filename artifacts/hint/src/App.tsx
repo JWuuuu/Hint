@@ -2,13 +2,15 @@ import { lazy, useState } from "react";
 import { Switch, Route, Link, Router as WouterRouter } from "wouter";
 import { LocalizedText } from "./lib/LocalizedText";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { CrashReportPrompt } from "./components/app/FailureReport";
 import { AppShell } from "./AppShell";
 import { OnboardingGate } from "./components/app/OnboardingGate";
 import { ServiceConsentGate } from "./components/app/ServiceConsentGate";
-import { TesterInviteGate } from "./components/app/TesterInviteGate";
+import { roomPage } from "./product/roomPage";
+import { testerGate } from "./product/roomPreload";
 import { PublicInvitationLanding, shouldShowPublicInvitationLanding } from "./components/app/PublicInvitationLanding";
 import { DownloadLanding } from "./components/app/DownloadLanding";
-import { LanguageProvider } from "./lib/i18n";
+import { LanguageProvider, type HintLanguage } from "./lib/i18n";
 import { RouteLoader } from "./product/RouteLoader";
 import { LEGACY_PRODUCT_ROUTES, LegacyProductRedirect, ProductRouter } from "./product/ProductRouter";
 import { MotionPolicyProvider } from "./lib/motionPolicy";
@@ -16,6 +18,7 @@ import { RoomVisitBoundary, guardRoomNavigation } from "./components/app/RoomVis
 import { HintGuideProvider } from "./components/mascot/HintGuide";
 
 const queryClient = new QueryClient();
+const TesterInviteGate = roomPage(testerGate, module => module.TesterInviteGate);
 
 // Keep the help screens and their page animations off the welcome path.
 function helpPage(name: keyof typeof import("./modules/legal")) {
@@ -36,27 +39,31 @@ function ProductRouteBoundary() {
   if (shouldShowPublicInvitationLanding()) return <PublicInvitationLanding />;
   return (
     <OnboardingGate accessStep={(profile, explore) => (
-      <TesterInviteGate onExplore={() => {
-        if (!explore()) return false;
-        setExploring(true);
-        return true;
-      }}>
-        {profile}
-      </TesterInviteGate>
+      <RouteLoader route="tester">
+        <TesterInviteGate onExplore={() => {
+          if (!explore()) return false;
+          setExploring(true);
+          return true;
+        }}>
+          {profile}
+        </TesterInviteGate>
+      </RouteLoader>
     )}>
       <ServiceConsentGate>
-        <TesterInviteGate exploring={exploring}>
-          <ProductRouter />
-        </TesterInviteGate>
+        <RouteLoader route="tester">
+          <TesterInviteGate exploring={exploring}>
+            <ProductRouter />
+          </TesterInviteGate>
+        </RouteLoader>
       </ServiceConsentGate>
     </OnboardingGate>
   );
 }
 
-function App() {
+function App({ initialLanguage }: { initialLanguage?: HintLanguage }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
+      <LanguageProvider initialLanguage={initialLanguage}>
         <MotionPolicyProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")} aroundNav={guardRoomNavigation}>
           <RoomVisitBoundary>
@@ -92,6 +99,7 @@ function App() {
           </HintGuideProvider>
           </RoomVisitBoundary>
         </WouterRouter>
+        <CrashReportPrompt />
         </MotionPolicyProvider>
       </LanguageProvider>
     </QueryClientProvider>

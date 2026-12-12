@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, RotateCcw, Share2 } from "lucide-react";
 import { Dialog, DialogPortal, DialogSurface, DialogTitle, DialogDescription } from "../../components/ui/dialog";
 import { useLanguage } from "../../lib/i18n";
@@ -16,17 +16,9 @@ import { receiptText } from "./receiptStrings";
 import { actionsNeedStacking } from "./receiptActionLayout";
 import { DailyReceiptPaper } from "./DailyReceiptPaper";
 import { ReceiptShareSky } from "./ReceiptShareSky";
-import { getInitialHintTheme } from "../../components/app/theme";
-import { HINT_PREFERENCES_UPDATED_EVENT } from "../../lib/preferences";
 import { TarotReceiptPaper } from "./TarotReceiptPaper";
 import { ReceiptReadingLetter } from "./ReceiptReadingLetter";
-import { warmReceiptPrinterPictures } from "./receiptPrinterPictures";
-
-function subscribeTheme(listener: () => void) {
-  window.addEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener);
-  window.addEventListener("storage", listener);
-  return () => { window.removeEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener); window.removeEventListener("storage", listener); };
-}
+import { useReceiptTheme } from "./useReceiptTheme";
 
 /** How long after Skip is pressed a tap on the control that replaces it is still that same tap. */
 export const SKIP_TAP_TAIL_MS = 600;
@@ -40,7 +32,7 @@ function Paper({ model }: { model: TarotReceiptModel }) {
 export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource; onClose: () => void }) {
   const { language } = useLanguage();
   useCoverDecorations();
-  const theme = useSyncExternalStore(subscribeTheme, getInitialHintTheme, () => "dark" as const);
+  const theme = useReceiptTheme();
   const text = (key: Parameters<typeof receiptText>[1]) => receiptText(language, key);
   const [snapshot] = useState(() => structuredClone(source));
   const [identity] = useState(captureIdentityContext);
@@ -238,27 +230,18 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
       <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started || error ? "subtitle" : "preparing")}</DialogDescription></div></header>
       <div className="receipt-share-body">
         {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onPointerDown={event => { if (event.pointerType !== "mouse") skipPrinting(true); }} onClick={() => skipPrinting()}>{text("skipAnimation")}</button>}
-        {canRead && <button type="button" className="receipt-share-skip" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
-        <div className="receipt-share-scroll">
+        {canRead && <button type="button" className="receipt-share-skip" aria-expanded={showReading} aria-controls="receipt-share-content" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
+        <div id="receipt-share-content" className="receipt-share-scroll">
           <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")} style={showReading ? { display: "none" } : undefined}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
           {showReading && model && <ReceiptReadingLetter model={model} />}
           {error && <div className="receipt-share-error" role="alert"><p>{text(error)}</p><button ref={retryButton} type="button" disabled={status === "busy" || ((error === "shareError" || error === "saveError" || error === "savePermission") && (!currentImage || !printed))} onClick={() => { if (error === "shareError") void share(); else if (error === "saveError" || error === "savePermission") void save(); else setAttempt(value => value + 1); }}>{text("tryAgain")}</button></div>}
         </div>
       </div>
       {started && !printed && !error && <p className="sr-only" role="status">{text("printing")}</p>}
-      <footer className="receipt-share-footer" aria-hidden={!printed} style={{ visibility: printed ? "visible" : "hidden" }}>
+      <footer className="receipt-share-footer" inert={!printed} aria-hidden={!printed} style={{ visibility: printed ? "visible" : "hidden" }}>
         {footerMessage && <p role="status">{footerMessage}</p>}
         <div ref={setActionsRow} data-stacked={actionsStacked ? "true" : undefined}><button type="button" disabled={!started || status === "busy"} onClick={replay}><RotateCcw size={16} aria-hidden="true" />{text("replay")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void save()}><Download size={16} aria-hidden="true" />{text("save")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void share()}><Share2 size={16} aria-hidden="true" />{text("share")}</button></div>
       </footer>
     </DialogSurface>
   </DialogPortal></Dialog>;
-}
-
-export function DailyReceiptButton({ report, disabled = false, compact = false }: { report: DailyReport; disabled?: boolean; compact?: boolean }) {
-  const { language } = useLanguage();
-  const [source, setSource] = useState<ReceiptSource | null>(null);
-  // Decode the printer's pictures while the button waits to be tapped, so opening the share screen stays light.
-  const theme = useSyncExternalStore(subscribeTheme, getInitialHintTheme, () => "dark" as const);
-  useEffect(() => disabled ? undefined : warmReceiptPrinterPictures(theme), [disabled, theme]);
-  return <><button type="button" className={`receipt-share-trigger${compact ? " receipt-share-trigger--compact" : ""}`} aria-label={compact ? receiptText(language, "share") : undefined} title={compact ? receiptText(language, "share") : undefined} disabled={disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setSource({ kind: "daily", report: structuredClone(report) }); }}><Share2 size={16} aria-hidden="true" />{!compact && receiptText(language, "share")}</button>{source && <ReceiptShareDialog source={source} onClose={() => setSource(null)} />}</>;
 }

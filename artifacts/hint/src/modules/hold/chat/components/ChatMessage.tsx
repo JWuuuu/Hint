@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "../../../../lib/quietMotion";
 import type { ChatMessage as ChatMessageType } from "../types";
 import { IVORY, TEXT_HALO } from "../../atmosphere";
 import { SpeechButton, type SpeechPlayback } from "./SpeechButton";
@@ -55,6 +55,7 @@ export function ChatMessage({ message, speech }: Props) {
           </>
         )}
         <p
+          aria-live={isUser ? undefined : "polite"}
           className={
             isUser
               ? "font-sans text-[15px] leading-relaxed whitespace-pre-wrap"

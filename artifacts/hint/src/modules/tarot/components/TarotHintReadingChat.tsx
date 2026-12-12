@@ -9,7 +9,7 @@ import "./tarot-reading-layout.css";
 import { getTarotRoomSurfaceBackground } from "../logic/roomVisuals";
 import { useReadingDictation } from "../logic/useReadingDictation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "../../../components/ui/dropdown-menu";
-import { ReceiptShareDialog } from "../../receipt-printer/ReceiptShareDialog";
+import { ReceiptLauncher, useWarmReceipt } from "../../receipt-printer/ReceiptLauncher";
 import { useManagedRoomVisit } from "../../../components/app/RoomVisitBoundary";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
@@ -53,6 +53,7 @@ import {
 } from "../../readings/localTarotReadings";
 import { saveLocalQuestionHistory } from "../../readings/localQuestionHistory";
 import { recordRitualCompletion } from "../../home/data/localRitualProgress";
+import { getDailyPullById } from "../../home/data/dailyPulls";
 import { getSpreadPositionLabel } from "../logic/spreadLabels";
 import type { WashRitualTheme } from "./CardWashRitual";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
@@ -87,13 +88,6 @@ type TarotHintReadingChatProps = {
 
 type StructuredSignalType = "clear_signal" | "mixed_signal" | "opening" | "blocked" | "soft_yes" | "soft_no";
 
-type StructuredCardMeaning = {
-  position: string;
-  card_name: string;
-  orientation: "upright" | "reversed";
-  meaning: string;
-};
-
 type StructuredTarotReading = LocalStructuredTarotReading;
 
 const MIN_READING_REVEAL_MS = 650;
@@ -106,33 +100,6 @@ function formatChatCopy(
     (copy, [key, value]) => copy.replaceAll(`{${key}}`, String(value)),
     template,
   );
-}
-
-function localizeFallbackReading(
-  reading: StructuredTarotReading,
-  language: HintLanguage,
-  t: (key: string) => string,
-): StructuredTarotReading {
-  if (language !== "zh") return reading;
-  return {
-    ...reading,
-    overall_summary: t(`tarot.flow.chat.local.summary.${reading.signal_type}`),
-    cards: reading.cards.map((card) => ({
-      ...card,
-      meaning: formatChatCopy(t("tarot.flow.chat.local.cardMeaning"), {
-        position: card.position,
-        card: card.card_name,
-        orientation:
-          card.orientation === "reversed"
-            ? t("tarot.flow.chat.reversed")
-            : t("tarot.flow.chat.upright"),
-      }),
-    })),
-    final_action_advice: t(
-      `tarot.flow.chat.local.guidance.${reading.signal_type}`,
-    ),
-    follow_up_invitation: t("tarot.flow.chat.local.invitation"),
-  };
 }
 
 function newMessageId() {
@@ -203,103 +170,29 @@ function getReadingSignal(cards: RitualCard[]): StructuredSignalType {
   return "clear_signal";
 }
 
-function getSignalLanguage(signalType: StructuredSignalType) {
-  switch (signalType) {
-    case "opening":
-      return {
-        label: "a very clear positive signal",
-        direction: "move forward, but do it steadily instead of waiting for perfect certainty",
-      };
-    case "soft_yes":
-    case "clear_signal":
-      return {
-        label: "a positive signal with a clear direction",
-        direction: "there is movement here, but it needs one clean and paced next step",
-      };
-    case "blocked":
-      return {
-        label: "a heavy blocked signal",
-        direction: "do not push this right now; protect your energy and stop feeding the loop",
-      };
-    case "soft_no":
-      return {
-        label: "a warning signal more than a green light",
-        direction: "slow down and test what is real before trusting the surface signal",
-      };
-    case "mixed_signal":
-    default:
-      return {
-        label: "a mixed signal",
-        direction: "stay curious, but do not invest more until the pattern gets clearer",
-      };
-  }
-}
-
-function questionLead() {
-  return "For this question, ";
-}
-
-function buildOverallReading(cards: RitualCard[]): { signalType: StructuredSignalType; text: string } {
-  const signalType = getReadingSignal(cards);
-  const signal = getSignalLanguage(signalType);
-  return {
-    signalType,
-    text: `${questionLead()}the answer is: ${signal.direction}.`,
-  };
-}
-
-function buildCardMeaning(card: RitualCard, index: number, spread: SpreadChoice): StructuredCardMeaning {
-  const position = getSpreadPositionLabel(spread, index);
-  const orientation = card.orientation === "reversed" ? "reversed" : "upright";
-  return {
-    position,
-    card_name: card.name,
-    orientation,
-    meaning: cleanReadingCopy(getReadableCardMeaning(card).sentence),
-  };
-}
-
-function buildFinalGuidance(signalType: StructuredSignalType) {
-  switch (signalType) {
-    case "opening":
-    case "soft_yes":
-    case "clear_signal":
-      return "Take one honest step forward and let the response show you what is real.";
-    case "blocked":
-      return "Pause, protect your energy, and stop chasing the part that keeps looping.";
-    case "soft_no":
-      return "Slow down and check the pattern before you make a bigger move.";
-    case "mixed_signal":
-    default:
-      return "Stay close enough to notice the next signal, but do not overinvest yet.";
-  }
-}
-
-function buildFollowUpInvitation(question?: string, focusLabel?: string) {
-  const lower = `${question ?? ""} ${focusLabel ?? ""}`.toLowerCase();
-  if (/love|relationship|dating|connection|reconcile|breakup|their|him|her|them/.test(lower)) {
-    return "Ask about any card if you want the deeper layer of this connection.";
-  }
-  if (/work|job|career|exam|school|application|offer/.test(lower)) {
-    return "Ask about any card if you want the deeper layer of this decision.";
-  }
-  return "Ask about any card if you want the deeper layer.";
-}
-
 function buildLocalStructuredReading(
   cards: RitualCard[],
   spread: SpreadChoice,
-  question?: string,
-  story?: string,
-  focusLabel?: string,
+  language: HintLanguage,
+  t: (key: string) => string,
+  signal = getReadingSignal(cards),
 ): StructuredTarotReading {
-  const overall = buildOverallReading(cards);
   return {
-    signal_type: overall.signalType,
-    overall_summary: overall.text,
-    cards: cards.map((card, index) => buildCardMeaning(card, index, spread)),
-    final_action_advice: buildFinalGuidance(overall.signalType),
-    follow_up_invitation: buildFollowUpInvitation(question, focusLabel),
+    signal_type: signal,
+    overall_summary: t(`tarot.flow.chat.local.summary.${signal}`),
+    cards: cards.map((card, index) => {
+      const local = getDailyPullById(card.cardId, language);
+      return {
+        position: getSpreadPositionLabel(spread, index),
+        // History and the reading service match the draw by its original name.
+        card_name: card.name,
+        orientation: card.orientation,
+        meaning: language === "en" ? cleanReadingCopy(getReadableCardMeaning(card).sentence)
+          : card.orientation === "reversed" ? local.self ?? local.whisper : local.whisper,
+      };
+    }),
+    final_action_advice: t(`tarot.flow.chat.local.guidance.${signal}`),
+    follow_up_invitation: t("tarot.flow.chat.local.invitation"),
   };
 }
 
@@ -381,6 +274,7 @@ function toApiCardDraw(card: RitualCard, index: number, spread: SpreadChoice): T
 }
 
 type CardDetailPreviewProps = {
+  spreadId: string;
   cards: RitualCard[];
   reading: StructuredTarotReading;
   activeIndex: number;
@@ -395,6 +289,7 @@ type CardDetailPreviewProps = {
 };
 
 function CardDetailPreview({
+  spreadId,
   cards,
   reading,
   activeIndex,
@@ -407,6 +302,7 @@ function CardDetailPreview({
   onClose,
   onReturnFocus,
 }: CardDetailPreviewProps) {
+  const { language } = useLanguage();
   const [zoom, setZoom] = useState(1);
   const zoomValue = useMotionValue(1);
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
@@ -414,6 +310,8 @@ function CardDetailPreview({
   const card = cards[activeIndex];
   const interpretation = reading.cards[activeIndex];
   const cardCount = cards.length;
+  const position = language === "en" ? interpretation?.position : receiptPosition(spreadId, activeIndex, language);
+  const cardName = card && (language === "en" ? card.name : receiptCardName(card.cardId, activeIndex, language));
 
   function selectCard(index: number) {
     zoomValue.jump(1);
@@ -460,9 +358,9 @@ function CardDetailPreview({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogSurface asChild aria-label={card.name} aria-describedby={undefined} onCloseAutoFocus={onReturnFocus}>
+    <DialogSurface asChild aria-label={cardName} aria-describedby={undefined} onCloseAutoFocus={onReturnFocus}>
     <motion.div
-      className="absolute inset-0 z-[75] flex flex-col overflow-hidden"
+      className="tarot-card-detail absolute inset-0 z-[75] flex flex-col overflow-hidden"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -491,7 +389,7 @@ function CardDetailPreview({
           <p className="font-sans text-[11px] uppercase tracking-[0.26em] text-[color:var(--tarot-page-muted,#9c7891)]">
             {t("tarot.flow.chat.cardPreview")}
           </p>
-          <DialogTitle asChild><p className="mt-0.5 [overflow-wrap:anywhere] font-serif text-[19px] leading-tight text-[color:var(--tarot-page-ink,#342940)]">{card.name}</p></DialogTitle>
+          <DialogTitle asChild><p className="mt-0.5 [overflow-wrap:anywhere] font-serif text-[19px] leading-tight text-[color:var(--tarot-page-ink,#342940)]">{cardName}</p></DialogTitle>
         </div>
         <span className="grid h-11 w-11 place-items-center font-sans text-[11px] tabular-nums text-[color:var(--tarot-page-muted,#8b7a88)]">
           {activeIndex + 1}/{cardCount}
@@ -556,7 +454,7 @@ function CardDetailPreview({
               cardBackId={cardBackId}
               cardArtId={cardArtId}
               positionLabel={interpretation.position}
-              ariaLabel={`${interpretation.position}, ${card.name}, ${t(`tarot.flow.chat.${card.orientation}`)}`}
+              ariaLabel={`${position}, ${cardName}, ${t(`tarot.flow.chat.${card.orientation}`)}`}
               showFrontCaption={false}
               className="!h-[300px] !w-[188px] min-[410px]:!h-[340px] min-[410px]:!w-[212px]"
             />
@@ -591,19 +489,19 @@ function CardDetailPreview({
           ) : null}
         </div>
 
-        <div className="relative z-20 mx-3 mb-[calc(var(--hint-safe-bottom)+0.65rem)] rounded-[18px] border border-white/76 bg-white/66 px-4 pb-4 pt-3 shadow-[0_18px_48px_rgba(91,65,100,0.12)] backdrop-blur-md">
+        <div className="relative z-20 mx-3 mb-[calc(var(--hint-safe-bottom)+0.65rem)] rounded-[18px] border border-white/76 bg-[var(--reading-answer)] px-4 pb-4 pt-3 shadow-[0_18px_48px_rgba(91,65,100,0.12)] backdrop-blur-md">
           <div className="min-w-0">
-            <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-[#44374d]">{interpretation.position}</p>
+            <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-[var(--reading-ink)]">{interpretation.position}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <h2 className="font-serif text-[21px] leading-tight text-[#342940]">{interpretation.card_name}</h2>
+              <h2 className="font-serif text-[21px] leading-tight text-[var(--reading-ink)]">{interpretation.card_name}</h2>
               {interpretation.orientation === "reversed" ? (
-                <span className="font-sans text-[11px] uppercase tracking-[0.14em] text-[#44374d]">
+                <span className="font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--reading-ink)]">
                   {t("tarot.flow.chat.reversed")}
                 </span>
               ) : null}
             </div>
           </div>
-          <p className="mt-2 max-h-[76px] overflow-y-auto font-sans text-[12.5px] leading-5 text-[#44374d]">
+          <p className="mt-2 max-h-[76px] overflow-y-auto font-sans text-[12.5px] leading-5 text-[var(--reading-ink)]">
             {interpretation.meaning}
           </p>
         </div>
@@ -667,6 +565,7 @@ export function TarotHintReadingChat({
   const receiptFromMenuRef = useRef(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [hasSavedReading, setHasSavedReading] = useState(Boolean(archivedReading));
+  useWarmReceipt(hasSavedReading);
   const [saveFailed, setSaveFailed] = useState(false);
   const [saveNotice, setSaveNotice] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -729,20 +628,29 @@ export function TarotHintReadingChat({
       const nextLocalReading = buildLocalStructuredReading(
         selectedCards,
         displaySpread,
-        question,
-        story,
-        focusLabel,
+        language,
+        t,
       );
       if (archivedReading) return buildArchivedStructuredReading(archivedReading, nextLocalReading);
-      return localizeFallbackReading(nextLocalReading, language, t);
+      return nextLocalReading;
     },
-    [archivedReading, displaySpread, focusLabel, language, question, selectedCardKey, selectedCards, story, t],
+    [archivedReading, displaySpread, language, selectedCardKey, selectedCards, t],
   );
   const reading = useMemo(
     () => normalizeStructuredReading(structuredReading ?? localReading),
     [localReading, structuredReading],
   );
   const fallbackNotice = readingStatus === "local" ? t("tarot.flow.chat.fallback") : undefined;
+  const displayReading = useMemo(() => {
+    if (language === "en") return reading;
+    return {
+      ...reading,
+      cards: reading.cards.map((card, index) => {
+        const drawn = selectedCards[index];
+        return drawn ? { ...card, card_name: getDailyPullById(drawn.cardId, language).cardName } : card;
+      }),
+    };
+  }, [language, reading, selectedCards]);
   const shortAnswer = reading.overall_summary;
   const cardMeanings = reading.cards.map((card) => `${card.position}: ${card.meaning}`);
   const questionMeaning = reading.final_action_advice;
@@ -875,7 +783,12 @@ export function TarotHintReadingChat({
             MIN_READING_REVEAL_MS - (performance.now() - requestStartedAt),
           );
           revealTimer = window.setTimeout(() => {
-            setStructuredReading(normalizeStructuredReading(nextReading));
+            // The service’s generic fallback is in English. Use the same
+            // localized card notes as an offline draw in the other languages.
+            const result = local && language !== "en"
+              ? buildLocalStructuredReading(selectedCards, displaySpread, language, t, nextReading.signal_type)
+              : normalizeStructuredReading(nextReading);
+            setStructuredReading(result);
             setReadingStatus(local ? "local" : "ready");
           }, revealDelay);
           return;
@@ -899,7 +812,7 @@ export function TarotHintReadingChat({
       if (revealTimer !== null) window.clearTimeout(revealTimer);
       controller.abort();
     };
-  }, [archivedReading, displaySpread, focusLabel, localReading, question, readingAttempt, selectedCardKey, selectedCards, spread.id, story, t]);
+  }, [archivedReading, displaySpread, focusLabel, language, localReading, question, readingAttempt, selectedCardKey, selectedCards, spread.id, story, t]);
 
   useEffect(() => {
     if (!archiveOnOpen) return;
@@ -1119,6 +1032,7 @@ export function TarotHintReadingChat({
       <AnimatePresence>
         {saveNotice && (
           <motion.div
+            role="status"
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -1130,7 +1044,7 @@ export function TarotHintReadingChat({
             </span>
             <span className="min-w-0">
               <span className="block font-sans text-[12px] font-semibold text-[#332d45]">{t("tarot.flow.chat.savedTitle")}</span>
-              <span className="block truncate font-sans text-[11px] text-[#746276]">
+              <span className="block truncate font-sans text-[11px] text-[#574961]">
                 {t("tarot.flow.chat.savedBody")}
               </span>
             </span>
@@ -1159,7 +1073,7 @@ export function TarotHintReadingChat({
             <button ref={menuTriggerRef} type="button" aria-label={t("tarot.flow.chat.readingOptions")}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] hover:bg-[var(--reading-hover)]"><Ellipsis size={21} /></button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-[18px] border-[#7b5b91]/12 bg-[#fffaf7] p-2 text-[#62506d] shadow-[0_12px_36px_rgba(91,65,100,0.14)]"
+          <DropdownMenuContent align="end" sideOffset={8} className="tarot-reading-menu w-56 rounded-[18px] border-[#7b5b91]/12 bg-[#fffaf7] p-2 text-[#62506d] shadow-[0_12px_36px_rgba(91,65,100,0.14)]"
             onCloseAutoFocus={(event) => {
               if (!receiptFromMenuRef.current) return;
               event.preventDefault();
@@ -1218,7 +1132,7 @@ export function TarotHintReadingChat({
                   <p className="font-sans text-[16px] font-bold leading-7 text-[var(--reading-ink)]">{reading.overall_summary}</p>
                 </section>
                 <ol aria-label={t("tarot.flow.chat.cards")} className="list-none space-y-6">
-                  {reading.cards.map((card, index) => {
+                  {displayReading.cards.map((card, index) => {
                     const visualCard = selectedCards[index];
                     return (
                       <li key={`meaning-${index}`} id={`tarot-card-meaning-${index}`}
@@ -1226,7 +1140,9 @@ export function TarotHintReadingChat({
                         {visualCard ? <TarotCardVisual card={visualCard} faceDown={false} revealed instantReveal compact
                           backStyle={backStyle} cardBackId={cardBackId} cardArtId={cardArtId} positionLabel={card.position}
                           ariaLabel={formatChatCopy(t("tarot.flow.chat.previewCardAria"), {
-                            position: card.position, card: card.card_name, orientation: t(`tarot.flow.chat.${card.orientation}`),
+                            position: language === "en" ? card.position : receiptPosition(spread.id, index, language),
+                            card: language === "en" ? card.card_name : receiptCardName(visualCard.cardId, index, language),
+                            orientation: t(`tarot.flow.chat.${card.orientation}`),
                           })}
                           showFrontCaption={false}
                           onClick={() => {
@@ -1251,7 +1167,7 @@ export function TarotHintReadingChat({
                 <TarotMessageActions id="initial-reading" text={[
                   fallbackNotice,
                   reading.overall_summary,
-                  ...reading.cards.map(card => `${card.card_name}. ${card.meaning}`),
+                  ...displayReading.cards.map(card => `${card.card_name}. ${card.meaning}`),
                   reading.cards_connection,
                   reading.final_action_advice,
                 ].filter(Boolean).join("\n\n")}
@@ -1365,7 +1281,7 @@ export function TarotHintReadingChat({
               onKeyDown={onKeyDown}
               placeholder={t("tarot.flow.chat.placeholder")}
               aria-label={t("tarot.flow.chat.placeholder")}
-              className="min-h-11 min-w-0 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder:text-[var(--reading-muted)]/70 placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
+              className="min-h-11 min-w-11 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
             />
             <button type="button" aria-label={t("tarot.voice.start")}
               disabled={chatMutation.isPending} onClick={() => { playback.stop(); void dictation.start(); }}
@@ -1396,8 +1312,9 @@ export function TarotHintReadingChat({
       <AnimatePresence>
         {cardPreviewIndex !== null ? (
           <CardDetailPreview
+            spreadId={spread.id}
             cards={selectedCards}
-            reading={reading}
+            reading={displayReading}
             activeIndex={cardPreviewIndex}
             backStyle={backStyle}
             cardBackId={cardBackId}
@@ -1416,7 +1333,7 @@ export function TarotHintReadingChat({
 
       <AnimatePresence>
         {receiptOpen ? (
-          <ReceiptShareDialog source={{ kind: "tarot", reading: savedReadingRef.current! }} onClose={closeReceipt} />
+          <ReceiptLauncher source={{ kind: "tarot", reading: savedReadingRef.current! }} onClose={closeReceipt} />
         ) : null}
       </AnimatePresence>
     </section>

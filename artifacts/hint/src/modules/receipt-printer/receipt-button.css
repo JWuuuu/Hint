@@ -1,0 +1,4 @@
+.receipt-share-trigger { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 12px 16px; border-radius: 24px; border: 1px solid var(--hint-border); font-size: 14px; line-height: 1.4; }
+.receipt-share-trigger:disabled { opacity: .45; }
+.receipt-share-trigger:focus-visible { outline: 2px solid var(--hint-text); outline-offset: 3px; }
+.receipt-share-trigger { color: var(--hint-text); background: var(--hint-surface-soft); }

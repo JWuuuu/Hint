@@ -23,7 +23,7 @@ export function StoragePanel({ onBack }: { onBack: () => void }) {
   const account = useLocalAccount();
 
   return <section className="me-edit-page me-storage-page" aria-labelledby="me-storage-heading">
-    <button type="button" onClick={onBack} className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</button>
+    <button type="button" onClick={onBack} className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.settings}</button>
     <header className="me-heading">
       <h1 id="me-storage-heading" tabIndex={-1}>{copy.device}</h1>
       <p>{copy.deviceDetail}</p>

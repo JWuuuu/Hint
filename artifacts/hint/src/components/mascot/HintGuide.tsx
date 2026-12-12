@@ -4,6 +4,7 @@ import { useMotionPolicy } from "../../lib/motionPolicy";
 import { useDecorationsCovered } from "../../lib/decorationCover";
 import { triggerFeedback } from "../../lib/feedback";
 import type { GestureId, HintSceneContext, HintSceneFrame, HintScenePlayer } from "../../../mascot-library/versions/v3.2/src/index";
+import { renderer, textures } from "./guideRenderer";
 import "./hint-guide.css";
 
 type Delivery = { key: string; cardBack: string; target: RefObject<HTMLDivElement | null>; done: boolean };
@@ -274,10 +275,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
     window.visualViewport?.addEventListener("resize", follow);window.visualViewport?.addEventListener("scroll", follow);
     sync();
     const still = fallback.current;
-    void Promise.all([
-      import("../../../mascot-library/versions/v3.2/src/index"),
-      import.meta.env.MODE === "mobile" ? import("./mobileHintAssets") : import("../../../mascot-library/versions/v3.2/preview/hint-assets.js"),
-    ]).then(async ([library, bundle]) => {
+    void Promise.all([renderer.load(), textures.load()]).then(async ([library, bundle]) => {
       if (disposed) return;
       const images = bundle.assets.images;
       const failed = new Set<string>();

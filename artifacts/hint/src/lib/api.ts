@@ -1,4 +1,5 @@
-import { createRequestLifetime, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestGuard, setRequestIdentityGetter } from "@workspace/api-client-react";
+import { createRequestLifetime, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestGuard, setRequestFailureHandler, setRequestIdentityGetter } from "@workspace/api-client-react";
+import { hasFailureReport, recordRequestFailure } from "./mobile/failureReport";
 import { isNativeShell } from "./mobile";
 import { getDeviceSessionToken, invalidateDeviceSession } from "./deviceSession";
 import { captureIdentityContext, startIdentityCoordination } from "./identity";
@@ -12,6 +13,7 @@ export function configureApiClient() {
   setAuthFailureHandler(invalidateDeviceSession);
   setRequestIdentityGetter(captureIdentityContext);
   setRequestGuard(assertServiceRequestAllowed);
+  setRequestFailureHandler(hasFailureReport() ? recordRequestFailure : null);
   startIdentityCoordination();
 
   if (isNativeShell() && !apiBaseUrl) {
@@ -36,6 +38,7 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   assertServiceRequestAllowed(target.href, init.method ?? "GET");
   const identity = captureIdentityContext();
   const { signal, dispose, waitFor } = createRequestLifetime(init.signal, identity.signal);
+  let sent = false;
   try {
     signal.throwIfAborted(); identity.assertCurrent();
     const token = await waitFor(getDeviceSessionToken("restore"));
@@ -44,6 +47,7 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     headers.set("Authorization", `Bearer ${token}`);
     // Again at the last moment: sharing may have been withdrawn while the credential was fetched.
     assertServiceRequestAllowed(target.href, init.method ?? "GET");
+    sent = true;
     const response = await waitFor(fetch(input, { ...init, signal, headers, credentials: "omit", redirect: "error" }));
     signal?.throwIfAborted(); identity.assertCurrent();
     // Current direct API callers consume complete JSON or audio bodies. Finish
@@ -60,6 +64,13 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
       if (confirmed) invalidateDeviceSession(token, true);
       else invalidateDeviceSession(token);
     }
-    return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+    const result = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+    if (response.status >= 400) recordRequestFailure(response.status);
+    return result;
+  } catch (error) {
+    if (sent && (!signal.aborted || signal.reason?.name === "TimeoutError")) {
+      recordRequestFailure(signal.aborted ? "timeout" : "network");
+    }
+    throw error;
   } finally { dispose(); }
 }

@@ -1,3 +1,4 @@
+import { ReportScreen } from "../../lib/mobile/failureReport";
 import { validBirthDate, NAME_LIMIT, CITY_LIMIT } from "../../lib/birthDetails";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useLanguage } from "../../lib/i18n";
@@ -21,6 +22,8 @@ import { LocalProfileSwitcher } from "./LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideGesture, useHintGuideFrames } from "../mascot/HintGuide";
 import { HintOnboardingBackdrop, HintOnboardingWelcome, onboardingGuideContext } from "../mascot/HintOnboarding";
 import { markOnboardingComplete, onboardingIsComplete, useOnboardingResetRequested, withoutOnboardingReset } from "./onboardingState";
+import { afterPaint } from "../../lib/preload";
+import { preloadRoom, testerGate } from "../../product/roomPreload";
 import { profileAccessEnabled } from "../../lib/releaseFeatures";
 
 type OnboardingStep = "welcome" | "profile" | "account";
@@ -108,6 +111,15 @@ export function OnboardingGate({ children, accessStep }: {
   const steps = accountStep ? STEPS : STEPS.filter(item => item !== "account");
 
   const shouldShow = !isStandaloneAuth && !finished && (forceReset || !localAstrologyJourney && !onboardingIsComplete());
+
+  useEffect(() => {
+    if (!shouldShow || leavingWelcome) return;
+    // Warm just the code form during the welcome. Today can wait until the
+    // opening finishes and never mounts or makes requests before consent.
+    if (step === "welcome") return afterPaint(testerGate.warm);
+    if (step !== "profile") return;
+    return afterPaint(() => preloadRoom(pathname === "/" ? "/app" : pathname));
+  }, [shouldShow, step, leavingWelcome, pathname]);
 
   useEffect(() => {
     // A replay requested after an earlier finish in this session starts over.
@@ -270,6 +282,7 @@ export function OnboardingGate({ children, accessStep }: {
     <div ref={root} className={`hint-onboarding fixed inset-0 z-[80] overflow-hidden${leavingWelcome ? " hint-guide-form-arrival" : ""}`} data-testid="onboarding-flow"
       onFocusCapture={event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) setKeyboardOpen(true); }}
       onBlurCapture={event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) setKeyboardOpen(false); }}>
+      <ReportScreen name="onboarding" />
       <div className="hint-onboarding-spotlight" aria-hidden />
       <div className="hint-onboarding-stars" aria-hidden>
         {Array.from({ length: 18 }, (_, index) => <i key={index} />)}

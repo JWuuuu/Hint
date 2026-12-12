@@ -1,4 +1,5 @@
 import { combineRequestSignals, createRequestLifetime } from "@workspace/api-client-react";
+import { recordFailure } from "./mobile/failureReport";
 import { deviceRequest } from "./deviceRequest";
 import { recordBetaEvent } from "./betaReport";
 import { assertCurrentIdentity, captureIdentityContext, getAnonId, profileGeneration } from "./identity";
@@ -312,6 +313,7 @@ function manager() {
           if (readTesterInvite() === acceptedInvite) saveTesterInvite("");
           acceptedInvite = null;
         }
+        if (reason) recordFailure(reason === "storage" ? "STORAGE_ERROR" : reason === "rateLimited" ? "RATE_LIMITED" : "CONNECTION_ERROR");
         if (failures.get(namespace) === reason) return;
         failures.set(namespace, reason);
         window.dispatchEvent(new Event(EVENT));

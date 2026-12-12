@@ -26,6 +26,7 @@ export function warmReceiptPrinterPictures(theme: HintTheme): () => void {
     for (const src of receiptPrinterPictures(theme)) {
       if (kept.has(src)) continue;
       const image = new Image();
+      if (typeof image.decode !== "function") continue;
       image.decoding = "async";
       image.src = src;
       kept.set(src, image);

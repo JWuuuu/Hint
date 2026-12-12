@@ -136,7 +136,7 @@ function BirthDetailsForm({
   return <div className="hint-compatibility-birth-form grid gap-3">
     <p className="text-sm"><LocalizedText text={subtitle} /></p>
     {requireConsent && <label className="flex gap-3 p-3 text-sm">
-      <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /><LocalizedText text={" I consent to share these birth details for this compatibility preview. "} /></label>}
+      <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />{togetherText(language, "consentLine")}</label>}
     <BirthProfileForm profile={profile} title={title} submitLabel={submitLabel} description={requireConsent ? togetherText(language, "comparisonNote") : undefined} disabled={Boolean(saving) || !consent}
       onSubmit={async draft => {
         if (!consent || saving) return;
@@ -197,7 +197,11 @@ function ResultView({ id }: { id: string }) {
         if (!isReadableResult(payload, id)) throw new Error("Could not refresh this result. Retry when connected.");
         setResult(payload); writeStoredResult(payload, context.owner);
       })
-      .catch(error => { if (current()) setError(error.message); });
+      .catch(error => {
+        if (!current()) return;
+        setError(error instanceof Error && error.message === "Result unavailable. The link may have been removed."
+          ? error.message : "Could not refresh this result. Retry when connected.");
+      });
     return () => controller.abort();
   }, [id, retry]);
 
@@ -221,7 +225,7 @@ function ResultView({ id }: { id: string }) {
       <section className="astro-guide-panel">
         <p className="astro-guide-eyebrow">{togetherText(language, "private")}</p>
         <h2>{togetherText(language, "placements")}</h2><p>{togetherText(language, "snapshot")}</p>
-        <p className="astro-guide-note">{t(result.source === "api" ? "quality.calculatedChart" : "quality.preview")}</p>
+        <p className="astro-guide-note">{result.source === "api" ? t("quality.calculatedChart") : togetherText(language, "example")}</p>
         <p className="astro-guide-note">{togetherText(language, "noAspects")}</p>
       </section>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
@@ -265,7 +269,12 @@ function InviteView({ token }: { token: string }) {
         if (!invite.success || invite.data.token !== token) throw new Error("Invite service unavailable. Please retry.");
         return invite.data;
       }).then(payload => { if (current()) setInvite(payload); })
-      .catch(error => { if (current()) { setInvite(null); setError(error.message); } });
+      .catch(error => {
+        if (!current()) return;
+        setInvite(null);
+        setError(error instanceof Error && ["This invitation has expired.", "Invite not found."].includes(error.message)
+          ? error.message : "Invite service unavailable. Please retry.");
+      });
     return () => controller.abort();
   }, [token, retry]);
 
@@ -305,7 +314,8 @@ function InviteView({ token }: { token: string }) {
       navigate(`/app/compatibility/${payload.resultId}`);
     } catch (submitError) {
       if (!current()) return;
-      setError(submitError instanceof Error ? submitError.message : "Could not complete invite.");
+      setError(submitError instanceof Error && submitError.message === "This invitation has expired."
+        ? submitError.message : "Calculation could not be completed. Your details are still here; retry.");
     } finally {
       if (request.current === controller) {
         inFlight.current = false;
@@ -339,7 +349,7 @@ function InviteView({ token }: { token: string }) {
     <PanelShell
       eyebrow="Together"
       title={t("quality.invited").replace("{name}", invite?.creatorName ?? t("quality.someone"))}
-      subtitle="Add your birth details only if you consent. Hint will build a shared compatibility preview from both charts."
+      subtitle={togetherText(language, "consentIntro")}
     >
       {error || invite.status === "failed" ? <p role="alert" className="mb-4 rounded-[18px] border p-3 text-[13px] font-semibold" style={{ background: "var(--hint-card-inner)", borderColor: "var(--hint-border)", color: "var(--hint-rose)" }}><LocalizedText text={error || "Calculation could not be completed. Your details are still here; retry."} /></p> : null}
       <BirthDetailsForm
@@ -383,7 +393,7 @@ function PanelShell({
           </Link>
         </div>
         {children}
-        <p className="mt-7 rounded-[20px] border p-4 text-[12px] font-semibold leading-relaxed" style={{ background: "var(--hint-surface-soft)", borderColor: "var(--hint-border)", color: "var(--hint-muted)" }}><LocalizedText text={" Compatibility is a reflective chart preview. It is not a guaranteed prediction, and invite completion requires consent. "} /></p>
+        <p className="mt-7 rounded-[20px] border p-4 text-[12px] font-semibold leading-relaxed" style={{ background: "var(--hint-surface-soft)", borderColor: "var(--hint-border)", color: "var(--hint-muted)" }}>{togetherText(language, "boundary")}</p>
       </div>
     </AppScreen>
   );
@@ -546,7 +556,9 @@ function DefaultCompatibilityView() {
             <div className="astro-placement-list">{(["sun", "moon", "rising"] as const).map(body => <div key={body}><span>{bodyName(body, language)}</span><span>{signLabel(chart.placements?.find(placement => placement.body === body)?.sign, language)}</span></div>)}</div>
             <h2 className="mt-2 font-serif text-[30px]" style={{ color: "var(--hint-text)" }}><LocalizedText text={"Your side is ready."} /></h2>
             <p className="mt-2 text-[14px] font-semibold leading-relaxed" style={{ color: "var(--hint-muted)" }}>
-              {signLabel(chart.venusSign, language)}<LocalizedText text={" Venus and "} />{signLabel(chart.marsSign, language)}<LocalizedText text={" Mars help shape the relationship preview. "} /></p>
+              {togetherText(language, "planets")
+                .replace("{venus}", signLabel(chart.venusSign, language))
+                .replace("{mars}", signLabel(chart.marsSign, language))}</p>
           </div>
         ) : (
           <BirthDetailsForm initial={selfDetails} title={selfDetails ? at(language, "edit") : t("compatibility.saveBirthDetails")} subtitle={at(language, "setupCopy")} submitLabel="Save profile" saving={isSaving} onSubmit={saveSelf} />

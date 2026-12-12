@@ -54,7 +54,7 @@ export function DeckComparison({ face, onChoose }: { face: CardFaceId; onChoose:
       {compare}<ChevronRight size={16} aria-hidden className={expanded ? "rotate-90" : ""} />
     </button>
     {expanded && <div data-testid="deck-comparison" className="mb-3 grid min-w-0 gap-2 rounded-[18px] bg-[var(--room-panel,#fff)]/40 p-2">
-      <select aria-label={preview} value={card.cardId} className="min-h-11 w-full min-w-0 rounded-xl bg-transparent px-2 text-base"
+      <select aria-label={preview} value={card.cardId} className="min-h-11 w-full min-w-11 rounded-xl bg-transparent px-2 text-base"
         onChange={event => {
           const choice = RITUAL_TAROT_DECK.findIndex(item => item.cardId === event.target.value);
           if (choice >= 0) setIndex(choice);
@@ -82,7 +82,7 @@ export function DeckComparison({ face, onChoose }: { face: CardFaceId; onChoose:
         const src = getTarotCardImage(expanded ? card.cardId : item.previewCards[1] ?? "2-high-priestess", item.id);
         return <button key={item.id} type="button" data-testid={`tarot-card-front-${item.id}`}
           onClick={() => onChoose(item.id)} aria-pressed={selected}
-          className={`relative min-w-0 rounded-[18px] border p-2 text-left transition active:scale-[0.98] ${selected
+          className={`relative min-w-11 rounded-[18px] border p-2 text-left transition active:scale-[0.98] ${selected
             ? "border-[#d7a85e] bg-[var(--room-panel,#fff)]/78 shadow-[0_12px_28px_rgba(121,82,93,0.14)]"
             : "border-white/54 bg-[var(--room-panel,#fff)]/30"}`}>
           {selected && <span aria-hidden className="absolute right-2 top-1 font-bold">✓</span>}

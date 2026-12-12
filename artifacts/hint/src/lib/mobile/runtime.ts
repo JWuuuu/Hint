@@ -1,3 +1,4 @@
+import { observeDynamicType } from "./dynamicType";
 import { configureAbortCompatibility } from "./abortCompatibility";
 
 type CapacitorGlobal = {
@@ -54,6 +55,7 @@ export function configureMobileRuntime() {
   root.dataset.hintPlatform = getMobilePlatform();
   root.dataset.hintNative = isNativeShell() ? "true" : "false";
   if (isNativeShell()) lockNativeViewportScale();
+  if (root.dataset.hintPlatform === "ios" && isNativeShell()) observeDynamicType();
   syncViewport();
 
   window.addEventListener("resize", syncViewport, { passive: true });

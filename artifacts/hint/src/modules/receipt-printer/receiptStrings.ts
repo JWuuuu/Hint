@@ -6,7 +6,7 @@ const copy = {
   public: ["Use card reflection", "改用牌卡反思", "Usar reflexión de las cartas", "カードの振り返りを使う", "카드 성찰 사용"],
   tryAgain: ["Try again", "重试", "Reintentar", "再試行", "다시 시도"],
   title: ["A letter to keep", "留住这封来信", "Una carta para guardar", "手元に残す手紙", "간직할 편지"],
-  subtitle: ["Check your receipt before sharing.", "分享前，请检查小票内容。", "Revisa tu recibo antes de compartirlo.", "共有する前にレシートをご確認ください。", "공유하기 전에 내용을 확인하세요."],
+  subtitle: ["Check before sharing. Find saved letters in History.", "分享前请检查小票。已保存的来信可在历史中查看。", "Revisa antes de compartir. Tus cartas guardadas están en el historial.", "共有前に内容をご確認ください。保存した手紙は履歴で読めます。", "공유하기 전에 확인해 주세요. 저장한 편지는 기록에서 볼 수 있어요."],
   share: ["Share receipt", "分享小票", "Compartir recibo", "レシートを共有", "영수증 공유"],
   close: ["Back", "返回", "Volver", "戻る", "뒤로"],
   preparing: ["Preparing the share image…", "正在准备分享图片…", "Preparando la imagen para compartir…", "共有用の画像を準備中…", "공유할 이미지 준비 중…"],

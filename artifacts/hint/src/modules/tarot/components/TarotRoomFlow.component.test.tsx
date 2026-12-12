@@ -10,7 +10,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MotionPolicyProvider } from "../../../lib/motionPolicy";
-import { LanguageProvider } from "../../../lib/i18n";
+import { TAROT_CARD_BACK_CHOICES } from "../logic/cardBacks";
+import { getDailyPullById } from "../../home/data/dailyPulls";
+import { LanguageProvider, TRANSLATIONS } from "../../../lib/i18n";
 import { HINT_PREFERENCES_STORAGE_KEY } from "../../../lib/preferences";
 import * as speechPlayback from "../logic/useTarotSpeechPlayback";
 import * as speech from "../../../lib/speechRecognition";
@@ -286,11 +288,27 @@ describe("Tarot card loading", () => {
     expect(prompts.every(image => image.getAttribute("decoding") === "async")).toBe(true);
   });
 
-  it("defers unselected backs when the token gallery opens", () => {
+  it.each(["zh", "es", "ja", "ko"] as const)("translates every card back in %s without changing the art IDs", language => {
+    localStorage.setItem("hint-language", language);
+    window.history.replaceState({}, "", "/app/tarot?setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    const copy = TRANSLATIONS[language];
+    fireEvent.click(screen.getByRole("button", { name: new RegExp("^" + copy["tarot.flow.design.back"]), pressed: false }));
+    fireEvent.click(screen.getByRole("button", { name: copy["tarot.flow.design.showTokenStyles"] }));
+    const backs = screen.getAllByTestId(/^tarot-card-back-/);
+    expect(backs).toHaveLength(TAROT_CARD_BACK_CHOICES.length);
+    for (const back of backs) {
+      const label = back.querySelector("p")!.textContent!;
+      expect(label).not.toMatch(/\{sign\}|Classic|Minimal | Early|Original Sky|Sky Deck|Moon Tide/);
+      if (language !== "es") expect(label).not.toMatch(/[A-Za-z]{3}/);
+    }
+  });
+
+  it("defers unselected backs when the locked gallery opens", () => {
     window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
     renderWithProviders(<TarotRoomFlow />);
     fireEvent.click(screen.getByRole("button", { name: /^Back/, pressed: false }));
-    fireEvent.click(screen.getByRole("button", { name: "Show token styles" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show locked styles" }));
     const backs = screen.getAllByTestId(/^tarot-card-back-/);
     expect(backs.length).toBeGreaterThan(4);
     for (const back of backs) {
@@ -550,7 +568,7 @@ describe("Tarot Room components", () => {
     expect(screen.getByText("Saved in History. You can leave and come back later.").closest("section")?.className).toBe("sr-only");
     expect(screen.queryByRole("button", { name: "History" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Receive" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Explore deeper · Free demo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Read a little further" })).toBeNull();
     for (const [index, item] of within(meanings).getAllByRole("listitem").entries()) {
       expect(within(item).getByRole("button", { name: `Preview ${["Past", "Present", "Next"][index]}, ${cards[index]!.name}, ${cards[index]!.orientation}` })).toBeTruthy();
       expect(within(item).getByText(["Past meaning", "Present meaning", "Next meaning"][index]!)).toBeTruthy();
@@ -562,9 +580,9 @@ describe("Tarot Room components", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(cardButton);
     await chooseReadingOption("Deeper reading");
-    expect(screen.getByRole("button", { name: "Explore deeper · Free demo" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Read a little further" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Close deeper reading" }));
-    expect(screen.queryByRole("button", { name: "Explore deeper · Free demo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Read a little further" })).toBeNull();
   });
 
   it("shows the voice bar while listening, puts confirmed words in the editable box and never sends them by itself", async () => {
@@ -837,6 +855,25 @@ describe("Tarot Room components", () => {
     expect(getLocalTarotReading(nextId)?.cards[0]?.visualId).toBe(next!.visualId);
   });
 
+  it.each(["en", "zh", "es", "ja", "ko"] as const)("keeps a failed reading in %s and reopens the original draw", async language => {
+    localStorage.setItem("hint-language", language);
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({}, 503)));
+    const card = { ...createHiddenDeck().find(item => item.cardId === "17-star")!, orientation: "upright" as const };
+    const copy = TRANSLATIONS[language];
+    const local = getDailyPullById(card.cardId, language);
+    const saved = vi.fn();
+    renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD}
+      onArchived={saved} onBack={vi.fn()} />);
+    await screen.findByTestId("tarot-fallback-notice");
+    expect(screen.getByTestId("tarot-short-answer").textContent).toContain(copy["tarot.flow.chat.local.summary.opening"]);
+    expect(screen.getByTestId("tarot-next-step").textContent).toBe(copy["tarot.flow.chat.local.guidance.opening"]);
+    expect(screen.getByRole("listitem").textContent).toContain(local.cardName);
+    if (language !== "en") expect(screen.getByRole("listitem").textContent).toContain(local.whisper);
+    const record = getLocalTarotReading(saved.mock.calls.at(-1)![0].id);
+    expect(record?.structuredReading?.cards[0]?.card_name).toBe(card.name);
+    expect(record?.interpretationStatus).toBe("local");
+  });
+
   it("keeps server-local HTTP success retryable after restoration without replacing cards or chat", async () => {
     const user = userEvent.setup();
     const card = createHiddenDeck()[0]!;
@@ -943,7 +980,7 @@ describe("Tarot Room components", () => {
     const mounted = renderWithProviders(<TarotHintReadingChat selectedCards={[selectedCard]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     expect(fetch).not.toHaveBeenCalled();
     await chooseReadingOption("Deeper reading");
-    await user.click(screen.getByRole("button", { name: "Explore deeper · Free demo" }));
+    await user.click(screen.getByRole("button", { name: "Read a little further" }));
     expect(await screen.findByText(detail.overall_summary)).toBeTruthy();
     const restored = getLocalTarotReading(saved.id, saved.anonId)!;
     expect(restored.detailedReading).toEqual(detail);
@@ -1329,7 +1366,7 @@ describe("Tarot Room components", () => {
     await user.click(screen.getByRole("button", { name: "Voice input" }));
     expect(
       await screen.findByText(
-        "Voice input is not available in this browser. Try a browser with microphone dictation, or type it here.",
+        "Voice input isn’t available right now. You can type your question here.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Voice input stopped.")).toBeTruthy();

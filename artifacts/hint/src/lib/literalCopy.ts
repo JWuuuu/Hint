@@ -55,7 +55,6 @@ Result unavailable. The link may have been removed.|结果不可用，链接可�
 Could not refresh this result. Retry when connected.|无法更新结果，连线后请重试。|No se pudo actualizar. Reinténtalo con conexión.|更新できませんでした。接続後に再試行してください。|결과를 새로고침하지 못했어요. 연결 후 다시 시도해 주세요.
 Your birth details|你的出生资料|Tus datos natales|あなたの出生情報|내 출생 정보
 These details are used only for this shared comparison. Review them before continuing.|这些资料用于本次双人比较，请先确认再继续。|Estos datos se usan para esta comparación. Revísalos antes de continuar.|この情報は今回の比較に使われます。続ける前に確認してください。|이 정보는 이번 비교에 사용돼요. 계속하기 전에 확인해 주세요.
-Add your birth details only if you consent. Hint will build a shared compatibility preview from both charts.|仅在同意时填写出生资料，Hint 将使用双方星盘进行合盘预览。|Añade tus datos solo si das tu consentimiento. Hint creará una comparación de ambas cartas.|同意する場合のみ出生情報を入力してください。Hint が双方のチャートを比較します。|동의하는 경우에만 출생 정보를 입력해 주세요. Hint가 두 차트를 비교해요.
 Comparison of the saved birth inputs. Scores are symbolic reflection prompts, not measured relationship outcomes.|比较已保存的出生资料。分数仅是象征性反思提示，并非关系成效的测量。|Comparación de los datos guardados. Las puntuaciones son símbolos para reflexionar, no medidas del éxito de una relación.|保存された出生情報の比較です。スコアは振り返りの象徴であり、関係の成果を測る数値ではありません。|저장된 출생 정보를 비교해요. 점수는 성찰을 위한 상징이며 관계의 성과를 측정한 값이 아니에요.
 Initiative · courage · directness|主动 · 勇气 · 直接|Iniciativa · valentía · franqueza|行動力・勇気・率直さ|주도성 · 용기 · 솔직함
 Patience · steadiness · the senses|耐心 · 稳定 · 感官|Paciencia · estabilidad · sentidos|忍耐・安定・感覚|인내 · 안정 · 감각
@@ -88,7 +87,6 @@ Zodiac signs|十二星座|Signos zodiacales|12星座|열두 별자리
 Birth chart|出生星盘|Carta natal|出生図|출생 차트
 Transits|行运|Tránsitos|トランジット|트랜짓
 Birth details|出生资料|Datos natales|出生情報|출생 정보
-Report previews|报告预览|Vistas previas de informes|レポートのプレビュー|보고서 미리보기
 Personal placements|个人配置|Posiciones personales|個人の配置|개인 배치
 Start with your birth details|从出生资料开始|Empieza por tus datos natales|出生情報から始める|출생 정보부터 시작하기
 A personal chart needs your birth date, time, and place. If your time is unknown, explore the zodiac guide first. We won’t guess your Moon, Ascendant, or houses.|个人星盘需要出生日期、时间和地点。时间未知时先探索星座指南；不会猜测月亮、上升或宫位。|La carta personal necesita fecha, hora y lugar de nacimiento. Si no conoces la hora, empieza por los signos. No inventaremos tu Luna, ascendente ni casas.|個人の出生図には生年月日・時刻・場所が必要です。時刻が不明なら星座ガイドから始めましょう。月・上昇点・ハウスは推測しません。|개인 차트에는 출생 날짜, 시간, 장소가 필요해요. 시간을 모르면 별자리 안내부터 보세요. 달, 상승점, 하우스를 추측하지 않아요.
@@ -99,9 +97,7 @@ Explore zodiac signs first|先了解十二星座|Explorar primero los signos|ま
 Leave birth time blank if you don’t know it. An invented time can change the Ascendant, houses, and Moon placement.|不知道出生时间时请留空，猜测时间会影响上升、宫位与月亮配置。|Deja la hora vacía si no la sabes. Inventarla puede cambiar el ascendente, las casas y la Luna.|出生時刻が不明なら空欄にしてください。仮の時刻は上昇点・ハウス・月の配置を変えることがあります。|출생 시간을 모르면 비워 두세요. 임의의 시간은 상승점, 하우스, 달의 배치를 바꿀 수 있어요.
 Save birth details|保存出生资料|Guardar datos natales|出生情報を保存|출생 정보 저장
 Back to birth chart|返回出生星盘|Volver a la carta natal|出生図に戻る|출생 차트로 돌아가기
-In preview|预览中|En vista previa|プレビュー|미리보기
 Deeper readings|深入阅读|Lecturas más profundas|詳しいリーディング|심화 리딩
-These are planned report topics. Full personal reports are not available yet.|这些是规划中的报告主题，完整个人报告尚未提供。|Estos son temas previstos. Los informes personales completos aún no están disponibles.|これらは予定されているテーマです。完全な個人レポートはまだ提供されていません。|예정된 보고서 주제예요. 완전한 개인 보고서는 아직 제공되지 않아요.
 Explore your birth chart|查看出生星盘|Explorar tu carta natal|自分の出生図を見る|내 출생 차트 살펴보기
 Astrology is a reflection tool, not a guaranteed prediction. Your birth details and chart are stored with the local profile on this device.|占星用于反思，并非确定预测。出生资料和星盘随本机个人档案保存。|La astrología sirve para reflexionar, no garantiza predicciones. Tus datos y carta se guardan en el perfil local de este dispositivo.|占星術は振り返りの道具であり、確実な予言ではありません。出生情報とチャートはこの端末のローカルプロフィールに保存されます。|점성술은 성찰 도구이며 확정된 예측이 아니에요. 출생 정보와 차트는 이 기기의 로컬 프로필에 저장돼요.
 A little context for your sky|认识你的天空|Un poco de contexto para tu cielo|あなたの空を知るために|나의 하늘을 이해하기
@@ -294,9 +290,7 @@ Sidebar|侧栏|Barra lateral|サイドバー|사이드바
 Displays the mobile sidebar.|显示移动端侧栏。|Muestra la barra lateral móvil.|モバイルのサイドバーを表示します。|모바일 사이드바를 표시합니다.
 Toggle Sidebar|切换侧栏|Alternar barra lateral|サイドバーの表示切替|사이드바 전환
 Animal Terrace|动物露台|Terraza animal|動物のテラス|동물 테라스
-Draw the animal walking with you today. The card is assigned once per server day and stays open after you reveal it.|抽取今日陪伴你的动物。每天固定一张，揭示后保留。|Descubre el animal que te acompaña hoy. Una carta por día, conservada tras revelarla.|今日寄り添う動物を引きましょう。一日一枚、公開後も保持されます。|오늘 함께할 동물을 뽑으세요. 하루에 한 장이며 공개 후 유지됩니다.
 Finding today’s animal.|正在寻找今日动物。|Buscando el animal de hoy.|今日の動物を探しています。|오늘의 동물을 찾고 있습니다.
-Asking the server for today’s locked draw.|正在载入今日固定抽取结果。|Cargando la carta asignada de hoy.|今日の固定されたカードを読み込み中。|오늘의 고정된 카드를 불러오는 중입니다.
 Let one animal step forward.|让一位动物伙伴走近你。|Deja que un animal se acerque.|一匹の動物を迎えましょう。|동물 한 마리를 맞이하세요.
 This is not a childish animal picker. Treat it like an instinct card: one animal, one companion tarot card, one clean message for today.|一位动物、一张对应塔罗牌，以及今日的一句反思。|Un animal, una carta de tarot compañera y una reflexión para hoy.|一匹の動物、一枚のタロット、今日の振り返り。|동물 한 마리, 함께하는 타로 카드 한 장, 오늘의 성찰 하나.
 The terrace is opening.|露台正在开启。|La terraza se abre.|テラスが開いています。|테라스가 열리고 있습니다.
@@ -332,9 +326,6 @@ Send a private web link. They add their own birth details and consent before the
 Your side|你的资料|Tus datos|あなたの情報|나의 정보
 Invite link|邀请链接|Enlace de invitación|招待リンク|초대 링크
 Expires|到期|Caduca|有効期限|만료
-I have consent to use these details for this relationship preview.|我已获得同意，可使用这些资料进行关系比较。|Tengo permiso para usar estos datos en la comparación.|この比較に情報を使う同意を得ています。|이 비교에 정보를 사용할 동의를 받았습니다.
-Sample preview is active. Save your profile to create a web invite.|当前为预览。保存出生资料后可创建邀请。|Vista previa activa. Guarda tu perfil para crear una invitación.|現在はプレビューです。プロフィールを保存して招待を作成できます。|현재 미리보기입니다. 프로필을 저장하면 초대할 수 있습니다.
-I consent to share these birth details for this compatibility preview.|我同意分享这些出生资料以进行合盘。|Acepto compartir estos datos de nacimiento para esta comparación.|この相性比較に出生情報を共有することに同意します。|이 궁합 비교를 위해 출생 정보를 공유하는 데 동의합니다.
 Moon ·|月亮 ·|Luna ·|月・|달 ·
 Retry|重试|Reintentar|再試行|다시 시도
 Back to Together|返回合盘|Volver a Juntos|二人の星図に戻る|함께로 돌아가기
@@ -342,7 +333,6 @@ Shared rhythm|共同节奏|Ritmo compartido|二人のリズム|함께하는 리�
 Create a new invite|创建新邀请|Crear otra invitación|新しい招待を作成|새 초대 만들기
 Please wait.|请稍候。|Espera un momento.|お待ちください。|잠시 기다려 주세요.
 Check result|查看结果|Consultar resultado|結果を確認|결과 확인
-Compatibility is a reflective chart preview. It is not a guaranteed prediction, and invite completion requires consent.|合盘用于反思，并非确定预测。完成邀请需要本人同意。|La comparación es para reflexionar, no una predicción garantizada. Requiere consentimiento.|相性比較は振り返りのためのもので、確実な予測ではありません。同意が必要です。|궁합 비교는 성찰용이며 확정된 예측이 아닙니다. 완료하려면 동의가 필요합니다.
 Invite flow|邀请流程|Proceso de invitación|招待の流れ|초대 절차
 Consent required|需要同意|Se requiere consentimiento|同意が必要です|동의 필요
 Compare two charts without making it weird.|以清晰的方式比较两份星盘。|Compara dos cartas con claridad.|二つのチャートをわかりやすく比較。|두 차트를 명확하게 비교하세요.
@@ -350,9 +340,7 @@ Save your birth profile before creating an invite.|创建邀请前，请先保�
 Copy|复制|Copiar|コピー|복사
 Your side is ready.|你的资料已就绪。|Tus datos están listos.|あなたの情報は準備できています。|나의 정보가 준비되었습니다.
 Venus and|金星与|Venus y|金星と|금성과
-Mars help shape the relationship preview.|火星为关系比较提供参考。|Marte aportan contexto a la comparación.|火星が関係の比較の手がかりになります。|화성은 관계 비교에 참고가 됩니다.
 Calendar jump|跳转日期|Ir a una fecha|日付へ移動|날짜로 이동
-This is a preview with example dream fragments. You can record a dream in your journal now.|这里展示示例梦境片段。你现在可以在日记中记录梦境。|Esta vista contiene fragmentos de ejemplo. Ya puedes registrar un sueño en tu diario.|夢の例を表示するプレビューです。夢は今すぐ日記に記録できます。|예시 꿈 조각을 보여주는 미리보기입니다. 지금 일기에 꿈을 기록할 수 있습니다.
 Write in my journal|写入日记|Escribir en mi diario|日記に書く|일기에 쓰기
 Example dream fragments|示例梦境片段|Fragmentos de sueños de ejemplo|夢の断片の例|예시 꿈 조각
 Result|结果|Resultado|結果|결과
@@ -428,7 +416,6 @@ This account is stored for this browser while provider login is being wired.|本
 · Soon|· 即将推出|· Próximamente|・近日予定|· 출시 예정
 Memory|记录|Memoria|記録|기록
 Your Hint memory|你的 Hint 记录|Tu memoria de Hint|あなたのHintの記録|나의 Hint 기록
-These are shortcuts to Astrology tools. They are not saved reading records.|以下是占星工具入口，并非已保存的阅读记录。|Estos enlaces abren herramientas de astrología, no lecturas guardadas.|占星術ツールへのリンクです。保存されたリーディングではありません。|점성술 도구의 바로가기이며 저장된 리딩 기록은 아닙니다.
 Signal path|线索路径|Ruta de señales|手がかりの道|신호의 길
 Reveal is opening|正在揭示|Abriendo la revelación|公開を始めています|공개를 시작하는 중
 of|／|de|／|/
@@ -508,12 +495,11 @@ Natal wheel|本命星盘|Rueda natal|ネイタルチャート|출생 차트
 Open your calculated birth chart, or complete the birth details needed to create it.|打开已计算的本命星盘，或补齐计算所需的出生资料。|Abre tu carta calculada o completa los datos necesarios para crearla.|計算済みの出生チャートを開くか、計算に必要な情報を入力してください。|계산된 출생 차트를 열거나 계산에 필요한 정보를 입력하세요.
 Transit checks|行运查看|Consultar tránsitos|トランジットの確認|트랜짓 확인
 Current sky|当前星空|Cielo actual|現在の空|현재 하늘
-Check current transits and the calculation date returned by the service.|查看当前行运和服务返回的计算日期。|Consulta los tránsitos actuales y la fecha de cálculo del servicio.|現在のトランジットとサービスが返した計算日を確認します。|현재 트랜짓과 서비스에서 반환한 계산 날짜를 확인하세요.
+See where the planets are now and when the chart was calculated.|查看行星现在的位置和星盘的计算日期。|Consulta dónde están los planetas ahora y cuándo se calculó la carta.|今の惑星の位置と、チャートを計算した日を確認できます。|지금 행성이 어디에 있는지, 차트는 언제 계산했는지 확인하세요.
 Together invites|合盘邀请|Invitaciones de compatibilidad|相性の招待|궁합 초대
 Synastry|合盘|Sinastría|相性チャート|궁합 차트
-Open relationship maps and invite another person into the web flow.|打开关系图，并邀请对方查看共享星盘。|Abre los mapas de relación e invita a otra persona a la carta compartida.|関係マップを開き、相手を共有チャートに招待します。|관계 지도를 열고 공유 차트에 상대를 초대하세요.
+Invite someone to explore your two charts together.|邀请对方一起看看你们的合盘。|Invita a alguien a explorar vuestras cartas en pareja.|相手を招待して、ふたりのチャートを見てみましょう。|상대를 초대해 두 사람의 차트를 함께 살펴보세요.
 Planned topics|计划中的主题|Temas previstos|今後のテーマ|예정된 주제
-Keep birth, transit, and relationship report previews in one place.|在同一处查看本命、行运和关系报告预览。|Consulta aquí las vistas previas de informes natales, de tránsitos y de relaciones.|出生・トランジット・関係のレポートプレビューをまとめて確認します。|출생, 트랜짓, 관계 보고서 미리보기를 한곳에서 확인하세요.
 Tonight's daily card|今日牌|Carta de hoy|今日のカード|오늘의 카드
 Locked|尚未解锁|Bloqueada|未解放|잠김
 One card|一张牌|Una carta|1枚引き|카드 한 장
@@ -529,9 +515,9 @@ Tarot reading|塔罗解读|Lectura de tarot|タロットリーディング|타�
 HINT TAROT|HINT 塔罗|TAROT HINT|HINT タロット|HINT 타로
 YOUR READING|你的解读|TU LECTURA|あなたのリーディング|나의 리딩
 Open your own reading in Hint|在 Hint 开启你的解读|Abre tu propia lectura en Hint|Hintで自分のリーディングを始めよう|Hint에서 나만의 리딩 시작하기
-My Hint tarot reading|我的 Hint 塔罗解读|Mi lectura de tarot de Hint|私のHintタロットリーディング|나의 Hint 타로 리딩
-A reading from Hint|来自 Hint 的解读|Una lectura de Hint|Hintのリーディング|Hint의 리딩
-Share your Hint reading|分享你的 Hint 解读|Comparte tu lectura de Hint|Hintのリーディングを共有|Hint 리딩 공유하기
+My letter from Hint|我的 Hint 来信|Mi carta de Hint|Hintから届いた私の手紙|Hint가 내게 보낸 편지
+A letter from Hint|来自 Hint 的信|Una carta de Hint|Hintからの手紙|Hint에서 온 편지
+Share your letter|分享来信|Comparte tu carta|手紙を共有|편지 공유하기
 Card reflection · original English|牌卡反思 · 英文原文|Reflexión de las cartas · original en inglés|カードの振り返り・英語の原文|카드 성찰 · 영어 원문
 `);
 
@@ -579,4 +565,40 @@ add(`
 Hint has a letter for you.|Hint 给你带来了一封信。|Hint tiene una carta para ti.|Hint からあなたへの手紙があります。|Hint가 편지를 가져왔어요.
 A little pause for today’s message.|为今天的讯息稍作停留。|Una pequeña pausa para el mensaje de hoy.|今日のメッセージの前に、少しだけひと息。|오늘의 메시지를 위한 잠깐의 쉼.
 Show my card|显示我的牌|Mostrar mi carta|カードを見る|내 카드 보기
+`);
+
+// The room keeps the original artwork IDs when you switch languages.
+add(`
+Original Sky|初始星空|Cielo original|はじまりの空|처음의 하늘
+Sky Deck|星空牌组|Baraja celeste|星空のデッキ|별하늘 덱
+Star Orbit|星轨|Órbita estelar|星の軌道|별의 궤도
+Moon Tide|月潮|Marea lunar|月の潮|달의 물결
+Flame Heart|焰心|Corazón de fuego|炎の心|불꽃의 심장
+Earth Breath|大地之息|Aliento de la tierra|大地の息吹|대지의 숨결
+Dawn Gate|晨曦之门|Puerta del alba|夜明けの扉|새벽의 문
+Fate Wheel|命运之轮|Rueda del destino|運命の輪|운명의 수레바퀴
+Guiding Star|引路星|Estrella guía|道しるべの星|길잡이별
+Infinite Realm|无垠星域|Reino infinito|果てない世界|끝없는 세계
+Earth Relic|大地遗珍|Reliquia de la tierra|大地の宝|대지의 보물
+Minimal Ivory|素雅象牙白|Marfil sencillo|象牙の白|은은한 상앗빛
+Minimal Moon|素月|Luna sencilla|月の光|은은한 달빛
+Minimal Earth|素色大地|Tierra sencilla|大地の色|잔잔한 대지
+Minimal Sky|澄空|Cielo despejado|澄んだ空|맑은 하늘
+Water Element|水元素|Agua|水のエレメント|물의 원소
+Fire Element|火元素|Fuego|火のエレメント|불의 원소
+Earth Element|土元素|Tierra|地のエレメント|흙의 원소
+Air Element|风元素|Aire|風のエレメント|공기의 원소
+Celestial Compass|星空罗盘|Brújula celeste|星の羅針盤|별의 나침반
+Radiant Portal|光之门|Portal de luz|光の扉|빛의 문
+Earth Crystal|大地水晶|Cristal de la tierra|大地の水晶|대지의 수정
+Flame Sigil|火焰印记|Sello de fuego|炎の印|불꽃 문양
+Moonlit Water|水中月|Luna en el agua|水面の月|물에 비친 달
+Deep Space|深空|Espacio profundo|宇宙の奥へ|깊은 우주
+Lilac Floral|丁香花|Lilas|ライラック|라일락
+Ivory Botanical|象牙白花叶|Hojas de marfil|象牙色の草花|상앗빛 잎사귀
+Dusty Floral|烟粉花影|Flores rosa viejo|くすみピンクの花|연분홍 꽃
+Ornate Pink|粉色繁花|Rosa ornamental|桃色の花飾り|분홍 꽃장식
+{sign} Classic|{sign}经典款|{sign} clásico|{sign}・クラシック|{sign} 클래식
+{sign} Minimal|{sign}简约款|{sign} minimalista|{sign}・シンプル|{sign} 미니멀
+{sign} Early|{sign}初版|{sign} inicial|{sign}・初版|{sign} 초판
 `);

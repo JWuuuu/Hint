@@ -1,27 +1,28 @@
-/** Warm only code, never mount a room or start its data/provider requests. */
-type TarotModule = typeof import("../modules/tarot");
-type AstrologyModule = typeof import("../modules/features/AstrologyView");
-let tarot: TarotModule | undefined;
-let astrology: AstrologyModule | undefined;
-let tarotPending: Promise<TarotModule> | undefined;
-let astrologyPending: Promise<AstrologyModule> | undefined;
-export const getPreloadedTarotRoom = () => tarot;
-export const getPreloadedAstrologyRoom = () => astrology;
-export function loadTarotRoom() {
-  return tarotPending ??= import("../modules/tarot").then(module => {
-    tarot = module;
-    return module;
-  }).catch(error => { tarotPending = undefined; throw error; });
-}
-export function loadAstrologyRoom() {
-  return astrologyPending ??= import("../modules/features/AstrologyView").then(module => {
-    astrology = module;
-    return module;
-  }).catch(error => { astrologyPending = undefined; throw error; });
-}
+import { preloadable } from "../lib/preload";
+
+export const testerGate = preloadable(() => import("../components/app/TesterInviteGate"));
+export const home = preloadable(() => import("../modules/home/components/HomeDashboard"));
+export const daily = preloadable(() => import("../modules/features/DailyPullView"));
+export const tarot = preloadable(() => import("../modules/tarot"));
+export const astrology = preloadable(() => import("../modules/features/AstrologyView"));
+export const ask = preloadable(() => import("../modules/ask"));
+export const readings = preloadable(() => import("../modules/readings/ReadingsView"));
+export const profile = preloadable(() => import("../modules/me"));
+
+const destinations: Record<string, { warm: () => void }> = {
+  "/app": home,
+  "/app/daily": daily,
+  "/app/tarot": tarot,
+  "/app/astrology": astrology,
+  "/app/ask": ask,
+  "/app/readings": readings,
+  "/app/profile": profile,
+  "/app/profile/settings": profile,
+};
 
 export function preloadRoom(path: string) {
-  const room = path.split(/[?#]/, 1)[0];
-  const load = room === "/app/tarot" ? loadTarotRoom : room === "/app/astrology" ? loadAstrologyRoom : null;
-  if (load) void load().catch(() => { /* The existing route boundary owns errors and retry. */ });
+  const room = path.split(/[?#]/, 1)[0]!.replace(/\/+$/, "");
+  if (room.startsWith("/app/readings/")) readings.warm();
+  else if (room.startsWith("/app/tarot/")) tarot.warm();
+  else destinations[room]?.warm();
 }

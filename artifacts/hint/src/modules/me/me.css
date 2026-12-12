@@ -5,18 +5,16 @@
    preferences in one group, appearance first → your data → help. Paper (the
    envelope and letters) carries a gilt hairline; settings keep the plain line.
    Surfaces are translucent so the shell's sky stays continuous behind them. */
-/* Paper ink for Me in the bright theme only; dark keeps the shared night ink
-   so the Home link and dock stay legible. */
-.hint-cream-route:not([data-hint-theme="dark"]):has(.me-page) {
-  --hint-text: #473546;
-  --hint-muted: #75616e;
-  --hint-faint: #75616e;
-}
 .me-page {
-  --me-ink: #473542;
-  --me-muted: #53495e;
-  /* Text on the envelope pocket (#f2e6e2) and the page needs 4.5:1: this is 5.3:1. */
-  --me-accent: #76593f;
+  --me-ink: var(--hint-copy-ink);
+  --me-muted: var(--hint-copy-muted);
+  --me-accent: var(--hint-copy-warm);
+  --me-danger: var(--hint-copy-danger);
+  --hint-text: var(--me-ink);
+  --hint-muted: var(--me-muted);
+  --hint-faint: var(--me-muted);
+  --hint-special-action-bg: var(--hint-action-fill);
+  --hint-special-action-text: var(--hint-action-ink);
   --me-accent-soft: rgba(148, 118, 94, .12);
   --me-line: rgba(131, 98, 119, .16);
   --me-surface: rgba(255, 252, 248, .78);
@@ -40,8 +38,7 @@
   --me-pocket-h: 7.25rem;
   --me-pocket-overlap: 3.2rem;
   --me-star-glow: rgba(206, 158, 82, .5);
-  --me-gilt-ink: #82602e;
-  --me-danger: #9a505f;
+  --me-gilt-ink: var(--hint-copy-warm);
   color: var(--me-ink);
   font-family: var(--font-sans);
   padding: .3rem .15rem 0;
@@ -49,9 +46,6 @@
   overflow-wrap: anywhere;
 }
 [data-hint-theme="dark"] .me-page {
-  --me-ink: #f3e9ed;
-  --me-muted: #c6b3c6;
-  --me-accent: #d3b99c;
   --me-accent-soft: rgba(211, 185, 156, .12);
   --me-line: rgba(226, 202, 226, .17);
   --me-surface: rgba(46, 37, 60, .9);
@@ -72,14 +66,12 @@
   --me-flap-apex: #463c5f;
   --me-flap-base: #31293f;
   --me-star-glow: rgba(246, 214, 150, .62);
-  --me-gilt-ink: #e4cb9f;
   --me-sky: var(--hint-night, #2e253c);
-  --me-danger: #f2adc2;
 }
 .me-page :is(button, a, summary) { -webkit-tap-highlight-color: transparent; }
 .me-page :is(button, a, summary):focus-visible { outline: 2px solid var(--me-accent); outline-offset: 4px; }
 .me-page :is(button, a, summary) { transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease; }
-.me-page button:disabled { cursor: wait; opacity: .55; }
+.me-page button:disabled { cursor: wait; opacity: 1; }
 /* Headings receive focus only so screen readers land on the new page; no ring. */
 .me-page [tabindex="-1"]:focus { outline: none; }
 .me-page a { text-decoration: none; }
@@ -201,7 +193,6 @@
   color: var(--hint-special-action-text, #241b22); font-size: .9375rem; font-weight: 600; line-height: 1.3;
   box-shadow: 0 10px 24px rgba(20, 12, 22, .22), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
-.me-primary:active { opacity: .85; }
 /* Secondary actions are outlined, so the page keeps one filled action. */
 .me-secondary {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .6rem 1.6rem; border-radius: 999px;
@@ -287,7 +278,7 @@
 .me-mood { display: grid; gap: .55rem; padding: .85rem 1rem .9rem; }
 .me-mood-label { font-weight: 500; font-size: .875rem; line-height: 1.5; }
 .me-theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .25rem; border-radius: 999px; background: var(--me-soft); border: 1px solid var(--me-line); }
-.me-theme-button { display: flex; align-items: center; justify-content: center; gap: .45rem; min-width: 0; min-height: 44px; padding: .45rem .7rem; border-radius: 999px; color: var(--me-muted); font-size: .84rem; font-weight: 500; line-height: 1.3; text-align: center; }
+.me-theme-button { display: flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: .45rem .7rem; border-radius: 999px; color: var(--me-muted); font-size: .84rem; font-weight: 500; line-height: 1.3; text-align: center; }
 .me-theme-button[aria-pressed="true"] { color: var(--me-ink); background: var(--me-surface-raised); box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 4px 12px rgba(40, 24, 44, .12), 0 0 0 1px var(--me-gilt-strong); }
 .me-theme-swatch { display: grid; place-items: center; flex-shrink: 0; color: var(--me-star); }
 
@@ -348,7 +339,7 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 }
 .me-signoff-seal > span {
   display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid rgba(106, 74, 38, .4);
-  color: #5a3d20; text-shadow: 0 1px 0 rgba(255, 244, 222, .6); font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: 1.15rem; line-height: 1;
+  color: #2a1c2f; text-shadow: 0 1px 0 rgba(255, 244, 222, .6); font-family: var(--font-serif); font-style: italic; font-weight: 500; font-size: 1.15rem; line-height: 1;
 }
 .me-signoff p { font-family: var(--font-serif); font-size: 1.05rem; font-style: italic; line-height: 1.6; margin: .8rem 0 0; }
 
@@ -357,8 +348,8 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-confirm > p { margin: 0; font-size: .8125rem; line-height: 1.6; text-wrap: pretty; }
 .me-confirm-actions { display: grid; gap: .55rem; margin-top: .85rem; }
 .me-confirm-actions > button { width: 100%; min-height: 48px; padding: .6rem 1rem; border-radius: 999px; font-size: .875rem; font-weight: 600; line-height: 1.3; }
-.me-confirm-danger { border: 1px solid color-mix(in srgb, var(--me-danger) 55%, transparent); background: color-mix(in srgb, var(--me-danger) 12%, transparent); color: var(--me-danger); }
-.me-confirm-danger:active { background: color-mix(in srgb, var(--me-danger) 20%, transparent); }
+.me-confirm-danger { border: 1px solid color-mix(in srgb, var(--me-danger) 55%, transparent); background: color-mix(in srgb, var(--me-danger) 6%, transparent); color: var(--me-danger); }
+.me-confirm-danger:active { background: color-mix(in srgb, var(--me-danger) 10%, transparent); }
 .me-secondary[data-danger="true"] { border-color: color-mix(in srgb, var(--me-danger) 55%, transparent); color: var(--me-danger); }
 
 /* The sharing page: what each service receives, then the choice. */
@@ -377,7 +368,7 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-form { padding: 1.3rem 1.15rem; --hint-faint: var(--me-muted); --hint-gold: var(--me-gilt-ink); }
 [data-hint-theme="bright"] .me-form { --hint-gold: var(--me-accent); }
 .me-form form label > span { font-family: var(--font-sans); font-size: .6875rem; letter-spacing: .08em; color: var(--me-muted) !important; }
-.me-form input { border-radius: .75rem; background: var(--me-soft) !important; border-color: var(--me-line) !important; color: var(--me-ink) !important; font-family: var(--font-sans); }
+.me-form input { min-width: 44px; border-radius: .75rem; background: var(--me-soft) !important; border-color: var(--me-line) !important; color: var(--me-ink) !important; font-family: var(--font-sans); }
 .me-form input:focus-visible { outline: 2px solid var(--me-accent); outline-offset: 2px; }
 .me-form input::placeholder { color: var(--me-muted); opacity: 1; }
 .me-form form > div:last-child > button { font-size: .8125rem; line-height: 1.6; letter-spacing: .04em; padding: .85rem 1rem; min-height: 48px; height: auto; }
@@ -388,7 +379,6 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 [data-hint-theme="dark"] .me-page :is(.me-heading, .me-kept-head, .me-section-heading, .me-signoff, .me-beta-note, .me-back) {
   text-shadow: 0 0 1px var(--me-sky), 0 0 2px var(--me-sky), 0 0 4px var(--me-sky), 0 0 9px var(--me-sky), 0 0 16px var(--me-sky);
 }
-.hint-cream-route:not([data-hint-theme="dark"]) .me-primary { background: linear-gradient(rgba(51, 37, 63, .42), rgba(51, 37, 63, .42)), var(--hint-special-action-bg); }
 
 /* Polish, Nov 7: titles wrap into even lines, body text avoids a lone last
    word, list dates line up, and pill buttons and letters give a small press. */
@@ -446,8 +436,8 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 
 /* The portalled language panel must stay readable above setting rows. */
 .me-language-menu {
-  --hint-text: #473542;
-  --hint-muted: #75616e;
+  --hint-text: var(--hint-copy-ink);
+  --hint-muted: var(--hint-copy-muted);
   --hint-liquid-panel: linear-gradient(145deg, #fffcf8, #f7eef4);
   --hint-liquid-border: #d9c8d3;
   --hint-liquid-shadow: 0 14px 32px #46304422, inset 0 1px 0 #fff;
@@ -455,8 +445,6 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
   --hint-rose: #a57c94;
 }
 [data-hint-theme="dark"] .me-language-menu {
-  --hint-text: #f3e9ed;
-  --hint-muted: #c6b3c6;
   --hint-liquid-panel: linear-gradient(145deg, #443b59, #372f4a);
   --hint-liquid-border: #736380;
   --hint-liquid-shadow: 0 14px 32px #160d1c55, inset 0 1px 0 #635574;
@@ -488,6 +476,20 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-gear { position: absolute; right: .1rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--me-line); background: var(--me-soft); color: var(--me-ink); }
 .me-gear:active { background: var(--me-accent-soft); }
 
+/* The companion's 80px hit box is in a portal over the right end of this
+   row. Keep the gear beside it, and let the title yield space on narrow phones. */
+.me-sky-bar:has([data-hint-guide-reserve]) {
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(124px, 1fr);
+  column-gap: 4px;
+  align-items: center;
+}
+.me-sky-bar:has([data-hint-guide-reserve]) [data-space-navigation] { display: contents; }
+.me-sky-bar [data-space-home] { grid-area: 1 / 1; justify-self: start; }
+.me-sky-bar [data-hint-guide-reserve] { grid-area: 1 / 3; }
+.me-sky-bar:has([data-hint-guide-reserve]) h1 { grid-area: 1 / 2; position: static; transform: none; }
+.me-sky-bar:has([data-hint-guide-reserve]) .me-gear { right: 80px; }
+
 .me-sky { position: relative; padding: 1.1rem .35rem 4.5rem; }
 .me-thread { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .me-thread-line, .me-thread-tail { fill: none; stroke: var(--me-thread); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
@@ -504,12 +506,12 @@ details[open] > .me-disclosure-summary > svg { transform: rotate(180deg); }
 .me-sky-born[data-prompt="true"] { max-width: 19rem; font-family: var(--font-sans); font-style: normal; font-size: .875rem; line-height: 1.6; color: var(--me-muted); }
 .me-sky-note { margin: .15rem 0 0; font-size: .8125rem; line-height: 1.5; color: var(--me-muted); }
 .me-sky-edit { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; margin-top: .2rem; padding: 0 .9rem; font-family: var(--font-serif); font-size: 1.0625rem; color: var(--me-ink); }
-.me-sky-edit:active { opacity: .7; }
+.me-sky-edit:active { text-decoration: underline; }
 .me-page .me-sky-add { margin-top: 1rem; }
 
 .me-sky-places { position: relative; z-index: 1; display: grid; gap: 1.35rem; margin: 2.4rem 0 0; padding: 0; list-style: none; }
 .me-sky-place { position: relative; display: block; min-height: 3.25rem; padding-left: 6.25rem; color: var(--me-ink); }
-.me-sky-place:active { opacity: .7; }
+.me-sky-place:active strong { text-decoration: underline; }
 .me-sky-star { position: absolute; left: var(--x, 36px); top: .95rem; width: 1.25rem; height: 1.25rem; transform: translate(-50%, -50%); }
 .me-sky-star svg { display: block; width: 100%; height: 100%; overflow: visible; fill: var(--me-star); filter: drop-shadow(0 0 5px var(--me-star-glow)) drop-shadow(0 0 12px var(--me-star-glow)); }
 .me-sky-place-copy { display: block; min-width: 0; }

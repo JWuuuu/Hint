@@ -1,3 +1,4 @@
+import { useFailureScreen } from "../../lib/mobile/failureReport";
 import { recordBetaEvent } from "../../lib/betaReport";
 import { DeviceRecovery } from "./DeviceRecovery";
 import { recoveryEnabled } from "../../lib/releaseFeatures";
@@ -9,7 +10,6 @@ import { syncPendingProfile } from "../../lib/useProfile";
 import { triggerFeedback } from "../../lib/feedback";
 import { DEVICE_CONNECTION_COPY } from "./deviceConnectionCopy";
 import "./service-consent.css";
-import "./tester-invite.css";
 
 type Copy = { slow: string; connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string; retryAt: string };
 const rows: [keyof Copy, string, string, string, string, string][] = [
@@ -17,14 +17,14 @@ const rows: [keyof Copy, string, string, string, string, string][] = [
   ["connectionTitle", "Device connection", "设备连接", "Conexión del dispositivo", "端末の接続", "기기 연결"],
   ["continueOffline", "Continue offline", "离线继续", "Continuar sin conexión", "オフラインで続ける", "오프라인으로 계속"],
   ["title", "Connect to the private beta", "连接到内测版", "Conéctate a la beta privada", "プライベートベータに接続", "비공개 베타에 연결"],
-  ["body", "Hint is in a private beta. Enter the code from your invitation to connect this phone. Readings, Ask Hint, check-ins and your history need it.", "Hint 目前是内测版。输入邀请中的代码即可连接这台手机。解读、Ask Hint、签到和历史记录都需要它。", "Hint está en beta privada. Escribe el código de tu invitación para conectar este teléfono. Las lecturas, Ask Hint, los registros diarios y tu historial lo necesitan.", "Hintは現在プライベートベータ中です。招待に記載のコードを入力して、この端末を接続してください。リーディング、Ask Hint、チェックイン、履歴に必要です。", "Hint는 현재 비공개 베타입니다. 초대장에 있는 코드를 입력해 이 휴대폰을 연결하세요. 리딩, Ask Hint, 체크인, 기록에 필요합니다."],
+  ["body", "Enter your invitation code to connect this device for readings, questions, check-ins and history.", "输入邀请码，让这台设备连接到 Hint，就可以看解读、提问、签到和查看历史记录。", "Introduce el código de invitación para conectar este dispositivo y acceder a tus lecturas, preguntas, registros diarios e historial.", "招待コードを入力して端末を接続すると、リーディング、質問、チェックイン、履歴を利用できます。", "초대 코드를 입력해 이 기기를 연결하면 리딩, 질문, 출석 체크와 기록을 이용할 수 있어요."],
   ["label", "Tester code", "测试邀请码", "Código de prueba", "テスターコード", "테스터 코드"],
   ["connect", "Connect", "连接", "Conectar", "接続", "연결"],
   ["connecting", "Connecting…", "连接中…", "Conectando…", "接続中…", "연결 중…"],
   ["notNow", "Explore first", "先逛逛", "Explorar primero", "先に見てみる", "먼저 둘러보기"],
-  ["notNowDetail", "You can look around without it. Add the code later in Profile, Settings, Storage.", "没有代码也可以先看看。之后可在「个人资料 › 设置 › 储存」中输入。", "Puedes explorar sin él. Añade el código más tarde en Perfil, Ajustes, Almacenamiento.", "コードなしでも見て回れます。あとで「プロフィール › 設定 › ストレージ」から入力できます。", "코드 없이도 둘러볼 수 있습니다. 나중에 프로필 › 설정 › 저장공간에서 입력하세요."],
+  ["notNowDetail", "You can look around first. Add your code later in Profile › Settings › Profiles & storage.", "可以先逛逛，之后再到「个人资料 › 设置 › 档案与储存」输入邀请码。", "Puedes explorar primero. Añade el código después en Perfil › Ajustes › Perfiles y almacenamiento.", "先に見て回ることもできます。コードは後で「プロフィール › 設定 › プロフィールと保存」から入力できます。", "먼저 둘러보셔도 돼요. 나중에 프로필 › 설정 › 프로필과 저장 공간에서 코드를 입력하세요."],
   ["invalid", "That code didn’t work. Check it and try again.", "这个代码无效，请检查后再试一次。", "Ese código no funcionó. Revísalo e inténtalo de nuevo.", "このコードは使えませんでした。確認してもう一度お試しください。", "코드가 맞지 않습니다. 확인 후 다시 시도하세요."],
-  ["full", "This code is already on its maximum number of phones. Ask for another one.", "这个代码已在最多数量的手机上使用，请索取新的代码。", "Este código ya está en el máximo de teléfonos. Pide otro.", "このコードは上限台数で使用されています。別のコードを依頼してください。", "이 코드는 이미 최대 기기 수에서 사용 중입니다. 다른 코드를 요청하세요."],
+  ["full", "This code has reached its device limit. Ask for a new code.", "这个邀请码已达到设备数量上限，请索取新的邀请码。", "Este código ha alcanzado el límite de dispositivos. Pide uno nuevo.", "このコードは利用できる端末数の上限に達しました。新しいコードをご依頼ください。", "이 코드로 연결할 수 있는 기기 수를 초과했어요. 새 코드를 요청해 주세요."],
   ["unavailable", "Hint couldn’t reach the server. Check your connection and try again.", "Hint 无法连接服务器，请检查网络后再试。", "Hint no pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.", "サーバーに接続できませんでした。通信環境を確認してもう一度お試しください。", "서버에 연결하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요."],
   ["retryAt", "Too many attempts. Try again at {time}. Your code is saved.", "尝试次数过多。请在 {time} 再试，邀请码已保留。", "Demasiados intentos. Vuelve a intentarlo a las {time}. Tu código está guardado.", "試行回数が上限に達しました。{time} にもう一度お試しください。コードは保存されています。", "시도 횟수를 초과했습니다. {time}에 다시 시도하세요. 코드는 저장되었습니다."],
   ["rateLimited", "Too many connection attempts. Keep your code here and try again later.", "连接尝试次数过多。代码已保留，请稍后重试。", "Demasiados intentos de conexión. Conserva tu código aquí e inténtalo más tarde.", "接続の試行回数が多すぎます。コードはそのままで、しばらくしてからお試しください。", "연결 시도가 너무 많습니다. 코드를 그대로 두고 나중에 다시 시도하세요."],
@@ -100,6 +100,7 @@ export function TesterInviteGate({ children, onExplore, exploring = false }: Acc
 }
 
 function TesterInviteScreen({ checking, failure, onConnected, onNotNow }: { checking: boolean; failure: ReturnType<typeof getDeviceSessionFailure>; onConnected: () => void; onNotNow: () => boolean }) {
+  useFailureScreen("tester");
   const { language } = useLanguage();
   const copy = TESTER_INVITE_COPY[language];
   const connection = DEVICE_CONNECTION_COPY[language];

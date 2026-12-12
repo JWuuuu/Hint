@@ -1,8 +1,9 @@
 import { recordBetaEvent } from "../../../lib/betaReport";
 import { useRoomStore } from "../logic/useRoomStore";
+import { cardBackLabel } from "../logic/cardBackLabels";
 import { DeckComparison } from "./DeckComparison";
 import { RoomStorePanel } from "./RoomStorePanel";
-import { LocalizedText } from "../../../lib/LocalizedText";
+import { LocalizedText, translateText } from "../../../lib/LocalizedText";
 import { useRoomVisit } from "../../../components/app/RoomVisitBoundary";
 import { markRoomVisitStarted, roomVisitWasClosed } from "../../../components/app/roomVisits";
 import { HintGuideSlot } from "../../../components/mascot/HintGuide";
@@ -48,7 +49,7 @@ import { Link, useLocation } from "wouter";
 import { triggerHaptic, type FeedbackIntent } from "../../../lib/feedback";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
 import { useMotionPolicy } from "../../../lib/motionPolicy";
-import { useLanguage } from "../../../lib/i18n";
+import { useLanguage, type HintLanguage } from "../../../lib/i18n";
 import {
   BACKGROUND_STYLES,
   CARD_FACE_STYLES,
@@ -606,12 +607,12 @@ function saveRoomDesignPreference(
   });
 }
 
-function compactCardBackLabel(label: string) {
+function compactCardBackLabel(label: string, language: HintLanguage) {
   const words = label.split(/\s+/).filter(Boolean);
   const zodiacWord = words.find((word) => ZODIAC_SIGN_SET.has(word));
   if (zodiacWord) {
-    if (words.includes("Early")) return `${zodiacWord} Early`;
-    return `${zodiacWord} ${words.includes("Minimal") ? "Minimal" : "Classic"}`;
+    const style = words.includes("Early") ? "{sign} Early" : words.includes("Minimal") ? "{sign} Minimal" : "{sign} Classic";
+    return translateText(style, language).replace("{sign}", translateText(zodiacWord, language));
   }
 
   const fillerWords = new Set([
@@ -642,7 +643,7 @@ function compactCardBackLabel(label: string) {
   const coreWords = words.filter((word) => !fillerWords.has(word));
   const compactWords = coreWords.length >= 2 ? coreWords : words;
 
-  return compactWords.slice(0, 2).join(" ");
+  return translateText(compactWords.slice(0, 2).join(" "), language);
 }
 
 function getWashTheme(design: RoomDesign): WashRitualTheme {
@@ -955,7 +956,7 @@ function SpreadDiagram({
                 </div>
                 {showLabels ? (
                   <span
-                    className={quiet ? "tarot-spread-position-label" : "mt-3 block min-h-[11px] w-[58px] [overflow-wrap:anywhere] text-center text-[11px] font-black uppercase leading-none tracking-[0.075em] text-[var(--room-body,#6e5968)]/84"}
+                    className={quiet ? "tarot-spread-position-label" : "mt-3 block min-h-[11px] w-[58px] [overflow-wrap:anywhere] text-center text-[11px] font-black uppercase leading-none tracking-[0.075em] text-[var(--room-body,#6e5968)]"}
                     style={SPREAD_PREVIEW_TEXT_STYLE}
                     title={label}
                   >
@@ -1048,7 +1049,7 @@ function SpreadDiagram({
           {displayLayout.map((point, index) => (
             <span
               key={`${spread.id}-label-${index}`}
-              className={quiet ? "tarot-spread-inline-label" : "absolute z-20 flex h-[13px] w-[64px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/58 px-1 text-center text-[7px] font-black uppercase leading-none tracking-[0.055em] text-[var(--room-body,#6e5968)]/88 shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"}
+              className={quiet ? "tarot-spread-inline-label" : "absolute z-20 flex h-[13px] w-[64px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/58 px-1 text-center text-[7px] font-black uppercase leading-none tracking-[0.055em] text-[var(--room-body,#6e5968)] shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"}
               style={{
                 ...getSpreadPreviewLabelStyle(point, size.height),
                 ...SPREAD_PREVIEW_TEXT_STYLE,
@@ -1067,7 +1068,7 @@ function SpreadDiagram({
             .map((label, index) => (
               <span
                 key={`${spread.id}-legend-${index}`}
-                className="flex h-[13px] w-[56px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/64 px-1 text-[6.5px] font-black uppercase leading-none tracking-[0.035em] text-[var(--room-body,#6e5968)]/88 shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"
+                className="flex h-[13px] w-[56px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/64 px-1 text-[6.5px] font-black uppercase leading-none tracking-[0.035em] text-[var(--room-body,#6e5968)] shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"
                 style={SPREAD_PREVIEW_TEXT_STYLE}
                 title={`${index + 1} ${label}`}
               >
@@ -1140,6 +1141,7 @@ function RoomBackground({
   return (
     <div
       data-room-background={design.backgroundId}
+      aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <AnimatePresence initial={false}>
@@ -1179,17 +1181,18 @@ function PrimaryButton({
         event.preventDefault();
         if (!disabled) onClick();
       }}
-      className={`inline-flex min-h-12 items-center justify-center rounded-full bg-[#2f2544] px-6 py-3 text-[13px] font-black text-[#fff8ec] shadow-[0_16px_34px_rgba(84,61,92,0.24)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center rounded-full bg-[#2f2544] px-6 py-3 text-[13px] font-black text-[#fff8ec] shadow-[0_16px_34px_rgba(84,61,92,0.24)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#51465e] ${className}`}
     >
       {children}
     </button>
   );
 }
 
-function StepShell({ children, className = "", composing = false }: { children: ReactNode; className?: string; composing?: boolean }) {
+function StepShell({ children, className = "", composing = false, inert }: { children: ReactNode; className?: string; composing?: boolean; inert?: boolean }) {
   const reduceMotion = useTarotReducedMotion();
   return (
     <motion.section
+      inert={inert}
       initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: reduceMotion ? 0 : -4, transition: { duration: reduceMotion ? 0.01 : 0.12, ease: "easeIn" } }}
@@ -1216,22 +1219,24 @@ function Composer({
   onSubmit: () => void;
   onVoice: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
       <div className="mx-auto flex max-w-[440px] items-center gap-2 rounded-[28px] border border-white/68 bg-[var(--room-panel,#fff)]/66 p-2 shadow-[0_18px_48px_rgba(98,75,102,0.18)] backdrop-blur-xl">
         <input
+          aria-label={t("tarot.start.questionLabel")}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") onSubmit();
           }}
           placeholder="Ask about love, timing, choices, or anything you can't stop thinking about."
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14px] font-semibold text-[var(--room-ink,#382f45)] outline-none placeholder:text-[var(--room-muted,#8f7d91)]"
+          className="min-h-11 min-w-11 flex-1 bg-transparent px-3 py-2 text-[14px] font-semibold text-[var(--room-ink,#382f45)] outline-none placeholder:text-[var(--room-muted,#8f7d91)]"
         />
         <button
           type="button"
           onClick={onVoice}
-          aria-label="Voice input"
+          aria-label={t("tarot.flow.question.voiceInput")}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--room-panel,#f4e8f1)] text-[var(--room-body,#6e5871)] transition active:scale-95"
         >
           <Mic size={18} />
@@ -1239,7 +1244,7 @@ function Composer({
         <button
           type="button"
           onClick={onSubmit}
-          aria-label="Send question"
+          aria-label={t("common.send")}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#2f2544] text-[#fff8ec] shadow-[0_10px_24px_rgba(65,48,76,0.24)] transition active:scale-95"
         >
           <Send size={17} />
@@ -1268,6 +1273,8 @@ function VoicePanel({
 }) {
   const { t } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
   const animateWave = listening && !reduceMotion;
   const title = starting
       ? t("tarot.flow.question.voiceStarting")
@@ -1281,6 +1288,9 @@ function VoicePanel({
 
   return (
     <motion.div
+      ref={panel}
+      data-question-voice
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={t("tarot.flow.question.voiceInput")}
@@ -1383,6 +1393,12 @@ function QuestionStep({
   const speechAbortRef = useRef<AbortController | null>(null);
   const voiceRequestRef = useRef(0);
   const questionFieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const voiceButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (wasOpen.current && !voiceOpen) voiceButton.current?.focus({ preventScroll: true });
+    wasOpen.current = voiceOpen;
+  }, [voiceOpen]);
   const intent = getQuestionIntent(question);
   // Ask accepts longer messages than the Tarot API. Preserve every word for editing.
   const cleaned = cleanQuestion(question);
@@ -1501,7 +1517,7 @@ function QuestionStep({
 
   return (
     <>
-      <StepShell composing={typing}>
+      <StepShell composing={typing} inert={voiceOpen}>
         <div className="pb-[calc(var(--hint-safe-bottom)+7.5rem)]">
           <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[var(--room-muted,#9c7d92)]">
             {t("tarot.flow.question.eyebrow")}
@@ -1551,6 +1567,7 @@ function QuestionStep({
                 <button
                   key={card.category}
                   type="button"
+                  aria-pressed={pickedPrompt === card.category}
                   onClick={() => {
                     hapticTick();
                     setPickedPrompt(card.category);
@@ -1596,11 +1613,12 @@ function QuestionStep({
         </div>
       </StepShell>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
+      <div inert={voiceOpen} className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
         <div className="mx-auto flex max-w-[520px] flex-wrap items-end justify-end gap-2 rounded-[28px] border border-white/68 bg-[var(--room-panel,#fff)]/76 p-2 shadow-[0_18px_54px_rgba(83,61,93,0.20)] backdrop-blur-xl">
           {tooLong && <p id="tarot-question-length" role="status" className="w-full px-3 pt-1 text-sm text-[var(--room-ink,#382f45)]">{roomResumeText(language, "shortenQuestion")}</p>}
           <textarea
             ref={questionFieldRef}
+            aria-label={t("tarot.start.questionLabel")}
             aria-invalid={tooLong || undefined}
             aria-describedby={tooLong ? "tarot-question-length" : undefined}
             value={question}
@@ -1611,6 +1629,8 @@ function QuestionStep({
           />
           <button
             type="button"
+            ref={voiceButton}
+            aria-haspopup="dialog"
             onClick={() => void startVoice()}
             aria-label={t("tarot.flow.question.voiceInput")}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--room-panel,#f4e8f1)] text-[var(--room-body,#6e5871)] transition active:scale-95"
@@ -1680,8 +1700,8 @@ function SpreadRecommendationStep({
   const displaySpread = localizeSpreadChoice(spread, t);
   const recommendationMatches = recommendation?.spreadType === spread.id;
   const reason =
-    language === "zh"
-      ? displaySpread.bestFor
+    language !== "en"
+      ? t(`tarot.spreadRecommendation.reason.${spread.id}`)
       : recommendationMatches && recommendation.reason.trim()
         ? recommendation.reason
         : spreadReason(spread, question);
@@ -1779,6 +1799,7 @@ function SpotlightSelectorStep({
   onSelect: (spread: SpreadChoice) => void;
   onChoose: () => void;
 }) {
+  const { t } = useLanguage();
   const currentIndex = Math.max(
     0,
     FEATURED_SPREADS.findIndex((spread) => spread.id === selected.id),
@@ -1842,7 +1863,7 @@ function SpotlightSelectorStep({
             type="button"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => move(-1)}
-            aria-label="Previous spread"
+            aria-label={t("tarot.flow.recommendation.previous")}
             className="absolute left-0 top-1/2 z-20 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/48 text-[var(--room-body,#67556d)] shadow-lg"
           >
             <ChevronLeft />
@@ -1851,7 +1872,7 @@ function SpotlightSelectorStep({
             type="button"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => move(1)}
-            aria-label="Next spread"
+            aria-label={t("tarot.flow.recommendation.next")}
             className="absolute right-0 top-1/2 z-20 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/48 text-[var(--room-body,#67556d)] shadow-lg"
           >
             <ChevronRight />
@@ -1884,7 +1905,7 @@ function RoomDesignStudioStep({
   settingsMode?: boolean;
   store: ReturnType<typeof useRoomStore>;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [activePanel, setActivePanel] = useState<DesignPanel>("room");
   const reduceMotion = useTarotReducedMotion();
   const [customizeOpen, setCustomizeOpen] = useState(settingsMode);
@@ -1904,7 +1925,7 @@ function RoomDesignStudioStep({
   const cardBack =
     TAROT_CARD_BACK_CHOICES.find((item) => item.id === design.cardBackId) ??
     TAROT_CARD_BACK_CHOICES[0]!;
-  const cardBackShortLabel = compactCardBackLabel(cardBack.label);
+  const cardBackShortLabel = compactCardBackLabel(cardBack.label, language);
   const previewImages = CARD_FACE_PREVIEW_IDS.map((cardId) =>
     getTarotCardImage(cardId, design.cardArtId),
   ).filter((image): image is string => Boolean(image));
@@ -1932,7 +1953,7 @@ function RoomDesignStudioStep({
     : unlockedCardBackChoices;
   const cardBackHelpText = personalBacks
     ? formatCopy(t("tarot.flow.design.cardBackHelpPersonal"), {
-        sign: personalBacks.sign,
+        sign: translateText(personalBacks.sign, language),
       })
     : t("tarot.flow.design.cardBackHelpGuest");
   const summaryItems = [
@@ -2151,12 +2172,13 @@ function RoomDesignStudioStep({
                       <button
                         key={panel.id}
                         type="button"
+                        aria-label={panel.id === "back" ? `${panel.label}, ${cardBackLabel(cardBack, language)}` : undefined}
                         onClick={() => {
                           hapticTick();
                           setActivePanel(panel.id);
                         }}
                         aria-pressed={selected}
-                        className={`min-w-0 rounded-[18px] px-2 py-2.5 text-left transition active:scale-[0.98] ${
+                        className={`min-w-11 rounded-[18px] px-2 py-2.5 text-left transition active:scale-[0.98] ${
                           selected
                             ? "bg-[var(--room-panel,#fff)]/78 text-[var(--room-ink,#3d3349)] shadow-[0_10px_24px_rgba(92,65,102,0.14)]"
                             : "text-[var(--room-muted,#8a7588)]"
@@ -2268,13 +2290,14 @@ function RoomDesignStudioStep({
                                   deckStyleId: backStyle,
                                 });
                               }}
-                              className={`relative min-w-0 overflow-hidden rounded-[18px] border p-3 text-center transition active:scale-[0.98] ${
+                              className={`relative min-w-11 overflow-hidden rounded-[18px] border p-3 text-center transition active:scale-[0.98] ${
                                 selected
                                   ? "border-[#d7a85e] bg-[var(--room-panel,#fff)]/72 shadow-[0_12px_32px_rgba(121,82,93,0.14)]"
                                   : locked
-                                    ? "border-white/42 bg-[var(--room-panel,#fff)]/20 opacity-72"
+                                    ? "border-white/42 bg-[var(--room-panel,#fff)]/20"
                                     : "border-white/54 bg-[var(--room-panel,#fff)]/30"
                               }`}
+                              aria-label={cardBackLabel(item, language) + (locked ? ", " + t("tarot.flow.design.token") : "")}
                               aria-disabled={locked}
                               disabled={locked}
                               aria-pressed={selected}
@@ -2285,11 +2308,11 @@ function RoomDesignStudioStep({
                                 loading={selected ? "eager" : "lazy"}
                                 alt=""
                                 aria-hidden="true"
-                                className={`mx-auto h-24 w-[62px] rounded-[11px] object-cover shadow-[0_10px_18px_rgba(90,65,95,0.16)] ${locked ? "saturate-[0.75]" : ""}`}
+                                className={`mx-auto h-24 w-[62px] rounded-[11px] object-cover shadow-[0_10px_18px_rgba(90,65,95,0.16)] ${locked ? "saturate-[0.75] opacity-72" : ""}`}
                                 draggable={false}
                               />
                               <p className="mt-2 [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
-                                {compactCardBackLabel(item.label)}
+                                {compactCardBackLabel(item.label, language)}
                               </p>
                               {locked ? (
                                 <span className="absolute right-2 top-2 inline-flex min-h-7 max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-white/60 bg-[var(--room-panel,#fff)]/78 px-2 py-1 [overflow-wrap:anywhere] text-[11px] font-black uppercase tracking-[0.12em] text-[var(--room-body,#7a6074)] shadow-[0_8px_18px_rgba(72,52,82,0.14)]">
@@ -3051,7 +3074,7 @@ function CutStep({
       onWashRelease={() => {}}
     >
       <div data-testid="tarot-cut-table" data-cut-phase={phase} className="pointer-events-none absolute inset-0"
-        aria-label={phase === "shuffling" ? t("tarot.flow.cut.shuffleAria") : undefined}>
+        role="status" aria-label={phase === "shuffling" ? t("tarot.flow.cut.shuffleAria") : undefined}>
         {phase === "shuffling" || phase === "settled" ? (
           <RitualDeckInterleave
             cardBackId={design.cardBackId}
@@ -3153,6 +3176,7 @@ function PickStep({
   onDone: () => void;
 }) {
   const { t } = useLanguage();
+  const reduceMotion = useTarotReducedMotion();
   const [fanRotation, setFanRotation] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [stageSize, setStageSize] = useState<PickWheelStageSize>(() =>
@@ -3643,6 +3667,7 @@ function PickStep({
     <StepShell>
       <div
         ref={pickStageRef}
+        data-pick-stage
         data-testid="tarot-pick-stage"
         className="relative -mx-5 -mb-[calc(var(--hint-safe-bottom)+1.25rem)] flex min-h-0 flex-1 flex-col overflow-clip px-5 pt-2"
       >
@@ -3654,7 +3679,7 @@ function PickStep({
           <h1 className="font-serif text-[32px] leading-none text-[var(--room-ink,#332d45)]">
             {t("tarot.flow.pick.title")}
           </h1>
-          <p className="mt-2 text-[13px] font-bold text-[var(--room-body,#746276)]">
+          <p role="status" aria-atomic="true" className="mt-2 text-[13px] font-bold text-[var(--room-body,#746276)]">
             {formatCopy(t("tarot.flow.pick.chosen"), {
               spread: displaySpread.label,
               chosen: selectedCards.length,
@@ -3665,8 +3690,9 @@ function PickStep({
         <div
           ref={pickTrayRef}
           data-testid="tarot-pick-tray"
+          aria-hidden={zoomed}
           style={{ height: spread.cardCount >= 7 ? 224 : Math.min(224, Math.max(176, stageSize.height * 0.27)) }}
-          className={`pointer-events-none relative z-[30] mt-4 shrink-0 rounded-[24px] border border-white/50 bg-[linear-gradient(150deg,rgba(255,252,249,0.68),rgba(255,252,249,0.18))] transition duration-200 ${
+          className={`pointer-events-none relative z-[30] mt-4 shrink-0 rounded-[24px] border border-white/50 bg-[image:var(--room-tray)] transition duration-200 ${
             zoomed ? "scale-[0.98] opacity-0" : "scale-100 opacity-100"
           }`}
         >
@@ -3679,15 +3705,15 @@ function PickStep({
               animate={
                 selectedCards[index]
                   ? { x: 0, y: 0, scale: 1, opacity: 1, rotate: 0 }
-                  : { x: 0, y: 0, scale: 0.92, opacity: 0.78, rotate: 0 }
+                  : { x: 0, y: 0, scale: 0.92, opacity: 1, rotate: 0 }
               }
-              transition={{ type: "spring", stiffness: 160, damping: 21 }}
+              transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 21 }}
             >
               {selectedCards[index] ? (
                 <motion.div
-                  layoutId={`pick-card-${selectedCards[index]!.visualId}`}
+                  layoutId={reduceMotion ? undefined : `pick-card-${selectedCards[index]!.visualId}`}
                   animate={{ x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
-                  transition={{
+                  transition={reduceMotion ? { duration: 0 } : {
                     type: "spring",
                     stiffness: 115,
                     damping: 17,
@@ -3695,7 +3721,7 @@ function PickStep({
                   }}
                   className="relative h-full w-full"
                 >
-                  {placingId === selectedCards[index]?.visualId ? (
+                  {!reduceMotion && placingId === selectedCards[index]?.visualId ? (
                     <motion.span
                       aria-hidden
                       className="absolute -inset-5 rounded-[18px] border border-[#f1d390]/62"
@@ -3731,6 +3757,7 @@ function PickStep({
           onPointerUp={handleWheelPointerUp}
           onPointerCancel={handleWheelPointerCancel}
           onWheel={handleWheelGesture}
+          role="group"
           aria-label={t("tarot.flow.pick.wheelAria")}
         >
           <div
@@ -3757,7 +3784,7 @@ function PickStep({
                 <motion.button
                   key={card.visualId}
                   layoutId={
-                    selectedInWheel ? undefined : `pick-card-${card.visualId}`
+                    reduceMotion || selectedInWheel ? undefined : `pick-card-${card.visualId}`
                   }
                   // Turning the wheel only moves cards along the arc. Measuring and
                   // springing every card on each frame of a drag made it trail the
@@ -3766,14 +3793,10 @@ function PickStep({
                   layoutDependency={wheelLayoutKey}
                   type="button"
                   data-visual-id={card.visualId}
-                  aria-disabled={selectedInWheel}
+                  aria-disabled={selectedInWheel || selectedCards.length >= spread.cardCount}
                   onClick={(event) => {
-                    event.preventDefault();
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    choose(card, true);
+                    // Pointer-up already handles touch. VoiceOver and keyboard activation send a click without taps.
+                    if (event.detail === 0) choose(card, true);
                   }}
                   aria-pressed={isArmed}
                   aria-label={
@@ -3813,7 +3836,7 @@ function PickStep({
                   animate={{
                     scale: isArmed ? armedScale : 1,
                   }}
-                  transition={{
+                  transition={reduceMotion ? { duration: 0 } : {
                     type: "spring",
                     stiffness: 430,
                     damping: 38,
@@ -3826,7 +3849,6 @@ function PickStep({
                       zoomed ? "top-[-1.85rem] text-[16px]" : "top-[-1.45rem] text-[14px]"
                     } ${emphasized ? "text-[var(--room-ink,#6a461d)]" : "text-[var(--room-ink,#4a3422)]"}`}
                     style={{
-                      opacity: emphasized ? 0.78 : 0.64,
                       transform: `translateX(-50%) rotate(${-layout.rotate}rad)`,
                       textShadow: emphasized
                         ? "0 1px 0 rgba(255,250,230,0.82), 0 6px 14px rgba(108,70,29,0.16)"
@@ -4212,7 +4234,7 @@ export function TarotRoomFlow() {
     readingArchiveRef.current = null;
     hapticPulse([8, 26, 8]);
     const localRecommendation = buildLocalSpreadRecommendation(cleaned);
-    if (language === "zh") {
+    if (language !== "en") {
       localRecommendation.focusLabel = localizedFocusLabel(t, cleaned);
     }
     const localSpread =
@@ -4236,7 +4258,7 @@ export function TarotRoomFlow() {
         cleaned,
         controller.signal,
       );
-      if (language === "zh") {
+      if (language !== "en") {
         apiRecommendation.focusLabel = localizedFocusLabel(t, cleaned);
       }
       if (spreadRecommendationControllerRef.current !== controller) return;
@@ -4407,7 +4429,7 @@ export function TarotRoomFlow() {
     <TarotPhoneFrame>
       <div className="absolute inset-0 overflow-hidden text-[var(--room-ink,#332d45)]">
         <RoomBackground design={design} />
-        <div className="absolute inset-x-4 top-[calc(var(--hint-safe-top)+0.75rem)] z-[80] flex items-start justify-between gap-3">
+        <div data-tarot-navigation inert={step === "question" && voiceOpen} className="absolute inset-x-4 top-[calc(var(--hint-safe-top)+0.75rem)] z-[80] flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {canStepBack ? (
             <button
@@ -4426,7 +4448,7 @@ export function TarotRoomFlow() {
           onClick={openRoomSettings}
           aria-label={t("me.settings.tarotTitle")}
           aria-pressed={settingsMode && step === "design"}
-          className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/46 px-3 py-0 text-[11px] leading-[1.1] [overflow-wrap:anywhere] font-black uppercase tracking-[0.04em] text-[var(--room-muted,#8e7082)] shadow-[0_9px_24px_rgba(92,72,105,0.1)] backdrop-blur-xl transition active:scale-[0.97] aria-pressed:border-[#d4b5c7]/70 aria-pressed:bg-[var(--room-panel,#fff)]/64"
+          className="flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/46 px-3 py-0 text-[11px] leading-[1.1] [overflow-wrap:anywhere] font-black uppercase tracking-[0.04em] text-[var(--room-muted,#8e7082)] shadow-[0_9px_24px_rgba(92,72,105,0.1)] backdrop-blur-xl transition active:scale-[0.97] aria-pressed:border-[#d4b5c7]/70 aria-pressed:bg-[var(--room-panel,#fff)]/64"
         >
           <WandSparkles size={13} />
           {t("tarot.room")}
