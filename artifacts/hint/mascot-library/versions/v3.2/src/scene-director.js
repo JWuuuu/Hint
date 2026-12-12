@@ -64,6 +64,10 @@ export function createHintSceneDirector(options={}) {
   // A tab change she stays in place for: one small nod and a glance toward the tab. {start,direction}
   let nod=null;
   const NOD=.34;
+  // The existing yawn has a closed-eye pose just before she lifts her head.
+  // Hold it without requesting more frames. The motion catalogue still plays the full clip.
+  const DOZE_AT=3.7;
+  const dozing=()=>Boolean(gesture?.doze&&clock>=gesture.start+DOZE_AT);
   const offScreen=place=>place.x-place.width/2>=1||place.x+place.width/2<=0;
 
   function cancelGestures(){
@@ -214,7 +218,7 @@ export function createHintSceneDirector(options={}) {
   function snapshot(){
     return {context:{...context},activity:activity.id,activityTime:Math.max(0,clock-activity.start),clock,
       phase:delivery&&!delivery.done?'delivery':introduction?'introduction':gesture?'gesture':poseTransition?'entering':entry?'arriving':'holding',placement,letter,
-      gesture:gesture?.id??null,reaction:reaction?.id??null,paused:manualPaused||description.frozen,
+      gesture:gesture?.id??null,reaction:reaction?.id??null,dozing:dozing(),paused:manualPaused||description.frozen||dozing(),
       reducedMotion:reduced,visible,speed,transitioning:!reduced&&(Boolean(introduction)||Boolean(poseTransition)||Boolean(teleport)||clock-actorAt<actorDuration-1e-8),
       speaking:description.speaking,accentsVisible,destroyed};
   }
@@ -305,6 +309,7 @@ export function createHintSceneDirector(options={}) {
       if(destroyed)return false;
       const merged={...context,...next};
       if(Object.keys(merged).every(key=>merged[key]===context[key]))return false;
+      if(gesture?.doze)cancelGestures();
       const target=describeHintContext(merged);
       if(delivery&&merged.room!=='home'){finishDelivery();delivery=null;}
       const roomChanged=context.room!==merged.room,phaseChanged=context.phase!==merged.phase;
@@ -327,15 +332,17 @@ export function createHintSceneDirector(options={}) {
       }else if(cue&&cue!=='welcome-back')api.playGesture(cue);
       return true;
     },
-    playGesture(id,{interrupt=false,requestedAt=now()}={}){
+    playGesture(id,{interrupt=false,doze=false,requestedAt=now()}={}){
       if(destroyed||delivery&&!delivery.done||!visible||placement==='away'||introduction||!gestures[id]||['offer-letter','deliver-letter'].includes(id)||manualPaused||description.frozen||reduced)return false;
+      if(id==='stretch'&&!gesture?.doze)return false;
+      if(doze&&(entry||teleport||poseTransition||introExit||nod))return false;
       // Explicit interrupt remains available to the library's isolated motion
       // review tools. App feedback uses the coordinated default.
       if(!interrupt&&!coordinator.accept(id,{active:gesture?.id||reaction?.id,requestedAt}))return false;
       const source=capturePose(true);
       const pawSource=options.pawGeometry&&(source.pose.pawWave>0||id==='welcome'||pawTransition)?captureDeliverySource():null;
       reaction=null;
-      queuedGesture=null;gesture={id,start:clock};poseTransition={...source,at:clock,duration:.26};
+      queuedGesture=null;gesture={id,start:clock,doze:id==='sleepy'&&doze};poseTransition={...source,at:clock,duration:.26};
       if(pawSource)pawTransition={paws:pawSource.paws,velocity:pawSource.pawVelocity,at:clock,duration:.38};
       return true;
     },
@@ -351,7 +358,9 @@ export function createHintSceneDirector(options={}) {
     },
     advance(seconds){
       if(destroyed||manualPaused||description.frozen||reduced||!visible||!Number.isFinite(seconds)||seconds<=0)return;
+      if(dozing())return;
       const dt=Math.min(seconds,.1)*speed;clock+=dt;
+      if(gesture?.doze)clock=Math.min(clock,gesture.start+DOZE_AT);
       if(delivery?.ready&&!delivery.done)delivery.time=Math.min(dailyDeliveryDuration,delivery.time+dt);
       if(introExit&&clock-introExit.at>=.9)introExit=null;
       if(introduction&&introAt(clock).time>=ENTRANCE_END){

@@ -90,3 +90,40 @@ test('letter delivery retains exact identity, time, pose and resumed progress th
   advance(d,.2);assert.ok(d.sample().delivery.time>before.delivery.time);
   assert.equal(d.sample().delivery.key,'today:approved');
 });
+
+test('a doze holds the closed-eye yawn and wakes continuously without a success gesture',()=>{
+  const d=create({room:'home',phase:'idle',resting:true},{pawGeometry:assets});
+  assert.equal(d.playGesture('stretch'),false);
+  assert.equal(d.playGesture('sleepy',{doze:true}),true);
+  advance(d,6);
+  const held=d.sample();
+  assert.equal(held.state.dozing,true);
+  assert.ok(held.pose.eyeLeft>.95&&held.pose.eyeRight>.95);
+  assert.equal(held.pose.yawn,0);
+  advance(d,60);
+  assert.deepEqual(d.sample(),held);
+  assert.equal(d.playGesture('stretch'),true);
+  assert.deepEqual(d.sample().pose,held.pose);
+  advance(d,.55);
+  const pose=d.sample().pose;
+  assert.ok(pose.pawOpen>.4&&pose.pawReach>.3&&pose.headPitch<0);
+  assert.equal(pose.pawCelebrate,0);
+  assert.equal(pose.sparkles,0);
+  assert.equal(d.playGesture('stretch'),false);
+  advance(d,2);
+  assert.equal(d.getState().gesture,null);
+  assert.equal(d.getState().paused,false);
+});
+
+test('a doze yields to real feedback, a new context and reduced motion without a stale stretch',()=>{
+  for(const action of ['success','typing','reduced','hidden']){
+    const d=create({room:'ask',phase:'idle'});
+    d.playGesture('sleepy',{doze:true});advance(d,5);
+    if(action==='success')assert.equal(d.playGesture('celebration'),true);
+    if(action==='typing')d.setContext({typing:true});
+    if(action==='reduced')d.setMotionPolicy({reduced:true});
+    if(action==='hidden')d.setMotionPolicy({visible:false});
+    assert.equal(d.getState().dozing,false);
+    assert.equal(d.playGesture('stretch'),false);
+  }
+});

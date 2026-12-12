@@ -25,3 +25,47 @@
 .hint-guide-corner-layer{display:block;position:relative;z-index:20;align-self:stretch;width:100%;max-width:var(--hint-app-width);height:0;margin:0 auto;pointer-events:none}
 .hint-guide-corner{position:absolute;top:calc(var(--hint-safe-top,0px) + 8px);right:16px;width:80px;height:80px;pointer-events:none}
 .hint-guide-corner .hint-guide-hit{pointer-events:auto}
+
+/* The dock clips at the perch. Keep the note outside that clip, in the same
+   visual layer as the guide, and let touches reach the screen beneath it. */
+.hint-dock-perch .hint-dock-slot[data-guide-selected="true"] {
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hint-guide-note, .hint-guide-z {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #4f385b;
+  background: #fffdf8;
+}
+[data-hint-theme="dark"] :is(.hint-guide-note, .hint-guide-z) {
+  color: #f2e8ff;
+  background: #392746;
+}
+.hint-guide-z {
+  position: absolute;
+  inset: 6% 3% auto auto;
+  padding: 0 4px 2px;
+  border-radius: 50%;
+  font: italic 600 15px/1 var(--font-serif, serif);
+}
+.hint-guide-note {
+  position: fixed;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: min(21rem, calc(100vw - 32px));
+  text-align: center;
+  text-wrap: balance;
+  font: 500 .9375rem/1.4 var(--font-sans, sans-serif);
+}
+.hint-guide-note:not(:empty) {
+  padding: 9px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--hint-border);
+  box-shadow: 0 3px 14px #45324d20;
+}
