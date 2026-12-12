@@ -146,6 +146,19 @@ html[data-hint-ipad="regular"] {
       font-size: max(16px, var(--hint-control-type, 0px));
       line-height: 1.35;
     }
+    /* Let the existing page scroller carry long names. A second scroll
+       area at 300px cuts the last row of larger labels in half. */
+    & .tarot-studio-panel .grid:has(> [data-testid^="tarot-card-back-"]) {
+      max-height: none;
+      overflow: visible;
+    }
+    & .tarot-studio-panel [data-testid^="tarot-card-back-"] {
+      padding: 8px;
+    }
+    & .tarot-studio-panel [data-testid^="tarot-card-back-"] img {
+      width: 50px;
+      height: 78px;
+    }
     & .tarot-studio .uppercase {
       font-size: max(14px, var(--hint-caption-type, 0px));
       letter-spacing: 0.1em;
