@@ -34,12 +34,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("keeps six free backgrounds and hides sales outside a test build", async () => {
+it("keeps seven free backgrounds and hides sales outside a test build", async () => {
   fixture.available = false;
   await act(async () => { render(<Store />); });
   expect(screen.queryByText("Night Garden")).toBeNull();
   expect(fixture.status).not.toHaveBeenCalled();
-  expect(BACKGROUND_STYLES).toHaveLength(6);
+  expect(BACKGROUND_STYLES).toHaveLength(7);
   expect(GARDEN_STYLES.map(item => item.id)).toEqual(["wisteria", "lotus"]);
 });
 

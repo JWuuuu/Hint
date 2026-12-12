@@ -35,7 +35,7 @@ import { TarotHintReadingChat } from "./TarotHintReadingChat";
 import { TarotRoomFlow } from "./TarotRoomFlow";
 import { ReadingReveal } from "./ReadingReveal";
 import { getTarotCardImage } from "../logic/cardImageMap";
-import { loadSavedTarotRoomSetup, SPREAD_CHOICES } from "../../hold/useHoldFlow";
+import { loadSavedTarotRoomSetup, ROOM_PRESETS, SPREAD_CHOICES } from "../../hold/useHoldFlow";
 
 const nativeLifecycle = vi.hoisted(() => ({
   listeners: new Set<(active: boolean) => void>(),
@@ -383,7 +383,23 @@ describe("Tarot card loading", () => {
 });
 
 describe("Tarot Room components", () => {
-  it.each([["moon", "eclipse"], ["dawn", "dunes"], ["jade", "sea"]])("moves the retired %s preference to %s", (backgroundId, replacement) => {
+  it("keeps a saved Soft Dawn room when starting a new question", () => {
+    localStorage.setItem("hint.tarotRoomSetup.v1", JSON.stringify({ backgroundId: "dawn" }));
+    expect(loadSavedTarotRoomSetup()?.backgroundId).toBe("dawn");
+    renderWithProviders(<TarotRoomFlow />);
+    expect(document.querySelector('[data-room-background="dawn"]')).toBeTruthy();
+  });
+
+  it("shows Soft Dawn in the picker with Dawn Mirror selected", () => {
+    const preset = ROOM_PRESETS.find(item => item.id === "dawn")!;
+    expect(preset.setup.backgroundId).toBe("dawn");
+    localStorage.setItem("hint.tarotRoomSetup.v1", JSON.stringify(preset.setup));
+    window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    expect(screen.getByRole("button", { name: "Soft Dawn", pressed: true })).toBeTruthy();
+  });
+
+  it.each([["moon", "eclipse"], ["jade", "sea"]])("moves the retired %s preference to %s", (backgroundId, replacement) => {
     localStorage.setItem("hint.tarotRoomSetup.v1", JSON.stringify({ backgroundId, cardFaceId: "ivory-gold" }));
     expect(loadSavedTarotRoomSetup()).toMatchObject({ backgroundId: replacement, cardFaceId: "ivory-gold" });
   });
@@ -397,7 +413,7 @@ describe("Tarot Room components", () => {
     expect(loadSavedTarotRoomSetup()?.backgroundId).toBe(backgroundId);
   });
 
-  it.each(["stars", "sea", "silk", "eclipse", "aurora", "dunes"])("saves the %s room from the background picker", id => {
+  it.each(["stars", "dawn", "sea", "silk", "eclipse", "aurora", "dunes"])("saves the %s room from the background picker", id => {
     window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
     renderWithProviders(<TarotRoomFlow />);
     const room = screen.getByTestId("tarot-room-background-" + id);
@@ -491,8 +507,8 @@ describe("Tarot Room components", () => {
     fireEvent.error(pendingImages.at(-1)!);
     expect(screen.queryByTestId("tarot-design-front-preview")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^Room/ }));
-    expect(screen.getAllByTestId(/^tarot-room-background-/)).toHaveLength(6);
-    for (const id of ["stars", "sea", "silk", "eclipse", "aurora", "dunes"]) {
+    expect(screen.getAllByTestId(/^tarot-room-background-/)).toHaveLength(7);
+    for (const id of ["stars", "dawn", "sea", "silk", "eclipse", "aurora", "dunes"]) {
       const swatch = screen.getByTestId(`tarot-room-background-${id}`).querySelector("span");
       expect(swatch?.style.background).toBe(`var(--tarot-room-${id}-surface)`);
     }
@@ -853,6 +869,7 @@ describe("Tarot Room components", () => {
 
   it.each([
     { design: ROOM_DESIGN, expected: "sea" },
+    { design: { ...ROOM_DESIGN, backgroundId: "dawn" as const }, expected: "dawn" },
     { design: undefined, expected: "stars" },
   ])("reopens a saved reading on the $expected surface", ({ design, expected }) => {
     const card = createHiddenDeck()[0]!;
