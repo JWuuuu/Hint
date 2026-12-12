@@ -7,6 +7,8 @@ import { useHintTyping } from "../../../components/mascot/useHintTyping";
 import { TarotMessageActions } from "./TarotMessageActions";
 import { useTarotSpeechPlayback } from "../logic/useTarotSpeechPlayback";
 import "./tarot-reading-layout.css";
+import "./reading-reveal.css";
+import { roomBackgroundId } from "../logic/roomBackgrounds";
 import { getTarotRoomSurfaceBackground } from "../logic/roomVisuals";
 import { useReadingDictation } from "../logic/useReadingDictation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "../../../components/ui/dropdown-menu";
@@ -381,19 +383,19 @@ function CardDetailPreview({
         <button
           type="button"
           onClick={onClose}
-          className="grid h-11 w-11 place-items-center rounded-full border border-white/76 bg-white/64 text-[#625467] shadow-[0_8px_22px_rgba(91,65,100,0.10)]"
+          className="grid h-11 w-11 place-items-center rounded-full tarot-room-pill"
           aria-label={t("tarot.flow.chat.closeCardPreview")}
           title={t("tarot.flow.chat.closeCardPreview")}
         >
           <X size={18} strokeWidth={1.8} />
         </button>
         <div className="min-w-0 text-center">
-          <p className="font-sans text-[11px] uppercase tracking-[0.26em] text-[color:var(--tarot-page-muted,#9c7891)]">
+          <p className="font-sans text-[11px] uppercase tracking-[0.26em] text-[var(--reading-muted)]">
             {t("tarot.flow.chat.cardPreview")}
           </p>
-          <DialogTitle asChild><p className="mt-0.5 [overflow-wrap:anywhere] font-serif text-[19px] leading-tight text-[color:var(--tarot-page-ink,#342940)]">{cardName}</p></DialogTitle>
+          <DialogTitle asChild><p className="mt-0.5 [overflow-wrap:anywhere] font-serif text-[19px] leading-tight text-[var(--reading-ink)]">{cardName}</p></DialogTitle>
         </div>
-        <span className="grid h-11 w-11 place-items-center font-sans text-[11px] tabular-nums text-[color:var(--tarot-page-muted,#8b7a88)]">
+        <span className="grid h-11 w-11 place-items-center font-sans text-[11px] tabular-nums text-[var(--reading-muted)]">
           {activeIndex + 1}/{cardCount}
         </span>
       </header>
@@ -430,7 +432,7 @@ function CardDetailPreview({
             <button
               type="button"
               onClick={() => selectCard((activeIndex - 1 + cardCount) % cardCount)}
-              className="absolute left-3 z-20 grid h-11 w-11 place-items-center rounded-full border border-white/76 bg-white/68 text-[#6d5d72] shadow-[0_10px_26px_rgba(91,65,100,0.12)]"
+              className="absolute left-3 z-20 grid h-11 w-11 place-items-center rounded-full tarot-room-pill"
               aria-label={t("tarot.flow.chat.previousCard")}
               title={t("tarot.flow.chat.previousCard")}
             >
@@ -446,7 +448,7 @@ function CardDetailPreview({
             className="relative transform-gpu will-change-transform"
           >
             <motion.div style={{ scale: zoomValue }} className="relative" data-testid="tarot-card-zoom">
-            <div className="pointer-events-none absolute inset-[-18%] rounded-[50%] bg-[#b997c9]/14 blur-2xl" />
+            <div className="pointer-events-none absolute inset-[-18%] rounded-[50%] bg-[var(--room-track)] blur-2xl" />
             <TarotCardVisual
               card={card}
               faceDown={false}
@@ -482,7 +484,7 @@ function CardDetailPreview({
             <button
               type="button"
               onClick={() => selectCard((activeIndex + 1) % cardCount)}
-              className="absolute right-3 z-20 grid h-11 w-11 place-items-center rounded-full border border-white/76 bg-white/68 text-[#6d5d72] shadow-[0_10px_26px_rgba(91,65,100,0.12)]"
+              className="absolute right-3 z-20 grid h-11 w-11 place-items-center rounded-full tarot-room-pill"
               aria-label={t("tarot.flow.chat.nextCard")}
               title={t("tarot.flow.chat.nextCard")}
             >
@@ -491,7 +493,7 @@ function CardDetailPreview({
           ) : null}
         </div>
 
-        <div className="relative z-20 mx-3 mb-[calc(var(--hint-safe-bottom)+0.65rem)] rounded-[18px] border border-white/76 bg-[var(--reading-answer)] px-4 pb-4 pt-3 shadow-[0_18px_48px_rgba(91,65,100,0.12)] backdrop-blur-md">
+        <div className="relative z-20 mx-3 mb-[calc(var(--hint-safe-bottom)+0.65rem)] rounded-[18px] border border-[var(--room-border)] bg-[var(--room-panel)] px-4 pb-4 pt-3 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-md">
           <div className="min-w-0">
             <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-[var(--reading-ink)]">{interpretation.position}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
@@ -534,7 +536,7 @@ export function TarotHintReadingChat({
 }: TarotHintReadingChatProps) {
   const [, navigate] = useLocation();
   const managedRoomVisit = useManagedRoomVisit();
-  const backgroundId = roomDesign?.backgroundId ?? archivedReading?.roomDesign?.backgroundId ?? "stars";
+  const backgroundId = roomBackgroundId(roomDesign?.backgroundId ?? archivedReading?.roomDesign?.backgroundId);
   const { language, t } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
   const [draft, setDraft] = useState("");
@@ -1022,6 +1024,7 @@ export function TarotHintReadingChat({
   return (
     <section
       data-room-background={backgroundId}
+      data-tarot-room={backgroundId}
       className="tarot-reading-theme tarot-room-surface relative flex h-full w-full flex-col overflow-hidden text-[var(--reading-ink)]"
       style={{ background: getTarotRoomSurfaceBackground(backgroundId) }}
     >
@@ -1041,14 +1044,14 @@ export function TarotHintReadingChat({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: reduceMotion ? 0.01 : 0.18, ease: "easeOut" }}
-            className="absolute right-4 top-[calc(var(--hint-safe-top)+0.75rem)] z-50 flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-full border border-[#d8b96e]/28 bg-white/88 px-4 py-3 shadow-[0_16px_42px_rgba(95,69,103,0.16)] backdrop-blur-md"
+            className="absolute right-4 top-[calc(var(--hint-safe-top)+0.75rem)] z-50 flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-full border border-[var(--room-border)] bg-[var(--room-panel)] px-4 py-3 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-md"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d8b96e]/14 text-[#7b5b91]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--room-control)] text-[var(--room-accent)]">
               <History size={16} />
             </span>
             <span className="min-w-0">
-              <span className="block font-sans text-[12px] font-semibold text-[#332d45]">{t("tarot.flow.chat.savedTitle")}</span>
-              <span className="block truncate font-sans text-[11px] text-[#574961]">
+              <span className="block font-sans text-[12px] font-semibold text-[var(--reading-ink)]">{t("tarot.flow.chat.savedTitle")}</span>
+              <span className="block truncate font-sans text-[11px] text-[var(--reading-muted)]">
                 {t("tarot.flow.chat.savedBody")}
               </span>
             </span>
@@ -1056,10 +1059,9 @@ export function TarotHintReadingChat({
         )}
       </AnimatePresence>
 
-      <header data-testid="tarot-reading-header" className="relative z-20 flex shrink-0 items-center gap-1 border-b border-[#7b5b91]/8 bg-[var(--reading-header)] px-3 pb-2 pt-[calc(var(--hint-safe-top)+0.5rem)] backdrop-blur-xl">
+      <header data-testid="tarot-reading-header" className="relative z-20 flex shrink-0 items-center gap-1 border-b border-[var(--room-border)] bg-[var(--reading-header)] px-3 pb-2 pt-[calc(var(--hint-safe-top)+0.5rem)] backdrop-blur-xl">
         <button type="button" onClick={() => leaveTo("/app")} data-room-target="/app"
-          className="hint-glass-button hint-tap-sparkle inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 font-sans text-[12px] font-bold"
-          style={{ color: "var(--hint-text)", background: "color-mix(in srgb, var(--hint-surface-soft) 86%, transparent)", borderColor: "color-mix(in srgb, var(--hint-rose) 20%, var(--hint-border))" }}
+          className="tarot-room-pill hint-tap-sparkle inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 font-sans text-[12px] font-bold"
           aria-label={t("tarot.flow.chat.returnHome")}>
           <Home size={16} strokeWidth={1.6} aria-hidden="true" /><span>{t("common.home")}</span>
         </button>
@@ -1077,7 +1079,9 @@ export function TarotHintReadingChat({
             <button ref={menuTriggerRef} type="button" aria-label={t("tarot.flow.chat.readingOptions")}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] hover:bg-[var(--reading-hover)]"><Ellipsis size={21} /></button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={8} className="tarot-reading-menu w-56 rounded-[18px] border-[#7b5b91]/12 bg-[#fffaf7] p-2 text-[#62506d] shadow-[0_12px_36px_rgba(91,65,100,0.14)]"
+          {/* Radix mounts this menu outside the reading. Carry the same room into its portal. */}
+          <DropdownMenuContent align="end" sideOffset={8} data-tarot-room={backgroundId}
+            className="tarot-reading-menu w-56 rounded-[18px] p-2"
             onCloseAutoFocus={(event) => {
               if (!receiptFromMenuRef.current) return;
               event.preventDefault();
@@ -1088,7 +1092,7 @@ export function TarotHintReadingChat({
             <DropdownMenuItem className="min-h-11 rounded-xl px-3" data-room-target="/app/readings" onSelect={() => leaveTo("/app/readings")}><History size={16} />{t("tarot.flow.chat.history")}</DropdownMenuItem>
             {onNewReading && <DropdownMenuItem className="min-h-11 rounded-xl px-3" onSelect={() => { if (confirmLeave()) onNewReading(); }}><RotateCcw size={16} />{t("tarot.flow.chat.newReading")}</DropdownMenuItem>}
             <DropdownMenuItem className="min-h-11 rounded-xl px-3" disabled={!savedReadingRef.current} onSelect={() => { receiptFromMenuRef.current = true; }}><Printer size={16} />{t("tarot.flow.chat.receive")}</DropdownMenuItem>
-            <DropdownMenuSeparator className="bg-[#7b5b91]/10" />
+            <DropdownMenuSeparator className="bg-[var(--room-border)]" />
             <DropdownMenuItem className="min-h-11 rounded-xl px-3" onSelect={() => setShowDeepReading(true)}><BookOpen size={16} />{t("tarot.flow.chat.exploreReading")}</DropdownMenuItem>
             {readingStatus === "local" && <DropdownMenuItem className="min-h-11 rounded-xl px-3" onSelect={() => setReadingAttempt(attempt => attempt + 1)}><RotateCcw size={16} />{t("tarot.flow.chat.retryReading")}</DropdownMenuItem>}
           </DropdownMenuContent>
@@ -1103,7 +1107,7 @@ export function TarotHintReadingChat({
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 pb-3">
           <div className="flex min-w-0 flex-col gap-5">
             {(question || focusLabel) && (
-              <div data-testid="tarot-reading-question" className="ml-auto max-w-[88%] rounded-[20px] rounded-tr-md border border-[#7b5b91]/10 bg-[var(--reading-bubble)] px-4 py-3">
+              <div data-testid="tarot-reading-question" className="ml-auto max-w-[88%] rounded-[20px] rounded-tr-md border border-[var(--room-border)] bg-[var(--reading-bubble)] px-4 py-3">
                 <p className="font-sans text-[15px] leading-6 text-[var(--reading-ink)]">{question || focusLabel}</p>
               </div>
             )}
@@ -1118,20 +1122,20 @@ export function TarotHintReadingChat({
               <AnimatePresence initial={false} mode="wait">
               {readingStatus === "loading" ? (
                 <motion.div key="reading-pending" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0.01 : 0.12 }} className="mt-4 space-y-3" role="status" aria-live="polite">
-                  <div className="h-3 w-28 animate-pulse rounded-full bg-[#b997c9]/24" />
-                  <div className="h-3 w-full animate-pulse rounded-full bg-[#b997c9]/16" />
-                  <div className="h-3 w-[86%] animate-pulse rounded-full bg-[#d8a6be]/18" />
+                  <div className="h-3 w-28 animate-pulse rounded-full bg-[var(--room-track)]" />
+                  <div className="h-3 w-full animate-pulse rounded-full bg-[var(--room-track)]" />
+                  <div className="h-3 w-[86%] animate-pulse rounded-full bg-[var(--room-track)]" />
                   <p className="tarot-reading-copy pt-2 font-serif text-[16px] italic text-[var(--reading-body)]">{t("tarot.flow.chat.generating")}</p>
                 </motion.div>
               ) : (
               <motion.div key="reading-ready" initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0.01 : 0.28, ease: [0.22, 0.8, 0.22, 1] }} className="space-y-5">
                 {fallbackNotice && <section role="status" data-testid="tarot-fallback-notice" className="rounded-2xl border border-[var(--reading-accent)] p-4 font-sans text-sm leading-6 text-[var(--reading-body)]">
                   <p>{fallbackNotice}</p>
-                  <button type="button" onClick={() => setReadingAttempt(attempt => attempt + 1)} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-[var(--reading-accent)]">
+                  <button type="button" onClick={() => setReadingAttempt(attempt => attempt + 1)} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full tarot-room-pill px-3 font-semibold">
                     <RotateCcw size={16} />{t("tarot.flow.chat.retryReading")}
                   </button>
                 </section>}
-                <section data-testid="tarot-short-answer" tabIndex={-1} className="rounded-2xl border border-[#b997c9]/40 bg-[var(--reading-answer)] px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#735583]">
+                <section data-testid="tarot-short-answer" tabIndex={-1} className="rounded-2xl border border-[var(--room-border)] bg-[var(--reading-answer)] px-4 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--room-accent)]">
                   <h3 className="mb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--reading-accent)]">{t("tarot.flow.chat.answer")}</h3>
                   <p className="font-sans text-[16px] font-bold leading-7 text-[var(--reading-ink)]">{reading.overall_summary}</p>
                 </section>
@@ -1153,7 +1157,7 @@ export function TarotHintReadingChat({
                             captureOpener(chatContentRef.current?.querySelector<HTMLElement>(`#tarot-card-meaning-${index} button`) ?? null);
                             setCardPreviewIndex(index);
                           }}
-                          className="!h-[122px] !w-[76px] min-[400px]:!h-[141px] min-[400px]:!w-[88px] !shadow-[0_5px_14px_rgba(68,55,77,0.16)] focus-visible:ring-2 focus-visible:ring-[#796582] focus-visible:ring-offset-4" /> : <span />}
+                          className="!h-[122px] !w-[76px] min-[400px]:!h-[141px] min-[400px]:!w-[88px] !shadow-[0_5px_14px_var(--room-shadow)]" /> : <span />}
                         <div className="tarot-reading-copy min-w-0">
                           <h3 className="font-sans text-[15px] font-semibold leading-6 text-[var(--reading-ink)]">{index + 1}. {card.card_name}</h3>
                           <p className="mt-0.5 font-sans text-[11px] leading-4 text-[var(--reading-muted)]">{card.position} · {t(`tarot.flow.chat.${card.orientation}`)}</p>
@@ -1218,7 +1222,7 @@ export function TarotHintReadingChat({
                 <button
                   type="button"
                   onClick={() => persistReading()}
-                  className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#7b5b91]/18 px-3 text-[12px] font-semibold text-[var(--reading-accent)]"
+                  className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full tarot-room-pill px-3 text-[12px] font-semibold"
                 >
                   <RotateCcw size={14} />
                   {t("tarot.flow.chat.retrySave")}
@@ -1252,7 +1256,7 @@ export function TarotHintReadingChat({
             {unansweredMessage && <div className="tarot-reading-copy flex flex-wrap items-center gap-x-3 gap-y-1 font-sans text-[13px] text-[var(--reading-muted)]">
               <p role={replyState === "failed" ? "alert" : "status"}>{t(`tarot.flow.chat.${replyState === "failed" ? "replyFailed" : replyState === "stopped" ? "replyStopped" : "replyMissing"}`)}</p>
               <button type="button" onClick={() => { playback.stop(); void send(unansweredMessage.content, unansweredMessage.id); }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[var(--reading-accent)] hover:bg-[#796582]/8"><RotateCcw size={14} />{t("tarot.flow.chat.retryReply")}</button>
+                className="inline-flex min-h-11 items-center gap-2 rounded-full tarot-room-pill px-3"><RotateCcw size={14} />{t("tarot.flow.chat.retryReply")}</button>
             </div>}
 
           </div>
@@ -1261,14 +1265,14 @@ export function TarotHintReadingChat({
 
       <div data-keyboard-bar data-testid="tarot-reading-composer" className="relative z-20 shrink-0 bg-[var(--reading-composer)] px-3 pb-[calc(var(--hint-safe-bottom)+0.5rem)] pt-2 backdrop-blur-xl sm:px-7">
         {showLatest && <button type="button" onClick={jumpToLatest} aria-label={t("tarot.flow.chat.jumpLatest")} title={t("tarot.flow.chat.jumpLatest")}
-          className="absolute -top-14 left-1/2 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-[#7b5b91]/15 bg-[var(--reading-control)] text-[var(--reading-accent)] shadow-[0_4px_16px_rgba(68,55,77,0.12)] hover:bg-[var(--reading-hover)]"><ArrowDown size={19} /></button>}
+          className="absolute -top-14 left-1/2 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-[var(--room-border)] bg-[var(--reading-control)] text-[var(--reading-accent)] shadow-[0_6px_18px_var(--room-shadow)] hover:bg-[var(--reading-hover)]"><ArrowDown size={19} /></button>}
         <div className="mx-auto max-w-2xl">
           {(dictation.notice || voiceActive) && (
             <p role={dictation.notice ? "alert" : dictation.status === "listening" && draft.trim() ? undefined : "status"} className="mb-2 line-clamp-3 px-2 font-sans text-xs text-[var(--reading-muted)]">
               {dictation.notice || (dictation.status === "listening" && draft.trim()) || t(dictation.status === "starting" ? "tarot.flow.question.voiceStarting" : dictation.status === "processing" ? "tarot.voice.processing" : "tarot.flow.question.voiceListening")}
             </p>
           )}
-          <div className="flex items-end gap-1 rounded-[26px] border border-[#7b5b91]/16 bg-[var(--reading-input)] px-3 py-2 text-[var(--reading-accent)] shadow-[0_4px_18px_rgba(91,65,100,0.06)]"
+          <div className="flex items-end gap-1 rounded-[26px] border border-[var(--room-border)] bg-[var(--reading-input)] px-3 py-2 text-[var(--reading-accent)] shadow-[0_6px_18px_var(--room-shadow)]"
             style={{ "--voice-control": "var(--reading-control)", "--voice-accent": "var(--reading-accent)" } as CSSProperties}>
             {dictation.status !== "idle" ? <VoiceRecordingBar status={dictation.status} subscribeLevel={dictation.subscribeLevel}
               onCancel={dictation.cancel} onConfirm={() => { void dictation.confirm(); }}
@@ -1285,11 +1289,11 @@ export function TarotHintReadingChat({
               onKeyDown={onKeyDown}
               placeholder={t("tarot.flow.chat.placeholder")}
               aria-label={t("tarot.flow.chat.placeholder")}
-              className="min-h-11 min-w-11 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
+              className="min-h-11 min-w-11 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder:text-[var(--reading-muted)] placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
             />
             <button type="button" aria-label={t("tarot.voice.start")}
               disabled={chatMutation.isPending} onClick={() => { playback.stop(); void dictation.start(); }}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] transition-colors hover:bg-[#796582]/8 disabled:opacity-40">
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] transition-colors hover:bg-[var(--reading-hover)] disabled:opacity-40">
               <Mic size={19} strokeWidth={1.7} />
             </button>
             {!draft.trim() && !chatMutation.isPending && !voiceActive ? (

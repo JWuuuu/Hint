@@ -21,23 +21,23 @@ export function CrisisSupportPanel({ language, onBack }: { language: CrisisLangu
       transition={{ duration: 0.2 }}
       className="hint-app-scroll absolute inset-0 z-10 flex w-full flex-col overflow-y-auto px-5 pb-[calc(var(--hint-safe-bottom)+1.25rem)] pt-[calc(var(--hint-safe-top)+4.5rem)]"
     >
-      <div className="mx-auto w-full max-w-[26rem] rounded-[24px] border border-[#d9c7d3] bg-[#fffaf6] p-5 shadow-[0_16px_46px_rgba(102,72,105,0.10)]">
-        <h1 id="crisis-support-title" ref={heading} tabIndex={-1} className="font-serif text-[26px] leading-[1.12] text-[#332d45] outline-none">
+      <div className="mx-auto w-full max-w-[26rem] rounded-[24px] border border-[var(--room-border)] bg-[var(--room-panel)] p-5 shadow-[0_16px_46px_rgba(102,72,105,0.10)]">
+        <h1 id="crisis-support-title" ref={heading} tabIndex={-1} className="font-serif text-[26px] leading-[1.12] text-[var(--room-ink)] outline-none">
           {copy.title}
         </h1>
-        <p className="mt-4 text-[15px] leading-[1.6] text-[#3d3348]">{copy.body}</p>
+        <p className="mt-4 text-[15px] leading-[1.6] text-[var(--room-body)]">{copy.body}</p>
         <a
           href={CRISIS_HELPLINE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-[#5f4a6b] px-5 text-center text-[15px] font-bold text-white"
+          className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full tarot-room-primary px-5 text-center text-[15px] font-bold"
         >
           {copy.helplineLabel}
         </a>
         <button
           type="button"
           onClick={onBack}
-          className="mt-3 flex min-h-12 w-full items-center justify-center rounded-full border border-[#cdb9c8] px-5 text-[15px] font-bold text-[#4a3d55]"
+          className="mt-3 flex min-h-12 w-full items-center justify-center rounded-full tarot-room-pill px-5 text-[15px] font-bold"
         >
           {copy.back}
         </button>

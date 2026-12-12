@@ -169,14 +169,14 @@ export function ReadingReveal({
   }, [allRevealed, reduceMotion, selectedCards.length]);
 
   return (
-    <section data-review-background={backgroundId} className="tarot-review relative h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--hint-safe-bottom)+2rem)] pt-[calc(var(--hint-safe-top)+5.25rem)] text-center text-[var(--room-ink,#332d45)]">
+    <section data-tarot-room={backgroundId} className="tarot-review relative h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--hint-safe-bottom)+2rem)] pt-[calc(var(--hint-safe-top)+5.25rem)] text-center text-[var(--room-ink,#332d45)]">
       <div className="absolute inset-0" style={{ background: pageOverlay }} />
       <div aria-hidden className={`pointer-events-none absolute inset-0 ${starClassName}`} />
-      <div className="pointer-events-none absolute inset-x-0 top-[18%] mx-auto h-[58%] max-w-5xl rounded-full blur-3xl" style={{ background: "color-mix(in srgb, var(--hint-rose, #f0b6cf) 12%, transparent)" }} />
+      <div className="pointer-events-none absolute inset-x-0 top-[18%] mx-auto h-[58%] max-w-5xl rounded-full blur-3xl" style={{ background: "color-mix(in srgb, var(--room-accent-soft) 12%, transparent)" }} />
       <motion.div
         aria-hidden
         className="pointer-events-none absolute left-1/2 top-[45%] h-[410px] w-[410px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl"
-        style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--hint-aqua, #9dded9) 15%, transparent), transparent 60%)" }}
+        style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--room-accent) 15%, transparent), transparent 60%)" }}
         animate={{
           opacity: allRevealed || reduceMotion ? 0.32 : [0.18, 0.42, 0.18],
           scale: allRevealed || reduceMotion ? 1.02 : [0.88, 1.08, 0.88],
@@ -186,14 +186,14 @@ export function ReadingReveal({
       <motion.div
         aria-hidden
         className="pointer-events-none absolute left-1/2 top-[45%] h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full border"
-        style={{ borderColor: "color-mix(in srgb, var(--hint-gold, #dcc383) 18%, transparent)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--room-accent) 18%, transparent)" }}
         animate={{ opacity: reduceMotion ? 0.26 : [0.16, 0.46, 0.16], scale: reduceMotion ? 1 : [0.9, 1.16, 0.9] }}
         transition={{ duration: reduceMotion ? 0.01 : 6.2, repeat: reduceMotion ? 0 : Infinity, ease: "easeInOut" }}
       />
       <motion.div
         aria-hidden
         className="pointer-events-none absolute left-1/2 top-[45%] h-[180px] w-[180px] -translate-x-1/2 -translate-y-1/2 rounded-full border"
-        style={{ borderColor: "color-mix(in srgb, var(--hint-aqua, #9dded9) 15%, transparent)" }}
+        style={{ borderColor: "color-mix(in srgb, var(--room-accent) 15%, transparent)" }}
         animate={{ opacity: reduceMotion ? 0.22 : [0.12, 0.38, 0.12], scale: reduceMotion ? 1 : [1.08, 0.92, 1.08] }}
         transition={{ duration: reduceMotion ? 0.01 : 5.4, repeat: reduceMotion ? 0 : Infinity, ease: "easeInOut" }}
       />
@@ -201,21 +201,20 @@ export function ReadingReveal({
       <div className="relative z-30 mx-auto mb-7 max-w-3xl sm:mb-9">
         <h1 aria-live="polite" className="font-serif text-[30px] leading-tight text-[var(--room-ink,#332d45)]">{title}</h1>
         <p className="mt-3 font-sans text-sm text-[var(--room-body,#746276)]">{subtitle}</p>
-        <div className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-full border border-[#d8b96e]/30 bg-[var(--room-panel,#fff)]/48 px-3 py-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--room-body,#756777)] shadow-[0_8px_22px_rgba(86,62,92,0.08)] backdrop-blur-md">
-          <span className="text-[var(--room-body,#9a7442)]">
+        <div className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-full tarot-room-chip px-3 py-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--room-body,#756777)] backdrop-blur-md">
+          <span className="text-[var(--room-ink)]">
             {allRevealed
               ? t("tarot.flow.reveal.spreadRevealed")
               : autoReveal
                 ? t("tarot.flow.reveal.openingSequence")
                 : t("tarot.flow.reveal.manualReveal")}
           </span>
-          <span className="h-1 w-1 rounded-full" style={{ background: "var(--hint-aqua)" }} />
+          <span className="h-1 w-1 rounded-full" style={{ background: "var(--room-accent)" }} />
           <span>{revealedIds.length} / {selectedCards.length}</span>
         </div>
-        <div className="mx-auto mt-3 h-1 w-full max-w-[18rem] overflow-hidden rounded-full" style={{ background: "color-mix(in srgb, var(--review-accent) 18%, transparent)" }}>
+        <div className="tarot-review-track mx-auto mt-3 h-1 w-full max-w-[18rem] overflow-hidden rounded-full">
           <motion.div
-            className="h-full origin-left rounded-full"
-            style={{ background: "linear-gradient(90deg, var(--review-accent), var(--review-end))", boxShadow: "0 0 18px color-mix(in srgb, var(--review-accent) 22%, transparent)" }}
+            className="tarot-review-fill h-full origin-left rounded-full"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: revealProgress }}
             transition={{ duration: 0.45, ease: "easeOut" }}
@@ -256,7 +255,7 @@ export function ReadingReveal({
               >
                 <motion.div
                   className="pointer-events-none absolute -inset-6 rounded-[24px] blur-2xl"
-                  style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--hint-gold) 24%, transparent), color-mix(in srgb, var(--hint-aqua) 9%, transparent) 45%, transparent 72%)" }}
+                  style={{ background: "radial-gradient(circle, color-mix(in srgb, var(--room-accent) 24%, transparent), color-mix(in srgb, var(--room-accent) 9%, transparent) 45%, transparent 72%)" }}
                   animate={{
                     opacity: revealed ? 0.82 : isNextAutoCard ? [0.28, 0.7, 0.28] : 0.24,
                     scale: revealed ? 1.08 : isNextAutoCard ? [0.86, 1.04, 0.86] : 0.86,
@@ -267,7 +266,7 @@ export function ReadingReveal({
                   <motion.div
                     aria-hidden
                     className="pointer-events-none absolute -inset-3 rounded-[18px] border"
-                    style={{ borderColor: "color-mix(in srgb, var(--hint-gold) 30%, transparent)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--room-accent) 30%, transparent)" }}
                     animate={{ opacity: reduceMotion ? 0.4 : [0.22, 0.62, 0.22], scale: reduceMotion ? 1 : [0.96, 1.05, 0.96] }}
                     transition={{ duration: reduceMotion ? 0.01 : 2.4, repeat: reduceMotion ? 0 : Infinity, ease: "easeInOut" }}
                   />
@@ -276,7 +275,7 @@ export function ReadingReveal({
                   <motion.div
                     aria-hidden
                     className="pointer-events-none absolute -inset-5 rounded-[22px] border"
-                    style={{ borderColor: "color-mix(in srgb, var(--hint-aqua) 24%, transparent)" }}
+                    style={{ borderColor: "color-mix(in srgb, var(--room-accent) 24%, transparent)" }}
                     initial={{ opacity: 0.7, scale: 0.78 }}
                     animate={{ opacity: 0, scale: 1.28 }}
                     transition={{ duration: 0.7, ease: "easeOut" }}
@@ -301,7 +300,7 @@ export function ReadingReveal({
                 />
               </motion.div>
               <div aria-hidden="true" className="grid justify-items-center gap-1.5">
-                <p className="max-w-[7rem] rounded-[14px] border border-[#7b5b91]/14 bg-[var(--room-panel,#fff)]/52 px-3 py-1.5 text-center font-sans text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-[var(--room-body,#6d5d70)] text-balance shadow-[0_6px_18px_rgba(83,65,92,0.06)] [overflow-wrap:anywhere]">
+                <p className="max-w-[7rem] rounded-[14px] tarot-room-chip px-3 py-1.5 text-center font-sans text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-[var(--room-body,#6d5d70)] text-balance [overflow-wrap:anywhere]">
                   {label}
                 </p>
                 <p aria-hidden={!revealed || undefined} className="min-h-[1.25em] max-w-[7rem] text-center font-serif text-[15px] leading-tight text-[var(--room-ink,#332d45)] text-balance [overflow-wrap:anywhere]">
@@ -323,7 +322,7 @@ export function ReadingReveal({
             event.preventDefault();
             onContinue?.();
           }}
-          className="tarot-review-continue hint-tap-sparkle relative z-10 mt-10 min-h-11 rounded-full px-7 py-3.5 font-sans text-xs uppercase tracking-[0.18em] transition-[background,transform] hover:scale-[1.02]"
+          className="tarot-room-primary hint-tap-sparkle relative z-10 mt-10 min-h-11 rounded-full px-7 py-3.5 font-sans text-xs uppercase tracking-[0.18em] transition-[background,transform] hover:scale-[1.02]"
         >
           {t("tarot.flow.reveal.read")}
         </button>

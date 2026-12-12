@@ -1,6 +1,6 @@
 .tarot-spread-scroll {
-  --spread-rule: rgb(123 91 145 / 14%);
-  --spread-ink: #67556d;
+  --spread-rule: var(--room-border);
+  --spread-ink: var(--room-accent);
   top: calc(var(--hint-safe-top) + 4rem);
   padding-top: 0;
   scroll-padding-bottom: calc(var(--hint-safe-bottom) + 24px);
@@ -37,7 +37,7 @@
 
 .tarot-spread-question {
   margin-top: 16px;
-  border-left: 1px solid rgb(216 166 190 / 85%);
+  border-left: 1px solid var(--room-border);
   padding-left: 14px;
   color: var(--room-body, #6f5d72);
   font-size: 20px;
@@ -62,7 +62,7 @@
   flex: 0 0 4px;
   height: 4px;
   border-radius: 50%;
-  background: #b997c9;
+  background: var(--room-accent);
 }
 
 .tarot-spread-preview {
@@ -101,7 +101,7 @@
   border-radius: 24px;
 }
 
-.tarot-spread-stage:focus-visible { outline: 2px solid #7b5b91; outline-offset: 3px; }
+.tarot-spread-stage:focus-visible { outline: 2px solid var(--room-accent); outline-offset: 3px; }
 
 .tarot-spread-diagram {
   position: absolute;
@@ -179,7 +179,7 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border: 1px solid rgb(145 118 148 / 18%);
+  border: 1px solid var(--room-border);
   border-radius: 50%;
   background: color-mix(in srgb, var(--room-panel, #fff9f4) 58%, transparent);
   color: var(--spread-ink);
@@ -259,8 +259,8 @@
 }
 
 .tarot-spread-arrow:disabled { opacity: 0.28; box-shadow: none; }
-.tarot-spread-arrow:active:not(:disabled) { background: var(--room-panel, #f1e4ee); border-color: rgb(145 118 148 / 34%); }
-.tarot-spread-arrow:focus-visible { outline: 2px solid #7b5b91; outline-offset: 3px; }
+.tarot-spread-arrow:active:not(:disabled) { background: var(--room-panel, #f1e4ee); border-color: var(--room-accent); }
+.tarot-spread-arrow:focus-visible { outline: 2px solid var(--room-accent); outline-offset: 3px; }
 
 .tarot-spread-description {
   max-width: 296px;
@@ -306,10 +306,7 @@
   padding-inline: 48px;
   font-size: 14px;
   font-weight: 600;
-  background: #705383;
-  color: #fff9f4;
   scroll-margin-bottom: calc(var(--hint-safe-bottom) + 24px);
-  box-shadow: 0 4px 12px -4px rgb(84 61 92 / 24%), inset 0 1px 0 rgb(255 255 255 / 20%);
   transition: transform 160ms ease-out, box-shadow 160ms ease-out;
 }
 

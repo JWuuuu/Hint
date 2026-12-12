@@ -83,8 +83,8 @@ export function DeckComparison({ face, onChoose }: { face: CardFaceId; onChoose:
         return <button key={item.id} type="button" data-testid={`tarot-card-front-${item.id}`}
           onClick={() => onChoose(item.id)} aria-pressed={selected}
           className={`relative min-w-11 rounded-[18px] border p-2 text-left transition active:scale-[0.98] ${selected
-            ? "border-[#d7a85e] bg-[var(--room-panel,#fff)]/78 shadow-[0_12px_28px_rgba(121,82,93,0.14)]"
-            : "border-white/54 bg-[var(--room-panel,#fff)]/30"}`}>
+            ? "border-[var(--room-accent)] bg-[var(--room-control)] shadow-sm"
+            : "border-[var(--room-border)] bg-[var(--room-panel,#fff)]/30"}`}>
           {selected && <span aria-hidden className="absolute right-2 top-1 font-bold">✓</span>}
           <span className="flex h-[clamp(70px,12dvh,112px)] items-center justify-center">
             {src && <PreviewImage key={src} src={src} name={name} reversed={expanded && reversed} />}

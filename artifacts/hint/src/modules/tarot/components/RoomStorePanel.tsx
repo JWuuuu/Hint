@@ -51,7 +51,7 @@ function PriceQuestion({ sample }: { sample: string }) {
     <p className="mt-1 text-xs">{note}</p>
     <div className="mt-2 grid grid-cols-3 gap-2">
       {answers.map((answer, index) => <button key={answer} type="button"
-        className="min-h-11 rounded-xl border" onClick={() => choose(answer)}>{[yes, no, unsure][index]}</button>)}
+        className="min-h-11 rounded-xl border border-[var(--room-border)]" onClick={() => choose(answer)}>{[yes, no, unsure][index]}</button>)}
     </div>
     {message && <p role="status">{failed}</p>}
   </fieldset>;
@@ -76,13 +76,13 @@ export function RoomStorePanel({ store }: { store: ReturnType<typeof useRoomStor
     if (visible) recordBetaEvent("offer_view");
   }, [visible]);
   if (store.product?.owned || (!store.product && !sample)) return null;
-  return <section className="mt-4 rounded-2xl border border-white/50 p-3 text-sm text-[var(--room-ink)]">
+  return <section className="mt-4 rounded-2xl border border-[var(--room-border)] p-3 text-sm text-[var(--room-ink)]">
     <h3 className="font-serif text-lg">{title}</h3>
     <p>{description}</p>
     <div className="my-2 grid grid-cols-2 gap-3">
       {GARDEN_STYLES.map(({ id }) => <div key={id}>
         <div className="mb-1 flex h-20 items-end justify-end rounded-xl p-2" style={{ background: `var(--tarot-room-${id}-surface)` }}>
-          <span role="img" aria-label={lockedLabel[language]} className="rounded-full bg-black/60 p-1.5 text-white">
+          <span role="img" aria-label={lockedLabel[language]} className="rounded-full bg-[var(--room-control)] p-1.5 text-[var(--room-accent)]">
             <Lock size={14} aria-hidden="true" />
           </span>
         </div>
@@ -92,8 +92,8 @@ export function RoomStorePanel({ store }: { store: ReturnType<typeof useRoomStor
     {store.product ? <>
       {store.product.catalogUnavailable ? <>
         <p>{noPrice}</p>
-        <button type="button" className="min-h-11 w-full rounded-xl border" disabled={store.busy} onClick={store.refresh}>{checkPrice}</button>
-      </> : <button type="button" className="min-h-11 w-full rounded-xl border font-semibold"
+        <button type="button" className="min-h-11 w-full rounded-xl border border-[var(--room-border)]" disabled={store.busy} onClick={store.refresh}>{checkPrice}</button>
+      </> : <button type="button" className="min-h-11 w-full tarot-room-primary rounded-xl font-semibold"
         disabled={store.busy || store.notice === "pending"} onClick={store.purchase}>
         {test} · {store.product.price}
       </button>}
