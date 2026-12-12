@@ -1,6 +1,6 @@
 # iPhone visual review for the private demo
 
-**Scan App Features can merge `job/qa-sweep-1212`.** The branch starts at `22dd694`. Keep the Daily calendar rules when integrating the question field changes in `ios-layout.css`. The only change in `TarotRoomFlow.tsx` adds a class to the question suggestions. Keep the candidate’s Pick and iPad logic.
+**Scan App Features can merge `job/qa-sweep-1212`.** The branch starts at `22dd694`. Keep the Daily calendar rules when integrating the question field changes in `ios-layout.css`. The question grid uses the candidate’s existing `tarot-suggestions` class. Keep the candidate’s Pick and iPad logic.
 
 I rate the visual review **6/10 before and 8/10 after** for the demo. The starting point is the [accessibility estimate](quality-goal.md), since the old review had no separate visual sweep score. The major overlaps and broken labels have been addressed. The remaining phone and cross-branch checks are below.
 
@@ -23,7 +23,7 @@ The walkthrough covers consent, Today, Daily, Astrology, Rooms, Ask, History and
 * `0aa80b1` fits enlarged Home and Tarot Room labels, gives long prompts a full row as needed, and lets the recommendation caption wrap independently of the count. The featured History summary no longer extends past its link. Compare [before](qa-sweep/iphone-18-pro-max/largest/before/light-history.jpg) and [after](qa-sweep/iphone-18-pro-max/largest/after/light-history.jpg).
 * `a8a8f18` fits Profile Home and the [date format](qa-sweep/iphone-se/largest/after/dark-profile-edit.jpg), the [Present label](qa-sweep/iphone-18-pro-max/largest/after/light-reveal.jpg) and the [reading placeholder](qa-sweep/iphone-se/largest/after/light-reading.jpg). Typed messages keep the body scale. The centre layouts, card positions, selection flow and receipt artwork are unchanged.
 
-The 202 focused tests passed across 11 suites. TypeScript, the mobile build, iOS copy, asset matching and static release checks passed. All 768 files matched SHA-256 `4363c2aaa86437cf5020469ba630b44d0f75401f5ae898fd571f18540c21bf6a`. Vite reported a bundle size warning.
+After capture, the suggestion grid and matching selector were renamed to match the class in the candidate. The declarations and other markup did not change. The 202 focused tests passed again across 11 suites. TypeScript, the mobile build, iOS copy, asset matching and static release checks passed. All 768 files matched SHA-256 `c66aa380ccd59812477b725e2aa9a9c982d568584a833ecbf293c2194996b1f1`. Vite reported a bundle size warning.
 
 ## Findings in the matching jobs
 

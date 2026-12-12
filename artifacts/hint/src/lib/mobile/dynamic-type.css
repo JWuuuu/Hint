@@ -134,7 +134,7 @@ html[data-hint-large-text] {
   font-size: var(--hint-caption-type);
 }
 /* Leave room for the thumbnail and a full word at the current text size. */
-[data-hint-large-text] .tarot-question-scroll .tarot-question-prompts {
+[data-hint-large-text] .tarot-question-scroll .tarot-suggestions {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(7 * var(--hint-caption-type) + 56px)), 1fr));
 }
 [data-hint-large-text] .hint-tarot-room [data-pick-stage] h1 {
