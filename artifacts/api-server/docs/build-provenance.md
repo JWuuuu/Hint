@@ -14,6 +14,27 @@ Older builds can omit these headers. Neither omission nor `unknown` identifies
 a revision. Browser CORS exposure is unchanged; use operator HTTP tooling to
 inspect the headers. No generated client or JSON schema change is required.
 
+## Demo health report
+
+`GET /api/health` returns the version and the result of the same database
+probe used by `GET /api/readyz`. Both routes respond with HTTP 200 when ready.
+An unavailable response uses HTTP 503 and asks the caller to wait two seconds.
+The phone and the host can keep using the smaller readiness response.
+`GET /api/healthz` remains available without a database.
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `ready` when every migration required by this build matches its recorded digest and shutdown has not begun. Otherwise `unavailable`. |
+| `version` | The verified API artifact fingerprint from `X-Hint-Build`, or `unknown` when unverified. |
+| `migrationCount` | The number of rows actually read from the migration ledger. |
+| `expectedMigrationCount` | The number required by this build for the same comparison. |
+
+Counts are null when the comparison could not run. Zero means a successful
+read of an empty ledger. A higher applied count can occur during a rolling
+deployment. A matching count alone cannot prove readiness because a digest
+may differ. Use the version from the specific built artifact when checking
+the deployed service.
+
 ## Generation and verification
 
 The existing `node build.mjs` command first completes esbuild, then writes

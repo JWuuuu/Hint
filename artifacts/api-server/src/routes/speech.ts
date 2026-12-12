@@ -1,5 +1,7 @@
 import { Router, raw, type Request, type RequestHandler } from "express";
 import { toFile } from "openai";
+import { withProviderDeadline } from "../lib/providerCancellation.js";
+import { requestTimeout } from "../lib/requestPolicy.js";
 import * as z from "zod";
 import {
   getOpenAIClient,
@@ -40,11 +42,11 @@ const transcription: RequestHandler[] = [raw({ type: req => supportedAudio(audio
   const signal = aiRequestSignal(req);
   const prompt = language === "zh" && !traditionalChineseTag.test(tag) ? simplifiedChinesePrompt : undefined;
   try {
-    const result = await getOpenAIClient().audio.transcriptions.create({
+    const result = await withProviderDeadline(requestTimeout.provider, async signal => getOpenAIClient().audio.transcriptions.create({
       model: openaiTranscriptionModel,
       file: await toFile(req.body, `voice.${audioTypes[mime]}`, { type: mime }),
       language, response_format: "json", ...(prompt ? { prompt } : {}),
-    }, { signal: signal });
+    }, { signal }));
     // Returned as recognised. Text that matches the prompt is never removed: a person can say those words.
     if (!signal.aborted && !res.destroyed) res.set("Cache-Control", "no-store").json({ text: result.text.trim() });
   } catch (error) {
@@ -72,16 +74,18 @@ router.post("/speech", withAiLease(async (req, res) => {
     return;
   }
 
-  const speech = await getOpenAIClient().audio.speech.create({
-    model: openaiTtsModel,
-    voice: openaiTtsVoice,
-    input: parsed.data.text,
-    instructions:
-      "Speak in a calm, intimate, grounded tone. Keep the delivery warm and unhurried.",
-    response_format: "mp3",
-  }, { signal: aiRequestSignal(req) });
+  const audio = await withProviderDeadline(requestTimeout.provider, async signal => {
+    const speech = await getOpenAIClient().audio.speech.create({
+      model: openaiTtsModel,
+      voice: openaiTtsVoice,
+      input: parsed.data.text,
+      instructions:
+        "Speak in a calm, intimate, grounded tone. Keep the delivery warm and unhurried.",
+      response_format: "mp3",
+    }, { signal });
 
-  const audio = Buffer.from(await speech.arrayBuffer());
+    return Buffer.from(await speech.arrayBuffer());
+  });
 
   res
     .status(200)

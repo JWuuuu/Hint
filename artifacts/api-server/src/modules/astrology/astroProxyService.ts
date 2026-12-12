@@ -1,4 +1,5 @@
-import { providerSignal, trackProviderWork, withProviderDeadline } from "../../lib/providerCancellation";
+import { requestTimeout, retryRead } from "../../lib/requestPolicy";
+import { withProviderDeadline } from "../../lib/providerCancellation";
 import crypto from "node:crypto";
 import { compareChartPositions, SYNASTRY_POLICY } from "./synastryGeometry.js";
 import { getOpenAIClient, openaiApiKey, openaiModel } from "../../lib/openaiConfig.js";
@@ -401,7 +402,7 @@ function normalizeTransitRows(payload: unknown, date: string) {
 
 async function astrologyProviderPost(endpoint: string, payload: Record<string, unknown>) {
   // Keep the same whole-response deadline as the natal provider helper.
-  return withProviderDeadline(15_000, async signal => {
+  return withProviderDeadline(requestTimeout.astrology, async signal => {
     const response = await fetch(`${providerBaseUrl()}/${endpoint}`, {
       method: "POST",
       headers: providerHeaders(),
@@ -653,10 +654,17 @@ export async function getSynastryProxy(userProfile: AstroProfile, partnerProfile
 }
 
 async function fetchNasaApod(apiKey: string, date?: string) {
-    const params = new URLSearchParams({ api_key: apiKey, thumbs: "true" });
-    if (date) params.set("date", date);
-    const response = await fetch(`https://api.nasa.gov/planetary/apod?${params.toString()}`, { signal: providerSignal(15000) });
-    if (!response.ok) throw new Error(`NASA_${response.status}`);
+  const params = new URLSearchParams({ api_key: apiKey, thumbs: "true" });
+  if (date) params.set("date", date);
+  return withProviderDeadline(requestTimeout.astrology, signal => retryRead(signal, async () => {
+    const response = await fetch(`https://api.nasa.gov/planetary/apod?${params.toString()}`, { signal });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw Object.assign(new Error("NASA visual unavailable"), {
+        status: response.status,
+        retryAfter: response.headers.get("Retry-After"),
+      });
+    }
     const data = (await response.json()) as Record<string, unknown>;
     const mediaType = String(data.media_type ?? "image");
     const normalized = {
@@ -673,6 +681,7 @@ async function fetchNasaApod(apiKey: string, date?: string) {
       fetchedAt: new Date().toISOString(),
     };
     return normalized;
+  }));
 }
 
 export async function getNasaApodProxy(date?: string) {
@@ -689,15 +698,7 @@ export async function getNasaApodProxy(date?: string) {
     cacheSet(nasaCache, key, normalized, DAY);
     return normalized;
   } catch {
-    if (date) {
-      try {
-        const normalized = await fetchNasaApod(apiKey);
-        cacheSet(nasaCache, key, normalized, DAY);
-        return normalized;
-      } catch {
-        // Fall through to the local fallback below.
-      }
-    }
+    // Do not cache today's picture as a different day's result.
     return { source: "NASA APOD", mode: "fallback", imageUrl: null, title: "NASA visual unavailable", cached: false, fetchedAt: new Date().toISOString() };
   }
 }
@@ -716,7 +717,7 @@ export async function getAstroInterpretationProxy(input: { kind: InterpretationK
   if (!openaiApiKey) return localInterpretation(input.kind);
 
   try {
-    const response = await getOpenAIClient().chat.completions.create({
+    const response = await withProviderDeadline(requestTimeout.provider, signal => getOpenAIClient().chat.completions.create({
       model: openaiModel,
       temperature: 0.25,
       max_completion_tokens: input.kind === "reportPreview" ? 120 : 180,
@@ -737,7 +738,7 @@ export async function getAstroInterpretationProxy(input: { kind: InterpretationK
           }),
         },
       ],
-    }, { signal: providerSignal() });
+    }, { signal }));
     const fallback = localInterpretation(input.kind);
     const text = response.choices[0]?.message?.content?.trim() || ("text" in fallback && typeof fallback.text === "string" ? fallback.text : (fallback.bullets ?? []).join("\n"));
     const normalized = { mode: "live", text, cached: false, fetchedAt: new Date().toISOString() };

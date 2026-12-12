@@ -4,6 +4,8 @@
  */
 
 import { Router } from "express";
+import { withProviderDeadline } from "../lib/providerCancellation.js";
+import { requestTimeout } from "../lib/requestPolicy.js";
 import * as z from "zod";
 import { drawCards, type DrawnCard } from "../modules/tarot/logic/drawCards.js";
 import { generateTarotReading } from "../modules/tarot/ai/tarotReader.js";
@@ -104,7 +106,8 @@ router.post("/tarot/spread-recommendation", withAiLease(async (req, res) => {
   }
 
   try {
-    const recommendation = await generateSpreadRecommendation(parsed.data.question, aiRequestSignal(req));
+    const recommendation = await withProviderDeadline(requestTimeout.provider,
+      signal => generateSpreadRecommendation(parsed.data.question, signal));
     res.json({ ...recommendation, source: "api" });
   } catch (err) {
     if (aiRequestSignal(req).aborted) return;
@@ -134,14 +137,14 @@ router.post("/tarot/reading", withAiLease(async (req, res) => {
   let emotionalQuote: string;
 
   try {
-    ({ interpretation, emotionalQuote } = await generateTarotReading({
+    ({ interpretation, emotionalQuote } = await withProviderDeadline(requestTimeout.provider, signal => generateTarotReading({
       question,
       emotionalContext,
       drawnCards,
       spreadType,
       spreadHistory,
-      signal: aiRequestSignal(req),
-    }));
+      signal,
+    })));
   } catch (err) {
     if (aiRequestSignal(req).aborted) return;
     logger.error({ err }, "Failed to generate tarot reading");
@@ -290,7 +293,7 @@ router.post("/tarot/structured-reading", withAiLease(async (req, res) => {
   const signal = aiRequestSignal(req);
 
   try {
-    const reading = await generateStructuredTarotReading({
+    const reading = await withProviderDeadline(requestTimeout.tarotReading, signal => generateStructuredTarotReading({
       question: data.question,
       emotionalContext: data.emotionalContext,
       drawnCards,
@@ -300,7 +303,7 @@ router.post("/tarot/structured-reading", withAiLease(async (req, res) => {
       originalReading: data.originalReading,
       additionalContext: data.additionalContext,
       spreadHistory: data.spreadHistory,
-    });
+    }));
     if (!res.destroyed) res.json({ ...reading, source: "api" });
   } catch (err) {
     if (signal.aborted || res.destroyed) return;
@@ -434,7 +437,7 @@ router.post("/tarot/chat", withAiLease(async (req, res) => {
   const signal = aiRequestSignal(req);
 
   try {
-    message = await generateTarotChatReply({
+    message = await withProviderDeadline(requestTimeout.tarotChat, signal => generateTarotChatReply({
       originalQuestion: data.originalQuestion,
       territory: data.territory,
       emotionalContext: data.emotionalContext,
@@ -445,7 +448,7 @@ router.post("/tarot/chat", withAiLease(async (req, res) => {
       followUp: data.followUp,
       spreadHistory: data.spreadHistory,
       signal,
-    });
+    }));
   } catch (err) {
     if (signal.aborted || res.destroyed) return;
     logger.error({ err }, "Failed to generate tarot chat reply");

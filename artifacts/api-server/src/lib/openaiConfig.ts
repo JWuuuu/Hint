@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { requestTimeout } from "./requestPolicy";
 
 export const openaiApiKey =
   process.env.AI_INTEGRATIONS_OPENAI_API_KEY ?? process.env.OPENAI_API_KEY;
@@ -36,8 +37,9 @@ export function getOpenAIClient(): OpenAI {
   openaiClient ??= new OpenAI({
     apiKey: requireOpenAIKey(),
     baseURL: openaiBaseURL,
+    // Calls can already be billed if the reply is lost. The user controls resends.
     maxRetries: 0,
-    timeout: 20_000,
+    timeout: requestTimeout.provider,
   });
 
   return openaiClient;

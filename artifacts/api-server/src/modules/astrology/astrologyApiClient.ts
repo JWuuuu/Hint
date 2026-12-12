@@ -1,3 +1,4 @@
+import { requestTimeout } from "../../lib/requestPolicy";
 import { withProviderDeadline } from "../../lib/providerCancellation";
 import crypto from "node:crypto";
 
@@ -544,7 +545,7 @@ function providerHeaders(config: ReturnType<typeof providerConfig>) {
 
 async function providerPost(endpoint: string, payload: Record<string, unknown>) {
   // One 15-second budget covers headers AND body, below the 120-second client backstop.
-  return withProviderDeadline(15_000, async signal => {
+  return withProviderDeadline(requestTimeout.astrology, async signal => {
     const config = providerConfig();
     const response = await fetch(`${config.baseUrl}/${endpoint.replace(/^\/+/, "")}`, {
       method: "POST",

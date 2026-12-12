@@ -49,8 +49,11 @@ it("passes cancellation through astrology's OpenAI interpretation adapter", asyn
     signal.addEventListener("abort", () => reject(signal.reason), { once: true }); started(signal);
   }));
   const work = withProviderSignal(controller, () => getAstroInterpretationProxy({ kind: "transit", data: { test: "cancel" } }));
-  const signal = await began; expect(signal).toBe(controller.signal);
-  controller.abort(); await work; expect(signal.aborted).toBe(true);
+  const signal = await began;
+  expect(signal.aborted).toBe(false);
+  controller.abort(); await work;
+  expect(signal.aborted).toBe(true);
+  expect(signal.reason).toBe(controller.signal.reason);
 });
 
 it("retains the provider timeout as well as request cancellation", async () => {
