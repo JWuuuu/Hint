@@ -1,3 +1,4 @@
+import { usesContentSizing } from "../../../../lib/mobile/iosKeyboard";
 import {
   useState,
   useRef,
@@ -51,7 +52,7 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
 
     useEffect(() => {
       const ta = taRef.current;
-      if (!ta) return;
+      if (!ta || usesContentSizing()) return;
       ta.style.height = "auto";
       ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
     }, [text]);
@@ -64,7 +65,7 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
     };
 
     const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         submit();
       }
@@ -73,7 +74,7 @@ export const FollowUpInput = forwardRef<FollowUpInputHandle, Props>(
     const canSend = text.trim().length > 0 && !isThinking && !disabled && !voiceActive;
 
     return (
-      <div className="relative shrink-0 px-5 pb-[calc(var(--hint-safe-bottom)+1rem)] pt-3">
+      <div data-keyboard-bar className="relative shrink-0 px-5 pb-[calc(var(--hint-safe-bottom)+1rem)] pt-3">
         {(dictation.notice || voiceActive) && <p role={dictation.notice ? "alert" : heardWords ? undefined : "status"} className="relative z-10 mb-2 line-clamp-3 text-xs" style={{ color: IVORY.body }}>
           {dictation.notice || heardWords || t(voiceStatusKey)}
         </p>}

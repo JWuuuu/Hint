@@ -54,7 +54,7 @@ export function ChatMessage({ message, speech }: Props) {
             </p>
           </>
         )}
-        <p
+        <p data-reading-text
           className={
             isUser
               ? "font-sans text-[15px] leading-relaxed whitespace-pre-wrap"

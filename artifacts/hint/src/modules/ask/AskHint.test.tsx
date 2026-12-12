@@ -53,6 +53,20 @@ it("opens an empty invitation at the top and returns there after a conversation 
   expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "auto" });
 });
 
+it("keeps the iOS invitation in place when the typing bar gets focus", () => {
+  document.documentElement.dataset.hintPlatform = "ios";
+  try {
+    render(<AskHint />);
+    const guide = screen.getByTestId("guide-context");
+    expect(guide.closest("header")).toBeNull();
+    fireEvent.focus(screen.getByRole("textbox"));
+    expect(screen.getByTestId("guide-context")).toBe(guide);
+    expect(JSON.parse(guide.textContent!)).toMatchObject({ keyboardOpen: true });
+  } finally {
+    delete document.documentElement.dataset.hintPlatform;
+  }
+});
+
 it("keeps new conversation activity at the bottom without smooth scrolling when motion is reduced", () => {
   state.reduced = true;
   state.chat.isThinking = true;

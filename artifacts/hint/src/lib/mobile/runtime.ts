@@ -1,3 +1,4 @@
+import { followKeyboard } from "./iosKeyboard";
 import { configureAbortCompatibility } from "./abortCompatibility";
 
 type CapacitorGlobal = {
@@ -54,6 +55,15 @@ export function configureMobileRuntime() {
   root.dataset.hintPlatform = getMobilePlatform();
   root.dataset.hintNative = isNativeShell() ? "true" : "false";
   if (isNativeShell()) lockNativeViewportScale();
+  if (isNativeShell() && root.dataset.hintPlatform === "ios") {
+    // The keyboard covers the WebView. A shrinking visual viewport must not
+    // also move the header, backdrop or navigation.
+    const syncHeight = () => root.style.setProperty("--hint-vh", `${window.innerHeight * 0.01}px`);
+    followKeyboard();
+    syncHeight();
+    window.addEventListener("resize", syncHeight, { passive: true });
+    return;
+  }
   syncViewport();
 
   window.addEventListener("resize", syncViewport, { passive: true });

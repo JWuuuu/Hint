@@ -111,3 +111,12 @@ it("keeps plain Send for rooms that have no spoken conversation", () => {
   expect(screen.queryByRole("button", { name: "tarot.chatVoice.open" })).toBeNull();
   expect(screen.getByRole("button", { name: "common.send" })).toBeTruthy();
 });
+
+it("keeps Enter for the keyboard while composing Chinese, then sends once", () => {
+  render(<Composer initial="明天" />);
+  fireEvent.keyDown(field(), { key: "Enter", isComposing: true });
+  fireEvent.keyDown(field(), { key: "Enter", keyCode: 229 });
+  expect(onSend).not.toHaveBeenCalled();
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(onSend).toHaveBeenCalledExactlyOnceWith("明天");
+});

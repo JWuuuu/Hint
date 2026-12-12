@@ -7,14 +7,15 @@
     "androidScheme": "https"
   },
   "ios": {
-    "contentInset": "never"
+    "contentInset": "never",
+    "scrollEnabled": false
   },
   "android": {
     "allowMixedContent": false
   },
   "plugins": {
     "Keyboard": {
-      "resize": "native",
+      "resize": "none",
       "resizeOnFullScreen": true
     }
   },

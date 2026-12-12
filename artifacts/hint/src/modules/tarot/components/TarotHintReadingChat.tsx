@@ -1,3 +1,4 @@
+import { usesContentSizing } from "../../../lib/mobile/iosKeyboard";
 import { TarotVoiceConversation } from "./TarotVoiceConversation";
 import { VoiceRecordingBar } from "../../../components/voice/VoiceRecordingBar";
 import { HintGuideSlot } from "../../../components/mascot/HintGuide";
@@ -603,7 +604,7 @@ function CardDetailPreview({
               ) : null}
             </div>
           </div>
-          <p className="mt-2 max-h-[76px] overflow-y-auto font-sans text-[12.5px] leading-5 text-[#44374d]">
+          <p data-reading-text className="mt-2 max-h-[76px] overflow-y-auto font-sans text-[12.5px] leading-5 text-[#44374d]">
             {interpretation.meaning}
           </p>
         </div>
@@ -688,7 +689,7 @@ export function TarotHintReadingChat({
   }, [showDeepReading, reduceMotion]);
   useEffect(() => {
     const input = inputRef.current;
-    if (!input) return;
+    if (!input || usesContentSizing()) return;
     input.style.height = "auto";
     input.style.height = `${Math.min(128, Math.max(44, input.scrollHeight))}px`;
   }, [draft]);
@@ -1177,7 +1178,7 @@ export function TarotHintReadingChat({
         </DropdownMenu>
       </header>
 
-      <div ref={scrollRef} onScroll={(event) => {
+      <div data-reading-text ref={scrollRef} onScroll={(event) => {
         const feed = event.currentTarget;
         followingConversation.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 96;
         setShowLatest(messages.length > 0 && !followingConversation.current);
@@ -1339,7 +1340,7 @@ export function TarotHintReadingChat({
         </div>
       </div>
 
-      <div data-testid="tarot-reading-composer" className="relative z-20 shrink-0 bg-[var(--reading-composer)] px-3 pb-[calc(var(--hint-safe-bottom)+0.5rem)] pt-2 backdrop-blur-xl sm:px-7">
+      <div data-keyboard-bar data-testid="tarot-reading-composer" className="relative z-20 shrink-0 bg-[var(--reading-composer)] px-3 pb-[calc(var(--hint-safe-bottom)+0.5rem)] pt-2 backdrop-blur-xl sm:px-7">
         {showLatest && <button type="button" onClick={jumpToLatest} aria-label={t("tarot.flow.chat.jumpLatest")} title={t("tarot.flow.chat.jumpLatest")}
           className="absolute -top-14 left-1/2 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-[#7b5b91]/15 bg-[var(--reading-control)] text-[var(--reading-accent)] shadow-[0_4px_16px_rgba(68,55,77,0.12)] hover:bg-[var(--reading-hover)]"><ArrowDown size={19} /></button>}
         <div className="mx-auto max-w-2xl">

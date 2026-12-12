@@ -90,3 +90,52 @@
     top: calc(var(--hint-safe-top) + 16px);
   }
 }
+
+/* Safari can size a multiline draft without a write/read/write on each key. */
+@supports (field-sizing: content) {
+  [data-hint-platform="ios"] [data-keyboard-bar] textarea {
+    field-sizing: content;
+    max-height: 128px;
+  }
+  [data-hint-platform="ios"] [data-keyboard-bar="question"] textarea { max-height: calc(5lh + 1.5rem); }
+}
+
+/* The dock and home indicator are already behind a docked keyboard. Keep
+   headers stationary and give the thread the space above its composer. */
+[data-hint-platform="ios"][data-hint-keyboard="open"] [data-keyboard-bar] {
+  margin-bottom: var(--hint-keyboard-inset);
+  padding-bottom: 4px;
+}
+[data-hint-platform="ios"][data-hint-keyboard="open"] .tarot-question-scroll {
+  bottom: var(--hint-keyboard-inset);
+}
+[data-hint-platform="ios"][data-hint-keyboard="open"] [data-app-tabbar] { visibility: hidden; }
+[data-hint-platform="ios"] [data-keyboard-scroll] {
+  padding-bottom: calc(var(--hint-keyboard-inset) + 12px);
+}
+
+/* WebKit inherits selection and callout separately. Keep the surfaces between
+   paragraphs inert, including the empty space around a reading. */
+[data-hint-platform="ios"] body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-hint-platform="ios"] :where(
+  input, textarea, [contenteditable="true"], p[data-reading-text],
+  [data-reading-text] :is(p, h3),
+  .hr-detail :is(p, dd), .hint-report-summary, .hint-report-method,
+  :is(.astro-letter, .astro-letter-detail, .astro-guide-stack, .receipt-reading) :is(p, h2, h3)
+) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+[data-hint-platform="ios"] :is(button, [role="button"], a, summary, img, canvas, svg, .hint-guide-slot, .hint-guide-overlay),
+[data-hint-platform="ios"] :is(button, [role="button"], a, summary) * {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

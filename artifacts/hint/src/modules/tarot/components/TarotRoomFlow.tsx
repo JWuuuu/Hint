@@ -1,3 +1,4 @@
+import { usesContentSizing } from "../../../lib/mobile/iosKeyboard";
 import { recordBetaEvent } from "../../../lib/betaReport";
 import { useRoomStore } from "../logic/useRoomStore";
 import { DeckComparison } from "./DeckComparison";
@@ -1392,7 +1393,7 @@ function QuestionStep({
   // Grow the question box with its text up to five lines, then scroll, like the Ask composer.
   useEffect(() => {
     const field = questionFieldRef.current;
-    if (!field) return;
+    if (!field || usesContentSizing()) return;
     const style = getComputedStyle(field);
     const fiveLines = parseFloat(style.lineHeight) * 5 + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
     field.style.height = "auto";
@@ -1501,7 +1502,7 @@ function QuestionStep({
 
   return (
     <>
-      <StepShell composing={typing}>
+      <StepShell composing={typing} className="tarot-question-scroll">
         <div className="pb-[calc(var(--hint-safe-bottom)+7.5rem)]">
           <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[var(--room-muted,#9c7d92)]">
             {t("tarot.flow.question.eyebrow")}
@@ -1596,7 +1597,7 @@ function QuestionStep({
         </div>
       </StepShell>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
+      <div data-keyboard-bar="question" className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
         <div className="mx-auto flex max-w-[520px] flex-wrap items-end justify-end gap-2 rounded-[28px] border border-white/68 bg-[var(--room-panel,#fff)]/76 p-2 shadow-[0_18px_54px_rgba(83,61,93,0.20)] backdrop-blur-xl">
           {tooLong && <p id="tarot-question-length" role="status" className="w-full px-3 pt-1 text-sm text-[var(--room-ink,#382f45)]">{roomResumeText(language, "shortenQuestion")}</p>}
           <textarea
