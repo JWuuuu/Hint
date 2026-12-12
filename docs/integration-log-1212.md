@@ -70,3 +70,24 @@ These results measure unsigned build output. The size proposal is outside the ca
 * Four handoffs arrived. Models, db and size have no pairwise merge conflicts in Git tree checks. No job has met the all-tests requirement. No job was merged. Both analytics options and return require separate owner approval.
 * Share, phone and return were still at `a099422` without handoff files. Recheck their job tips, review any new commits and test against the current candidate before merging.
 * The remote candidate still did not appear in GitHub branch search. Do not assume that a local snapshot exists on origin. No changes to main or live systems.
+
+## Private iPhone demo integration
+
+Integrate committed job handoffs only. Review each diff against the current candidate, including any commits inherited from held jobs. Run the app and backend tests after each merge, sync iOS and record the outcome here. Keep the candidate local. No feature work, browser use, push or deployment.
+
+* Hold both analytics alternatives and return for Jack's explicit approval.
+* Hold models for Jack's live comparison.
+* Hold db until the latest run in `hint-db/.cache/postgres-run.log` shows all 62 PostgreSQL tests passed, zero skipped and a successful restore.
+* Watch share, phone and the b1 through b9 jobs for their own handoffs. An inherited handoff from an earlier merge does not qualify.
+
+### 10:13 · Merged size
+
+Jack explicitly requested immediate integration of `job/size-1212` at `cc78b8d`. Merge `322dd36` has parents `cad43f4` and `cc78b8d`. No conflicts. The diff contains no backend changes. The two earlier local backup bundles restored into an independent bare repository through `cad43f4` and passed the Git connectivity check. They predate this merge.
+
+| Check on the merged candidate | Result |
+| --- | --- |
+| App | All 2,205 tests across 201 files and 39 script tests passed. Library build, app and API type checks, launch intro and iOS source preflight passed. |
+| Standard API | 10 files failed to listen on 127.0.0.1 under EPERM. Vitest reported 179 passed, 1 timeout failure, 171 skipped and 10 errors. The build identity suite reported 1 pass and 7 failures including the parent suite under the same restriction. |
+| Supplementary backend tests | 289 API tests passed with in-process HTTP. All 8 build identity checks passed over the in-process and IPC transport. All 8 offline DB checks passed. The 62 isolated PostgreSQL cases were skipped. The normal backend suite is still blocked. |
+| iOS sync | Mobile build, Capacitor iOS sync with five plugins and all 763 asset comparisons passed. Digest `79b28281bec7ad4fd26409884ae64c2dc005539b3a863db095206b186b45fadf`. Sync expanded symlinks to machine-specific plugin paths. Verified all five locations were identical and kept the tracked relative paths. |
+| Native build | Standard App scheme resolution stopped at sandbox_apply. Separate unsigned arm64 builds with the cached frameworks and compiled plugins passed for families 1 and 2. Debug measured 125,727,361 bytes and Release 125,385,949 bytes, down 53.7% from the earlier Release. Both matched all 763 assets. Signing and running on a device remain unverified. |
