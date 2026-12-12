@@ -271,18 +271,22 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
               The stage may shrink to the body height so the transcript keeps a bounded scroll box;
               the mascot is capped by a share of the body height (cqh) as well as its width. */}
           <div className="my-auto flex min-h-0 w-full flex-col items-center gap-3">
-          <HintGuideSlot context={voiceGuideContext(displayPhase, playback.status)} priority={100}
-            className={`aspect-square shrink-0 ${showTranscript ? "w-[min(100%,10rem,27cqh)]" : "w-[min(100%,18rem,55cqh)]"}`} fallback={<div aria-hidden="true" data-testid="tarot-voice-orb" data-phase={displayPhase} data-reduced-motion={reducedMotion}
-            className={`hint-voice-orb relative grid aspect-square w-full shrink-0 place-items-center rounded-full text-[#796582] shadow-[0_20px_70px_rgba(121,101,130,0.15)] ${showTranscript ? "max-w-28" : "max-w-40"}`}>
-            <span className="hint-voice-ring absolute -inset-3 rounded-full border border-[#b997c9]/35" />
-            {canResume ? <MicOff size={36} strokeWidth={1.4} /> : <span className="hint-voice-bars flex h-12 items-center gap-[5px]">
-              {[0, 1, 2, 3, 4].map(bar => <i key={bar} className="block w-[5px] rounded-full bg-[#796582]" />)}
-            </span>}
-          </div>} />
-          <div className="tarot-reading-copy shrink-0 space-y-1.5 text-center">
+          {/* The guide draws in a separate layer. Clip its glide to this slot
+              when a pause or an error opens the transcript underneath. */}
+          <div className={`hint-voice-guide relative flex aspect-square shrink-0 items-center justify-center overflow-hidden ${showTranscript ? "w-[min(100%,10rem,27cqh)]" : "w-[min(100%,18rem,55cqh)]"}`}>
+            <HintGuideSlot context={voiceGuideContext(displayPhase, playback.status)} priority={100}
+              className="aspect-square w-full shrink-0" fallback={<div aria-hidden="true" data-testid="tarot-voice-orb" data-phase={displayPhase} data-reduced-motion={reducedMotion}
+              className={`hint-voice-orb relative grid aspect-square w-full shrink-0 place-items-center rounded-full text-[#796582] shadow-[0_20px_70px_rgba(121,101,130,0.15)] ${showTranscript ? "max-w-28" : "max-w-40"}`}>
+              <span className="hint-voice-ring absolute -inset-3 rounded-full border border-[#b997c9]/35" />
+              {canResume ? <MicOff size={36} strokeWidth={1.4} /> : <span className="hint-voice-bars flex h-12 items-center gap-[5px]">
+                {[0, 1, 2, 3, 4].map(bar => <i key={bar} className="block w-[5px] rounded-full bg-[#796582]" />)}
+              </span>}
+            </div>} />
+          </div>
+          <div className="tarot-reading-copy hint-voice-status shrink-0 space-y-1.5 text-center">
             <p role="status" className="font-sans text-[22px] font-semibold">{t(phase === "preparing" ? "tarot.voice.processing" : `tarot.chatVoice.${displayPhase}`)}</p>
             {notice ? <p role="alert" className="max-w-xs font-sans text-sm leading-5 text-[var(--reading-error)]">{notice}</p>
-              : phase !== "preparing" && <p className="max-w-xs font-sans text-sm leading-5 text-[var(--reading-muted)]">{t(`tarot.chatVoice.${displayPhase}Hint`)}</p>}
+              : !showTranscript && phase !== "preparing" && <p className="max-w-xs font-sans text-sm leading-5 text-[var(--reading-muted)]">{t(`tarot.chatVoice.${displayPhase}Hint`)}</p>}
           </div>
           {listening && <div className="w-52 max-w-full shrink-0 text-[var(--reading-accent)]">
             <VoiceWave status={phase === "listening" ? "listening" : "starting"} subscribeLevel={subscribeLevel} label={t(`tarot.chatVoice.${displayPhase}`)} />

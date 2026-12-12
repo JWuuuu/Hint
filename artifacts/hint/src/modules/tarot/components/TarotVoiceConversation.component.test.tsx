@@ -149,6 +149,20 @@ it("lets the user show and hide the transcript without stopping listening", asyn
   expect(callbacks[0].signal?.aborted).toBe(false);
 });
 
+it("gives a paused draft the space used by instructions and keeps Resume and End available", async () => {
+  render(<TarotVoiceConversation onSend={vi.fn()} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => callbacks[0].onTranscript("When I think about"));
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.pause" }));
+  expect(screen.getByRole("status").textContent).toBe("tarot.chatVoice.paused");
+  expect(screen.queryByText("tarot.chatVoice.pausedHint")).toBeNull();
+  expect(screen.getByRole("region").textContent).toContain("When I think about");
+  expect(screen.getByRole("button", { name: "tarot.chatVoice.resume" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "tarot.chatVoice.end" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.hideTranscript" }));
+  expect(screen.getByText("tarot.chatVoice.pausedHint")).toBeTruthy();
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
 it("shows connecting, listening, thinking, audio preparation, speaking, and paused states accurately", async () => {
   recognition.start.mockImplementation(async (options: HintSpeechOptions) => {
     callbacks.push(options); return { stop: vi.fn(async () => undefined), cancel };
