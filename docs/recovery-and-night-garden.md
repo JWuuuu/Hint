@@ -19,7 +19,7 @@ A reader who loses the original phone before activating a code cannot recover th
 
 Run the **Hint-Local-Store** Debug scheme with `NightGarden.storekit` in Xcode. The simulated one-time price is US$1.99. Keep the six original backgrounds and all existing reading features free.
 
-1. In the Tarot room, cancel a purchase and verify that Wisteria and Lotus Pond stay locked. Repeat with a pending transaction.
+1. In the Tarot room, cancel a purchase and verify that Wisteria and Lotus Pond stay locked. Repeat with a pending transaction. Close the room while the sheet is open, reopen it, then relaunch the app. Check that the purchase button stays disabled and an empty restore does not unlock either design. The local test stores only a pending timestamp. After 24 hours the next status check allows a manual retry if no ownership is confirmed.
 2. Approve the simulated purchase and verify both backgrounds in light and dark mode. Relaunch, restore purchases and check that the backgrounds remain available.
 3. Revoke the test transaction and check that a new reading falls back to a free background. Verify a normal release build has no purchase controls.
 
