@@ -245,3 +245,23 @@ it("starts cleanly after an error and leaves the earlier draft as it was", async
   expect(onComplete).toHaveBeenCalledExactlyOnceWith("关于今天： 我该怎么办？");
   expect(onDraft).not.toHaveBeenCalledWith(expect.stringContaining("旧的话"));
 });
+
+it("does not leave Confirm locked when a pause interrupts final processing", async () => {
+  let finishOld!: () => void;
+  speech.start.mockImplementationOnce(async (options: HintSpeechOptions) => {
+    callbacks = options;
+    return { cancel: vi.fn(), stop: () => new Promise<void>(done => { finishOld = done; }) };
+  });
+  const view = setup();
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("stale"); });
+  let pending!: Promise<void>;
+  act(() => { pending = view.result.current.confirm(); });
+  act(() => callbacks.onError("interrupted"));
+  await act(async () => view.result.current.start());
+  act(() => { callbacks.onStart?.(); callbacks.onTranscript("next"); });
+  await act(async () => view.result.current.confirm());
+  expect(view.onComplete).toHaveBeenCalledExactlyOnceWith("next");
+  await act(async () => { finishOld(); await pending; });
+  expect(view.onComplete).toHaveBeenCalledOnce();
+});

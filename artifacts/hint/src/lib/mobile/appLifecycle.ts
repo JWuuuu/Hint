@@ -4,18 +4,21 @@ export type NativeAppStateListener = (isActive: boolean) => void;
 
 export async function addNativeAppStateListener(
   listener: NativeAppStateListener,
-  { emitCurrentState = false }: { emitCurrentState?: boolean } = {},
+  { emitCurrentState = false, backgroundOnly = false }: { emitCurrentState?: boolean; backgroundOnly?: boolean } = {},
 ): Promise<() => Promise<void>> {
   if (!isNativeShell()) return async () => undefined;
 
   const { App } = await import("@capacitor/app");
   let stateChanged = false;
   let removed = false;
-  const handle = await App.addListener("appStateChange", ({ isActive }) => {
+  const changed = (isActive: boolean) => {
     stateChanged = true;
-    if (removed) return;
-    listener(isActive);
-  });
+    if (!removed) listener(isActive);
+  };
+  // A permission prompt temporarily resigns active without leaving the app.
+  const handle = backgroundOnly
+    ? await App.addListener("pause", () => changed(false))
+    : await App.addListener("appStateChange", ({ isActive }) => changed(isActive));
   if (emitCurrentState) {
     let expired = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;

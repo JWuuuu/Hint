@@ -27,6 +27,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// A kept-open session listens through pauses: when iOS ends a recognition task
     /// by itself, a fresh task takes over and the words so far are carried forward.
     private var keepListening = false
+    private var conversation = false
     private var committedTranscript = ""
     private var segmentTranscript = ""
     private var taskRestarts: [Date] = []
@@ -67,7 +68,9 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc public func available(_ call: CAPPluginCall) {
         let locale = call.getString("language") ?? Locale.current.identifier
         let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale))
-        call.resolve(["available": recognizer?.isAvailable == true])
+        let speech = SFSpeechRecognizer.authorizationStatus()
+        let denied = speech == .denied || speech == .restricted || AVAudioSession.sharedInstance().recordPermission == .denied
+        call.resolve(["available": recognizer?.isAvailable == true, "permissionDenied": denied])
     }
 
     @objc override public func requestPermissions(_ call: CAPPluginCall) {
@@ -147,6 +150,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         activeRecognitionId = recognitionId
         activeClientSessionId = sessionId
         keepListening = call.getBool("keepListening") ?? false
+        conversation = call.getBool("conversation") ?? false
         committedTranscript = ""
         segmentTranscript = ""
         taskRestarts = []
@@ -193,6 +197,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
     private func beginRecognitionTask(recognizer: SFSpeechRecognizer, recognitionId: UUID, sessionId: String) {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
+        if #available(iOS 16, *), conversation { request.addsPunctuation = true }
         recognitionRequest = request
         tapLock.lock()
         tapRequest = request
@@ -203,7 +208,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
                 // A task that was replaced can still report; only the current one counts.
                 guard let self, self.activeRecognitionId == recognitionId, self.recognitionRequest === request else { return }
                 guard UIApplication.shared.applicationState == .active else {
-                    self.stopRecognition(notify: true)
+                    self.stopRecognition(notify: true, interrupted: true)
                     return
                 }
                 let stopRequested = self.gracefulStopTimeout != nil
@@ -212,13 +217,20 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
                 let taskEnded = result?.isFinal == true || error != nil
                 let carriesOn = taskEnded && self.keepListening && !stopRequested
                     && self.audioEngine.isRunning && recognizer.isAvailable && self.allowsTaskRestart()
+                // A call can end the audio engine before iOS delivers the interruption.
+                // Only an intentional Stop may finalize a kept-open turn.
+                let interrupted = taskEnded && self.keepListening && !stopRequested && !carriesOn
                 let transcript = Self.joined(self.committedTranscript, self.segmentTranscript)
                 if !transcript.isEmpty, !heard.isEmpty || taskEnded {
                     self.notifyListeners("partialResults", data: [
                         "matches": [transcript],
-                        "isFinal": (result?.isFinal ?? false) && !carriesOn,
+                        "isFinal": (result?.isFinal ?? false) && !carriesOn && !interrupted,
                         "sessionId": sessionId
                     ])
+                }
+                if interrupted {
+                    self.stopRecognition(notify: true, interrupted: true)
+                    return
                 }
                 if carriesOn {
                     self.committedTranscript = transcript
@@ -331,7 +343,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
                   self.audioEngine.isRunning || self.recognitionTask != nil else {
                 return
             }
-            self.stopRecognition(notify: true)
+            self.stopRecognition(notify: true, interrupted: true)
         }
     }
 
@@ -370,7 +382,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func stopRecognition(notify: Bool, cancelTask: Bool = true) {
+    private func stopRecognition(notify: Bool, cancelTask: Bool = true, interrupted: Bool = false) {
         // A cancelled task can report results after the next recording has started.
         let sessionId = activeClientSessionId
         activeRecognitionId = nil
@@ -389,7 +401,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         segmentTranscript = ""
         taskRestarts = []
         if notify, let sessionId {
-            notifyListeners("listeningState", data: ["status": "stopped", "sessionId": sessionId])
+            notifyListeners("listeningState", data: ["status": interrupted ? "interrupted" : "stopped", "sessionId": sessionId])
         }
     }
 

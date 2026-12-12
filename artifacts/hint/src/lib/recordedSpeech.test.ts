@@ -301,3 +301,20 @@ it("drops a Chinese transcript that arrives after the person cancelled", async (
   resolve(new Response(JSON.stringify({ text: "今天的天空很蓝。" }))); await pending;
   expect(options.onTranscript).not.toHaveBeenCalled(); expect(options.onError).not.toHaveBeenCalled();
 });
+
+it("waits through a brief pause and transcribes a conversational recording once", async () => {
+  const sound = meter();
+  const options = callbacks();
+  await startRecordedSpeech({ ...options, keepListening: true, conversation: true });
+  sound.rms = 0.1;
+  await vi.advanceTimersByTimeAsync(500);
+  sound.rms = 0;
+  await vi.advanceTimersByTimeAsync(2_500);
+  expect(recording.state).toBe("recording");
+  sound.rms = 0.1;
+  await vi.advanceTimersByTimeAsync(500);
+  sound.rms = 0;
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(options.onTranscript).toHaveBeenCalledExactlyOnceWith("An actual transcript");
+  expect(options.onEnd).toHaveBeenCalledOnce();
+});

@@ -129,6 +129,26 @@
   outline: 2px solid #796582;
   outline-offset: 3px;
 }
+/* Keep the guide at a stable size while the transcript opens. Status and
+   directions use the control scale. The conversation keeps the full body size. */
+[data-hint-large-text] [data-voice-conversation] .hint-voice-guide {
+  width: clamp(56px, 19cqh, 9rem);
+}
+[data-hint-large-text] [data-voice-conversation] .hint-voice-status p {
+  font-size: var(--hint-caption-type) !important;
+  line-height: 1.3 !important;
+}
+[data-hint-large-text] [data-voice-conversation] .hint-voice-status [role="status"] {
+  font-size: var(--hint-control-type) !important;
+}
+[data-hint-large-text] #tarot-voice-transcript {
+  padding: .5rem .75rem;
+  min-height: min(9rem, 42cqh);
+}
+[data-hint-large-text] #tarot-voice-transcript .font-semibold {
+  font-size: var(--hint-caption-type);
+  line-height: 1.3;
+}
 .hint-voice-orb { background: radial-gradient(circle at 32% 28%, #fffaf3 0%, #e7d8ec 44%, #c1a8cd 76%, #d8b96e 100%); }
 .hint-voice-bars i { height: 12px; }
 .hint-voice-bars i:nth-child(2), .hint-voice-bars i:nth-child(4) { height: 24px; animation-delay: -.2s; }

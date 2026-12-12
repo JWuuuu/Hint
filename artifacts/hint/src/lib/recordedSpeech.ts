@@ -1,7 +1,7 @@
 import { apiFetch, apiUrl } from "./api";
 import type { HintSpeechOptions, HintSpeechSession } from "./speechRecognition";
 import { levelFromRms } from "./voiceLevel";
-import { LISTENING_LIMIT_MS, SILENCE_LIMIT_MS } from "./speechLimits";
+import { LISTENING_LIMIT_MS, SENTENCE_PAUSE_MS, SILENCE_LIMIT_MS } from "./speechLimits";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 type SpeechFailure = Parameters<HintSpeechOptions["onError"]>[0];
@@ -144,7 +144,10 @@ export async function startRecordedSpeech(options: HintSpeechOptions): Promise<H
         const rms = Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
         options.onLevel?.(levelFromRms(rms));
         if (rms > .015) { heardSpeech = true; lastSound = Date.now(); }
-        if (options.keepListening) {
+        // The recording fallback has no transcript until upload, only a sound meter.
+        if (options.conversation && heardSpeech && Date.now() - lastSound >= SENTENCE_PAUSE_MS) {
+          void stop();
+        } else if (options.keepListening) {
           if (Date.now() - lastSound >= SILENCE_LIMIT_MS) {
             if (heardSpeech) void stop();
             else fail("no-speech");

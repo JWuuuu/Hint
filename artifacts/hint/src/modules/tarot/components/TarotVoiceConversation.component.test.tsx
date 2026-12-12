@@ -2,9 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { HintSpeechOptions } from "../../../lib/speechRecognition";
-const recognition = vi.hoisted(() => ({ start: vi.fn() }));
+const recognition = vi.hoisted(() => ({ start: vi.fn(), listen: vi.fn() }));
 vi.mock("../../../lib/speechRecognition", () => ({ startHintSpeechRecognition: recognition.start }));
-vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: async () => async () => undefined }));
+vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: recognition.listen }));
 vi.mock("../../../lib/i18n", async importOriginal => ({ ...await importOriginal<typeof import("../../../lib/i18n")>(), useLanguage: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../logic/useTarotReducedMotion", () => ({ useTarotReducedMotion: () => true }));
 import { TarotVoiceConversation } from "./TarotVoiceConversation";
@@ -13,6 +13,7 @@ let cancel: ReturnType<typeof vi.fn>;
 const playback = () => ({ id: null, status: "idle" as const, play: vi.fn(async (_text: string, _id: string) => true), stop: vi.fn() });
 beforeEach(() => {
   Element.prototype.scrollTo = vi.fn();
+  recognition.listen.mockReset().mockResolvedValue(async () => undefined);
   callbacks = []; cancel = vi.fn(async () => undefined);
   recognition.start.mockReset().mockImplementation(async (options: HintSpeechOptions) => {
     callbacks.push(options); options.onStart?.(); return { stop: vi.fn(async () => undefined), cancel };
@@ -32,7 +33,7 @@ it("keeps listening through three seconds of speech levels without new words, th
   });
   const send = vi.fn(async () => null);
   render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
-  await act(async () => callbacks[0].onTranscript("The complete"));
+  await act(async () => callbacks[0].onTranscript("The complete?"));
   for (let elapsed = 0; elapsed < 3000; elapsed += 100) {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
@@ -43,7 +44,7 @@ it("keeps listening through three seconds of speech levels without new words, th
   expect(send).not.toHaveBeenCalled();
   await act(async () => {
     callbacks[0].onLevel?.(0.05);
-    await vi.advanceTimersByTimeAsync(1199);
+    await vi.advanceTimersByTimeAsync(2999);
   });
   expect(stop).not.toHaveBeenCalled();
   await act(async () => vi.advanceTimersByTimeAsync(1));
@@ -65,8 +66,8 @@ it("restarts the pause on new words and waits for stop to return the final trans
   await act(async () => {
     callbacks[0].onTranscript("One");
     await vi.advanceTimersByTimeAsync(1100);
-    callbacks[0].onTranscript("One complete");
-    await vi.advanceTimersByTimeAsync(1199);
+    callbacks[0].onTranscript("One complete?");
+    await vi.advanceTimersByTimeAsync(2999);
   });
   expect(send).not.toHaveBeenCalled();
   await act(async () => vi.advanceTimersByTimeAsync(1));
@@ -78,7 +79,7 @@ it("sends one transcript, speaks its reply, then listens for the next turn", asy
   const voice = playback(); const send = vi.fn(async () => "Take one small step.");
   render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={voice} busy={false} />);
   expect(callbacks[0].language).toBe("en-US");
-  expect(callbacks[0].continuous).toBe(false);
+  expect(callbacks[0]).toMatchObject({ continuous: true, keepListening: true, conversation: true });
   await act(async () => { callbacks[0].onTranscript("What should I do?"); callbacks[0].onEnd(); callbacks[0].onEnd(); });
   await waitFor(() => expect(callbacks).toHaveLength(2));
   expect(send).toHaveBeenCalledExactlyOnceWith("What should I do?");
@@ -148,6 +149,20 @@ it("lets the user show and hide the transcript without stopping listening", asyn
   expect(callbacks[0].signal?.aborted).toBe(false);
 });
 
+it("gives a paused draft the space used by instructions and keeps Resume and End available", async () => {
+  render(<TarotVoiceConversation onSend={vi.fn()} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => callbacks[0].onTranscript("When I think about"));
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.pause" }));
+  expect(screen.getByRole("status").textContent).toBe("tarot.chatVoice.paused");
+  expect(screen.queryByText("tarot.chatVoice.pausedHint")).toBeNull();
+  expect(screen.getByRole("region").textContent).toContain("When I think about");
+  expect(screen.getByRole("button", { name: "tarot.chatVoice.resume" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "tarot.chatVoice.end" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.hideTranscript" }));
+  expect(screen.getByText("tarot.chatVoice.pausedHint")).toBeTruthy();
+  expect(screen.queryByRole("region")).toBeNull();
+});
+
 it("shows connecting, listening, thinking, audio preparation, speaking, and paused states accurately", async () => {
   recognition.start.mockImplementation(async (options: HintSpeechOptions) => {
     callbacks.push(options); return { stop: vi.fn(async () => undefined), cancel };
@@ -178,10 +193,10 @@ it("automatically sends after speech settles and keeps prior turns in the option
   const send = vi.fn(async () => "Take your time.");
   render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
   await act(async () => {
-    callbacks[0].onTranscript("One question");
-    await vi.advanceTimersByTimeAsync(1200);
+    callbacks[0].onTranscript("One question?");
+    await vi.advanceTimersByTimeAsync(3000);
   });
-  expect(send).toHaveBeenCalledExactlyOnceWith("One question");
+  expect(send).toHaveBeenCalledExactlyOnceWith("One question?");
   expect(callbacks).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.showTranscript" }));
   expect(screen.getByRole("region").textContent).toContain("One question");
@@ -266,4 +281,116 @@ it("retries only the audio when playback throws after a successful answer", asyn
   fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.retryReading" }));
   await waitFor(() => expect(callbacks).toHaveLength(2));
   expect(send).toHaveBeenCalledOnce();
+});
+
+it("tries the microphone again only on Resume after fixing access in Settings", async () => {
+  recognition.start.mockImplementationOnce(async (options: HintSpeechOptions) => {
+    callbacks.push(options);
+    options.onError("permission");
+    throw new Error("Denied");
+  });
+  const send = vi.fn();
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  expect(screen.getByRole("button", { name: "tarot.chatVoice.useText" })).toBeTruthy();
+  act(() => { recognition.listen.mock.calls[0][0](false); recognition.listen.mock.calls[0][0](true); });
+  expect(callbacks).toHaveLength(1);
+  expect(screen.getByRole("alert").textContent).toBe("tarot.voice.permission");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.resume" })));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("tarot.chatVoice.listening");
+  await act(async () => {
+    callbacks[0].onTranscript("stale");
+    callbacks[1].onTranscript("Can we start over?");
+    fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.send" }));
+  });
+  expect(send).toHaveBeenCalledExactlyOnceWith("Can we start over?");
+});
+
+it.each(["call", "app background", "hidden", "Pause button"])("keeps an unfinished turn through %s and resumes it once", async cause => {
+  vi.useFakeTimers();
+  const send = vi.fn(async () => null);
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => callbacks[0].onTranscript("Where should"));
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  act(() => {
+    if (cause === "call") callbacks[0].onError("interrupted");
+    if (cause === "app background") recognition.listen.mock.calls[0][0](false);
+    if (cause === "hidden") {
+      hidden.mockReturnValue(true);
+      fireEvent(document, new Event("visibilitychange"));
+    }
+    if (cause === "Pause button") fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.pause" }));
+    callbacks[0].onTranscript("discard these late words");
+    callbacks[0].onEnd();
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event("visibilitychange"));
+    vi.advanceTimersByTime(90_000);
+  });
+  expect(callbacks[0].signal?.aborted).toBe(true);
+  expect(callbacks).toHaveLength(1);
+  expect(send).not.toHaveBeenCalled();
+  expect(screen.getByRole("region").textContent).toContain("Where should");
+  expect(screen.getByRole("status").textContent).toBe("tarot.chatVoice.paused");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.resume" })));
+  await act(async () => {
+    callbacks[1].onTranscript("I begin?");
+    callbacks[1].onTranscript("I begin?");
+    fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.send" }));
+  });
+  expect(send).toHaveBeenCalledExactlyOnceWith("Where should I begin?");
+  expect(screen.getAllByText("Where should I begin?")).toHaveLength(1);
+});
+
+it("allows a long mid-sentence pause, then sends one whole question", async () => {
+  vi.useFakeTimers();
+  const send = vi.fn(async () => null);
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => {
+    callbacks[0].onTranscript("Why do I");
+    await vi.advanceTimersByTimeAsync(38_000);
+    callbacks[0].onTranscript("Why do I hesitate?");
+    await vi.advanceTimersByTimeAsync(2_999);
+  });
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(send).toHaveBeenCalledExactlyOnceWith("Why do I hesitate?");
+});
+
+it.each(["", "An unfinished thought"])("turns off after a full quiet minute without sending '%s'", async text => {
+  vi.useFakeTimers();
+  const send = vi.fn();
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  await act(async () => {
+    if (text) callbacks[0].onTranscript(text);
+    await vi.advanceTimersByTimeAsync(59_999);
+    callbacks[0].onLevel?.(0.01);
+    if (text) callbacks[0].onTranscript(text);
+  });
+  expect(callbacks[0].signal?.aborted).toBe(false);
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(callbacks[0].signal?.aborted).toBe(true);
+  expect(screen.getByRole("status").textContent).toBe("tarot.chatVoice.paused");
+  if (text) expect(screen.getByRole("region").textContent).toContain(text);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("uses the full-screen controls for transcription, retry and sending without a duplicate turn", async () => {
+  const send = vi.fn().mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce("A fresh reply.");
+  render(<TarotVoiceConversation onSend={send} onClose={vi.fn()} playback={playback()} busy={false} />);
+  expect(screen.getByRole("dialog").getAttribute("data-voice-conversation")).not.toBeNull();
+  expect(screen.getByText("common.send")).toBeTruthy();
+  await act(async () => {
+    callbacks[0].onTranscript("Can we try?");
+    callbacks[0].onProcessing?.();
+  });
+  expect(screen.getByRole("status").textContent).toBe("tarot.voice.processing");
+  expect(screen.queryByText("tarot.chatVoice.preparingHint")).toBeNull();
+  await act(async () => callbacks[0].onEnd());
+  expect(screen.queryByRole("button", { name: "tarot.chatVoice.resume" })).toBeNull();
+  expect(screen.queryByText("tarot.chatVoice.errorHint")).toBeNull();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.retryQuestion" })));
+  expect(send.mock.calls).toEqual([["Can we try?"], ["Can we try?"]]);
+  expect(screen.getAllByText("Can we try?")).toHaveLength(1);
+  expect(screen.getAllByText("A fresh reply.")).toHaveLength(1);
+  expect(callbacks).toHaveLength(2);
 });

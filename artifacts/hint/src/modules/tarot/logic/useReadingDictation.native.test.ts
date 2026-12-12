@@ -47,3 +47,36 @@ it("asks the iPhone recogniser to keep listening and draws only this session's l
   });
   expect(heard).toEqual([0.7]);
 });
+
+it("keeps the draft through an incoming call and ignores that session after starting again", async () => {
+  vi.useFakeTimers();
+  native.cancel.mockReset().mockResolvedValue(undefined);
+  let draft = "Ask about";
+  const onDraft = vi.fn((text: string) => { draft = text; });
+  const onComplete = vi.fn();
+  const view = renderHook(() => useReadingDictation({ draft, onDraft, onComplete, language: "en", t: key => key }));
+  await act(async () => view.result.current.start());
+  const first = native.id;
+  const late = native.listeners.get("partialResults")!;
+  act(() => {
+    late({ sessionId: first, matches: ["the first"] });
+    native.listeners.get("listeningState")?.({ sessionId: first, status: "interrupted" });
+  });
+  expect(view.result.current.status).toBe("idle");
+  expect(view.result.current.notice).toBe("tarot.voice.interrupted");
+  expect(draft).toBe("Ask about the first");
+  expect(onComplete).not.toHaveBeenCalled();
+  await act(async () => view.result.current.start());
+  expect(native.id).not.toBe(first);
+  expect(view.result.current.notice).toBeNull();
+  act(() => {
+    late({ sessionId: first, matches: ["late"], isFinal: true });
+    native.listeners.get("partialResults")?.({ sessionId: native.id, matches: ["step"] });
+  });
+  await act(async () => {
+    const stop = view.result.current.confirm();
+    native.listeners.get("partialResults")?.({ sessionId: native.id, matches: ["step"], isFinal: true });
+    await stop;
+  });
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith("Ask about the first step");
+});
