@@ -1,6 +1,7 @@
 import { recordBetaEvent } from "../betaReport";
 import { isNativeShell } from "./runtime";
-import { parseHintUniversalLink, validatePublicUrl } from "../publicUrls";
+import { parseHintUniversalLink } from "../publicUrls";
+import { downloadAddress, parseResultLink, receiveResult } from "../../modules/screenshot/resultLink";
 
 export async function configureNativeDeepLinks(): Promise<() => Promise<void>> {
   if (!isNativeShell()) return async () => undefined;
@@ -8,18 +9,16 @@ export async function configureNativeDeepLinks(): Promise<() => Promise<void>> {
   let active = true;
   let warmLinkReceived = false;
   function destinationFor(url: string) {
-    const base = import.meta.env.VITE_HINT_PUBLIC_URL?.replace(/\/$/, "");
-    // Receipt links return to Today. Only an exact public link can open it.
-    if (base && url === (import.meta.env.VITE_HINT_DOWNLOAD_URL || base + "/download")) {
-      try {
-        if (validatePublicUrl(url).origin === validatePublicUrl(base).origin) return "/app";
-      } catch { return null; }
-    }
-    return parseHintUniversalLink(url);
+    if (url === downloadAddress()) return "/app";
+    return parseResultLink(url) ?? parseHintUniversalLink(url);
   }
-  const navigate = ({ url }: { url: string }) => {
-    const route = destinationFor(url);
+  const navigate = (route: ReturnType<typeof destinationFor>) => {
     if (!active || !route) return;
+    if (typeof route !== "string") {
+      receiveResult(route);
+      return;
+    }
+    receiveResult(null);
     recordBetaEvent(route === "/app" ? "download_open" : "invite_open");
     const destination = `${import.meta.env.BASE_URL.replace(/\/$/, "")}${route}`;
     if (window.location.pathname === destination && !window.location.search && !window.location.hash) return;
@@ -27,13 +26,14 @@ export async function configureNativeDeepLinks(): Promise<() => Promise<void>> {
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
   const listener = await App.addListener("appUrlOpen", event => {
-    if (!active || !destinationFor(event.url)) return;
+    const destination = destinationFor(event.url);
+    if (!active || !destination) return;
     warmLinkReceived = true;
-    navigate(event);
+    navigate(destination);
   });
   try {
     const launch = await App.getLaunchUrl();
-    if (launch && !warmLinkReceived) navigate(launch);
+    if (launch && !warmLinkReceived) navigate(destinationFor(launch.url));
   } catch {
     // Warm links still work if only cold-launch lookup is unavailable.
   }

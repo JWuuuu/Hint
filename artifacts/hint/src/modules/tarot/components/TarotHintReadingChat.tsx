@@ -10,6 +10,7 @@ import "./tarot-reading-layout.css";
 import { getTarotRoomSurfaceBackground } from "../logic/roomVisuals";
 import { useReadingDictation } from "../logic/useReadingDictation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "../../../components/ui/dropdown-menu";
+import { useScreenshotReceipt } from "../../screenshot/screenshotSource";
 import { ReceiptLauncher, useWarmReceipt } from "../../receipt-printer/ReceiptLauncher";
 import { useManagedRoomVisit } from "../../../components/app/RoomVisitBoundary";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
@@ -599,6 +600,8 @@ export function TarotHintReadingChat({
   const followingConversation = useRef(true);
   const savedReadingKeyRef = useRef<string | null>(null);
   const savedReadingRef = useRef<LocalTarotReading | null>(archivedReading ?? null);
+  useScreenshotReceipt(() => savedReadingRef.current
+    ? { source: { kind: "tarot", reading: savedReadingRef.current } } : null);
   const questionArchivedRef = useRef(Boolean(archivedReading));
   const leaveTimerRef = useRef<number | null>(null);
   const sendInFlightRef = useRef(false);

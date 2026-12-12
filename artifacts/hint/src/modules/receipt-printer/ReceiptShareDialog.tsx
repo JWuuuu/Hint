@@ -1,3 +1,6 @@
+import { useScreenshotReceipt } from "../screenshot/screenshotSource";
+import { resultLink } from "../screenshot/resultLink";
+import { getMobilePlatform } from "../../lib/mobile/runtime";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, RotateCcw, Share2 } from "lucide-react";
 import { Dialog, DialogPortal, DialogSurface, DialogTitle, DialogDescription } from "../../components/ui/dialog";
@@ -190,7 +193,8 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
     const controller = new AbortController(); shareAbort.current = controller;
     try {
       assertCurrent(); setSaving(false); setError(null); setStatus("busy");
-      const outcome = await shareTarotReceipt(currentImage.blob, fileName, { signal: controller.signal, language });
+      const url = getMobilePlatform() === "ios" ? resultLink(snapshot) : null;
+      const outcome = await shareTarotReceipt(currentImage.blob, fileName, { signal: controller.signal, language, ...(url ? { url } : {}) });
       if (controller.signal.aborted || shareAbort.current !== controller) return;
       assertCurrent(); setStatus(outcome === "cancelled" ? "idle" : outcome === "saved" ? "downloaded" : "shared");
     } catch (err) {
@@ -223,6 +227,15 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
     setPrintedKey(null); setSkippedKey(null); setStatus("idle"); setPrintRun(nextRun);
     if (error === "saveError" || error === "savePermission" || error === "shareError") setError(null);
   }
+  useScreenshotReceipt(() => ({
+    source: snapshot,
+    replay: () => {
+      // The original printer may have closed while the banner was visible.
+      if (!printerStage.current?.isConnected) return false;
+      replay();
+      return true;
+    },
+  }));
   const footerMessage = status === "busy" ? text(saving ? "saving" : "sharing") : status === "shared" ? text("shared") : status === "savedPhotos" ? text("savedPhotos") : status === "downloaded" ? text("downloaded") : printed && !currentImage && !error ? text("preparing") : printed && !error ? text("ready") : "";
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogPortal container={portalContainer}>
     <DialogSurface className="receipt-share-dialog" data-hint-theme={theme} data-receipt-kind={snapshot.kind} data-testid="receipt-share-dialog" onCloseAutoFocus={event => { event.preventDefault(); if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }); }}>

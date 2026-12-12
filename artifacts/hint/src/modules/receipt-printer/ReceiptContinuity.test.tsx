@@ -206,3 +206,17 @@ it("only accepts the paper feed animation end, not a child or unrelated animatio
   end(paper, "receipt-roll-feed"); expect(done).toHaveBeenCalledOnce();
   await finishFallback(); expect(done).toHaveBeenCalledOnce();
 });
+
+it("keeps Hint on the machine only during the feed and removes her on pointer-down Skip", async () => {
+  await mount();
+  expect(printer().querySelector(".receipt-printer__hint")).toBeNull();
+  await act(async () => { await vi.advanceTimersByTimeAsync(280); });
+  const hint = printer().querySelector(".receipt-printer__hint");
+  expect(hint?.closest(".receipt-printer__machine-layer--front")).toBeTruthy();
+  expect(hint?.closest(".receipt-printer__paper-window")).toBeNull();
+  expect(hint?.getAttribute("aria-hidden")).toBe("true");
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Skip" }), { pointerType: "touch" });
+  expect(printer().getAttribute("data-phase")).toBe("complete");
+  expect(printer().querySelector(".receipt-printer__hint")).toBeNull();
+  expect(share().disabled).toBe(false);
+});

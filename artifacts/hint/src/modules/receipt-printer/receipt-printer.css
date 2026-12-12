@@ -1195,3 +1195,48 @@
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__invitation-star { color: #bb6b86; }
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__invitation-arrow { background-image: linear-gradient(#bb6b86, #bb6b86); }
 .receipt-share-dialog[data-hint-theme="bright"] .receipt-printer__invitation-arrow::after { border-color: #bb6b86; }
+
+/* Hint leans down to tap the light. Clip the whole gesture above the slot,
+   including the glow, even on a short fitted printer. */
+.receipt-printer__hint {
+  position: absolute;
+  z-index: 5;
+  inset: 0 -7% auto 0;
+  height: calc(var(--receipt-paper-y) - 3px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.receipt-printer__hint img {
+  position: absolute;
+  width: 32%;
+  right: 2.3%;
+  bottom: -2%;
+  transform-origin: 34% 61%;
+  animation: hint-tap-printer 1.85s ease-in-out both;
+}
+.receipt-printer__hint::before {
+  content: "";
+  position: absolute;
+  left: 80.5%;
+  top: 81%;
+  width: 9%;
+  aspect-ratio: 1;
+  border: 1px solid #fff5cd;
+  border-radius: 50%;
+  box-shadow: 0 0 7px #ffedc1;
+  animation: hint-printer-light 1.85s ease-out both;
+}
+@keyframes hint-tap-printer {
+  0%, 100% { opacity: 0; transform: translate(13%, -20%) rotate(9deg); }
+  20%, 76% { opacity: 1; transform: translate(2%, -9%) rotate(4deg); }
+  35%, 58% { opacity: 1; transform: translate(-4%, 2%) rotate(-11deg); }
+  46% { opacity: 1; transform: translate(0, -6%) rotate(1deg); }
+}
+@keyframes hint-printer-light {
+  0%, 34%, 57% { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+  36%, 59% { opacity: 1; transform: translate(-50%, -50%) scale(.85); }
+  55%, 82%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-printer__hint { display: none; }
+}

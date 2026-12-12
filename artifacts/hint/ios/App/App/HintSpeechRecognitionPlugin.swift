@@ -418,6 +418,7 @@ class HintBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HintFailureReportPlugin())
         bridge?.registerPluginInstance(HintDeviceCredentialPlugin())
         bridge?.registerPluginInstance(HintPhotoLibraryPlugin())
+        bridge?.registerPluginInstance(HintScreenshotPlugin())
         #if DEBUG
         bridge?.registerPluginInstance(HintRoomStorePlugin())
         #endif
