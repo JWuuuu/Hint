@@ -1,4 +1,4 @@
-import { recordBetaEvent } from "../../../lib/betaReport";
+import { readBetaReport, recordBetaEvent } from "../../../lib/betaReport";
 import { useEffect, useRef, useState } from "react";
 import { getMobilePlatform } from "../../../lib/mobile/runtime";
 
@@ -6,6 +6,8 @@ export type StoreResult = {
   available: boolean;
   owned: boolean;
   price: string;
+  catalogUnavailable?: boolean;
+  alreadyOwned?: boolean;
   state: "ready" | "cancelled" | "pending";
 };
 type Action = "status" | "purchase" | "restore";
@@ -23,52 +25,74 @@ export function useRoomStore() {
   const refreshNeeded = useRef(false);
   const owned = useRef(false);
   const awaitingApproval = useRef(false);
+  const approvalSample = useRef<string | undefined>(undefined);
 
   async function run(action: Action) {
     const plugin = bridge.current;
-    if (!plugin || (action === "purchase" && (owned.current || awaitingApproval.current))) return;
+    if (!plugin || (action === "purchase" && (!product || product.catalogUnavailable || owned.current || awaitingApproval.current))) return;
     if (requesting.current) {
       if (action === "status") refreshNeeded.current = true;
       return;
     }
     const attempt = ++version.current;
-    if (action === "purchase") recordBetaEvent("buy_tap");
+    // StoreKit ownership follows the device. Analytics follow the original opt-in.
+    const sample = readBetaReport()?.sample;
+    function record(event: Parameters<typeof recordBetaEvent>[0]) {
+      if (sample && sample === readBetaReport()?.sample) recordBetaEvent(event);
+    }
+    if (action === "purchase") record("buy_tap");
     if (action !== "status") { requesting.current = true; setBusy(true); setNotice(null); }
     try {
       const reply = await plugin[action]();
       if (attempt !== version.current) return;
-      if (reply?.available === false) { setProduct(null); return; }
+      if (reply?.available === false) {
+        owned.current = false;
+        setProduct(null);
+        setNotice(null);
+        return;
+      }
       const purchaseOutcome = action === "purchase" && !reply?.owned &&
         (reply?.state === "pending" || reply?.state === "cancelled");
       if (reply?.available !== true || typeof reply.owned !== "boolean" ||
-          (!reply.owned && (typeof reply.price !== "string" || !reply.price.trim())) ||
+          (reply.catalogUnavailable === true
+            ? reply.owned || reply.state !== "ready" || reply.price !== ""
+            : !reply.owned && (typeof reply.price !== "string" || !reply.price.trim())) ||
+          (reply.alreadyOwned === true && !reply.owned) ||
           (reply.state !== "ready" && !purchaseOutcome)) {
         throw new Error("Unconfirmed store result");
       }
-      if (owned.current && !reply.owned) recordBetaEvent("access_removed");
-      if (action === "restore") recordBetaEvent(reply.owned ? "restored" : "restore_empty");
+      if (reply.catalogUnavailable && action !== "purchase") record("store_error");
+      if (owned.current && !reply.owned) record("access_removed");
+      if (action === "restore") record(reply.owned ? "restored" : "restore_empty");
       if (action === "purchase") {
         awaitingApproval.current = !reply.owned && reply.state === "pending";
-        if (!reply.owned) recordBetaEvent(reply.state === "ready" ? "store_error" : reply.state);
+        approvalSample.current = awaitingApproval.current ? sample : undefined;
+        if (!reply.owned) record(reply.state === "ready" ? "store_error" : reply.state);
       }
-      if (reply.owned && !owned.current && (action === "purchase" || (action === "status" && awaitingApproval.current))) {
-        recordBetaEvent("test_purchase");
-      }
+      const purchased = action === "purchase" && !reply.alreadyOwned;
+      const approved = action === "status" && awaitingApproval.current && approvalSample.current === sample;
+      if (reply.owned && !owned.current && (purchased || approved)) record("test_purchase");
       // Restore only lists completed orders. An empty result says nothing
       // about an outstanding approval, so keep the purchase button disabled.
-      if (reply.owned) awaitingApproval.current = false;
+      if (reply.owned) {
+        awaitingApproval.current = false;
+        approvalSample.current = undefined;
+      }
       owned.current = reply.owned;
       setProduct(reply);
       if (reply.owned) setNotice(null);
       else if (awaitingApproval.current) setNotice("pending");
       else if (action === "restore") setNotice("empty");
+      else if (action === "status") setNotice(null);
       else if (action === "purchase") setNotice(reply.state === "ready" ? "failed" : reply.state);
     } catch {
       if (attempt === version.current) {
-        recordBetaEvent("store_error");
+        record("store_error");
         // A temporary lookup failure is not a revocation. Keep an already
         // verified selection until StoreKit returns a definitive status.
-        if (action === "status" && !owned.current && !awaitingApproval.current) setProduct(null);
+        if (action === "status" && !owned.current) {
+          setProduct(previous => previous ? { ...previous, catalogUnavailable: true, price: "" } : null);
+        }
         setNotice(awaitingApproval.current ? "pending" : "failed");
       }
     } finally {
@@ -100,5 +124,5 @@ export function useRoomStore() {
     };
   }, []);
 
-  return { product, busy, notice, purchase: () => run("purchase"), restore: () => run("restore") };
+  return { product, busy, notice, refresh: () => run("status"), purchase: () => run("purchase"), restore: () => run("restore") };
 }

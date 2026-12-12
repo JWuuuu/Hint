@@ -20,7 +20,7 @@ export async function configureNativeDeepLinks(): Promise<() => Promise<void>> {
   const navigate = ({ url }: { url: string }) => {
     const route = destinationFor(url);
     if (!active || !route) return;
-    if (route === "/app") recordBetaEvent("download_open");
+    recordBetaEvent(route === "/app" ? "download_open" : "invite_open");
     const destination = `${import.meta.env.BASE_URL.replace(/\/$/, "")}${route}`;
     if (window.location.pathname === destination && !window.location.search && !window.location.hash) return;
     window.history.pushState(null, "", destination);
