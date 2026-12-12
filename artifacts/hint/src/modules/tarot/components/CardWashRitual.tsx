@@ -717,7 +717,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
         {children}
       </div>
 
-      <Dialog open={showDeckNote} onOpenChange={setShowDeckNote}><DialogContent onCloseAutoFocus={event=>{event.preventDefault();deckNoteButton.current?.focus({preventScroll:true});}} className="max-h-[80dvh] overflow-y-auto"><DialogTitle>{deckCopy.title}</DialogTitle><DialogDescription>{deckCopy.body}</DialogDescription>{reduceMotion&&<p className="text-sm leading-relaxed">{deckCopy.reduced}</p>}</DialogContent></Dialog>
+      <Dialog open={showDeckNote} onOpenChange={setShowDeckNote}><DialogContent onCloseAutoFocus={event=>{event.preventDefault();deckNoteButton.current?.focus({preventScroll:true});}} className="tarot-deck-note max-h-[80dvh] overflow-y-auto"><DialogTitle>{deckCopy.title}</DialogTitle><DialogDescription>{deckCopy.body}</DialogDescription>{reduceMotion&&<p className="text-sm leading-relaxed">{deckCopy.reduced}</p>}</DialogContent></Dialog>
       <div className="absolute inset-x-4 bottom-[calc(var(--hint-safe-bottom)+0.8rem)] z-30 mx-auto max-w-[24rem]">
         {stage === "washing" && <button type="button" data-testid="tarot-deck-choice-note" ref={deckNoteButton} className={`mx-auto mb-1 flex min-h-11 w-full items-center justify-center rounded-xl px-3 text-center text-[11px] leading-relaxed underline underline-offset-4 ${lightSurface?"bg-[var(--room-panel,#fbf7f1)]/85 text-[var(--room-body,#67516c)]":"bg-[#281d35]/90 text-[#f4e5ef]"}`} onClick={()=>setShowDeckNote(true)}>{deckCopy.short}</button>}
         {stage === "washing" && onAutoWash ? (
@@ -725,7 +725,7 @@ export const CardWashRitual = forwardRef<CardWashRitualHandle, CardWashRitualPro
             type="button"
             onClick={onAutoWash}
             disabled={autoWashing}
-            className="min-h-13 w-full rounded-full border border-white/38 bg-[#705780] px-6 text-[12px] font-black text-[#fff9f4] shadow-[0_14px_34px_rgba(70,50,84,0.22),inset_0_1px_0_rgba(255,255,255,0.28)] transition active:scale-[0.985] disabled:cursor-wait disabled:bg-[#8c7897] disabled:text-white/76"
+            className="min-h-13 w-full rounded-full border border-white/38 bg-[#705780] px-6 text-[12px] font-black text-[#fff9f4] shadow-[0_14px_34px_rgba(70,50,84,0.22),inset_0_1px_0_rgba(255,255,255,0.28)] transition active:scale-[0.985] disabled:cursor-wait disabled:bg-[#51465e]"
           >
             {autoWashing
               ? t("tarot.flow.wash.washing")

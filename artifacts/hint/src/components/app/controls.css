@@ -1,0 +1,53 @@
+/* Use the app's plum and pearl inks at full opacity. The sky and the
+   translucent surfaces above it already supply the variation in tone. */
+[data-hint-theme="bright"] {
+  --hint-copy-ink: #30283f;
+  --hint-copy-body: #51465e;
+  --hint-copy-muted: #574961;
+  --hint-copy-accent: #5f4a6b;
+  --hint-copy-warm: #5a3d20;
+  --hint-copy-cool: #3f3556;
+  --hint-copy-danger: #694b5d;
+  --hint-action-ink: #fffaf4;
+  --hint-action-fill: linear-gradient(135deg, #705383, #5f4a6b 52%, #51465e);
+}
+[data-hint-theme="dark"] {
+  --hint-copy-ink: #fff8f2;
+  --hint-copy-body: #f4ecf1;
+  --hint-copy-muted: #e6dfef;
+  --hint-copy-accent: #ede2f3;
+  --hint-copy-warm: #fff0c7;
+  --hint-copy-cool: #dce9ff;
+  --hint-copy-danger: #f7dbe6;
+  --hint-action-ink: #1b1727;
+  --hint-action-fill: linear-gradient(135deg, #d5c8e6, #bcb2e2 54%, #ae9cca);
+}
+
+/* At initial-scale=1 a CSS pixel is one iOS point. Reserve the space in
+   flow so neighbours never share an invisible hit area. Keep the larger
+   component sizes, the card wheel's own geometry and the native file picker. */
+:where(
+  .hint-home-content, .hint-home-checkin-dialog,
+  .hint-ask, .hint-tarot-room, .tarot-reading-theme, .tarot-reading-menu,
+  .tarot-deck-note, .hint-room-exit-panel, .hr-page,
+  .me-page, .me-language-menu, .me-portrait-menu
+) :where(
+  button:not([data-visual-id], .pointer-events-none), a[href], summary, select, textarea,
+  input:not([type="hidden"], [type="file"], [type="checkbox"]),
+  label:has(> input[type="checkbox"]), [role="button"], [role="menuitem"]
+) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.hint-ask {
+  --hint-text: var(--hint-copy-ink);
+  --hint-muted: var(--hint-copy-muted);
+  --hint-ritual-primary: var(--hint-copy-ink);
+  --hint-ritual-strong: var(--hint-copy-ink);
+  --hint-ritual-body: var(--hint-copy-body);
+  --hint-ritual-muted: var(--hint-copy-muted);
+  --hint-ritual-dim: var(--hint-copy-muted);
+  --hint-chat-placeholder: var(--hint-copy-muted);
+  color: var(--hint-text);
+}

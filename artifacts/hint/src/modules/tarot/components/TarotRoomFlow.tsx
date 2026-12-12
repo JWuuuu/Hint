@@ -955,7 +955,7 @@ function SpreadDiagram({
                 </div>
                 {showLabels ? (
                   <span
-                    className={quiet ? "tarot-spread-position-label" : "mt-3 block min-h-[11px] w-[58px] [overflow-wrap:anywhere] text-center text-[11px] font-black uppercase leading-none tracking-[0.075em] text-[var(--room-body,#6e5968)]/84"}
+                    className={quiet ? "tarot-spread-position-label" : "mt-3 block min-h-[11px] w-[58px] [overflow-wrap:anywhere] text-center text-[11px] font-black uppercase leading-none tracking-[0.075em] text-[var(--room-body,#6e5968)]"}
                     style={SPREAD_PREVIEW_TEXT_STYLE}
                     title={label}
                   >
@@ -1048,7 +1048,7 @@ function SpreadDiagram({
           {displayLayout.map((point, index) => (
             <span
               key={`${spread.id}-label-${index}`}
-              className={quiet ? "tarot-spread-inline-label" : "absolute z-20 flex h-[13px] w-[64px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/58 px-1 text-center text-[7px] font-black uppercase leading-none tracking-[0.055em] text-[var(--room-body,#6e5968)]/88 shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"}
+              className={quiet ? "tarot-spread-inline-label" : "absolute z-20 flex h-[13px] w-[64px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/58 px-1 text-center text-[7px] font-black uppercase leading-none tracking-[0.055em] text-[var(--room-body,#6e5968)] shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"}
               style={{
                 ...getSpreadPreviewLabelStyle(point, size.height),
                 ...SPREAD_PREVIEW_TEXT_STYLE,
@@ -1067,7 +1067,7 @@ function SpreadDiagram({
             .map((label, index) => (
               <span
                 key={`${spread.id}-legend-${index}`}
-                className="flex h-[13px] w-[56px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/64 px-1 text-[6.5px] font-black uppercase leading-none tracking-[0.035em] text-[var(--room-body,#6e5968)]/88 shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"
+                className="flex h-[13px] w-[56px] items-center justify-center overflow-hidden truncate whitespace-nowrap rounded-full bg-[var(--room-panel,#fff)]/64 px-1 text-[6.5px] font-black uppercase leading-none tracking-[0.035em] text-[var(--room-body,#6e5968)] shadow-[0_4px_12px_rgba(61,43,74,0.10)] backdrop-blur-md"
                 style={SPREAD_PREVIEW_TEXT_STYLE}
                 title={`${index + 1} ${label}`}
               >
@@ -1179,7 +1179,7 @@ function PrimaryButton({
         event.preventDefault();
         if (!disabled) onClick();
       }}
-      className={`inline-flex min-h-12 items-center justify-center rounded-full bg-[#2f2544] px-6 py-3 text-[13px] font-black text-[#fff8ec] shadow-[0_16px_34px_rgba(84,61,92,0.24)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center rounded-full bg-[#2f2544] px-6 py-3 text-[13px] font-black text-[#fff8ec] shadow-[0_16px_34px_rgba(84,61,92,0.24)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#51465e] ${className}`}
     >
       {children}
     </button>
@@ -1226,7 +1226,7 @@ function Composer({
             if (event.key === "Enter") onSubmit();
           }}
           placeholder="Ask about love, timing, choices, or anything you can't stop thinking about."
-          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14px] font-semibold text-[var(--room-ink,#382f45)] outline-none placeholder:text-[var(--room-muted,#8f7d91)]"
+          className="min-h-11 min-w-11 flex-1 bg-transparent px-3 py-2 text-[14px] font-semibold text-[var(--room-ink,#382f45)] outline-none placeholder:text-[var(--room-muted,#8f7d91)]"
         />
         <button
           type="button"
@@ -2156,7 +2156,7 @@ function RoomDesignStudioStep({
                           setActivePanel(panel.id);
                         }}
                         aria-pressed={selected}
-                        className={`min-w-0 rounded-[18px] px-2 py-2.5 text-left transition active:scale-[0.98] ${
+                        className={`min-w-11 rounded-[18px] px-2 py-2.5 text-left transition active:scale-[0.98] ${
                           selected
                             ? "bg-[var(--room-panel,#fff)]/78 text-[var(--room-ink,#3d3349)] shadow-[0_10px_24px_rgba(92,65,102,0.14)]"
                             : "text-[var(--room-muted,#8a7588)]"
@@ -2268,11 +2268,11 @@ function RoomDesignStudioStep({
                                   deckStyleId: backStyle,
                                 });
                               }}
-                              className={`relative min-w-0 overflow-hidden rounded-[18px] border p-3 text-center transition active:scale-[0.98] ${
+                              className={`relative min-w-11 overflow-hidden rounded-[18px] border p-3 text-center transition active:scale-[0.98] ${
                                 selected
                                   ? "border-[#d7a85e] bg-[var(--room-panel,#fff)]/72 shadow-[0_12px_32px_rgba(121,82,93,0.14)]"
                                   : locked
-                                    ? "border-white/42 bg-[var(--room-panel,#fff)]/20 opacity-72"
+                                    ? "border-white/42 bg-[var(--room-panel,#fff)]/20"
                                     : "border-white/54 bg-[var(--room-panel,#fff)]/30"
                               }`}
                               aria-disabled={locked}
@@ -2285,7 +2285,7 @@ function RoomDesignStudioStep({
                                 loading={selected ? "eager" : "lazy"}
                                 alt=""
                                 aria-hidden="true"
-                                className={`mx-auto h-24 w-[62px] rounded-[11px] object-cover shadow-[0_10px_18px_rgba(90,65,95,0.16)] ${locked ? "saturate-[0.75]" : ""}`}
+                                className={`mx-auto h-24 w-[62px] rounded-[11px] object-cover shadow-[0_10px_18px_rgba(90,65,95,0.16)] ${locked ? "saturate-[0.75] opacity-72" : ""}`}
                                 draggable={false}
                               />
                               <p className="mt-2 [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
@@ -3666,7 +3666,7 @@ function PickStep({
           ref={pickTrayRef}
           data-testid="tarot-pick-tray"
           style={{ height: spread.cardCount >= 7 ? 224 : Math.min(224, Math.max(176, stageSize.height * 0.27)) }}
-          className={`pointer-events-none relative z-[30] mt-4 shrink-0 rounded-[24px] border border-white/50 bg-[linear-gradient(150deg,rgba(255,252,249,0.68),rgba(255,252,249,0.18))] transition duration-200 ${
+          className={`pointer-events-none relative z-[30] mt-4 shrink-0 rounded-[24px] border border-white/50 bg-[image:var(--room-tray)] transition duration-200 ${
             zoomed ? "scale-[0.98] opacity-0" : "scale-100 opacity-100"
           }`}
         >
@@ -3679,7 +3679,7 @@ function PickStep({
               animate={
                 selectedCards[index]
                   ? { x: 0, y: 0, scale: 1, opacity: 1, rotate: 0 }
-                  : { x: 0, y: 0, scale: 0.92, opacity: 0.78, rotate: 0 }
+                  : { x: 0, y: 0, scale: 0.92, opacity: 1, rotate: 0 }
               }
               transition={{ type: "spring", stiffness: 160, damping: 21 }}
             >
@@ -3826,7 +3826,6 @@ function PickStep({
                       zoomed ? "top-[-1.85rem] text-[16px]" : "top-[-1.45rem] text-[14px]"
                     } ${emphasized ? "text-[var(--room-ink,#6a461d)]" : "text-[var(--room-ink,#4a3422)]"}`}
                     style={{
-                      opacity: emphasized ? 0.78 : 0.64,
                       transform: `translateX(-50%) rotate(${-layout.rotate}rad)`,
                       textShadow: emphasized
                         ? "0 1px 0 rgba(255,250,230,0.82), 0 6px 14px rgba(108,70,29,0.16)"
@@ -4426,7 +4425,7 @@ export function TarotRoomFlow() {
           onClick={openRoomSettings}
           aria-label={t("me.settings.tarotTitle")}
           aria-pressed={settingsMode && step === "design"}
-          className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/46 px-3 py-0 text-[11px] leading-[1.1] [overflow-wrap:anywhere] font-black uppercase tracking-[0.04em] text-[var(--room-muted,#8e7082)] shadow-[0_9px_24px_rgba(92,72,105,0.1)] backdrop-blur-xl transition active:scale-[0.97] aria-pressed:border-[#d4b5c7]/70 aria-pressed:bg-[var(--room-panel,#fff)]/64"
+          className="flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/46 px-3 py-0 text-[11px] leading-[1.1] [overflow-wrap:anywhere] font-black uppercase tracking-[0.04em] text-[var(--room-muted,#8e7082)] shadow-[0_9px_24px_rgba(92,72,105,0.1)] backdrop-blur-xl transition active:scale-[0.97] aria-pressed:border-[#d4b5c7]/70 aria-pressed:bg-[var(--room-panel,#fff)]/64"
         >
           <WandSparkles size={13} />
           {t("tarot.room")}

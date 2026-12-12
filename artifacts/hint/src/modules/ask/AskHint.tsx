@@ -80,7 +80,7 @@ export function AskHint() {
   const starters = [t("ask.starter.1"), t("ask.starter.2"), t("ask.starter.3")];
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center"
+    <div className="hint-ask flex h-full min-h-0 w-full flex-col items-center"
       onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setKeyboardOpen(true); }}
       onBlurCapture={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setKeyboardOpen(false); }}>
       <div ref={layoutRef} className="flex h-full min-h-0 w-full max-w-[42rem] flex-col overflow-y-auto">

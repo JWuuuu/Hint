@@ -57,6 +57,7 @@
   --room-body: #51465e;
   --room-muted: #574961;
   --room-panel: #fffdfc;
+  --room-tray: linear-gradient(150deg, rgba(255,252,249,.68), rgba(255,252,249,.18));
 }
 
 [data-hint-theme="dark"] .hint-tarot-room,
@@ -117,6 +118,7 @@
   --room-body: #e6dfef;
   --room-muted: #d6cde3;
   --room-panel: #28253e;
+  --room-tray: linear-gradient(150deg, rgba(40,37,62,.68), rgba(40,37,62,.18));
   --tarot-room-table: radial-gradient(circle at 50% 44%, #fff7da20, transparent 72%);
 }
 
@@ -150,3 +152,7 @@
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-match,
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-count { color: var(--room-body); }
 [data-hint-theme="dark"] .hint-tarot-room .tarot-spread-count > span { color: var(--room-muted); }
+
+/* The deck explanation is portalled outside the themed room. */
+.tarot-deck-note { background: #fffdfc; color: var(--hint-copy-ink); }
+[data-hint-theme="dark"] .tarot-deck-note { background: #28253e; }

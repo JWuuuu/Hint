@@ -1,6 +1,7 @@
 @import "tailwindcss" source("./");
 @source "../index.html";
 @import "tw-animate-css";
+@import "./components/app/controls.css" layer(components);
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));

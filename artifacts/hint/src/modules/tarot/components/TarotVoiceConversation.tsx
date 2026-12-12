@@ -275,7 +275,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
             {failedQuestion && <button type="button" disabled={busy || waitingForReply} onClick={() => {
               if (sending.current) return;
               cancel(); void sendQuestion(failedQuestion, generation.current);
-            }} className="inline-flex min-h-14 items-center gap-2 rounded-full px-4 tarot-action-primary disabled:opacity-40">
+            }} className="inline-flex min-h-14 items-center gap-2 rounded-full px-4 tarot-action-primary">
               <RotateCcw size={18} />{t("tarot.chatVoice.retryQuestion")}
             </button>}
             {playbackFailed && reply && <button type="button" onClick={() => {

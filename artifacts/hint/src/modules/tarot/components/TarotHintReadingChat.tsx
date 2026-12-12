@@ -591,19 +591,19 @@ function CardDetailPreview({
           ) : null}
         </div>
 
-        <div className="relative z-20 mx-3 mb-[calc(var(--hint-safe-bottom)+0.65rem)] rounded-[18px] border border-white/76 bg-white/66 px-4 pb-4 pt-3 shadow-[0_18px_48px_rgba(91,65,100,0.12)] backdrop-blur-md">
+        <div className="relative z-20 mx-3 mb-[calc(var(--hint-safe-bottom)+0.65rem)] rounded-[18px] border border-white/76 bg-[var(--reading-answer)] px-4 pb-4 pt-3 shadow-[0_18px_48px_rgba(91,65,100,0.12)] backdrop-blur-md">
           <div className="min-w-0">
-            <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-[#44374d]">{interpretation.position}</p>
+            <p className="font-sans text-[11px] uppercase tracking-[0.2em] text-[var(--reading-ink)]">{interpretation.position}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <h2 className="font-serif text-[21px] leading-tight text-[#342940]">{interpretation.card_name}</h2>
+              <h2 className="font-serif text-[21px] leading-tight text-[var(--reading-ink)]">{interpretation.card_name}</h2>
               {interpretation.orientation === "reversed" ? (
-                <span className="font-sans text-[11px] uppercase tracking-[0.14em] text-[#44374d]">
+                <span className="font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--reading-ink)]">
                   {t("tarot.flow.chat.reversed")}
                 </span>
               ) : null}
             </div>
           </div>
-          <p className="mt-2 max-h-[76px] overflow-y-auto font-sans text-[12.5px] leading-5 text-[#44374d]">
+          <p className="mt-2 max-h-[76px] overflow-y-auto font-sans text-[12.5px] leading-5 text-[var(--reading-ink)]">
             {interpretation.meaning}
           </p>
         </div>
@@ -1130,7 +1130,7 @@ export function TarotHintReadingChat({
             </span>
             <span className="min-w-0">
               <span className="block font-sans text-[12px] font-semibold text-[#332d45]">{t("tarot.flow.chat.savedTitle")}</span>
-              <span className="block truncate font-sans text-[11px] text-[#746276]">
+              <span className="block truncate font-sans text-[11px] text-[#574961]">
                 {t("tarot.flow.chat.savedBody")}
               </span>
             </span>
@@ -1159,7 +1159,7 @@ export function TarotHintReadingChat({
             <button ref={menuTriggerRef} type="button" aria-label={t("tarot.flow.chat.readingOptions")}
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--reading-accent)] hover:bg-[var(--reading-hover)]"><Ellipsis size={21} /></button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-[18px] border-[#7b5b91]/12 bg-[#fffaf7] p-2 text-[#62506d] shadow-[0_12px_36px_rgba(91,65,100,0.14)]"
+          <DropdownMenuContent align="end" sideOffset={8} className="tarot-reading-menu w-56 rounded-[18px] border-[#7b5b91]/12 bg-[#fffaf7] p-2 text-[#62506d] shadow-[0_12px_36px_rgba(91,65,100,0.14)]"
             onCloseAutoFocus={(event) => {
               if (!receiptFromMenuRef.current) return;
               event.preventDefault();
@@ -1365,7 +1365,7 @@ export function TarotHintReadingChat({
               onKeyDown={onKeyDown}
               placeholder={t("tarot.flow.chat.placeholder")}
               aria-label={t("tarot.flow.chat.placeholder")}
-              className="min-h-11 min-w-0 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder:text-[var(--reading-muted)]/70 placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
+              className="min-h-11 min-w-11 max-h-32 flex-1 resize-none bg-transparent py-2 font-sans text-[16px] leading-relaxed text-[var(--reading-ink)] outline-none placeholder-shown:overflow-hidden placeholder-shown:text-ellipsis placeholder-shown:whitespace-nowrap"
             />
             <button type="button" aria-label={t("tarot.voice.start")}
               disabled={chatMutation.isPending} onClick={() => { playback.stop(); void dictation.start(); }}

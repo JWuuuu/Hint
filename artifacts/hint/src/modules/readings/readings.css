@@ -3,9 +3,16 @@
    a calendar stamp, a type cue, the saved words. Surfaces stay translucent so
    the shell's constellation background continues behind them. */
 .hr-page {
-  --hr-accent: #8f6c9f;
-  --hr-gold: #a9844f;
-  --hr-blue: #7d8597;
+  --hint-text: var(--hint-copy-ink);
+  --hint-muted: var(--hint-copy-muted);
+  --hint-faint: var(--hint-copy-muted);
+  --hint-rose: var(--hint-copy-accent);
+  --hint-special-action-bg: var(--hint-action-fill);
+  --hint-special-action-text: var(--hint-action-ink);
+  --hr-accent: var(--hint-copy-accent);
+  --hr-gold: var(--hint-copy-warm);
+  --hr-blue: var(--hint-copy-cool);
+  --hr-count-tint: 12%;
   --hr-surface: rgba(255, 252, 248, .74);
   --hr-surface-strong: rgba(255, 253, 250, .88);
   --hr-line: var(--hint-border, rgba(131, 98, 119, .16));
@@ -16,9 +23,6 @@
   color: var(--hint-text);
 }
 [data-hint-theme="dark"] .hr-page {
-  --hr-accent: var(--hint-night-lavender, #c7b2e2);
-  --hr-gold: var(--hint-night-candle, #dcc08e);
-  --hr-blue: var(--hint-night-mist, #b4bccb);
   --hr-surface: rgba(40, 30, 46, .58);
   --hr-surface-strong: rgba(52, 39, 58, .68);
   --hr-line: var(--hint-night-line, rgba(236, 222, 238, .12));
@@ -62,7 +66,7 @@
 .hr-page .hr-filter:focus-visible { outline-offset: -3px; }
 .hr-filter { display: inline-flex; flex-shrink: 0; align-items: center; gap: .45rem; min-height: 44px; padding: .45rem .95rem; border: 1px solid var(--hr-line); border-radius: 999px; background: color-mix(in srgb, var(--hr-surface) 70%, transparent); color: var(--hint-muted); font-size: .8125rem; font-weight: 500; line-height: 1.3; }
 .hr-filter[aria-pressed="true"] { border-color: var(--hint-special-action-border); background: var(--hint-special-action-bg); color: var(--hint-special-action-text); box-shadow: 0 8px 18px rgba(80, 52, 78, .14), inset 0 1px 0 rgba(255, 255, 255, .24); }
-.hr-filter-count { min-width: 1.4rem; padding: .05rem .4rem; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: .6875rem; font-variant-numeric: tabular-nums; text-align: center; }
+.hr-filter-count { min-width: 1.4rem; padding: .05rem .4rem; border-radius: 999px; background: color-mix(in srgb, currentColor var(--hr-count-tint), transparent); font-size: .6875rem; font-variant-numeric: tabular-nums; text-align: center; }
 
 /* Sections */
 .hr-section { margin-top: 1.7rem; }
@@ -71,7 +75,7 @@
 
 /* Entries */
 .hr-entry { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: start; gap: .85rem; padding: .95rem 1rem; border-radius: 1.2rem; color: inherit; text-decoration: none; }
-a.hr-entry:active { opacity: .7; }
+a.hr-entry:active { border-color: var(--hr-accent); }
 .hr-entry[data-featured="true"] { padding: 1.2rem 1.1rem; background: var(--hr-surface-strong); border-color: color-mix(in srgb, var(--hr-accent) 30%, var(--hr-line)); }
 .hr-stamp { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 2.8rem; padding-right: .75rem; border-right: 1px solid var(--hr-line); color: var(--hint-text); text-align: center; }
 .hr-stamp-day { font-family: var(--font-serif); font-size: 1.45rem; line-height: 1.05; font-variant-numeric: lining-nums; }
@@ -117,6 +121,13 @@ a.hr-entry:active { opacity: .7; }
 .hr-note { margin: 0 .25rem .6rem; color: var(--hint-muted); font-size: .75rem; line-height: 1.65; }
 
 /* Astrology references */
+.hr-astro .astro-saved-letters {
+  --astro-text: var(--hint-copy-ink);
+  --astro-muted: var(--hint-copy-muted);
+  --astro-gold: var(--hint-copy-accent);
+  color: var(--astro-text);
+}
+.hr-astro .astro-letter-list > a { min-width: 44px; }
 .hr-astro { display: grid; gap: .7rem; min-width: 0; }
 .hr-shortcuts { margin: 0; padding: 0; list-style: none; border-radius: 1.2rem; overflow: hidden; }
 .hr-shortcuts > li + li { border-top: 1px solid var(--hr-line); }

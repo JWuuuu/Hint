@@ -10,6 +10,16 @@
 .hint-home-page::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .hint-home-content {
+  --hint-home-body: var(--hint-copy-body);
+  --hint-home-muted: var(--hint-copy-muted);
+  --hint-home-faint: var(--hint-copy-muted);
+  --hint-home-accent: var(--hint-copy-accent);
+  --hint-home-warm: var(--hint-copy-warm);
+  --hint-home-score: var(--hint-copy-accent);
+  --hint-home-chip-text: var(--hint-copy-accent);
+  --hint-home-cta-text: var(--hint-action-ink);
+  --hint-home-cta-bg: var(--hint-action-fill);
+  color: var(--hint-copy-ink);
   max-width: 430px;
   padding: calc(10px + var(--hint-safe-top)) 23px 0;
 }
@@ -36,7 +46,7 @@
   font-family: var(--app-font-sans);
   font-size: 11px;
   line-height: 1.5;
-  color: var(--hint-muted);
+  color: var(--hint-copy-muted);
   overflow-wrap: anywhere;
 }
 .hint-home-eyebrow {
@@ -46,7 +56,7 @@
   line-height: 1.4;
   letter-spacing: .17em;
   text-transform: uppercase;
-  color: #68616e;
+  color: var(--hint-copy-muted);
 }
 .hint-home-sections { display: grid; gap: var(--hint-home-section-gap); }
 /* Let the parent own section spacing so individual panels cannot double it. */
@@ -82,12 +92,12 @@
 }
 .hint-home-hero[data-revealed="true"] .hint-home-card-title { overflow-wrap: anywhere; }
 .hint-home-hero[data-revealed="true"] .hint-home-hero-copy { padding-left: 6px; }
-.hint-home-tarot-label { color: #9173a5; margin-bottom: 9px; }
+.hint-home-tarot-label { color: var(--hint-copy-accent); margin-bottom: 9px; }
 .hint-home-card-title { font-size: 34px; font-weight: 500; line-height: 1.02; letter-spacing: -.025em; }
 .hint-home-hero[data-revealed="true"] .hint-home-card-title { font-size: 33px; }
-.hint-home-card-title em { color: #9574a9; font-weight: 400; }
-.hint-home-keyword { margin-top: 8px; font-size: 9px; letter-spacing: .17em; color: #9173a5; text-transform: uppercase; }
-.hint-home-card-copy { margin-top: 15px; max-width: 195px; font-size: 16px; line-height: 1.25; color: #554d5d; }
+.hint-home-card-title em { color: var(--hint-copy-accent); font-weight: 400; }
+.hint-home-keyword { margin-top: 8px; font-size: 9px; letter-spacing: .17em; color: var(--hint-copy-accent); text-transform: uppercase; }
+.hint-home-card-copy { margin-top: 15px; max-width: 195px; font-size: 16px; line-height: 1.25; color: var(--hint-copy-body); }
 .hint-home-hero[data-revealed="true"] .hint-home-card-copy {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -107,7 +117,7 @@
   margin-top: 18px;
   padding: 8px 13px;
   border-radius: 999px;
-  color: #6f527f;
+  color: var(--hint-copy-accent);
   background: linear-gradient(135deg, #eee5ef, #ddd0e5);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.6);
   font-size: 12px;
@@ -115,7 +125,7 @@
   text-align: left;
 }
 .hint-home-reveal svg { flex-shrink: 0; }
-.hint-home-reveal:disabled { opacity: .65; }
+.hint-home-reveal:disabled { cursor: wait; }
 .hint-home-hero-art {
   z-index: 1;
   /* Move the card as one piece; keep its own transforms intact. */
@@ -147,9 +157,9 @@
 .hint-home-energy-summary { display: grid; grid-template-columns: 36% minmax(0, 1fr); gap: var(--hint-home-section-gap); }
 .hint-home-energy-value { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: 7px; }
 .hint-home-energy-value > .font-serif { font-size: 60px; line-height: 1; font-variant-numeric: proportional-nums lining-nums; font-weight: 400; }
-.hint-home-energy-total { margin-left: 4px; color: #655c6e; font-size: 14px; }
+.hint-home-energy-total { margin-left: 4px; color: var(--hint-copy-muted); font-size: 14px; }
 .hint-home-theme-title { margin-top: 8px; font-size: 30px; font-weight: 500; line-height: 1; }
-.hint-home-theme-copy { margin-top: 7px; color: #605666; font-size: 15px; line-height: 1.25; }
+.hint-home-theme-copy { margin-top: 7px; color: var(--hint-copy-body); font-size: 15px; line-height: 1.25; }
 .hint-home-scores {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 3em), 1fr));
@@ -162,7 +172,7 @@
   background: none;
 }
 .hint-home-score { min-width: 0; text-align: center; }
-.hint-home-score-label { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #514b56; }
+.hint-home-score-label { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--hint-copy-muted); }
 .hint-home-score-label svg { flex-shrink: 0; }
 .hint-home-score-number { display: block; margin-top: 3px; font-size: 22px; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
 .hint-home-details-link {
@@ -174,18 +184,18 @@
   min-height: 44px;
   margin-top: 3px;
   padding-block: 10px;
-  color: #6f6376;
+  color: var(--hint-copy-body);
   font-size: 16px;
   line-height: 1.25;
   background: none;
 }
 .hint-home-details-link > svg { flex-shrink: 0; }
-.hint-home-details-link:disabled { opacity: .55; cursor: default; }
-.hint-home-detail-content { padding: 0; margin-top: var(--hint-home-section-gap); color: #64596b; }
+.hint-home-details-link:disabled { cursor: default; }
+.hint-home-detail-content { padding: 0; margin-top: var(--hint-home-section-gap); color: var(--hint-copy-muted); }
 .hint-home-evidence-signals { display: grid; gap: 1px; margin-top: 5px; }
-.hint-home-evidence-signal { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 2px 0; color: #6f6475; font-family: var(--app-font-serif); font-size: 14px; line-height: 1.25; text-align: left; background: none; }
-.hint-home-evidence-signal[data-selected="true"] { color: #806190; }
-.hint-home-signal-symbol { flex: 0 0 20px; text-align: center; font-size: 21px; line-height: 1; color: #987cac; }
+.hint-home-evidence-signal { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 2px 0; color: var(--hint-copy-body); font-family: var(--app-font-serif); font-size: 14px; line-height: 1.25; text-align: left; background: none; }
+.hint-home-evidence-signal[data-selected="true"] { color: var(--hint-copy-accent); }
+.hint-home-signal-symbol { flex: 0 0 20px; text-align: center; font-size: 21px; line-height: 1; color: var(--hint-copy-accent); }
 
 .hint-home-spaces-header { display: flex; align-items: center; justify-content: space-between; gap: var(--hint-home-section-gap); margin-bottom: var(--hint-home-section-gap); }
 .hint-home-space-star { color: #cbb087; font-size: 17px; line-height: 1; }
@@ -205,7 +215,7 @@
 .hint-home-space-icon { display: grid; place-items: center; flex: 0 0 35px; width: 35px; height: 35px; border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
 .hint-home-space-copy { min-width: 0; }
 .hint-home-space-title { display: block; font-size: 16px; line-height: 1.1; font-weight: 500; overflow-wrap: break-word; hyphens: auto; }
-.hint-home-space-description { display: block; margin-top: 4px; color: #79717c; font-size: 10px; line-height: 1.25; }
+.hint-home-space-description { display: block; margin-top: 4px; color: var(--hint-copy-muted); font-size: 10px; line-height: 1.25; }
 .hint-home-space-chevron { flex-shrink: 0; margin-left: auto; transform: rotate(-90deg); color: #8b7e94; }
 /* A tile narrower than 181px (phones up to about 414px wide) cannot hold the
    icon, a one-word title such as "Personalidades" or "パーソナリティ" and the
@@ -273,23 +283,7 @@
 [data-hint-theme="dark"] .hint-home-hero-art > .hint-home-atmosphere {
   opacity: 0;
 }
-[data-hint-theme="dark"] .hint-home-page :is(
-  .hint-home-eyebrow, .hint-home-card-copy, .hint-home-energy-total,
-  .hint-home-theme-copy, .hint-home-score-label, .hint-home-details-link,
-  .hint-home-detail-content, .hint-home-evidence-signal,
-  .hint-home-space-description, .hint-home-space-chevron
-) { color: var(--hint-muted); }
-[data-hint-theme="dark"] .hint-home-page :is(
-  .hint-home-tarot-label, .hint-home-keyword, .hint-home-sky-toggle,
-  .hint-home-card-title em, .hint-home-signal-symbol,
-  .hint-home-evidence-signal[data-selected="true"]
-) { color: var(--hint-lavender); }
-[data-hint-theme="dark"] .hint-home-energy-details > p { color: var(--hint-text); }
-/* Night counterparts of the paper composition: same layout and roles, with
-   smoked surfaces, hairlines and one lavender accent instead of cream. */
-[data-hint-theme="dark"] .hint-home-page :is(.hint-home-tarot-label, .hint-home-card-title em, .hint-home-sky-toggle) { color: var(--hint-night-lavender); }
-[data-hint-theme="dark"] .hint-home-page .hint-home-card-copy { color: var(--hint-night-body); }
-[data-hint-theme="dark"] .hint-home-page .hint-home-eyebrow { color: var(--hint-night-faint); }
+[data-hint-theme="dark"] .hint-home-space-chevron { color: var(--hint-copy-muted); }
 [data-hint-theme="dark"] .hint-home-hero[data-revealed="true"]::before {
   background: radial-gradient(ellipse, rgba(134, 122, 190, .16), transparent 70%);
 }
@@ -299,12 +293,10 @@
 }
 /* Mirrors the paper theme's soft lilac pill rather than the global prism action. */
 [data-hint-theme="dark"] .hint-home-reveal {
-  color: #ebe4f6;
+  color: var(--hint-copy-ink);
   background: linear-gradient(135deg, rgba(188, 178, 226, .22), rgba(134, 122, 190, .14));
   box-shadow: inset 0 0 0 1px rgba(205, 196, 236, .2), inset 0 1px 0 rgba(255, 255, 255, .1);
 }
-[data-hint-theme="dark"] .hint-home-page :is(.hint-home-score-label, .hint-home-energy-total) { color: var(--hint-night-faint); }
-[data-hint-theme="dark"] .hint-home-page :is(.hint-home-theme-copy, .hint-home-details-link) { color: var(--hint-night-body); }
 [data-hint-theme="dark"] .hint-home-page .hint-home-details-link::before,
 [data-hint-theme="dark"] .hint-home-page .hint-home-details-link::after,
 [data-hint-theme="dark"] .hint-home-rule { background: var(--hint-night-line); }
@@ -313,7 +305,6 @@
   border: 1px solid var(--hint-night-line);
   border-radius: 14px;
 }
-[data-hint-theme="dark"] .hint-home-page .hint-home-evidence-signal { color: var(--hint-night-body); }
 [data-hint-theme="dark"] .hint-home-space-star { color: var(--hint-night-candle); }
 [data-hint-theme="dark"] .hint-home-space {
   background: var(--hint-night-surface);
@@ -324,11 +315,10 @@
   box-shadow: inset 0 0 0 40px rgba(46, 37, 60, .5), inset 0 0 0 1px rgba(232, 222, 238, .12);
 }
 [data-hint-theme="dark"] .hint-home-space-icon svg { filter: brightness(1.28) saturate(.9); }
-[data-hint-theme="dark"] .hint-home-page .hint-home-space-description { color: var(--hint-night-faint); }
 [data-hint-theme="dark"] .hint-home-page button:focus-visible,
 [data-hint-theme="dark"] .hint-home-page a:focus-visible { outline-color: var(--hint-night-lavender); }
 
-/* Before today's card is turned, the energy block keeps its place but shows no values. */
-.hint-home-energy[data-sealed="true"] :is(.hint-home-energy-value, .hint-home-score-number) { opacity: .42; }
+/* Keep the reveal fade subtle enough to read the /100 label while sealed. */
+.hint-home-energy[data-sealed="true"] :is(.hint-home-energy-value, .hint-home-score-number) { opacity: .92; }
 .hint-home-energy :is(.hint-home-energy-value, .hint-home-score-number) { transition: opacity 420ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .hint-home-energy :is(.hint-home-energy-value, .hint-home-score-number) { transition: none; } }

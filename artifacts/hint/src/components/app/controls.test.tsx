@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { URL } from "node:url";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { LanguageProvider } from "../../lib/i18n";
+import { HomeCheckIn } from "../../modules/home/components/HomeCheckIn";
+import { SettingsList } from "../../modules/me/components/SettingsList";
+import { ROOM_BACKGROUNDS } from "../../modules/tarot/logic/roomBackgrounds";
+import {
+  PICK_WHEEL_CARD_W, PICK_WHEEL_CARD_H, PICK_WHEEL_CARD_W_ZOOM, PICK_WHEEL_CARD_H_ZOOM,
+} from "../../modules/tarot/logic/pickWheelGeometry";
+
+const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+beforeAll(() => {
+  expect(css("../../index.css")).toContain('@import "./components/app/controls.css"');
+  const style = document.createElement("style");
+  style.textContent = [
+    "./controls.css",
+    "../../modules/home/components/home-dashboard.css",
+    "../../modules/home/components/home-check-in.css",
+    "../../modules/me/me.css",
+    "../../modules/readings/readings.css",
+    "../../modules/tarot/components/tarot-room-theme.css",
+    "../../modules/tarot/components/tarot-reading-layout.css",
+    "./mascot-dock.css",
+    "../mascot/hint-guide.css",
+  ].map(css).join("\n");
+  document.head.append(style);
+});
+afterEach(() => {
+  cleanup();
+  delete document.documentElement.dataset.hintTheme;
+});
+
+// jsdom exposes the declared CSS bounds, not WebKit layout or hit testing.
+function checkTargets(root: ParentNode) {
+  const targets = root.querySelectorAll("button, a[href], summary, select, textarea, input:not([type=checkbox]), label:has(input[type=checkbox]), [role=menuitem]");
+  expect(targets.length).toBeGreaterThan(0);
+  for (const target of targets) {
+    const style = getComputedStyle(target);
+    for (const size of [style.minWidth, style.minHeight]) {
+      expect(size, target.outerHTML.slice(0, 140)).toMatch(/^\d+px$/);
+      expect(parseFloat(size), target.outerHTML.slice(0, 140)).toBeGreaterThanOrEqual(44);
+    }
+  }
+}
+
+function token(style: CSSStyleDeclaration, name: string): string {
+  const value = style.getPropertyValue(name).trim();
+  expect(value, name).not.toBe("");
+  const alias = /^var\((--[\w-]+)\)$/.exec(value);
+  return alias ? token(style, alias[1]!) : value;
+}
+
+function rgb(hex: string) {
+  expect(hex).toMatch(/^#[\da-f]{6}$/i);
+  return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+}
+
+function over(ink: number[], paper: number[], alpha: number) {
+  return ink.map((value, i) => value * alpha + paper[i]! * (1 - alpha));
+}
+
+function surfaceColors(value: string, behind: number[][]) {
+  // CSSOM serializes the check-in sheet's gradient stops as rgb() and its
+  // selected-day tint as rgba(). Check both ends of the sheet under each tint.
+  return [...value.matchAll(/rgba?\(([^)]+)\)/g)].flatMap(match => {
+    const channels = match[1]!.split(",").map(Number);
+    const color = channels.slice(0, 3).map(channel => channel / 255);
+    return behind.map(bg => over(color, bg, channels[3] ?? 1));
+  });
+}
+
+function checkLabel(element: Element, surfaces: number[][]) {
+  const style = getComputedStyle(element);
+  const ink = token(style, "color");
+  expect(style.opacity).toBe("1");
+  checkContrast(ink, surfaces);
+}
+
+function luminance(channels: number[]) {
+  const linear = channels.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * linear[0]! + .7152 * linear[1]! + .0722 * linear[2]!;
+}
+
+function checkContrast(ink: string, surfaces: number[][], minimum = 4.5) {
+  expect(surfaces.length).toBeGreaterThan(0);
+  const text = luminance(rgb(ink));
+  for (const surface of surfaces) {
+    const background = luminance(surface);
+    const ratio = (Math.max(text, background) + .05) / (Math.min(text, background) + .05);
+    expect(ratio, `${ink} on rgb(${surface.map(channel => Math.round(channel * 255))})`).toBeGreaterThanOrEqual(minimum);
+  }
+}
+
+describe.each(["bright", "dark"] as const)("%s touch controls", theme => {
+  beforeEach(() => { document.documentElement.dataset.hintTheme = theme; });
+
+  it("reserves a full target for each date and the calendar's portalled controls", () => {
+    render(<LanguageProvider><div className="hint-home-content">
+      <HomeCheckIn today="2026-12-12" receipt={null} ready={false} revealing={false} onReveal={() => {}} />
+    </div></LanguageProvider>);
+    checkTargets(document);
+    fireEvent.click(document.querySelector(".hint-home-checkin-label")!);
+    const calendar = screen.getByRole("dialog");
+    expect(calendar.querySelectorAll(".hint-home-checkin-date")).toHaveLength(31);
+    checkTargets(calendar);
+    const paper = surfaceColors(getComputedStyle(calendar).backgroundImage, [rgb("#ffffff")]);
+    expect(paper).toHaveLength(2);
+    for (const selector of ["h2", "h2 + p", ".hint-home-checkin-weekday", ".hint-home-checkin-storage", ".hint-home-checkin-day-details p"]) {
+      checkLabel(calendar.querySelector(selector)!, paper);
+    }
+    const future = calendar.querySelector('.hint-home-checkin-date[data-future="true"]')!;
+    checkLabel(future, paper);
+    fireEvent.click(future);
+    expect(future.getAttribute("aria-pressed")).toBe("true");
+    checkLabel(future, surfaceColors(getComputedStyle(future).backgroundColor, paper));
+    expect(getComputedStyle(calendar.querySelector(".hint-home-checkin-calendar")!).gridTemplateColumns).toContain("minmax(44px");
+  });
+
+  it("keeps settings and all five language options tappable, including tablet widths", () => {
+    render(<LanguageProvider><div className="me-page"><SettingsList /></div></LanguageProvider>);
+    checkTargets(document);
+    fireEvent.click(screen.getByTestId("button-language-toggle"));
+    const menu = screen.getByRole("listbox");
+    expect(menu.querySelectorAll("button")).toHaveLength(5);
+    checkTargets(menu);
+    for (const option of menu.querySelectorAll("button")) expect(option.className).not.toContain("md:h-9");
+  });
+
+  it("keeps the Profile gear outside the companion and preserves the wheel's own bounds", () => {
+    const { container } = render(<div className="me-page">
+      <header className="me-heading me-sky-bar">
+        <span data-hint-guide-reserve /><a className="me-gear" href="/app/profile/settings" />
+      </header>
+      <div className="hint-guide-corner" />
+    </div>);
+    const gear = getComputedStyle(container.querySelector(".me-gear")!);
+    const companion = getComputedStyle(container.querySelector(".hint-guide-corner")!);
+    expect(parseFloat(gear.right)).toBeGreaterThanOrEqual(parseFloat(companion.width));
+    for (const size of [PICK_WHEEL_CARD_W, PICK_WHEEL_CARD_H, PICK_WHEEL_CARD_W_ZOOM, PICK_WHEEL_CARD_H_ZOOM]) {
+      expect(size).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("covers short labels, retry actions, fields, switches, links and menu items", () => {
+    const { container } = render(<>
+      <div className="hint-home-content"><a href="/app/tarot" className="hint-home-space" /><button className="hint-home-reveal" /></div>
+      <div className="hint-ask"><button>Retry</button><summary>Past</summary><textarea /></div>
+      <div className="hint-tarot-room"><button /><input /><select /></div>
+      <div className="tarot-reading-theme"><button /><textarea /></div>
+      <div className="tarot-reading-menu"><div role="menuitem" /></div>
+      <div className="hr-page"><button className="hr-filter" /><a href="/app" className="hr-open-link" /></div>
+      <div className="me-page"><button className="me-switch" /><summary /><label><input type="checkbox" /></label></div>
+      <div className="me-portrait-menu"><div role="menuitem" /></div>
+    </>);
+    checkTargets(container);
+    const tab = render(<a className="hint-dock-tab"><span className="hint-dock-label" /></a>).container;
+    expect(parseFloat(getComputedStyle(tab.querySelector("a")!).minHeight)).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(getComputedStyle(tab.querySelector("span")!).minWidth)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("keeps text and placeholders legible on the sky and glass", () => {
+    const { container } = render(<>
+      <div className="hint-home-content">
+        <a className="hint-home-space"><span className="hint-home-space-description" /></a>
+        <button className="hint-home-reveal" disabled />
+        <p className="hint-home-sync-status" />
+      </div>
+      <div className="hint-ask" /><div className="hr-page" /><div className="me-page" />
+    </>);
+    const style = (name: string) => getComputedStyle(container.querySelector(name)!);
+    // Bound the sky's lilac corner and a second layer of translucent glass.
+    const sky = rgb(theme === "dark" ? "#554775" : "#eee5ef");
+    const glass = over(rgb("#ffffff"), sky, .12);
+    const homeStyle = style(".hint-home-content");
+    for (const name of ["body", "muted", "faint", "accent", "warm", "chip-text"]) {
+      checkContrast(token(homeStyle, "--hint-home-" + name), [sky, glass]);
+    }
+    checkContrast(token(homeStyle, "--hint-home-score"), [sky], 3);
+    checkLabel(container.querySelector(".hint-home-space-description")!, [glass]);
+    checkLabel(container.querySelector(".hint-home-sync-status")!, [sky]);
+    const reveal = container.querySelector(".hint-home-reveal")!;
+    checkLabel(reveal, surfaceColors(getComputedStyle(reveal).backgroundImage, [sky]));
+    for (const name of ["ritual-body", "ritual-muted", "ritual-strong", "chat-placeholder"]) {
+      checkContrast(token(style(".hint-ask"), "--hint-" + name), [sky, glass]);
+    }
+    for (const name of ["--hint-muted", "--hint-faint", "--hr-accent", "--hr-gold", "--hr-blue"]) {
+      checkContrast(token(style(".hr-page"), name), [sky, glass]);
+    }
+    for (const name of ["ink", "muted", "accent", "danger"]) {
+      checkContrast(token(style(".me-page"), "--me-" + name), [sky, glass]);
+    }
+  });
+
+  it("checks each action gradient, including the translucent count on a selected History filter", () => {
+    for (const scope of ["hr-page", "me-page", "hint-home-content"]) {
+      const { container } = render(<div className={scope} />);
+      const style = getComputedStyle(container.firstElementChild!);
+      const today = scope === "hint-home-content";
+      const ink = token(style, today ? "--hint-home-cta-text" : "--hint-special-action-text");
+      const fill = token(style, today ? "--hint-home-cta-bg" : "--hint-special-action-bg");
+      const stops = fill.match(/#[\da-f]{6}/gi)!.map(rgb);
+      expect(stops.length).toBeGreaterThan(1);
+      for (let i = 1; i < stops.length; i++) {
+        const segment = Array.from({ length: 101 }, (_, step) => over(stops[i]!, stops[i - 1]!, step / 100));
+        checkContrast(ink, segment);
+        if (scope === "hr-page") {
+          const tint = parseFloat(token(style, "--hr-count-tint")) / 100;
+          checkContrast(ink, segment.map(bg => over(rgb(ink), bg, tint)));
+        }
+      }
+    }
+  });
+
+  it("checks room, reading and voice labels at every Tarot background stop", () => {
+    const { container } = render(<div className="hint-tarot-room tarot-reading-theme" />);
+    const style = getComputedStyle(container.firstElementChild!);
+    const surfaces = ROOM_BACKGROUNDS.flatMap(({ id }) =>
+      token(style, `--tarot-room-${id}-surface`).match(/#[\da-f]{6}/gi)!.map(rgb));
+    for (const surface of ["--room-panel", "--reading-answer", "--reading-control", "--reading-bubble"]) {
+      surfaces.push(rgb(token(style, surface)));
+    }
+    for (const name of ["--room-ink", "--room-body", "--room-muted", "--reading-ink", "--reading-body", "--reading-muted", "--reading-accent", "--reading-error"]) {
+      checkContrast(token(style, name), surfaces);
+    }
+  });
+});
