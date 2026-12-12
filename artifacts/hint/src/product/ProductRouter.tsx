@@ -2,12 +2,16 @@ import { LocalizedText } from "../lib/LocalizedText";
 import { lazy, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { RouteLoader } from "./RouteLoader";
-import { loadTarotRoom, loadAstrologyRoom, getPreloadedTarotRoom, getPreloadedAstrologyRoom } from "./roomPreload";
+import { getPreloadedAskRoom, loadAskRoom, loadTarotRoom, loadAstrologyRoom, getPreloadedTarotRoom, getPreloadedAstrologyRoom } from "./roomPreload";
 import { RedirectTo } from "../shared/navigation/RedirectTo";
 import { profileAccessEnabled, roomClosed } from "../lib/releaseFeatures";
 
 const HomeDashboard = lazy(() => import("../modules/home/components/HomeDashboard").then(module => ({ default: module.HomeDashboard })));
-const AskHint = lazy(() => import("../modules/ask").then(module => ({ default: module.AskHint })));
+const LazyAskHint = lazy(() => loadAskRoom().then(module => ({ default: module.AskHint })));
+function AskHint() {
+  const [Room] = useState(() => getPreloadedAskRoom()?.AskHint ?? LazyAskHint);
+  return <Room />;
+}
 const LoginView = lazy(() => import("../modules/auth").then(module => ({ default: module.LoginView })));
 const RoomsLibrary = lazy(() => import("../modules/rooms").then(module => ({ default: module.RoomsLibrary })));
 const ReadingDetailView = lazy(() => import("../modules/readings/ReadingsView").then(module => ({ default: module.ReadingDetailView })));

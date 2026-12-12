@@ -45,6 +45,7 @@ export function RoomTransitions({ location, children, ...props }: HTMLAttributes
     const path = entrancePath(location);
     if (!pageVisible || !["/", "/app", "/app/profile"].includes(path)) return;
     const timer = window.setTimeout(() => {
+      preloadRoom("/app/ask");
       preloadRoom("/app/tarot");
       if (path !== "/app/profile") preloadRoom("/app/astrology");
     }, 600);

@@ -69,7 +69,6 @@ export function ReadingReveal({
     `tarot.spread.${spread.id}.positionLabels`,
   ).split("|");
   const [readyToReveal, setReadyToReveal] = useState(false);
-  const sequenceStartedRef = useRef("");
   const onRevealRef = useRef(onReveal);
   const continueButtonRef = useRef<HTMLButtonElement | null>(null);
   const allRevealed = selectedCards.every((card) => revealedIds.includes(card.visualId));
@@ -100,20 +99,36 @@ export function ReadingReveal({
   const pageOverlay = theme?.chamberOverlay ?? "var(--hint-page-bg)";
   const starClassName = theme?.starClassName ?? "";
 
-  // Decode one face during the existing lead-in. Never hold up the flip or expose a hidden card in the DOM.
+  // Decoding the second face at the start of the first turn can stall it.
+  // Use the existing lead-in, one image at a time. Keep hidden art out of the DOM.
+  const firstFlip = revealedIds.length === 0;
   const nextCard = autoReveal ? selectedCards.find(card => !revealedIds.includes(card.visualId)) : null;
   const nextFace = nextCard ? getTarotCardImage(nextCard.cardId, cardArtId) : null;
-  const pendingFace = useRef<HTMLImageElement | null>(null);
+  const secondCard = autoReveal && firstFlip && !reduceMotion ? selectedCards[1] : null;
+  const secondFace = secondCard ? getTarotCardImage(secondCard.cardId, cardArtId) : null;
+  const pendingFaces = useRef(new Map<string, HTMLImageElement>());
   useEffect(() => {
+    const images = pendingFaces.current;
+    for (const source of images.keys()) {
+      if (source !== nextFace && source !== secondFace) images.delete(source);
+    }
     if (!nextFace || typeof Image !== "function") return;
-    const image = new Image();
-    image.decoding = "async";
-    image.src = nextFace;
-    pendingFace.current = image;
-    // The visible front handles missing art and the original-deck fallback.
-    void image.decode?.().catch(() => {});
-    return () => { pendingFace.current = null; };
-  }, [nextFace]);
+    let cancelled = false;
+    async function warmFaces() {
+      for (const source of [nextFace, secondFace]) {
+        if (cancelled) return;
+        if (!source || images.has(source)) continue;
+        const image = new Image();
+        images.set(source, image);
+        image.decoding = "async";
+        image.src = source;
+        // The visible front handles missing art and the original-deck fallback.
+        await image.decode?.().catch(() => {});
+      }
+    }
+    void warmFaces();
+    return () => { cancelled = true; };
+  }, [nextFace, secondFace]);
 
   useEffect(() => {
     onRevealRef.current = onReveal;
@@ -121,7 +136,6 @@ export function ReadingReveal({
 
   useEffect(() => {
     setReadyToReveal(false);
-    sequenceStartedRef.current = "";
     const timer = window.setTimeout(
       () => setReadyToReveal(true),
       reduceMotion ? 30 : 760,
@@ -129,17 +143,15 @@ export function ReadingReveal({
     return () => window.clearTimeout(timer);
   }, [reduceMotion, sequenceKey]);
 
+  // Schedule from the committed face. Independent timers all fire together
+  // if the first paint takes longer than the interval between cards.
+  const nextId = nextCard?.visualId;
   useEffect(() => {
-    if (!autoReveal || !readyToReveal || sequenceStartedRef.current === sequenceKey) return;
-    sequenceStartedRef.current = sequenceKey;
-    const timers = selectedCards.map((card, index) =>
-      window.setTimeout(
-        () => onRevealRef.current(card.visualId),
-        reduceMotion ? 30 + index * 70 : 220 + index * 430,
-      ),
-    );
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [autoReveal, readyToReveal, reduceMotion, selectedCards, sequenceKey]);
+    if (!nextId || !readyToReveal) return;
+    const delay = reduceMotion ? (firstFlip ? 30 : 70) : (firstFlip ? 220 : 430);
+    const timer = window.setTimeout(() => onRevealRef.current(nextId), delay);
+    return () => window.clearTimeout(timer);
+  }, [nextId, readyToReveal, reduceMotion, firstFlip]);
 
   useEffect(() => {
     if (!allRevealed || selectedCards.length <= 3 || window.innerHeight > 720) {
@@ -200,10 +212,10 @@ export function ReadingReveal({
         </div>
         <div className="mx-auto mt-3 h-1 w-full max-w-[18rem] overflow-hidden rounded-full" style={{ background: "color-mix(in srgb, var(--review-accent) 18%, transparent)" }}>
           <motion.div
-            className="h-full rounded-full"
+            className="h-full origin-left rounded-full"
             style={{ background: "linear-gradient(90deg, var(--review-accent), var(--review-end))", boxShadow: "0 0 18px color-mix(in srgb, var(--review-accent) 22%, transparent)" }}
-            initial={{ width: "0%" }}
-            animate={{ width: `${Math.round(revealProgress * 100)}%` }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: revealProgress }}
             transition={{ duration: 0.45, ease: "easeOut" }}
           />
         </div>
@@ -219,7 +231,6 @@ export function ReadingReveal({
           return (
             <motion.div
               key={card.visualId}
-              layoutId={`spread-card-${card.visualId}`}
               initial={{ opacity: 0, y: 18, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={
@@ -292,11 +303,9 @@ export function ReadingReveal({
                 <p className="max-w-[7rem] rounded-[14px] border border-[#7b5b91]/14 bg-[var(--room-panel,#fff)]/52 px-3 py-1.5 text-center font-sans text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-[var(--room-body,#6d5d70)] text-balance shadow-[0_6px_18px_rgba(83,65,92,0.06)] [overflow-wrap:anywhere]">
                   {label}
                 </p>
-                {revealed && (
-                  <p className="max-w-[7rem] text-center font-serif text-[15px] leading-tight text-[var(--room-ink,#332d45)] text-balance [overflow-wrap:anywhere]">
-                    {card.name}
-                  </p>
-                )}
+                <p aria-hidden={!revealed || undefined} className="min-h-[1.25em] max-w-[7rem] text-center font-serif text-[15px] leading-tight text-[var(--room-ink,#332d45)] text-balance [overflow-wrap:anywhere]">
+                  {revealed ? card.name : null}
+                </p>
               </div>
             </motion.div>
           );

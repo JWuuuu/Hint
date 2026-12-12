@@ -61,6 +61,14 @@ beforeEach(() => {
   }) });
 });
 
+it("warms Ask from home before the first tap without mounting it", () => {
+  render(<Harness />);
+  act(() => vi.advanceTimersByTime(600));
+  expect(preload).toHaveBeenCalledWith("/app/ask");
+  expect(screen.getByRole("status").textContent).toBe("/app");
+  expect(mountCount).toBe(1);
+});
+
 it("warms room code on intent without mounting or navigating to its content", () => {
   render(<Harness />);
   fireEvent.pointerOver(screen.getByRole("link", { name: "Tarot" }));
