@@ -283,6 +283,28 @@ it("clips the guide to its scrolling body instead of painting over the fixed hea
   expect(state.player.setMotionPolicy).toHaveBeenLastCalledWith({ reduced: false, visible: true });
 });
 
+it("fades Hint at the scroll edge and clears the fade when she moves into a header", async () => {
+  let slot = { left: 275, top: 48, width: 80, height: 80 };
+  phone(() => slot);
+  const view = render(<ScrollRoom />);
+  const body = view.getByTestId("scroll-body");
+  body.setAttribute("data-guide-fade", "");
+  body.style.setProperty("--hint-scroll-fade", "8px");
+  const layer = view.getByTestId("hint-guide-layer");
+  await waitFor(() => expect(layer.style.maskImage).toContain("transparent 92px"));
+  expect(layer.style.maskImage).toContain("black 100px");
+  expect(layer.dataset.clip).toBe("inset(92px 0px 97.5px 0px)");
+
+  slot = { ...slot, top: 12 };
+  fireEvent.scroll(body);
+  expect(state.player.setMotionPolicy).toHaveBeenLastCalledWith({ reduced: false, visible: false });
+
+  await act(async () => view.rerender(<ScrollRoom compact />));
+  expect(layer.style.maskImage).toBe("");
+  expect(layer.dataset.clip).toBe("none");
+  expect(state.player.setMotionPolicy).toHaveBeenLastCalledWith({ reduced: false, visible: true });
+});
+
 it("keeps one canvas and player when the keyboard swaps in a compact slot outside the scroll body", async () => {
   phone(() => ({ left: 67.5, top: 40, width: 240, height: 240 }));
   const view = render(<ScrollRoom />);

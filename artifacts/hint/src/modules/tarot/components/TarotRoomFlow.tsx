@@ -1192,20 +1192,20 @@ function PrimaryButton({
 function StepShell({ children, className = "", composing = false, inert }: { children: ReactNode; className?: string; composing?: boolean; inert?: boolean }) {
   const reduceMotion = useTarotReducedMotion();
   return (
-    <motion.section
-      inert={inert}
-      initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: reduceMotion ? 0 : -4, transition: { duration: reduceMotion ? 0.01 : 0.12, ease: "easeIn" } }}
-      transition={{ duration: reduceMotion ? 0.01 : 0.28, ease: [0.22, 0.8, 0.22, 1] }}
-      className={`hint-app-scroll absolute inset-0 z-10 flex w-full transform-gpu flex-col px-5 pb-[calc(var(--hint-safe-bottom)+1.25rem)] pt-[calc(var(--hint-safe-top)+4rem)] will-change-[opacity,transform] [&_h1]:pr-[5.25rem] ${className}`}
-    >
-      {/* Hint sits in one place in every step: at the right, level with the step's title. Its box takes no
-          height of its own (the margins cancel it), so no step starts with an empty band, and the title
-          keeps clear of it on the right. */}
-      <HintGuideSlot priority={35} className="-mb-[4.75rem] -mt-1 ml-auto h-20 w-20 shrink-0" context={{ room: "tarot", phase: "idle", typing: composing, keyboardOpen: composing, hasMessages: false, audioPlaying: false }} />
-      {children}
-    </motion.section>
+    <div data-guide-fade className="tarot-step-viewport relative row-start-2 mt-1 min-h-0 overflow-hidden">
+      <motion.section
+        inert={inert}
+        initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: reduceMotion ? 0 : -4, transition: { duration: reduceMotion ? 0.01 : 0.12, ease: "easeIn" } }}
+        transition={{ duration: reduceMotion ? 0.01 : 0.28, ease: [0.22, 0.8, 0.22, 1] }}
+        className={`hint-app-scroll absolute inset-0 z-10 flex w-full transform-gpu flex-col px-5 pb-[calc(var(--hint-safe-bottom)+1.25rem)] pt-1 will-change-[opacity,transform] [&_h1]:pr-[5.25rem] ${className}`}
+      >
+        {/* The margins keep Hint level with the title without adding a row. */}
+        <HintGuideSlot priority={35} className="-mb-[4.75rem] -mt-1 ml-auto h-20 w-20 shrink-0" context={{ room: "tarot", phase: "idle", typing: composing, keyboardOpen: composing, hasMessages: false, audioPlaying: false }} />
+        {children}
+      </motion.section>
+    </div>
   );
 }
 
@@ -4425,10 +4425,10 @@ export function TarotRoomFlow() {
     <TarotPhoneFrame>
       <div
         data-tarot-room={step === "shuffle" || step === "cut" ? undefined : design.backgroundId}
-        className="absolute inset-0 overflow-hidden text-[var(--room-ink,#332d45)]"
+        className="tarot-room-frame absolute inset-0 overflow-hidden text-[var(--room-ink,#332d45)]"
       >
         <RoomBackground design={design} />
-        <div data-tarot-navigation inert={step === "question" && voiceOpen} className="absolute inset-x-4 top-[calc(var(--hint-safe-top)+0.75rem)] z-[80] flex items-start justify-between gap-3">
+        <div data-tarot-navigation inert={step === "question" && voiceOpen} className="absolute inset-x-0 top-0 mx-4 mt-[calc(var(--hint-safe-top)+0.75rem)] z-[80] flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {canStepBack ? (
             <button

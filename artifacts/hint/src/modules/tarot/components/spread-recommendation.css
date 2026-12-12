@@ -1,8 +1,6 @@
 .tarot-spread-scroll {
   --spread-rule: var(--room-border);
   --spread-ink: var(--room-accent);
-  top: calc(var(--hint-safe-top) + 4rem);
-  padding-top: 0;
   scroll-padding-bottom: calc(var(--hint-safe-bottom) + 24px);
 }
 

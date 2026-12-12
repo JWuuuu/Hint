@@ -1094,14 +1094,14 @@ export function TarotHintReadingChat({
         )}
       </AnimatePresence>
 
-      <header data-testid="tarot-reading-header" className="relative z-20 flex shrink-0 items-center gap-1 border-b border-[var(--room-border)] bg-[var(--reading-header)] px-3 pb-2 pt-[calc(var(--hint-safe-top)+0.5rem)] backdrop-blur-xl">
+      <header data-testid="tarot-reading-header" className="relative z-20 flex shrink-0 items-center gap-2 border-b border-[var(--room-border)] bg-[var(--reading-header)] px-3 pb-2 pt-[calc(var(--hint-safe-top)+0.5rem)] backdrop-blur-xl">
         <button type="button" onClick={() => leaveTo("/app")} data-room-target="/app"
           className="tarot-room-pill hint-tap-sparkle inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 font-sans text-[12px] font-bold"
           aria-label={t("tarot.flow.chat.returnHome")}>
           <Home size={16} strokeWidth={1.6} aria-hidden="true" /><span>{t("common.home")}</span>
         </button>
-        <div className="flex min-w-0 flex-1 items-center justify-center">
-          <HintGuideSlot priority={55} className="-my-3 h-20 w-20 shrink-0" context={{
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+          <HintGuideSlot priority={55} className="h-14 w-14 shrink-0" context={{
             ...askGuideContext({ messageCount: messages.length, thinking: chatMutation.isPending || readingStatus === "loading",
               lastRole: messages.at(-1)?.role, typing: typing && !voiceActive, keyboardOpen: composerFocused,
               playbackStatus: playback.status, error: dictation.notice }),
