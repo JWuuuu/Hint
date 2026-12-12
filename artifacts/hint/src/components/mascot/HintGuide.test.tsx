@@ -282,6 +282,19 @@ it("follows the voice stage when opening the transcript moves a fixed-size guide
   expect(state.player.setAnchor).toHaveBeenLastCalledWith(anchor(187, 135, 70), { followLayout: true });
 });
 
+it("moves directly into the smaller paused slot while the voice clock is frozen", async () => {
+  let box = { left: 71, top: 128, width: 233, height: 233 };
+  phone(() => box);
+  const conversation = (phase: "listening" | "paused") => <HintGuideProvider enabled>
+    <HintGuideSlot context={voiceGuideContext(phase, "idle")} />
+  </HintGuideProvider>;
+  const view = render(conversation("listening"));
+  await waitFor(() => expect(state.player.setAnchor).toHaveBeenCalled());
+  box = { left: 130, top: 178, width: 114, height: 114 };
+  await act(async () => view.rerender(conversation("paused")));
+  expect(state.player.setAnchor).toHaveBeenLastCalledWith(anchor(187, 235, 114), { followLayout: true });
+});
+
 it("clips the guide to its scrolling body instead of painting over the fixed header", async () => {
   let slot: Box = { left: 67.5, top: -80.667, width: 240, height: 240 };
   phone(() => slot);

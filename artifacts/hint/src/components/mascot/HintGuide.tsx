@@ -269,8 +269,9 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       if (changed || contextChanged) player.current.setContext(slot.context);
       const size = Math.min(bounds.width, bounds.height);
       player.current.setAnchor({ x: (bounds.left + bounds.width / 2 - screen.left) / width, y: (bounds.top + bounds.height / 2 - screen.top) / height, width: size / width },
-        // A moving room also scales its slot; the guide rides along without a new glide.
-        { followLayout: followLayout && !changed && (tracking || Math.abs(previousWidth - size) < 1) });
+        // Pause freezes the voice scene clock. A glide to the resized transcript
+        // slot would never finish, so follow the voice layout immediately.
+        { followLayout: !changed && (slot.context.room === "voice" || (followLayout && (tracking || Math.abs(previousWidth - size) < 1))) });
       if (deliveryNode !== target) { if (deliveryNode) resize.unobserve(deliveryNode);deliveryNode = target;if (target) resize.observe(target); }
       if (slot.delivery && targetBounds) {
         const rect = targetBounds;
