@@ -1,3 +1,4 @@
+import { usePadPanes } from "../../../lib/mobile/padLayout";
 import { usesContentSizing } from "../../../lib/mobile/iosKeyboard";
 import { recordBetaEvent } from "../../../lib/betaReport";
 import { useRoomStore } from "../logic/useRoomStore";
@@ -1519,7 +1520,7 @@ function QuestionStep({
   return (
     <>
       <StepShell composing={typing} inert={voiceOpen} className="tarot-question-scroll">
-        <div className="pb-[calc(var(--hint-safe-bottom)+7.5rem)]">
+        <div className="pb-[calc(var(--hint-safe-bottom)+7.5rem)] tarot-question-content">
           <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[var(--room-muted,#9c7d92)]">
             {t("tarot.flow.question.eyebrow")}
           </p>
@@ -1541,7 +1542,7 @@ function QuestionStep({
             </div>
           ) : null}
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 tarot-suggestions-heading">
             <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--room-muted,#9c7d92)]">
               {t("tarot.flow.question.suggested")}
             </p>
@@ -1550,7 +1551,7 @@ function QuestionStep({
             </p>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 tarot-suggestions">
             {QUESTION_CARDS.map((card, index) => {
               const promptKey = card.icon;
               const localizedCategory = t(
@@ -2013,7 +2014,7 @@ function RoomDesignStudioStep({
   }, [activeBirthDate, design, onDesign, personalBacks]);
 
   return (
-    <StepShell>
+    <StepShell className="tarot-studio">
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.22em] text-[var(--room-muted,#9c7d92)]">
           <Palette size={15} />
@@ -2033,9 +2034,9 @@ function RoomDesignStudioStep({
         </p>
 
         <div className="mt-4 pb-2 pr-1">
-          <div className="rounded-[26px] border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/42 p-3 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl">
+          <div className="tarot-studio-panel rounded-[26px] border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/42 p-3 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl">
             <div
-              className="relative overflow-hidden rounded-[22px] border border-[var(--room-border)] p-4"
+              className="relative overflow-hidden rounded-[22px] border border-[var(--room-border)] p-4 tarot-studio-preview"
             >
               <AnimatePresence key={reduceMotion ? "instant" : "fade"} initial={false}>
                 <motion.div
@@ -2076,7 +2077,7 @@ function RoomDesignStudioStep({
                 </span>
               </div>
 
-              <div className="relative z-10 mt-3 grid grid-cols-[minmax(0,1fr)_132px] items-center gap-3">
+              <div className="relative z-10 mt-3 grid grid-cols-[minmax(0,1fr)_132px] items-center gap-3 tarot-studio-summary">
                 <div className="min-w-0 divide-y divide-[var(--room-border)]">
                   {summaryItems.map((item) => (
                     <div
@@ -2381,7 +2382,7 @@ function PrepareStep({
   }, [onDone, reduceMotion, present, pageVisible]);
 
   return (
-    <StepShell>
+    <StepShell className="tarot-prepare">
       <div className="flex flex-1 flex-col items-center justify-center text-center">
         <motion.div
           className="grid h-40 w-40 place-items-center rounded-full border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/36 shadow-[0_6px_18px_var(--room-shadow)]"
@@ -3178,12 +3179,14 @@ function PickStep({
 }) {
   const { t } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
+  const padPanes = usePadPanes();
   const [fanRotation, setFanRotation] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [stageSize, setStageSize] = useState<PickWheelStageSize>(() =>
     getTarotPhoneStageSize(),
   );
   const pickStageRef = useRef<HTMLDivElement | null>(null);
+  const wheelRef = useRef<HTMLDivElement | null>(null);
   const pickTrayRef = useRef<HTMLDivElement | null>(null);
   const [trayBottom, setTrayBottom] = useState(0);
   const [placingId, setPlacingId] = useState<string | null>(null);
@@ -3312,13 +3315,18 @@ function PickStep({
   }, [armedCardId, selectedCards]);
 
   useEffect(() => {
+    // On a wide iPad the fan has its own column. Measure its touch surface
+    // and reserve space for the tray only when the tray is above it.
+    const stage = padPanes ? wheelRef.current : pickStageRef.current;
     const updateSize = () => {
-      const rect = pickStageRef.current?.getBoundingClientRect();
+      const rect = stage?.getBoundingClientRect();
       const trayRect = pickTrayRef.current?.getBoundingClientRect();
-      if (rect && trayRect) setTrayBottom(trayRect.bottom - rect.top);
+      if (rect && trayRect) {
+        setTrayBottom(padPanes && trayRect.right <= rect.left ? 0 : trayRect.bottom - rect.top);
+      }
       if (rect && rect.width > 0 && rect.height > 0) {
         setStageSize({
-          width: Math.min(rect.width, TAROT_PHONE_FRAME_MAX_WIDTH),
+          width: padPanes ? rect.width : Math.min(rect.width, TAROT_PHONE_FRAME_MAX_WIDTH),
           height: rect.height,
         });
         return;
@@ -3328,18 +3336,18 @@ function PickStep({
     updateSize();
     window.addEventListener("resize", updateSize);
     const resizeObserver =
-      typeof ResizeObserver !== "undefined" && pickStageRef.current
+      typeof ResizeObserver !== "undefined" && stage
         ? new ResizeObserver(updateSize)
         : null;
-    if (resizeObserver && pickStageRef.current) {
-      resizeObserver.observe(pickStageRef.current);
+    if (resizeObserver && stage) {
+      resizeObserver.observe(stage);
       if (pickTrayRef.current) resizeObserver.observe(pickTrayRef.current);
     }
     return () => {
       window.removeEventListener("resize", updateSize);
       resizeObserver?.disconnect();
     };
-  }, []);
+  }, [padPanes]);
 
   useEffect(() => {
     return () => {
@@ -3665,7 +3673,7 @@ function PickStep({
   const spreadPreviewPoints = spread.layout.slice(0, spread.cardCount);
 
   return (
-    <StepShell>
+    <StepShell className="tarot-pick-scroll">
       <div
         ref={pickStageRef}
         data-pick-stage
@@ -3752,6 +3760,7 @@ function PickStep({
         </div>
         <div
           className="absolute inset-0 z-40 cursor-grab touch-none select-none overflow-clip active:cursor-grabbing"
+          ref={wheelRef}
           data-deck-size={remainingDeck.length}
           onPointerDown={handleWheelPointerDown}
           onPointerMove={handleWheelPointerMove}
@@ -3923,6 +3932,7 @@ export function TarotRoomFlow() {
   const [, navigate] = useLocation();
   const { language, t } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
+  const padPanes = usePadPanes();
   const setupRequested = isRoomSetupRequested();
   const [archivedRequest, setArchivedRequest] = useState(getArchivedReadingRequest);
   const [freshVisit] = useState(() => roomVisitWasClosed("tarot"));
@@ -4428,6 +4438,9 @@ export function TarotRoomFlow() {
         className="tarot-room-frame absolute inset-0 overflow-hidden text-[var(--room-ink,#332d45)]"
       >
         <RoomBackground design={design} />
+        {padPanes && (step === "shuffle" || step === "cut") && (
+          <HintGuideSlot priority={35} className="tarot-ritual-guide" context={{ room: "tarot", phase: "idle", typing: false, keyboardOpen: false, hasMessages: false, audioPlaying: false }} />
+        )}
         <div data-tarot-navigation inert={step === "question" && voiceOpen} className="absolute inset-x-0 top-0 mx-4 mt-[calc(var(--hint-safe-top)+0.75rem)] z-[80] flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {canStepBack ? (
@@ -4576,7 +4589,8 @@ export function TarotRoomFlow() {
           {step === "reveal" && (
             <motion.div
               key="reveal"
-              className="absolute inset-0 z-30"
+              data-guide-fade={padPanes || undefined}
+              className={padPanes ? "tarot-step-viewport relative row-start-2 z-30 mt-1 min-h-0 overflow-hidden" : "absolute inset-0 z-30"}
               initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}

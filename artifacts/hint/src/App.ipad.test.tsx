@@ -7,8 +7,12 @@ import { getAnonId } from "./lib/identity";
 import { MotionPolicyProvider } from "./lib/motionPolicy";
 import { observePadLayout } from "./lib/mobile/padLayout";
 import { ProductRouter } from "./product/ProductRouter";
+import { HintGuideProvider } from "./components/mascot/HintGuide";
 import { SPREAD_CHOICES } from "./modules/hold/useHoldFlow";
 import { saveLocalTarotReading } from "./modules/readings/localTarotReadings";
+import { saveActiveTarotSession } from "./modules/tarot/logic/activeTarotSession";
+import { ORIGINAL_TAROT_CARD_BACK_ID } from "./modules/tarot/logic/cardBacks";
+import { TarotRoomFlow } from "./modules/tarot/components/TarotRoomFlow";
 import { createHiddenDeck } from "./modules/tarot/logic/createHiddenDeck";
 import { spreadCardWidth, TarotHintReadingChat } from "./modules/tarot/components/TarotHintReadingChat";
 
@@ -154,4 +158,50 @@ it.each(SPREAD_CHOICES)("keeps the $id reading within the board at its original 
       expect(Math.abs(point.x - other.x) >= w || Math.abs(point.y - other.y) >= h).toBe(true);
     }
   }
+});
+
+function restoreDraw(phase: "pick" | "reveal") {
+  const deck = createHiddenDeck();
+  const selectedCards = phase === "pick" ? [] : deck.slice(0, 3);
+  saveActiveTarotSession({
+    phase, question: "Where should I start?", spreadId: "three", focusLabel: "Three cards",
+    design: {
+      id: "sea", label: "Deep Sea", mood: "Quiet", deckStyleId: "rose", backStyle: "rose",
+      backgroundId: "sea", cardArtId: "hint-classic", cardBackId: ORIGINAL_TAROT_CARD_BACK_ID,
+      background: "", glow: "",
+    },
+    deck, selectedCards, revealedIds: selectedCards.map(card => card.visualId),
+  });
+  mount("/app/tarot", <HintGuideProvider enabled><TarotRoomFlow /></HintGuideProvider>);
+}
+
+it("fits the wheel to its actual iPad stage, then restores the compact width on resize", () => {
+  iPad();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute("data-deck-size")) return new DOMRect(500, 92, 680, 728);
+    if (this.hasAttribute("data-pick-stage")) return new DOMRect(0, 92, 1180, 728);
+    return new DOMRect();
+  });
+  restoreDraw("pick");
+  const wheel = screen.getByTestId("tarot-pick-stage").querySelector<HTMLElement>("[data-deck-size]")!;
+  const circle = wheel.firstElementChild as HTMLElement;
+  const center = () => parseFloat(circle.style.left) + parseFloat(circle.style.width) / 2;
+  expect(center()).toBeCloseTo(680);
+  regular(false);
+  expect(center()).toBeCloseTo(440);
+  expect(wheel.dataset.deckSize).toBe("78");
+});
+
+it("keeps the reveal title, Hint and all three cards in the clipped iPad viewport", () => {
+  iPad();
+  restoreDraw("reveal");
+  const title = screen.getByRole("heading", { level: 1 });
+  const viewport = title.closest("[data-guide-fade]")!;
+  expect(viewport.querySelector("[data-hint-guide-slot]")).toBeTruthy();
+  expect(viewport.querySelectorAll(".tarot-reveal-face")).toHaveLength(3);
+  expect(viewport.contains(document.querySelector("[data-tarot-navigation]"))).toBe(false);
+  regular(false);
+  expect(title.isConnected).toBe(true);
+  expect(title.closest("[data-guide-fade]")).toBeNull();
+  expect(document.querySelector(".tarot-reveal-face, .tarot-reveal-guide")).toBeNull();
 });

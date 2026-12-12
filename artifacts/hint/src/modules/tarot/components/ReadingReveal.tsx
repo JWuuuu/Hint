@@ -11,6 +11,8 @@ import { getSpreadPositionLabel } from "../logic/spreadLabels";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
 import { getDailyPullById } from "../../home/data/dailyPulls";
 import { useLanguage } from "../../../lib/i18n";
+import { HintGuideSlot } from "../../../components/mascot/HintGuide";
+import { usePadPanes } from "../../../lib/mobile/padLayout";
 import "./reading-reveal.css";
 
 type ReadingRevealProps = {
@@ -96,7 +98,8 @@ export function ReadingReveal({
           )
         : t("tarot.flow.reveal.manualSubtitle");
   const gridClass = revealGridClass(selectedCards.length);
-  const cardSizeClass = revealCardSizeClass(selectedCards.length);
+  const padPanes = usePadPanes();
+  const cardSizeClass = padPanes ? "tarot-reveal-face" : revealCardSizeClass(selectedCards.length);
   const cardShellClass = revealCardShellClass(selectedCards.length);
   const pageOverlay = theme?.chamberOverlay ?? "var(--hint-page-bg)";
   const starClassName = theme?.starClassName ?? "";
@@ -170,8 +173,12 @@ export function ReadingReveal({
 
   return (
     <section data-tarot-room={backgroundId} className="tarot-review relative h-full w-full overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--hint-safe-bottom)+2rem)] pt-[calc(var(--hint-safe-top)+5.25rem)] text-center text-[var(--room-ink,#332d45)]">
-      <div className="absolute inset-0" style={{ background: pageOverlay }} />
-      <div aria-hidden className={`pointer-events-none absolute inset-0 ${starClassName}`} />
+      {!padPanes && (
+        <>
+          <div className="absolute inset-0" style={{ background: pageOverlay }} />
+          <div aria-hidden className={`pointer-events-none absolute inset-0 ${starClassName}`} />
+        </>
+      )}
       <div className="pointer-events-none absolute inset-x-0 top-[18%] mx-auto h-[58%] max-w-5xl rounded-full blur-3xl" style={{ background: "color-mix(in srgb, var(--room-accent-soft) 12%, transparent)" }} />
       <motion.div
         aria-hidden
@@ -198,7 +205,10 @@ export function ReadingReveal({
         transition={{ duration: reduceMotion ? 0.01 : 5.4, repeat: reduceMotion ? 0 : Infinity, ease: "easeInOut" }}
       />
 
-      <div className="relative z-30 mx-auto mb-7 max-w-3xl sm:mb-9">
+      <div className="relative z-30 mx-auto mb-7 max-w-3xl sm:mb-9 tarot-reveal-title">
+        {padPanes && (
+          <HintGuideSlot priority={35} className="tarot-reveal-guide" context={{ room: "tarot", phase: "idle", typing: false, keyboardOpen: false, hasMessages: false, audioPlaying: false }} />
+        )}
         <h1 aria-live="polite" className="font-serif text-[30px] leading-tight text-[var(--room-ink,#332d45)]">{title}</h1>
         <p className="mt-3 font-sans text-sm text-[var(--room-body,#746276)]">{subtitle}</p>
         <div className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-full tarot-room-chip px-3 py-2 font-sans text-[11px] uppercase tracking-[0.14em] text-[var(--room-body,#756777)] backdrop-blur-md">
@@ -222,7 +232,7 @@ export function ReadingReveal({
         </div>
       </div>
 
-      <div className={`relative z-10 mx-auto grid w-full ${gridClass} place-items-start gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-8`}>
+      <div data-reveal-count={selectedCards.length} className={`relative z-10 mx-auto grid w-full ${gridClass} place-items-start gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-8`}>
         {selectedCards.map((card, index) => {
           const revealed = revealedIds.includes(card.visualId);
           const label =
@@ -251,7 +261,7 @@ export function ReadingReveal({
                   scale: revealed ? [1, 1.035, 1] : 1,
                 }}
                 transition={{ duration: reduceMotion ? 0.01 : 0.92, ease: [0.2, 0.74, 0.18, 1] }}
-                className={`relative grid place-items-center ${cardShellClass}`}
+                className={`relative grid place-items-center tarot-reveal-card ${cardShellClass}`}
               >
                 <motion.div
                   className="pointer-events-none absolute -inset-6 rounded-[24px] blur-2xl"

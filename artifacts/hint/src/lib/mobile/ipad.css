@@ -2,8 +2,7 @@
    reach in both orientations. Its existing observer reserves the extra height. */
 html[data-hint-ipad="regular"] {
   --pad-gutter: clamp(20px, 4vw, 56px);
-  --pad-column: min(100%, 42rem);
-  --pad-page: min(100%, 70rem);
+  --pad-inset: clamp(32px, 4vw, 48px);
   --pad-rule: 1px solid var(--hint-border);
   --pad-foot: calc(7.75rem + var(--hint-safe-bottom) + var(--hint-nav-extra-height, 0px));
 
@@ -81,68 +80,261 @@ html[data-hint-ipad="regular"] {
   & .hint-daily-page:not([data-period="day"]) { max-width: 43rem; margin-inline: auto; }
   & .hint-daily-notes textarea { height: clamp(120px, 24dvh, 300px); }
 
-  /* A single reading measure for chat, input and the empty Ask prompt. */
+  /* The invitation, message rail and keyboard bar share the same outer edges. */
   & .hint-ask > div {
-    max-width: min(100% - 2 * var(--pad-gutter), 46rem);
+    max-width: none;
     background: color-mix(in srgb, var(--hint-surface-soft) 42%, transparent);
-    border-inline: var(--pad-rule);
-    padding-inline: clamp(0px, 2vw, 24px);
+    padding-inline: calc(var(--pad-inset) - 20px);
   }
   & .hint-ask header .hint-guide-slot { width: 84px; height: 84px; }
-  & .hint-ask [role="region"] { padding-block: 2rem; }
+  & .hint-ask [role="region"] { padding-block: 1rem; }
+  & .ask-invitation { max-width: none; }
+  & .ask-starters { gap: 14px; }
+  & .ask-starters button { min-height: 64px; }
+  @media (orientation: landscape) and (min-width: 960px) {
+    & .ask-invitation > div {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--pad-inset);
+      padding: var(--pad-inset);
+    }
+    & .ask-invitation > div > :not(.ask-starters) { grid-column: 1; }
+    & .ask-starters { grid-area: 1 / 2 / 5 / 3; justify-content: center; margin-top: 0; }
+  }
   & .hint-app-scroll:has(.astro-guide) { --hint-app-width: 42rem; }
-  & .hint-app-scroll:has(.hr-page, .me-page) { --hint-app-width: 38rem; }
+  & .hint-app-scroll:has(.hr-page, .me-page) { --hint-app-width: 100%; }
+  & .hint-app-scroll:has(.me-page) > div { padding-inline: var(--pad-inset); }
   & .receipt-share-footer > div, & .receipt-share-header, & .receipt-reading {
     width: 100%;
     max-width: 46rem;
     margin-inline: auto;
   }
 
-  /* The sky fills the window. Keep the draw and ritual coordinate space intact. */
+  /* Room art and the scroll clip run edge to edge. Only the content is inset. */
   & .hint-tarot-room > [data-testid="tarot-phone-frame"] { max-width: none; box-shadow: none; }
-  & .hint-tarot-room [data-tarot-navigation] { max-width: 62rem; margin-inline: auto; }
-  & .hint-tarot-room section.hint-app-scroll {
-    max-width: 42rem;
-    margin-inline: auto;
+  & .hint-tarot-room [data-tarot-navigation] { margin-inline: var(--pad-inset); }
+  & .tarot-room-frame { grid-template-columns: minmax(0, 1fr); }
+  & .tarot-step-viewport > .hint-app-scroll {
+    padding-inline: var(--pad-inset);
+    padding-top: 12px;
   }
-  & .hint-tarot-room section.hint-app-scroll:has([data-pick-stage], [data-ritual-stage]) {
-    max-width: var(--hint-app-width);
+  & .tarot-step-viewport > .hint-app-scroll > .hint-guide-slot { margin-block: 0 -80px; }
+  & .tarot-studio > div:last-child { flex: none; }
+  & .tarot-studio div:has(> .tarot-studio-panel) { padding: 0; }
+  & .tarot-studio-panel .grid:has(> [data-testid^="tarot-card-"]) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 119px), 1fr));
   }
-  & .hint-tarot-room section.hint-app-scroll:has([data-pick-stage]) {
-    background: linear-gradient(transparent 15%, color-mix(in srgb, var(--room-panel) 32%, transparent));
+  & .tarot-studio h1 + p, & .tarot-question-content h1 + p { max-width: min(68ch, 100% - 88px); }
+  & .tarot-studio-panel { padding: 16px; }
+  & .tarot-studio-summary {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 36%);
+    gap: 24px;
   }
-  & .hint-tarot-room section.hint-app-scroll > div:has(> .grid > button[aria-pressed]):has(> h1) {
-    margin-block: auto;
+  & .tarot-studio-summary > div:first-child > div { min-height: 56px; }
+  & .tarot-studio-summary .grid-cols-2 > div > :first-child {
+    width: clamp(68px, 9vw, 92px);
+    height: auto;
+    aspect-ratio: 52 / 82;
   }
-  & .hint-tarot-room .tarot-review {
-    padding-top: calc(var(--hint-safe-top) + clamp(5.25rem, 16dvh, 12rem));
+
+  /* The composer takes its own row, including the keyboard inset and multiline drafts. */
+  & .tarot-room-frame:has(> [data-keyboard-bar="question"]) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
+  & .tarot-room-frame > [data-keyboard-bar="question"] {
+    position: relative;
+    grid-row: 3;
+    padding-inline: var(--pad-inset);
+    padding-top: 12px;
+  }
+  & .tarot-room-frame > [data-keyboard-bar="question"] > div { max-width: none; }
+  & .tarot-room-frame .tarot-step-viewport .tarot-question-scroll { bottom: 0; }
+  & .tarot-question-content { padding-bottom: 0; }
+  & .tarot-suggestions-heading { margin-top: 32px; }
+  & .tarot-suggestions { gap: clamp(12px, 1.6vw, 22px); }
+  & .tarot-suggestions button {
+    min-height: clamp(120px, 15dvh, 198px);
+    justify-content: center;
+    padding: 18px 88px 18px 20px;
+  }
+  & .tarot-suggestions button > span:has(img) {
+    right: 14px;
+    bottom: 50%;
+    translate: 0 50%;
+    width: clamp(48px, 5vw, 62px);
+    height: auto;
+    aspect-ratio: 38 / 62;
+  }
+  & .tarot-suggestions button > span:last-child { min-height: 0; max-width: none; }
+
+  & .tarot-spread-recommendation { max-width: none; padding: 0; }
+  & .tarot-spread-question, & .tarot-spread-reason-copy { max-width: 64ch; }
+  & .tarot-spread-stage, & .tarot-spread-diagram-content { height: clamp(270px, 32dvh, 400px); }
+  & .tarot-spread-card-row { max-width: min(100%, 46dvh, 560px); gap: 24px; }
+  & .tarot-spread-card-row-single { max-width: min(15dvh, 176px); }
+  & .tarot-spread-description { max-width: 48ch; }
+  & .tarot-spread-position-legend li { justify-content: center; }
+
+  @media (orientation: landscape) and (min-width: 960px) {
+    & .tarot-studio-panel:has(> [aria-expanded="true"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-rows: auto auto 1fr;
+      gap: 12px 20px;
+    }
+    & .tarot-studio-panel:has(> [aria-expanded="true"]) > :not(.tarot-studio-preview) { grid-column: 2; margin-top: 0; }
+    & .tarot-studio-preview { grid-area: 1 / 1 / 4 / 2; }
+    & .tarot-studio-panel .grid:has(> [data-testid^="tarot-room-background-"], > [data-testid^="tarot-card-front-"]) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    & .tarot-studio-panel .grid:has(> [data-testid^="tarot-card-back-"]) {
+      max-height: clamp(180px, 100dvh - 610px, 300px);
+    }
+    & .tarot-studio-panel:has(> [aria-expanded="true"]) .tarot-studio-summary {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    & .tarot-studio-summary > div:first-child > div { min-height: 48px; }
+
+    & .tarot-question-content {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto auto auto 1fr;
+      align-items: start;
+      column-gap: var(--pad-inset);
+    }
+    & .tarot-question-content > :not(.tarot-suggestions-heading, .tarot-suggestions) { grid-column: 1; }
+    & .tarot-question-content h1 { padding-right: 0; }
+    & .tarot-step-viewport > .tarot-question-scroll > .hint-guide-slot { margin-block: 8px -88px; }
+    & .tarot-question-content h1 + p { max-width: 100%; }
+    & .tarot-suggestions-heading { grid-area: 1 / 2 / 3 / 3; margin: 0 88px 0 0; }
+    & .tarot-suggestions { grid-area: 3 / 2 / 5 / 3; }
+    & .tarot-suggestions button { min-height: clamp(116px, 16dvh, 184px); }
+
+    & .tarot-spread-recommendation {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: var(--pad-inset);
+      align-items: start;
+    }
+    & .tarot-spread-story { grid-column: 1 / -1; }
+    & .tarot-spread-preview { grid-area: 2 / 1 / 4 / 2; }
+    & .tarot-spread-reason { margin-top: 22px; }
+  }
+
+  & .tarot-prepare > div:last-child { justify-content: flex-start; }
+  & .tarot-prepare h1 { order: -1; margin: 16px 0 36px; padding-right: 0; }
+  & .tarot-prepare h1 ~ div { max-width: none; }
+
+  /* Keep the wash table's measured bounds in the same coordinate system as touch. */
+  & .tarot-ritual-guide, & .tarot-reveal-guide {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    right: 0;
+    top: 0;
+    z-index: 20;
+  }
+  & .tarot-ritual-guide { top: calc(var(--hint-safe-top) + 84px); right: var(--pad-inset); }
+  & [data-ritual-stage] {
+    justify-content: flex-start;
+    padding: calc(var(--hint-safe-top) + 72px) var(--pad-inset) calc(var(--hint-safe-bottom) + 20px);
+  }
+  & [data-ritual-stage] > div:has(> [data-testid="tarot-deck-count"]) { margin-top: 0; }
+  & [data-testid="tarot-wash-table"] {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: min(100%, 96dvh);
+  }
+  /* Reserve the action row through the handoff so the gathered deck stays still. */
+  & [data-ritual-actions] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: 12px;
+    min-height: 100px;
+    flex: none;
+  }
+  @media (min-width: 720px) and (min-height: 740px) {
+    & [data-ritual-stage]:not([data-ritual-stage="placed"]) [data-wash-card-face] > *,
+    & [data-testid="tarot-cut-table"] { scale: 1.3; }
+  }
+  @media (min-width: 720px) and (min-height: 940px) {
+    & [data-ritual-stage]:not([data-ritual-stage="placed"]) [data-wash-card-face] > *,
+    & [data-testid="tarot-cut-table"] { scale: 1.65; }
+  }
+  & .tarot-pick-scroll { background: linear-gradient(transparent 15%, color-mix(in srgb, var(--room-panel) 32%, transparent)); }
+  & [data-pick-stage] { margin-inline: calc(-1 * var(--pad-inset)); padding-inline: var(--pad-inset); }
+  & [data-pick-stage] h1 { padding-right: 0; }
+  /* Keep the controls inside the open part of the fan when the tray is above it. */
+  @media (min-width: 720px) {
+    & [data-pick-stage] > div:has(> .tarot-room-pill, > .tarot-room-primary) {
+      left: auto;
+      right: var(--pad-inset);
+    }
+    & [data-pick-stage] > div:has(> .tarot-room-primary) {
+      width: 54vw;
+      bottom: max(16px, var(--hint-safe-bottom));
+    }
+  }
+  @media (orientation: landscape) and (min-width: 960px) and (min-height: 640px) {
+    & [data-pick-stage] { --tray-width: 40vw; }
+    & [data-testid="tarot-pick-tray"] {
+      width: var(--tray-width);
+      height: min(48dvh, 100% - 240px) !important;
+      margin-block: auto;
+      bottom: 32px;
+    }
+    & [data-pick-stage]:has(.tarot-pick-tray[aria-hidden="false"]) {
+      & [data-deck-size] { left: calc(var(--tray-width) + var(--pad-inset) + 16px); }
+      & > div:has(> .tarot-room-pill, > .tarot-room-primary) { left: var(--pad-inset); right: auto; }
+      & > div:has(> .tarot-room-primary) { width: var(--tray-width); }
+    }
+  }
+  @media (max-width: 719px) {
+    & .tarot-step-viewport > .tarot-pick-scroll { max-width: var(--hint-app-width); margin-inline: auto; }
+  }
+
+  /* Let the original room show through. Only the cards and title scroll. */
+  & .tarot-step-viewport > .tarot-review { padding-inline: var(--pad-inset); padding-top: 12px; }
+  & .tarot-step-viewport .tarot-reveal-title { max-width: none; padding: 20px 88px 0; }
+  & .tarot-step-viewport [data-reveal-count] {
+    max-width: none;
+    justify-items: center;
+    gap: 36px 24px;
+    --reveal-width: min(24vw, 23dvh, 268px);
+  }
+  & .tarot-step-viewport [data-reveal-count="1"] { --reveal-width: min(35vw, 24dvh, 320px); }
+  & .tarot-step-viewport [data-reveal-count]:has(> :nth-child(4)) { --reveal-width: min(13vw, 16dvh, 164px); }
+  & .tarot-step-viewport .tarot-reveal-card { width: var(--reveal-width); height: auto; aspect-ratio: 5 / 8; }
+  & .tarot-reveal-face { width: 100%; height: 100%; }
   & .tarot-reading-theme:has(.ipad-spread) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
-    padding-inline: max(0px, (100% - 78rem) / 2);
   }
   & .tarot-reading-theme:has(.ipad-spread) [data-testid="tarot-reading-header"] {
     grid-column: 1 / -1;
-    padding-inline: 1.5rem;
+    padding-inline: var(--pad-inset);
   }
   & .ipad-spread {
     grid-area: 2 / 1 / 4 / 2;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: safe center;
+    justify-content: flex-start;
     min-width: 0;
     overflow-y: auto;
-    padding: 1.75rem 12px calc(1.75rem + var(--hint-safe-bottom));
+    padding: 1.5rem var(--pad-inset) calc(1.5rem + var(--hint-safe-bottom));
     border-right: var(--pad-rule);
   }
   & .ipad-spread h2 { color: var(--reading-ink); text-align: center; font-size: 1.625rem; }
   & .ipad-spread ol {
     position: relative;
     flex: none;
-    width: min(100%, 30rem);
+    width: 100%;
     aspect-ratio: 1;
     list-style: none;
   }
@@ -170,23 +362,22 @@ html[data-hint-ipad="regular"] {
   }
   & .ipad-spread ~ [data-testid="tarot-reading-feed"] {
     grid-area: 2 / 2;
-    padding-block: clamp(20px, 4vh, 48px);
+    padding: 1.5rem var(--pad-inset);
     background: color-mix(in srgb, var(--reading-header) 68%, transparent);
   }
   & .ipad-spread ~ [data-testid="tarot-reading-feed"] [id^="tarot-card-meaning-"] {
     grid-template-columns: minmax(0, 1fr);
   }
-  & .ipad-spread ~ [data-testid="tarot-reading-composer"] { grid-area: 3 / 2; padding-inline: 1.5rem; }
+  & .ipad-spread ~ [data-testid="tarot-reading-composer"] { grid-area: 3 / 2; padding-inline: var(--pad-inset); }
 
   /* The list and letter have separate scroll positions. */
   & .ipad-history {
-    max-width: var(--pad-page);
     height: 100%;
     margin-inline: auto;
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: clamp(8px, 2vw, 28px);
-    padding-inline: max(12px, var(--pad-gutter) - 24px);
+    padding-inline: var(--pad-inset);
   }
   & .ipad-history > .hint-app-scroll { --hint-app-width: 100%; min-width: 0; }
   & .ipad-history .hr-entry[aria-current], & .ipad-preferences [aria-current] {
@@ -209,10 +400,10 @@ html[data-hint-ipad="regular"] {
   }
   & .ipad-letter .hint-app-scroll > div { padding: clamp(18px, 3vw, 36px); }
   & .ipad-letter .hr-detail { margin-inline: auto; max-width: 36rem; }
+  & .ipad-history > .hint-app-scroll > div { padding-inline: 0; }
   & .ipad-history .hr-filter { flex: none; }
-  & .ipad-history:has(> :only-child) { grid-template-columns: minmax(0, 38rem); justify-content: center; }
+  & .ipad-history:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 
-  & .hint-app-scroll:has(.ipad-preferences) { --hint-app-width: 67rem; }
   & .me-page:has(.ipad-preferences) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -246,9 +437,7 @@ html[data-hint-ipad="regular"] {
   @media (max-height: 620px) {
     & .ipad-preferences + section { position: static; }
     & .hint-mascot-dock { min-height: 72px; }
-    & .hint-tarot-room .hint-app-scroll > div:has(> h1) { margin-block: 0; }
     & .ipad-preferences + section:not(.ipad-profile) { max-height: none; }
     & .ipad-spread ol { width: min(100%, 18rem); }
-    & .hint-tarot-room .tarot-review { padding-top: calc(var(--hint-safe-top) + 5.25rem); }
   }
 }
