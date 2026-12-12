@@ -124,7 +124,7 @@ export function AskHint() {
         >
           {empty ? (
             <div
-              className={`mx-auto flex w-full max-w-xl flex-col items-center gap-6 text-center select-none ${guideEnabled ? "pt-0" : "pt-10"}`}
+              className={`mx-auto flex w-full max-w-xl flex-col items-center gap-6 text-center select-none ask-invitation ${guideEnabled ? "pt-0" : "pt-10"}`}
             >
               <div 
                 className="w-full rounded-[8px] border p-5 sm:p-7"
@@ -162,7 +162,7 @@ export function AskHint() {
                 >
                   {t("ask.body")}
                 </p>
-                <div className="mt-6 flex flex-col gap-2 text-left">
+                <div className="mt-6 flex flex-col gap-2 text-left ask-starters">
                   {starters.map((starter) => (
                     <button
                       key={starter}
