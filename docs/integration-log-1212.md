@@ -139,3 +139,15 @@ Post-merge checks passed. 2,363 app tests in 216 files, 45 scripts, both type ch
 Merge `b5b5bc5` joins `70ff2cc` and `a5bec8d`. No conflict. Verified all four bilingual documents, eight relative links, reviewer placeholders and example commands against the local invite script. No invitations were issued and no external actions were taken.
 
 Post-merge checks passed, including 2,363 app tests, 45 scripts, both type checks, the shared build, 289 in-process API tests, eight in-process build identity checks and eight offline DB checks. Mobile build, chunk checks, iOS sync and both preflights passed. All 768 assets matched the same digest as the share merge. Socket checks and 62 PostgreSQL cases are pending.
+
+### 11:36 · Merged b10 and share follow-up
+
+Merge `1291576` joins `3dd5b96`, `513b93d` (b10) and `7a1fcd5` (share verification notes). The checked app matched proposal `c05498b3`. Resolved conflicts in DeckComparison, DetailedTarotReading, TarotHintReadingChat, TarotRoomFlow, tarot-reading-layout.css and ReadingReveal. Reviewed the automatic merge in tarot-room-theme.css. Kept b10's room tokens, b2's 44-point controls and contrast, localized spoken labels, the phone keyboard and text selection fixes, and the reveal progress scale. All 198 sampled ink and surface pairs across 11 rooms and two modes passed 4.5 to 1. The lowest was 5.93 to 1. Soft Dawn is held for owner approval. Preserve its restored background alongside the room tokens when approved.
+
+An early preview had a timing failure in the Tarot room flow. The unchanged focused rerun and both full runs passed. After merging, 2,365 app tests, 45 script tests, 289 in-process API tests, eight in-process build identity checks and eight offline DB checks passed. Both type checks, shared build, launch checks, mobile build, deferred imports, static iOS checks and Capacitor iOS sync passed. All 768 iOS files matched SHA-256 `7c757c593cd5d4d1bf431cae140998585b506315f4d3ddcdc2e6899e5418288b`. Socket suites and 62 PostgreSQL tests remain pending. Neither backend directory changed.
+
+Unsigned arm64 Debug and Release builds in isolated copies using cached dependencies matched all 768 files for iPhone and iPad. Release measured 125,623,938 bytes. Debug included both native report and screenshot plug-ins with local assets and keyboard resize disabled. Standard Swift package resolution and Simulator access were blocked in this environment. No signing, installation or device run.
+
+### 11:36 · b8 held after review
+
+Preview `80044953` combines `1291576` with b8 at `35e6fb7`. The HintGuide import conflict was resolved in the preview by keeping the deferred renderer and textures with useGuideTaps. All 2,374 app tests, 45 app script tests, both type checks, the mobile build, iOS assets and in-process API checks passed. The additional mascot suite passed 63 of 64. Its protected v3.1 check fails first on audit-drawn-paw.mjs with the same blob on the base and the job. The job changes no protected assets or manifest. This is outside the socket and PostgreSQL exceptions. No b8 changes were merged.
