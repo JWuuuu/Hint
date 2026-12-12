@@ -3,10 +3,14 @@ import { publicAsset } from "../../../lib/publicAsset";
 declare const __HINT_CLASSIC_PREVIEW__: boolean;
 export const classicPreview = typeof __HINT_CLASSIC_PREVIEW__ !== "undefined" && __HINT_CLASSIC_PREVIEW__;
 
-const DECK_ASSETS = {
+export const DECK_ASSETS = {
   "classic-remake": { path: "decks/classic-remake/cards", version: "1", extension: "jpg" },
   original: { path: "cards", version: "20260616", extension: "jpg" },
-  "hint-classic": { path: "decks/hint-classic/cards", version: "20261212", extension: "jpg" },
+  "hint-classic": {
+    path: "decks/hint-classic/cards",
+    version: import.meta.env?.MODE === "mobile" ? "20261212-progressive" : "20261212",
+    extension: "jpg",
+  },
   sunset: { path: "decks/sunset/cards", version: "1", extension: "webp" },
   heritage: { path: "decks/heritage/cards", version: "1", extension: "webp" },
   "ivory-gold": { path: "decks/ivory-gold/cards", version: "2", extension: "webp" },
@@ -82,16 +86,9 @@ const MINOR_SUIT_PREFIXES: Record<string, string> = {
   wands: "Wands",
 };
 
-function withBasePath(fileName: string, cardArtId: TarotCardArtId) {
-  const fallback = cardArtId === "hint-card-2" || (cardArtId === "classic-remake" && !classicPreview);
-  const deck = DECK_ASSETS[fallback ? "hint-classic" : cardArtId] ?? DECK_ASSETS.original;
-  const path = publicAsset(`brand/tarot/${deck.path}`);
-  return `${path}/${fileName}.${deck.extension}?v=${deck.version}`;
-}
-
-export function getTarotCardImage(cardId: string, cardArtId: TarotCardArtId = "original"): string | null {
+export function tarotCardFileName(cardId: string): string | null {
   const majorImage = Object.prototype.hasOwnProperty.call(MAJOR_CARD_IMAGES, cardId) ? MAJOR_CARD_IMAGES[cardId] : undefined;
-  if (majorImage) return withBasePath(majorImage, cardArtId);
+  if (majorImage) return majorImage;
 
   const [rank, suit, extra] = cardId.split("-");
   if (extra !== undefined) return null;
@@ -99,5 +96,14 @@ export function getTarotCardImage(cardId: string, cardArtId: TarotCardArtId = "o
   const suitPrefix = suit ? MINOR_SUIT_PREFIXES[suit] : undefined;
 
   if (typeof rankNumber !== "string" || typeof suitPrefix !== "string") return null;
-  return withBasePath(`${suitPrefix}${rankNumber}`, cardArtId);
+  return `${suitPrefix}${rankNumber}`;
+}
+
+export function getTarotCardImage(cardId: string, cardArtId: TarotCardArtId = "original"): string | null {
+  const fileName = tarotCardFileName(cardId);
+  if (!fileName) return null;
+  const fallback = cardArtId === "hint-card-2" || (cardArtId === "classic-remake" && !classicPreview);
+  const deck = DECK_ASSETS[fallback ? "hint-classic" : cardArtId] ?? DECK_ASSETS.original;
+  const path = publicAsset(`brand/tarot/${deck.path}`);
+  return `${path}/${fileName}.${deck.extension}?v=${deck.version}`;
 }
