@@ -1,39 +1,42 @@
-# Private demo visual review
+# iPhone visual review for the private demo
 
-**Partial review.** The iPhone SE run saved 58 baseline images. The Mac locked before the next run and stayed locked. No post-change screenshot has been accepted. The iPhone 18 Pro Max and the full screen walkthrough are still open. The [accessibility estimate](quality-goal.md) remains 6/10 as a proxy for large-text QA. There was no separate visual sweep score.
+**Scan App Features can merge `job/qa-sweep-1212`.** The branch starts at `22dd694`. Keep the Daily calendar rules when integrating the question field changes in `ios-layout.css`. The only change in `TarotRoomFlow.tsx` adds a class to the question suggestions. Keep the candidate’s Pick and iPad logic.
 
-This checkout is `hint-qa-sweep` on `job/qa-sweep-1212` from `22dd694`. Scan App Features owns integration.
+I rate the visual review **6/10 before and 8/10 after** for the demo. The starting point is the [accessibility estimate](quality-goal.md), since the old review had no separate visual sweep score. The major overlaps and broken labels have been addressed. The remaining phone and cross-branch checks are below.
 
-## What was visible
+## Evidence
 
-Xcode 27.2 launched a separate Debug app on the iOS 27.2 iPhone SE (2nd generation) Simulator at 375 × 667 pt. It used the actual app components, synthetic local profiles and responses, with remote requests blocked. Its UIKit window captured both themes at the largest accessibility size. UIKit reported a 53 pt body. The current app measured a scale of 53/17. The earlier build predates this text scaling.
+I compared [310 pairs from this branch](qa-sweep/README.md), including the final retakes. The gallery also links 38 pairs showing findings on other branches. Those features change independently. For example, the QA build still has the original Today tiles. The Today branch supplies the corrected tiles.
 
-The run produced 16 images from `9a5361f`, 16 from the current Today fixture, 12 from Daily and 14 from Opening. The first early-build light Today image was mid-animation, so 57 frames are usable. This directory contains the relevant problem views and two older reference shots. The feature branches retain their full usable sets.
+| iOS 27.2 Simulator | Standard body, 17 pt | Largest body, 53 pt |
+|---|---|---|
+| iPhone SE, 2nd generation, 375 × 667 pt | 39 views per theme | 39 views per theme |
+| iPhone 18 Pro Max, 440 × 956 pt | 38 views per theme | 39 views per theme |
 
-| Finding on SE | Light | Dark | Follow-up |
-| --- | --- | --- | --- |
-| The dock mascot appears on top of the check-in stats. | [Calendar](qa-sweep/iphone-se/largest/light-today-calendar.jpg) | [Calendar](qa-sweep/iphone-se/largest/dark-today-calendar.jpg) | Today pauses the mascot while the dialog owns the screen. |
-| The same overlap remains offline. | [Offline](qa-sweep/iphone-se/largest/light-today-offline-calendar.jpg) | [Offline](qa-sweep/iphone-se/largest/dark-today-offline-calendar.jpg) | Verify the bottom Retry action after scrolling. |
-| An opened letter wraps into a narrow column beside the card. | [Opened](qa-sweep/iphone-se/largest/light-today-opened.jpg) | [Opened](qa-sweep/iphone-se/largest/dark-today-opened.jpg) | Check the rest of the letter by scrolling. Centre composition stays in place. |
-| Yesterday and Tomorrow break inside words. | [Dates](qa-sweep/iphone-se/largest/light-daily-day.jpg) | [Dates](qa-sweep/iphone-se/largest/dark-daily-day.jpg) | Daily fits whole date cells. Check the captions at both sizes. |
-| December and the date range use too much vertical space. | [Month](qa-sweep/iphone-se/largest/light-daily-month-count.jpg) · [Week](qa-sweep/iphone-se/largest/light-daily-week-empty.jpg) | [Month](qa-sweep/iphone-se/largest/dark-daily-month-count.jpg) · [Week](qa-sweep/iphone-se/largest/dark-daily-week-empty.jpg) | Daily uses compact date captions. |
-| Suggest and Avoid split midword. | [Advice](qa-sweep/iphone-se/largest/light-daily-signals.jpg) | [Advice](qa-sweep/iphone-se/largest/dark-daily-signals.jpg) | Daily uses caption sizing for these labels. |
-| Hint touches the greeting. | [Welcome](qa-sweep/iphone-se/largest/light-opening-welcome.jpg) | [Welcome](qa-sweep/iphone-se/largest/dark-opening-welcome.jpg) | Opening reserves space under the greeting. |
-| The code and birthday fields start below the fold. | [Code](qa-sweep/iphone-se/largest/light-opening-tester.jpg) · [Birthday](qa-sweep/iphone-se/largest/light-opening-birthday.jpg) | [Code](qa-sweep/iphone-se/largest/dark-opening-tester.jpg) · [Birthday](qa-sweep/iphone-se/largest/dark-opening-birthday.jpg) | Opening adjusts the input widths. Confirm access while scrolling with the keyboard open. |
-| A long draft obscures the lower suggestions in the earlier SE review. | [Question](qa-sweep/prior-se/bright-question-scroll.jpg) | [Question](qa-sweep/prior-se/dark-question-scroll.jpg) | The two prior images come from [the overlap review](handoff-overlap.md). They are not new captures or after evidence for this change. |
+Each entry covers both builds, light and dark. The standard Pro Max shows the Today room tiles without scrolling. The other configurations include a scrolled view. Each capture records the UIKit app window in an isolated Debug target with the real bundled components, local English examples and remote requests blocked. Network failures in the History and reading examples are intentional. The blank space in the keyboard example is a 295 pt simulated keyboard inset. The capture contains no system keyboard. All 620 images matched the requested appearance, body size and viewport. The capture logs recorded no script failures.
 
-## Fix and checks
+The walkthrough covers consent, Today, Daily, Astrology, Rooms, Ask, History and a saved reading, Journal, Animal Tarot, Compatibility, Dream, Profile and editing, Settings, language selection, storage, services and all five help pages. It follows Tarot through question entry, room settings, recommendation, setup, preparation, shuffle, cut, Pick, reveal and reading. See the separate jobs for opening, check-in, Daily periods, full-screen voice and receipts.
 
-Commit `68fe65b` places the iOS Tarot question field in its own row underneath the scrolling suggestions. The row includes the keyboard margin once and can scroll when a long warning or enlarged text needs more room. The field retains its five-line limit. No Tarot card positions, choices, spread behaviour, receipt art or Today, Daily and Astrology centre layouts changed. The Daily branch also edits the iOS stylesheet, in a separate section at the top of the file.
+## Changes on this branch
 
-202 focused tests passed across 11 suites. The new component case checks short, multiline and over-limit input through the question screen with the keyboard open. TypeScript, mobile build, iOS copy, asset matching and static release checks passed. Vite warned about bundle size. All 768 files in the QA build matched SHA-256 `989b2170e5aa5c89c75c1ba2e3b83070e5dcdfa13ca57b2c05d1c9fb76a288bb`.
+* `68fe65b` gives the question composer its own row. The [long draft before](qa-sweep/iphone-se/largest/before/dark-draft.jpg) covered the last suggestions. The [new row](qa-sweep/iphone-se/largest/after/dark-draft.jpg) keeps the suggestions scrollable above the field. The five-line limit stays in place.
+* `0aa80b1` fits enlarged Home and Tarot Room labels, gives long prompts a full row as needed, and lets the recommendation caption wrap independently of the count. The featured History summary no longer extends past its link. Compare [before](qa-sweep/iphone-18-pro-max/largest/before/light-history.jpg) and [after](qa-sweep/iphone-18-pro-max/largest/after/light-history.jpg).
+* `a8a8f18` fits Profile Home and the [date format](qa-sweep/iphone-se/largest/after/dark-profile-edit.jpg), the [Present label](qa-sweep/iphone-18-pro-max/largest/after/light-reveal.jpg) and the [reading placeholder](qa-sweep/iphone-se/largest/after/light-reading.jpg). Typed messages keep the body scale. The centre layouts, card positions, selection flow and receipt artwork are unchanged.
 
-Separate unsigned arm64 Debug builds for both iPhone and iPad passed for Today, Daily, Voice, Opening, Receipt and QA. These builds used local copies of the iOS project and cached native frameworks and plugin objects. Each compiled app matched its branch's bundled assets. Daily had 769 files and the others had 768. Today used the existing iOS configuration with its own freshly built assets. These builds do not establish a signed installation or interaction results.
+The 202 focused tests passed across 11 suites. TypeScript, the mobile build, iOS copy, asset matching and static release checks passed. All 768 files matched SHA-256 `4363c2aaa86437cf5020469ba630b44d0f75401f5ae898fd571f18540c21bf6a`. Vite reported a bundle size warning.
 
-## Resume the Simulator review
+## Findings in the matching jobs
 
-The local, ignored capture project is `tmp/ios/App/HintSweep.xcodeproj`. It uses a separate bundle identifier. The prepared schemes are `Sweep` for maximum text and `StandardSweep` for default text. The capture executable linked for arm64 iOS Simulator. Both sets of 13 local fixture entry points have their scripts and styles in the bundle. Run each on Hint Overlap SE and iPhone 18 Pro Max. Let the app finish before replacing a run. From this checkout, `python3 tmp/collect.py` reads the window captures into `tmp/shots/se` and `tmp/shots/max`. Standard names have the additional `std-` prefix. Check the metadata for timeouts, expected theme, field size and actual content before accepting a pair. All drivers and local wiring stay outside the shipping target.
+* Today pauses the dock mascot while check-in is open, including offline. The opened letter can continue below the card. The previous date clears the card and the room tiles keep whole words.
+* Daily keeps complete date cells and intact Suggest and Avoid labels. Weekdays replace long relative names at very large sizes. Empty and low-count periods intentionally have no score section.
+* Opening separates the greeting from the mascot and fits the code and date fields. Voice keeps the mascot clear of the paused label. Receipts separate the header, paper and reading switch, with both Photos recovery actions visible on the SE.
+* The iPad branch has its own review of Pick and room style on the A16 and Pro 13 in both orientations.
 
-Review both appearances for entrance, welcome, access, consent, birthday, Today, check-in, Daily periods, Astrology, Rooms, Ask, full-screen voice, Tarot steps, receipt, History, saved detail, Journal, Animal Tarot, Compatibility, Dream, Profile, edit, Settings, storage, service choices and the five help pages. Check alternate states and scroll beyond the first screen. The first run covers only the baseline views described above. Use the current branch images for each changed feature. Revisit the combined app after integration.
+## Still worth checking
 
-A real phone is still needed for multiline typing with the actual keyboard, changes to Dynamic Type during use, VoiceOver order, audio interruptions and native permission and share sheets. No signing, physical installation, remote publication or live service changes were made here.
+* [Ask on SE](qa-sweep/iphone-se/largest/after/light-ask.jpg) has little space above the enlarged composer. [Profile time](qa-sweep/iphone-18-pro-max/largest/after/light-profile-edit.jpg) extends farther right than adjacent fields. The date and time fit the viewport. Check the focused fields and the real keyboard with VoiceOver.
+* [The dock can meet moving text](qa-sweep/iphone-se/largest/after/dark-astrology.jpg) at the bottom of a scrolling page. The corrected check-in dialog has a separate, clear foreground. Check long scrolling, actual focus movement and live text-size changes on the phone.
+* [The dark decorative lucky number](qa-sweep/findings/max/standard/after/dark-daily-signals.jpg) is faint. Its text value is readable below. [The mascot can cross the reading header briefly](qa-sweep/findings/max/standard/after/light-receipt-source.jpg) before settling. This is the source reading, before the receipt opens.
+* [The SE transcript](qa-sweep/findings/se/largest/after/dark-voice-voice-retry.jpg) follows the newest words and can show part of an older line at the top. Check scrolling during real dictation. Also check calls, audio routing, Photos, sharing and day rollover on a signed phone.
+
+Repeat the main paths after integration. These are separate Simulator builds and do not establish an installation on Jack’s phone.
