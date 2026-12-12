@@ -1876,7 +1876,7 @@ describe("Tarot Room components", () => {
       name: "Refresh the interpretation",
     });
     expect(retry.closest("[data-tarot-room]")?.getAttribute("data-tarot-room")).toBe("sea");
-    expect(screen.getByTestId("tarot-fallback-notice").closest("[data-tarot-room]")?.getAttribute("data-tarot-room")).toBe("sea");
+    expect((await screen.findByTestId("tarot-fallback-notice")).closest("[data-tarot-room]")?.getAttribute("data-tarot-room")).toBe("sea");
     expect(
       screen.queryByText("The retried interpretation arrived intentionally."),
     ).toBeNull();
