@@ -151,3 +151,18 @@ Unsigned arm64 Debug and Release builds in isolated copies using cached dependen
 ### 11:36 · b8 held after review
 
 Preview `80044953` combines `1291576` with b8 at `35e6fb7`. The HintGuide import conflict was resolved in the preview by keeping the deferred renderer and textures with useGuideTaps. All 2,374 app tests, 45 app script tests, both type checks, the mobile build, iOS assets and in-process API checks passed. The additional mascot suite passed 63 of 64. Its protected v3.1 check fails first on audit-drawn-paw.mjs with the same blob on the base and the job. The job changes no protected assets or manifest. This is outside the socket and PostgreSQL exceptions. No b8 changes were merged.
+
+### 12:24 · Merged b11 iPad layouts
+
+Merge `48c7ce3` joins `293f31f` and `090e350`. Its tree exactly matches preview `49b7096f`. Conflicts in runtime.ts and TarotHintReadingChat.tsx were resolved by keeping iPad size detection with Dynamic Type, keyboard tracking and viewport height, then placing the iPad board beside the selectable reading while retaining the phone card previews and b10 room shadows. The automatic Swift merge retained both screenshot and failure report registration. All 198 sampled colour pairs still pass. Checked the job's 131 local references and matched 339 before and after iPhone measurements across 15 screens. The captures are from the job's separate simulator setup.
+
+The parallel preview missed the fallback notice during the Tarot retry transition. No code or test was changed. The focused iPad and Tarot rerun passed 108 tests. The complete serial preview and complete serial post-merge run each passed 2,380 tests in 217 files. The intermittent timing failure is worth tracking independently.
+
+Post-merge checks passed, including 45 app scripts, both type checks, the shared build, launch checks, 289 in-process API tests, eight in-process build identity checks and eight offline DB checks. Socket suites and 62 PostgreSQL tests remain pending. The mobile build, deferred imports, iOS preflight and Capacitor sync passed. All five package paths resolved. All 768 assets matched SHA-256 `39ece4f6d6c37d1b73a5071f891c00318bb7d2adfe8e207b129352810999613a`. Isolated unsigned arm64 Debug and Release builds using cached dependencies matched the same assets. Release measured 125,642,014 bytes. Debug included the iPad bridge, failure report and screenshot plug-ins. Signing, physical-device checks, Split View and Stage Manager remain unverified.
+
+### 12:24 · Outstanding reviews
+
+* b8 at `35e6fb7` still fails its protected-file check. Five v3.1 scripts matched the original manifest at `81bfd5f` and changed before this work. The listed v3.1 ZIP is ignored by Git and absent. No protected content or checks were changed.
+* Soft Dawn at `1828d88` is held. A merge preview kept the restored dawn background and b10 room tokens. It did not modify the checkout.
+* Return at `eacd0a1` is held. The permission preflight failed at `b75f7b3`. After the branch's `d3d1431` correction, the preflight and all seven permission cases passed in isolation. Its API changes still require backend verification.
+* Analytics and return need explicit approval, as does Soft Dawn. Database and model jobs need the owner's Terminal results. No changes to artifacts/api-server or lib/db have entered this candidate.
