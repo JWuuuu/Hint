@@ -115,14 +115,14 @@ export function createHintSceneDirector(options={}) {
     if(introduced)return;
     introduced=true;entry=false;letter='held';gesture=null;poseTransition=null;
     introduction={at:clock,offset:context.introduction===false?WAVE_START:0,shortFlight:context.shortFlight};
-    if(reduced)introduction=null;
+    if(reduced||(context.shortFlight===false&&context.introduction===false))introduction=null;
   }
   function introAt(time){
     if(!introduction)return null;
     const elapsed=Math.max(0,time-introduction.at);
     if(!introduction.shortFlight||introduction.offset)return sampleEntrance(elapsed+introduction.offset);
     // Shorten only the sky before the peek. The jump, landing and greeting keep their timing.
-    const flight=1.05;
+    const flight=.52;
     const sky=Math.min(elapsed,flight)*entranceTiming.flight/flight;
     return sampleEntrance(sky+Math.max(0,elapsed-flight));
   }
@@ -318,6 +318,13 @@ export function createHintSceneDirector(options={}) {
       // A greeting yields to composing; explicit save/reading feedback can finish.
       if(merged.typing&&queuedGesture?.id==='welcome-back')queuedGesture=null;
       if(introduction&&merged.room!=='welcome')leaveIntroduction();
+      // The app's welcome can finish on its own deadline, even if rendering was paused.
+      if(introduction?.shortFlight&&merged.room==='welcome'&&merged.introduction===false){
+        const home=actorTarget;
+        leaveIntroduction();introExit=null;
+        actorFrom={...home};actorTarget=home;actorVelocity={x:0,y:0,width:0};actorAt=clock-actorDuration;
+        poseTransition.duration=.22;
+      }
       if(!roomChanged&&(!phaseChanged||cue)&&gesture&&!(merged.typing&&gesture.id==='welcome-back')){
         if(activity.id!==target.activity)activity={id:target.activity,start:clock};
       }else changeActivity(target.activity,target.activity==='thinking'?.9:target.activity==='listening'?.8:.6,roomChanged);

@@ -202,3 +202,42 @@ it("warms only the code form during the opening and waits for the next step to p
   expect(warm.room.mock.calls).toEqual([["/app"]]);
   expect(screen.queryByText("Inside Hint")).toBeNull();
 });
+
+it("probes once on first native welcome while keeping Begin usable on a cold host", async () => {
+  vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
+  vi.stubEnv("VITE_API_BASE_URL", "https://first-run.hint.test");
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ status: "unavailable" }, { status: 503 }));
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    const view = render(<OnboardingGate>Inside Hint</OnboardingGate>);
+    expect((await screen.findByText(/may be waking up/)).getAttribute("role")).toBe("status");
+    expect(fetcher).toHaveBeenCalledWith("https://first-run.hint.test/api/readyz",
+      expect.objectContaining({ method: "GET", credentials: "omit", referrerPolicy: "no-referrer" }));
+    fireEvent.click(screen.getByTestId("button-start-onboarding"));
+    fireEvent.click(screen.getByRole("button", { name: "common.back" }));
+    view.unmount();
+    localStorage.setItem("hint_onboarding_complete_v3", "1");
+    render(<OnboardingGate>Inside Hint</OnboardingGate>);
+    expect(screen.getByText("Inside Hint")).toBeTruthy();
+    expect(fetcher).toHaveBeenCalledOnce();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it("confirms the chosen local birthday and keeps a future date warning beside the year", async () => {
+  enterProfile();
+  expect(screen.getByRole("status").textContent).toBe("April 9, 1990");
+  const year = screen.getByTestId("onboarding-birth-year");
+  fireEvent.change(year, { target: { value: String(new Date().getFullYear() + 1) } });
+  fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
+  expect(document.activeElement).toBe(year);
+  expect(year.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("alert").id).toBe(year.getAttribute("aria-describedby"));
+  expect(screen.getByRole("alert").textContent).toContain("future");
+  expect(mocks.saveProfile).not.toHaveBeenCalled();
+  fireEvent.change(year, { target: { value: "１９９０" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(year.hasAttribute("aria-invalid")).toBe(false);
+  fireEvent.click(screen.getByTestId("button-save-onboarding-profile"));
+  await screen.findByText("Inside Hint");
+  expect(mocks.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ birthDate: "1990-04-09" }));
+});

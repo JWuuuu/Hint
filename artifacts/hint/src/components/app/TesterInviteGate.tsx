@@ -4,15 +4,17 @@ import { DeviceRecovery } from "./DeviceRecovery";
 import { recoveryEnabled } from "../../lib/releaseFeatures";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useLanguage, type HintLanguage } from "../../lib/i18n";
-import { getEnrollmentRetryAt, prepareInviteConnection, getDeviceSessionFailure, getDeviceSessionToken, readTesterInvite, saveTesterInvite, subscribeDeviceSession, wasInviteRefused } from "../../lib/deviceSession";
+import { getEnrollmentRetryAt, getInviteReadiness, prepareInviteConnection, getDeviceSessionFailure, getDeviceSessionToken, readTesterInvite, saveTesterInvite, subscribeDeviceSession, subscribeInviteReadiness, wasInviteRefused } from "../../lib/deviceSession";
 import { useServiceConsent } from "../../lib/serviceConsent";
 import { syncPendingProfile } from "../../lib/useProfile";
 import { triggerFeedback } from "../../lib/feedback";
 import { DEVICE_CONNECTION_COPY } from "./deviceConnectionCopy";
 import "./service-consent.css";
 
-type Copy = { slow: string; connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string; retryAt: string };
+type Copy = { waking: string; waiting: string; slow: string; connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string; retryAt: string };
 const rows: [keyof Copy, string, string, string, string, string][] = [
+  ["waking", "Hint may be waking up. You can enter your code or explore first.", "Hint 可能正在启动。你可以输入邀请码，也可以先逛逛。", "Puede que Hint esté arrancando. Puedes introducir tu código o explorar primero.", "Hint は起動中かもしれません。コードを入力するか、先に見て回れます。", "Hint가 깨어나는 중일 수 있어요. 코드를 입력하거나 먼저 둘러보세요."],
+  ["waiting", "Hint may be waking up. We’ll keep checking while you wait. You can also explore first.", "Hint 可能正在启动。我们会继续尝试连接，你也可以先逛逛。", "Puede que Hint esté arrancando. Seguiremos intentando conectar mientras esperas. También puedes explorar primero.", "Hint は起動中かもしれません。接続を再試行しています。先に見て回ることもできます。", "Hint가 깨어나는 중일 수 있어요. 기다리는 동안 연결을 계속 시도할게요. 먼저 둘러봐도 돼요."],
   ["slow", "Connecting is taking longer than usual. Your code is here. You can wait or look around while Hint connects.", "连接时间比平时长。邀请码已保留，你可以继续等待，也可以先逛逛。", "La conexión está tardando más de lo habitual. Tu código sigue aquí. Puedes esperar o explorar mientras Hint se conecta.", "接続に少し時間がかかっています。コードはそのままです。待つ間にアプリを見ることもできます。", "연결이 평소보다 오래 걸리고 있어요. 코드는 그대로 있어요. 기다리거나 먼저 둘러보세요."],
   ["connectionTitle", "Device connection", "设备连接", "Conexión del dispositivo", "端末の接続", "기기 연결"],
   ["continueOffline", "Continue offline", "离线继续", "Continuar sin conexión", "オフラインで続ける", "오프라인으로 계속"],
@@ -104,6 +106,7 @@ function TesterInviteScreen({ checking, failure, onConnected, onNotNow }: { chec
   const { language } = useLanguage();
   const copy = TESTER_INVITE_COPY[language];
   const connection = DEVICE_CONNECTION_COPY[language];
+  const readiness = useSyncExternalStore(subscribeInviteReadiness, getInviteReadiness, () => "idle");
   const deviceProblem = failure === "expired" || failure === "revoked" || failure === "storage" ? failure : null;
   const title = useRef<HTMLHeadingElement>(null);
   const [code, setCode] = useState(() => readTesterInvite() ?? "");
@@ -167,6 +170,10 @@ function TesterInviteScreen({ checking, failure, onConnected, onNotNow }: { chec
     : failure === "rateLimited" && !retryAt ? copy.rateLimited
     : failure === "unavailable" ? copy.unavailable : null;
 
+  const status = problem ? null : readiness === "waking" ? (submitting ? copy.waiting : copy.waking)
+    : busy && slow ? copy.slow : !busy && readiness === "unavailable" ? copy.unavailable : null;
+  const retryProbe = !busy && !problem && !limited && (readiness === "unavailable" || readiness === "waking");
+
   return (
     <div className="hint-onboarding hint-consent hint-tester fixed inset-0 z-[80] overflow-hidden" data-testid="tester-invite">
       <div className="hint-onboarding-spotlight" aria-hidden />
@@ -192,14 +199,15 @@ function TesterInviteScreen({ checking, failure, onConnected, onNotNow }: { chec
               <p className="hint-consent-body">{copy.body}</p>
               <label className="hint-tester-field">
                 <span>{copy.label}</span>
-                <input onFocus={() => prepareInviteConnection()} readOnly={submitting} value={code} onChange={event => { setCode(event.target.value); setSaveFailed(false); }} data-testid="input-tester-code"
+                <input onFocus={() => { if (!submitting) prepareInviteConnection(); }} readOnly={submitting} value={code} onChange={event => { setCode(event.target.value.normalize("NFKC").replace(/[‐‑‒–—−]/g, "-")); setSaveFailed(false); }} data-testid="input-tester-code"
                   autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go" maxLength={20}
                   aria-invalid={!saveFailed && inviteError ? true : undefined} aria-describedby={problem ? "hint-tester-problem" : undefined} />
               </label>
-              {busy && slow && <p role="status" className="hint-consent-body">{copy.slow}</p>}
+              {status && <p role="status" className="hint-consent-body">{status}</p>}
+              {retryProbe && <button type="button" className="hint-consent-later" onClick={() => prepareInviteConnection(true)}>{connection.retry}</button>}
               <p id="hint-tester-problem" className="hint-tester-problem" role="alert">{problem}</p>
               <div className="hint-consent-actions">
-                <button type="submit" className="hint-onboarding-primary" disabled={busy || limited || !code.trim()} data-testid="button-tester-connect">{busy ? copy.connecting : copy.connect}</button>
+                <button type="submit" className="hint-onboarding-primary" disabled={busy || limited || !code.trim()} data-testid="button-tester-connect">{busy ? copy.connecting : failure === "unavailable" ? connection.retry : copy.connect}</button>
                 <button type="button" className="hint-consent-later" onClick={explore} data-testid="button-tester-later" aria-describedby="hint-tester-later-detail">{copy.notNow}</button>
                 <p id="hint-tester-later-detail" className="hint-consent-later-detail">{copy.notNowDetail}</p>
               </div>

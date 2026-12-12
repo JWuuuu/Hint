@@ -2,7 +2,7 @@ import { ReportScreen } from "../../lib/mobile/failureReport";
 import { validBirthDate, NAME_LIMIT, CITY_LIMIT } from "../../lib/birthDetails";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useLanguage } from "../../lib/i18n";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import {
   ArrowLeft,
@@ -22,6 +22,8 @@ import { LocalProfileSwitcher } from "./LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideGesture, useHintGuideFrames } from "../mascot/HintGuide";
 import { HintOnboardingBackdrop, HintOnboardingWelcome, onboardingGuideContext } from "../mascot/HintOnboarding";
 import { markOnboardingComplete, onboardingIsComplete, useOnboardingResetRequested, withoutOnboardingReset } from "./onboardingState";
+import { isNativeShell } from "../../lib/mobile/runtime";
+import { getInviteReadiness, prepareInviteConnection, subscribeInviteReadiness } from "../../lib/deviceSession";
 import { afterPaint } from "../../lib/preload";
 import { preloadRoom, testerGate } from "../../product/roomPreload";
 import { profileAccessEnabled } from "../../lib/releaseFeatures";
@@ -89,6 +91,12 @@ export function OnboardingGate({ children, accessStep }: {
   const [birthDay, setBirthDay] = useState("");
   const [birthYear, setBirthYear] = useState("");
   const days = daysInMonth(birthMonth, birthYear);
+  const [birthdayProblem, setBirthdayProblem] = useState<{ field: "month" | "day" | "year"; message: string } | null>(null);
+  const birthDate = birthYear && birthMonth && birthDay ? `${birthYear}-${birthMonth}-${birthDay}` : "";
+  // Confirm the local calendar date without parsing it as midnight UTC.
+  const birthday = Number(birthYear) >= 1900 && validBirthDate(birthDate)
+    ? new Date(Number(birthYear), Number(birthMonth) - 1, Number(birthDay)).toLocaleDateString(language, { dateStyle: "long" })
+    : "";
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
   const [email, setEmail] = useState(account?.email ?? "");
@@ -111,6 +119,15 @@ export function OnboardingGate({ children, accessStep }: {
   const steps = accountStep ? STEPS : STEPS.filter(item => item !== "account");
 
   const shouldShow = !isStandaloneAuth && !finished && (forceReset || !localAstrologyJourney && !onboardingIsComplete());
+
+  const readiness = useSyncExternalStore(subscribeInviteReadiness, getInviteReadiness, () => "idle");
+  const started = useRef(false);
+  const waking = readiness === "waking" || readiness === "checking";
+  useEffect(() => {
+    if (!shouldShow || forceReset || step !== "welcome" || started.current || !isNativeShell()) return;
+    started.current = true;
+    prepareInviteConnection();
+  }, [shouldShow, forceReset, step]);
 
   useEffect(() => {
     if (!shouldShow || leavingWelcome) return;
@@ -153,6 +170,7 @@ export function OnboardingGate({ children, accessStep }: {
     if (savingIdentity.current) return;
     formArrival.current = null;setLeavingWelcome(false);
     setError(null);
+    setBirthdayProblem(null);
     setPendingCode(null);
     setCode("");
     const index = steps.indexOf(step);
@@ -174,15 +192,21 @@ export function OnboardingGate({ children, accessStep }: {
     setBirthYear(year);
     if (Number(birthDay) > daysInMonth(month, year)) {
       setBirthDay("");
-      setError(copy.chooseDay);
+      setBirthdayProblem({ field: "day", message: copy.chooseDay });
     } else {
-      setError(null);
+      setBirthdayProblem(null);
     }
+    setError(null);
+  }
+
+  function birthdayField(field: "month" | "day" | "year") {
+    if (birthdayProblem?.field !== field) return {};
+    return { "aria-invalid": true, "aria-describedby": "hint-birthday-problem" };
   }
 
   async function saveIdentity() {
     if (savingIdentity.current) return;
-    const birthDate = birthYear && birthMonth && birthDay ? `${birthYear}-${birthMonth}-${birthDay}` : "";
+    setBirthdayProblem(null);
     if (!name.trim()) {
       nameInput.current?.focus();
       setError("Tell us what you would like Hint to call you.");
@@ -195,13 +219,15 @@ export function OnboardingGate({ children, accessStep }: {
     }
     if (birthMonth && birthDay && (birthYear.length !== 4 || Number(birthYear) < 1900)) {
       yearInput.current?.focus();
-      setError(copy.enterYear);
+      setError(null);
+      setBirthdayProblem({ field: "year", message: copy.enterYear });
       return;
     }
     if (!validBirthDate(birthDate)) {
-      const field = !birthMonth ? monthInput : !birthDay ? dayInput : yearInput;
-      field.current?.focus();
-      setError("Enter a complete birth date that is not in the future.");
+      const field = !birthMonth ? "month" : !birthDay ? "day" : "year";
+      ({ month: monthInput, day: dayInput, year: yearInput })[field].current?.focus();
+      setError(null);
+      setBirthdayProblem({ field, message: "Enter a complete birth date that is not in the future." });
       return;
     }
 
@@ -306,7 +332,7 @@ export function OnboardingGate({ children, accessStep }: {
           </header>
         ) : null}
 
-        {(step === "welcome" || leavingWelcome) && guideEnabled ? <HintOnboardingWelcome leaving={leavingWelcome} replayIntro={forceReset} onContinue={continueFromWelcome} onSkip={() => setStep("profile")} /> : step === "welcome" ? (
+        {(step === "welcome" || leavingWelcome) && guideEnabled ? <HintOnboardingWelcome leaving={leavingWelcome} replayIntro={forceReset} waking={waking} onContinue={continueFromWelcome} onSkip={() => setStep("profile")} /> : step === "welcome" ? (
           <section className="flex min-h-full flex-col px-6 pb-[calc(var(--hint-safe-bottom)+1.5rem)] pt-[calc(var(--hint-safe-top)+1.4rem)]">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.22em] text-[#7a6673]">
               <span><LocalizedText text={"Hint"} /></span>
@@ -330,7 +356,7 @@ export function OnboardingGate({ children, accessStep }: {
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9a7189]"><LocalizedText text={"A reading that starts with you"} /></p>
               <h1 className="mt-3 max-w-[350px] font-serif text-[42px] leading-[0.98] text-[#30252f]"><LocalizedText text={"A clearer signal, shaped around your sky."} /></h1>
               <p className="mt-4 max-w-[340px] text-[14px] leading-6 text-[#796d76]"><LocalizedText text={"Your date sets your sun sign. Birth time and city refine your rising sign and houses."} /></p>
-              <p className="hint-welcome-beta">{copy.beta}</p>
+              <p className="hint-welcome-beta" role="status">{waking ? copy.waking : copy.beta}</p>
               <button type="button" onClick={() => setStep("profile")} className="hint-onboarding-primary mt-7" data-testid="button-start-onboarding"><LocalizedText text={" Begin "} /><ArrowRight size={17} />
               </button>
               <p className="mt-3 text-center text-[10.5px] text-[#9a8d95]"><LocalizedText text={"About 60 seconds"} /></p>
@@ -350,28 +376,33 @@ export function OnboardingGate({ children, accessStep }: {
                 <legend className="hint-onboarding-label mb-2 flex items-center gap-2 font-bold uppercase tracking-[0.14em]"><MoonStar size={13} strokeWidth={1.7} /><LocalizedText text={"Birthday"} /></legend>
                 <span className="hint-onboarding-date-grid">
                   <span className="hint-onboarding-input">
-                    <select ref={monthInput} autoComplete="bday-month" aria-label={t("quality.birthMonth")} value={birthMonth} onChange={(event) => changeBirthday(event.target.value, birthYear)} data-testid="onboarding-birth-month">
+                    <select ref={monthInput} {...birthdayField("month")} autoComplete="bday-month" aria-label={t("quality.birthMonth")} value={birthMonth} onChange={(event) => changeBirthday(event.target.value, birthYear)} data-testid="onboarding-birth-month">
                       <option value=""><LocalizedText text={"Month"} /></option>
                       {Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0")).map((month) => <option key={month} value={month}>{month}</option>)}
                     </select>
                   </span>
                   <span className="hint-onboarding-input">
-                    <select ref={dayInput} autoComplete="bday-day" aria-label={t("quality.birthDay")} value={birthDay} onChange={(event) => { setBirthDay(event.target.value); setError(null); }} data-testid="onboarding-birth-day">
+                    <select ref={dayInput} {...birthdayField("day")} autoComplete="bday-day" aria-label={t("quality.birthDay")} value={birthDay} onChange={(event) => { setBirthDay(event.target.value); setBirthdayProblem(null); setError(null); }} data-testid="onboarding-birth-day">
                       <option value=""><LocalizedText text={"Day"} /></option>
                       {Array.from({ length: days }, (_, index) => String(index + 1).padStart(2, "0")).map((day) => <option key={day} value={day}>{day}</option>)}
                     </select>
                   </span>
                   <span className="hint-onboarding-input">
                     <input
-                      ref={yearInput} inputMode="numeric" autoComplete="bday-year"
+                      ref={yearInput} {...birthdayField("year")} inputMode="numeric" autoComplete="bday-year"
                       aria-label={t("quality.birthYear")} placeholder="YYYY" maxLength={4}
                       value={birthYear} data-testid="onboarding-birth-year"
                       onChange={(event) => changeBirthday(birthMonth, event.target.value.normalize("NFKC").replace(/\D/g, "").slice(0, 4))}
                     />
                   </span>
                 </span>
+                {birthdayProblem ? (
+                  <p role="alert" id="hint-birthday-problem" className="hint-onboarding-note mt-2 font-semibold">
+                    <LocalizedText text={birthdayProblem.message} />
+                  </p>
+                ) : birthday && <p role="status" className="hint-onboarding-note mt-2">{birthday}</p>}
               </fieldset>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="hint-birth-options grid grid-cols-2 gap-3">
                 <OnboardingField label="Birth time" detail="Optional" icon={Clock3}>
                   <input type="time" value={birthTime} onChange={(event) => setBirthTime(event.target.value)} data-testid="onboarding-birthtime" />
                 </OnboardingField>

@@ -1,4 +1,6 @@
 import { useRef } from "react";
+import { useLanguage } from "../../lib/i18n";
+import { onboardingDetails } from "./onboardingDetails";
 import type { HintTheme } from "./theme";
 import { useSkyDeckPassby } from "./useSkyDeckPassby";
 import { useCoverDecorations } from "../../lib/decorationCover";
@@ -12,13 +14,16 @@ export function AppLaunchIntro({
   firstLaunch,
   preview,
   variant,
+  onSkip,
 }: {
   theme: HintTheme;
   leaving: boolean;
   firstLaunch: boolean;
   preview: boolean;
   variant: LaunchIntroVariant;
+  onSkip: () => void;
 }) {
+  const { language } = useLanguage();
   const skyCanvasRef = useRef<HTMLCanvasElement>(null);
   useSkyDeckPassby(skyCanvasRef, firstLaunch, preview);
   // The opening is animation only: Hint stays out of sight until it starts to clear.
@@ -26,7 +31,6 @@ export function AppLaunchIntro({
 
   return (
     <div
-      aria-hidden="true"
       data-launch-theme={theme}
       data-leaving={leaving ? "true" : "false"}
       data-first-launch={firstLaunch ? "true" : "false"}
@@ -34,7 +38,8 @@ export function AppLaunchIntro({
       data-variant={variant}
       className="hint-launch-intro"
     >
-      <canvas ref={skyCanvasRef} className="hint-launch-sky-canvas" />
+      <button className="hint-launch-skip" type="button" onClick={onSkip}>{onboardingDetails[language].skip}</button>
+      <canvas aria-hidden="true" ref={skyCanvasRef} className="hint-launch-sky-canvas" />
       <div className="hint-launch-vignette" />
       <div className="hint-launch-sheen" />
       <div className="hint-launch-content">

@@ -142,8 +142,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!showLaunchIntro) return;
 
     const shouldReduceLaunchMotion = reduceMotion;
-    const leaveAfter = shouldReduceLaunchMotion ? 360 : isLaunchIntroPreview ? 4240 : isFirstLaunch ? 2580 : 1920;
-    const hideAfter = shouldReduceLaunchMotion ? 520 : isLaunchIntroPreview ? 4680 : isFirstLaunch ? 2820 : 2140;
+    const leaveAfter = shouldReduceLaunchMotion ? 360 : isFirstLaunch ? 2580 : 1920;
+    const hideAfter = shouldReduceLaunchMotion ? 520 : isFirstLaunch ? 2820 : 2140;
     const leaveTimer = window.setTimeout(() => setLaunchIntroLeaving(true), leaveAfter);
     const hideTimer = window.setTimeout(() => setShowLaunchIntro(false), hideAfter);
     try {
@@ -209,6 +209,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             firstLaunch={isFirstLaunch}
             preview={isLaunchIntroPreview}
             variant={launchIntroVariant}
+            onSkip={() => setShowLaunchIntro(false)}
           />
         ) : null}
       </RoomTransitions>
