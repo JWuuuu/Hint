@@ -16,7 +16,10 @@ const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8
 beforeAll(() => {
   expect(css("../../index.css")).toContain('@import "./components/app/controls.css"');
   const style = document.createElement("style");
-  style.textContent = [
+  // The original night inks are defined on the app root, outside controls.css.
+  const palette = [...css("../../index.css").matchAll(/^\[data-hint-theme="dark"\] \{[^}]+\}/gm)]
+    .map(match => match[0]).join("\n");
+  style.textContent = palette + "\n" + [
     "./controls.css",
     "../../modules/home/components/home-dashboard.css",
     "../../modules/home/components/home-check-in.css",
@@ -73,11 +76,20 @@ function surfaceColors(value: string, behind: number[][]) {
   });
 }
 
-function checkLabel(element: Element, surfaces: number[][]) {
+function checkLabel(element: Element, surfaces: number[][], minimum = 4.5) {
+  expect(surfaces.length).toBeGreaterThan(0);
   const style = getComputedStyle(element);
   const ink = token(style, "color");
   expect(style.opacity).toBe("1");
-  checkContrast(ink, surfaces);
+  if (ink.startsWith("rgb")) {
+    for (const surface of surfaces) {
+      const [color] = surfaceColors(ink, [surface]);
+      expect(color, ink).toBeDefined();
+      checkPair(color!, surface, minimum);
+    }
+    return;
+  }
+  checkContrast(ink, surfaces, minimum);
 }
 
 function luminance(channels: number[]) {
@@ -87,12 +99,15 @@ function luminance(channels: number[]) {
 
 function checkContrast(ink: string, surfaces: number[][], minimum = 4.5) {
   expect(surfaces.length).toBeGreaterThan(0);
-  const text = luminance(rgb(ink));
-  for (const surface of surfaces) {
-    const background = luminance(surface);
-    const ratio = (Math.max(text, background) + .05) / (Math.min(text, background) + .05);
-    expect(ratio, `${ink} on rgb(${surface.map(channel => Math.round(channel * 255))})`).toBeGreaterThanOrEqual(minimum);
-  }
+  for (const surface of surfaces) checkPair(rgb(ink), surface, minimum);
+}
+
+function checkPair(ink: number[], surface: number[], minimum: number) {
+  const text = luminance(ink);
+  const background = luminance(surface);
+  const ratio = (Math.max(text, background) + .05) / (Math.min(text, background) + .05);
+  const value = (color: number[]) => color.map(channel => Math.round(channel * 255));
+  expect(ratio, `rgb(${value(ink)}) on rgb(${value(surface)})`).toBeGreaterThanOrEqual(minimum);
 }
 
 describe.each(["bright", "dark"] as const)("%s touch controls", theme => {
@@ -112,12 +127,44 @@ describe.each(["bright", "dark"] as const)("%s touch controls", theme => {
     for (const selector of ["h2", "h2 + p", ".hint-home-checkin-weekday", ".hint-home-checkin-storage", ".hint-home-checkin-day-details p"]) {
       checkLabel(calendar.querySelector(selector)!, paper);
     }
+    const tile = calendar.querySelector(".hint-home-checkin-stats > div")!;
+    const tilePaper = surfaceColors(getComputedStyle(tile).backgroundColor, paper);
+    checkLabel(tile.querySelector("strong")!, tilePaper, 3);
+    checkLabel(tile.querySelector("span")!, tilePaper);
     const future = calendar.querySelector('.hint-home-checkin-date[data-future="true"]')!;
     checkLabel(future, paper);
     fireEvent.click(future);
     expect(future.getAttribute("aria-pressed")).toBe("true");
     checkLabel(future, surfaceColors(getComputedStyle(future).backgroundColor, paper));
     expect(getComputedStyle(calendar.querySelector(".hint-home-checkin-calendar")!).gridTemplateColumns).toContain("minmax(44px");
+  });
+
+  it("keeps the original Today inks legible after compositing on the sky", () => {
+    const { container } = render(<div className="hint-home-page">
+      <div className="hint-home-content">
+        <h2 className="hint-home-card-title"><em>waiting.</em></h2>
+        <p className="hint-home-card-copy" /><p className="hint-home-eyebrow" />
+        <p className="hint-home-theme-copy" /><span className="hint-home-score-label" />
+        <span className="hint-home-energy-total" /><button className="hint-home-details-link" />
+        <div className="hint-home-checkin">
+          <button className="hint-home-checkin-label" />
+          <button className="hint-home-checkin-trail" />
+          <button className="hint-home-checkin-action" />
+        </div>
+      </div>
+    </div>);
+    const sky = rgb(theme === "dark" ? "#554775" : "#eee5ef");
+    const get = (name: string) => container.querySelector(".hint-home-" + name)!;
+    checkLabel(get("card-title em"), [sky], 3);
+    for (const name of ["eyebrow", "card-copy", "theme-copy", "score-label", "energy-total", "details-link"]) {
+      checkLabel(get(name), [sky]);
+    }
+    const bar = surfaceColors(getComputedStyle(get("checkin")).backgroundImage, [sky]);
+    expect(bar).toHaveLength(2);
+    checkLabel(get("checkin-label"), bar);
+    checkLabel(get("checkin-trail"), bar);
+    const action = get("checkin-action");
+    checkLabel(action, surfaceColors(getComputedStyle(action).backgroundColor, bar));
   });
 
   it("keeps settings and all five language options tappable, including tablet widths", () => {

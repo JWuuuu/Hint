@@ -96,7 +96,10 @@ it("warns for the current failed request and permits one new reveal after delibe
   const view = await home(); fireEvent.click(view.getByTestId("home-reveal-trigger"));
   await waitFor(() => expect(intents()).toEqual(["soft", "warning"]));
   expect(view.queryByTestId("home-daily-reveal")).toBeNull();
-  fireEvent.click(view.getByTestId("home-reveal-trigger")); await view.findByTestId("home-daily-reveal");
+  expect(state.open).toHaveBeenCalledOnce();
+  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  await view.findByTestId("home-daily-reveal");
+  expect(state.open).toHaveBeenCalledTimes(2);
   act(() => state.reveal!.onFlip()); expect(intents()).toEqual(["soft", "warning", "soft", "reveal"]);
 });
 

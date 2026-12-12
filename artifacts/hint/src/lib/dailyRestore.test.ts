@@ -126,3 +126,26 @@ it("does not issue a second recovery read after a successful foreground refresh"
   expect(success).toHaveBeenCalledOnce();
   expect(request.mock.calls.map(([url]) => url)).toEqual([daily, ready, daily]);
 });
+
+it.each([503, 429])("honours Retry during a shared read without repeating a refused request (%s)", async status => {
+  const { watchDailyCard } = await import("./dailyRestore");
+  let finish!: (value: Response) => void;
+  request.mockImplementationOnce(() => new Promise<Response>(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(assignment());
+  const first = watchDailyCard(success, failure);
+  await vi.advanceTimersByTimeAsync(0);
+  first();
+  stop = watchDailyCard(success, failure, true);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(request).toHaveBeenCalledOnce();
+  finish(new Response(null, { status }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(request.mock.calls.map(([url]) => url)).toEqual(status === 503 ? [daily, daily] : [daily]);
+  if (status === 503) {
+    expect(success).toHaveBeenCalledWith(expect.objectContaining({ openedAt: null }));
+    expect(failure).not.toHaveBeenCalled();
+  } else {
+    expect(success).not.toHaveBeenCalled();
+    expect(failure).toHaveBeenCalledOnce();
+  }
+});
