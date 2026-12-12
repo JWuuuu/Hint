@@ -1,5 +1,19 @@
 # Hint integration log · December 12, 2026
 
+## Phone install · December 12
+
+**Run `5e6a7a7`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. The log commit after it only changes this file.
+
+**Included** · 17 jobs covering the smaller bundle, b1 through b11, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
+
+**Held** · Return needs the matching Daily API deployment. The collector is deferred because Jack chose option B. Models need the live comparison. DB needs the 62-test PostgreSQL run and restore results from Jack’s Terminal.
+
+**Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
+
+**Verified** · 2,389 app tests, 45 scripts, 289 in-process API tests and 768 matching iOS assets. Unsigned builds passed. Device installation, socket suites and PostgreSQL remain unverified. Jack accepted the existing v3.1 mascot checksum failure.
+
+---
+
 Integration checkout is `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Times are Chicago time. Only the integrator updates this branch. No changes to main, deployment or website checks.
 
 ## Starting checkpoint at 08:40
@@ -176,3 +190,36 @@ The isolated preview and the checked-in correction each passed 2,380 app tests i
 The handoff on `job/overlap-1212` at `6f558ee` explicitly requires Jack's approval. Its changes to the Tarot steps and guide header remain out of the candidate. The isolated preview `facd23ed` passed 2,383 tests and the other local checks. After a disconnect, the resumed runner counted the repeated API type check twice and exited on its row count. Independently checked the 14 distinct results and both type check runs. No test failed on that preview. A separate preview `fded2e42` with overlap and Soft Dawn preserved the dawn background and b10 tokens. It passed 189 focused tests and all 198 sampled contrast pairs. Neither preview was synced into the candidate.
 
 The local incremental backup through `8ba18a2` was restored with the two earlier bundles into a separate Git object store. Its tree and connectivity were verified. Subsequent changes are the retry test adjustment and this log.
+
+### 12:44 · Four approved merges
+
+Jack approved this order, direct tester check-ins and the pre-existing mascot exception. All four branch tips had committed handoffs. The combined preview passed 248 focused tests. The first merge started at `b8219e1`.
+
+| Merge | Job tip | Review |
+| --- | --- | --- |
+| `b2aac65` | overlap `6f558ee` | Kept the Tarot steps below the controls and the guide inside the reading header. The iPad board and phone keyboard handling remained in place. |
+| `7f53fca` | softdawn `1828d88` | Restored free Soft Dawn for saved selections and both bright presets. Preserved b10 room tokens and explicit Sand Dunes selections. The 198 sampled colour pairs still pass, with a minimum ratio of 5.93 to 1. |
+| `9477030` | b8 `35e6fb7` | Resolved the HintGuide.tsx import conflict by keeping the deferred renderer and textures alongside useGuideTaps. Preserved overlap clipping and the scroll mask. |
+| `5e6a7a7` | analytics-ask `05b38b9` | Selected option B. Removed the unused tracking calls and their tests. Added the tester check-in note. The built iOS assets contain no PostHog or return collector markers. No tester was contacted. |
+
+### 12:46 · Combined verification
+
+The final tree `9ab526d5` matches the preview. Ran the full checks once after the four merges. All 2,389 app tests in 216 files, 45 app script tests, both type checks, shared build, launch checks, mobile build, deferred import checks, static iOS checks and five package paths passed. The 289 in-process API tests, eight in-process build identity cases and eight offline DB checks passed. Socket-listener suites and the 62 PostgreSQL tests remain pending. Neither artifacts/api-server nor lib/db changed.
+
+The separate mascot suite passed 63 of 64. The protected v3.1 check still fails first on `audit-drawn-paw.mjs`, identical to the base. Jack explicitly accepted this failure for b8. The v3.1 files and baseline manifest are unchanged. No other failures were waived.
+
+Capacitor synced the actual iOS project. All 768 assets matched SHA-256 `5ec95f83f481324c6de0c38fa73b2edc46777b448c0bec44741b1f310e2c6b3d`. Isolated unsigned arm64 Debug and Release builds using cached dependencies matched the same assets for iPhone and iPad. Release measured 125,649,220 bytes. Debug included the iPad bridge, local resources and both native screenshot and report plug-ins. Standard package resolution, signing and device execution were not verified here.
+
+## Checkout review
+
+Checked the project’s sibling Hint checkouts for merged history, uncommitted files, ignored files and local dependencies. The following copies had no outstanding edits or unique app work at review time. Confirm they remain idle and unchanged before any future removal. Retain the branch history. No checkout was removed.
+
+| Group | Folders | Reason |
+| --- | --- | --- |
+| Safe to retire when idle | `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` | Each tip is in the candidate. Local refs and reflog objects are available in recovery. No stashes or outstanding edits. |
+| Safe to retire as linked worktrees when idle | `hint-b1-ios-texts`, `hint-b2-touch-contrast`, `hint-b3-accessibility`, `hint-b4-history`, `hint-b5-settings-copy`, `hint-b6-failure-report`, `hint-b7-script-split`, `hint-b11-ipad-layout` | Fully merged and clean. Local extras are dependencies, builds, diagnostic logs, caches or identical mobile settings. |
+| Keep for operation | `hint-recovery`, `~/Projects/Hint`, `hint-continuation` | Active candidate, its shared Git object store, and dependencies linked from other copies. |
+| Keep for work in progress | `hint-ipad-fit` | New worktree based on `5e6a7a7`. No separate handoff or changes were included from this job. |
+| Keep for held work | `hint-return`, `hint-analytics`, `hint-models`, `hint-db` | Unmerged work. The analytics checkout is on the collector branch. |
+| Keep local changes or exports | `hint-daily-access`, `hint-product-experience-1212`, `hint-commercial-1212`, `hint-readability` | Uncommitted changes, patch exports, notes or local output remain. |
+| Review local material first | `hint-b8-mascot-idle`, `hint-b9-review-notes`, `hint-b10-tarot-room-colors`, `hint-size`, `hint-phone`, `hint-share`, `hint-overlap`, `hint-softdawn`, `hint-release-check` | Local settings differ or extra evidence, comparison files and test projects exist outside Git. Soft Dawn’s handoff links to local captures. |
