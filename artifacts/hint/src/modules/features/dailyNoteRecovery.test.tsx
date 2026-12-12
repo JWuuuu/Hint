@@ -5,9 +5,10 @@ import type { DailyPull, DailyPullResult } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
 import { readTextDraft, textDraftKey, writeTextDraft } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ day: "2026-09-10", failures: [] as Array<(error?: unknown) => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ day: "2026-09-10", read: vi.fn(), failures: [] as Array<(error?: unknown) => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
-  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: (error?: unknown) => void }) => {
+  useGetOrCreateDailyPull: () => ({ mutate: (request: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: (error?: unknown) => void }) => {
+    state.read(request);
     state.draws.push(callbacks.onSuccess);
     state.failures.push(error => callbacks.onError?.(error));
   } }),
@@ -41,6 +42,7 @@ const draftKey = textDraftKey("daily", "note-recovery-fixture", "2026-09-10");
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "note-recovery-fixture");
   state.day = "2026-09-10";
+  state.read.mockReset();
   state.days = [];
   state.receipt = null; state.offline = false; state.open.mockReset();
   state.failures.length = 0; state.draws.length = 0; state.update.mockReset();
@@ -524,4 +526,20 @@ it("keeps the selected date centered when the iPad window changes width without 
     vi.unstubAllGlobals();
     delete document.documentElement.dataset.hintPlatform;
   }
+});
+
+it("keeps the strip and request on the same local day through both March midnights and a rollback", () => {
+  state.day = "2027-03-13";
+  const view = render(<DailyPullView />);
+  for (const day of ["2027-03-13", "2027-03-14", "2027-03-15", "2027-03-14"]) {
+    state.day = day;
+    view.rerender(<DailyPullView />);
+    const strip = screen.getByTestId("daily-date-strip");
+    expect(strip.querySelector('[aria-pressed="true"]')?.getAttribute("data-date")).toBe(day);
+    expect(state.read).toHaveBeenLastCalledWith({ data: { anonId: "note-recovery-fixture", date: day } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  expect(state.read).toHaveBeenLastCalledWith({ data: {
+    anonId: "note-recovery-fixture", date: "2027-03-14", historyDate: "2027-03-13",
+  } });
 });

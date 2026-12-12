@@ -62,26 +62,30 @@ export async function dailyTarot(input: {
     // receipt over a sealed assignment without rewriting either record.
     const where = and(eq(dailyReceiptsTable.anonymousDeviceId, input.owner),
       eq(dailyReceiptsTable.dailyKey, day), inArray(dailyReceiptsTable.featureType, ["daily-card", "daily-tarot"]));
-    const rows = await tx.select().from(dailyReceiptsTable).where(where);
-    let receipt = rows.find(row => row.openedAt && row.featureType === input.feature)
+    const rows = await tx.select().from(dailyReceiptsTable).where(where).limit(2);
+    let receipt = rows.find(row => row.openedAt && row.featureType === "daily-card")
       ?? rows.find(row => row.openedAt) ?? rows.find(row => row.featureType === "daily-card") ?? rows[0];
     const [cleared] = await tx.select().from(historyClearsTable).where(eq(historyClearsTable.ownerId, input.owner));
+    const pullWhere = and(eq(dailyPullsTable.anonId, input.owner), eq(dailyPullsTable.pullDate, day));
+    const noteColumns = { note: dailyPullsTable.note, createdAt: dailyPullsTable.createdAt };
+    const [savedPull] = await tx.select({ ...noteColumns, cardId: dailyPullsTable.cardId, isFlipped: dailyPullsTable.isFlipped })
+      .from(dailyPullsTable).where(pullWhere).limit(1);
     if (!receipt) {
       if (day !== today || input.sync) throw new DailyTarotError(404, "DAILY_READING_NOT_FOUND", "No saved daily reading for this date");
-      const card = dailyPullDeck[randomInt(dailyPullDeck.length)]!;
+      // Older opened pulls can predate receipts. Keep the card and the only
+      // recorded timestamp instead of issuing another letter on rollback.
+      const opened = savedPull?.isFlipped ? savedPull : null;
+      const cardId = opened?.cardId ?? dailyPullDeck[randomInt(dailyPullDeck.length)]!.id;
       await tx.insert(dailyReceiptsTable).values({
         anonymousDeviceId: input.owner, userId: input.owner, dailyKey: day, featureType: "daily-card",
-        assignedCardId: card.id, orientation: "upright",
-        assignedAt: now, expiresAt, lastSeenAt: now,
+        assignedCardId: cardId, orientation: "upright",
+        assignedAt: opened?.createdAt ?? now, openedAt: opened?.createdAt ?? null, expiresAt, lastSeenAt: now,
         historyExcluded: Boolean(cleared && day <= cleared.throughDay),
       }).onConflictDoNothing({ target: [dailyReceiptsTable.anonymousDeviceId, dailyReceiptsTable.dailyKey, dailyReceiptsTable.featureType] });
       [receipt] = await tx.select().from(dailyReceiptsTable).where(where).limit(1);
     }
     if (!receipt) throw new Error("Daily assignment unavailable");
     const expired = day !== today && !receipt.openedAt;
-    const pullWhere = and(eq(dailyPullsTable.anonId, input.owner), eq(dailyPullsTable.pullDate, day));
-    const noteColumns = { note: dailyPullsTable.note, createdAt: dailyPullsTable.createdAt };
-    const [savedPull] = await tx.select(noteColumns).from(dailyPullsTable).where(pullWhere).limit(1);
     if (expired && savedPull?.note == null) {
       throw new DailyTarotError(409, "DAILY_READING_EXPIRED", "This reading was not opened before its day ended");
     }
@@ -94,7 +98,7 @@ export async function dailyTarot(input: {
     // A sealed card expires, but an existing note (including a deliberate empty string) survives.
     // Never create a pull, touch the receipt or look up the card on this path.
     if (expired) {
-      let saved = savedPull;
+      let saved: Pick<typeof dailyPullsTable.$inferSelect, "note" | "createdAt"> | undefined = savedPull;
       if (input.note !== undefined) {
         [saved] = await tx.update(dailyPullsTable).set({ note: input.note }).where(pullWhere).returning(noteColumns);
       }
