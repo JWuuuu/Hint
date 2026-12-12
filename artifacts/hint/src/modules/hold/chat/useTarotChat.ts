@@ -9,7 +9,6 @@ import type { ReadingSession, ChatMessage } from "./types";
 import { newMessageId } from "./types";
 import { buildChatPayload } from "./buildChatContext";
 import { useLanguage } from "../../../lib/i18n";
-import { trackEvent } from "../../../lib/analytics";
 
 export interface UseTarotChatResult {
   messages: ChatMessage[];
@@ -37,12 +36,6 @@ export function useTarotChat(
       const trimmed = text.trim();
       if (!trimmed) return;
       setError(null);
-      trackEvent("follow_up_sent", {
-        readingId: session.active.readingId,
-        source: "tarot-reading",
-        spreadType: session.spreadType,
-        textLength: trimmed.length,
-      });
 
       const userMessage: ChatMessage = {
         id: newMessageId(),

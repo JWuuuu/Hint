@@ -1,10 +1,8 @@
 import { LocalizedText } from "../../../lib/LocalizedText";
 import { motion } from "framer-motion";
-import { useEffect } from "react";
 import { Sparkles, Check } from "lucide-react";
 import { ACCENT, GLASS } from "../../hold/atmosphere";
 import { useLanguage } from "../../../lib/i18n";
-import { trackEvent } from "../../../lib/analytics";
 
 const BENEFITS = [
   "me.benefit.deeper",
@@ -15,12 +13,6 @@ const BENEFITS = [
 
 export function MembershipCard() {
   const { t } = useLanguage();
-
-  useEffect(() => {
-    trackEvent("paywall_viewed", {
-      source: "membership-card",
-    });
-  }, []);
 
   return (
     <motion.div

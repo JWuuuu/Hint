@@ -12,7 +12,6 @@ vi.mock("../../../lib/dailyReceipts", () => ({
 vi.mock("../../../lib/i18n", async original => ({ ...await original<typeof import("../../../lib/i18n")>(), useLanguage: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../../readings/localDailyReadings", () => ({ saveLocalDailyReading: state.save }));
 vi.mock("../../ask/useAskHintChat", () => ({ useAskHintChat: () => ({ messages: [] }) }));
-vi.mock("../../../lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("../../hold/chat/components/FollowUpInput", () => ({ FollowUpInput: () => null }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 

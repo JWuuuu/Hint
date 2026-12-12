@@ -18,7 +18,6 @@ import {
   parseServerDailyKey,
   type DailyReceipt,
 } from "../../../lib/dailyReceipts";
-import { trackEvent } from "../../../lib/analytics";
 import { saveLocalDailyReading } from "../../readings/localDailyReadings";
 
 const SKY_DECK_CARD_BACK_IMAGE = getTarotCardBackImage(getDefaultTarotCardBackForStyle("nocturne"));
@@ -82,12 +81,6 @@ export function DailyPullCard({ delay = 0, autoRevealKey = 0 }: Props = {}) {
       setFlipped(true);
       const savedReading = !receipt.historyExcluded && saveLocalDailyReading(opened, parseServerDailyKey(receipt.dailyKey));
       setSaved(Boolean(savedReading));
-      trackEvent("daily_card_pulled", {
-        cardId: opened.cardId, cardName: opened.cardName, date: receipt.dailyKey, source: "home",
-      });
-      if (savedReading) trackEvent("reading_saved", {
-        readingId: savedReading.id, spreadType: "daily-pull", source: "daily-pull",
-      });
     } catch {
       if (revision.current === attempt && owner === getAnonId()) setFailed(true);
     } finally {
@@ -106,10 +99,6 @@ export function DailyPullCard({ delay = 0, autoRevealKey = 0 }: Props = {}) {
 
   function askAboutCard(text: string) {
     const prompt = `${pull.cardName}: ${pull.whisper}\n\n${text}`;
-    trackEvent("follow_up_sent", {
-      source: "daily-pull",
-      textLength: text.length,
-    });
     void chat.sendMessage(prompt);
   }
 

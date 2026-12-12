@@ -7,7 +7,6 @@ import type { LaunchIntroVariant } from "./components/app/AppLaunchIntro";
 import "./components/app/readable-text.css";
 import { ConstellationBackdrop } from "./components/app/ConstellationBackdrop";
 import { useDecorationsCovered } from "./lib/decorationCover";
-import { trackEvent } from "./lib/analytics";
 import {
   getInitialHintTheme,
   HINT_THEME_BAR_COLORS,
@@ -93,12 +92,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showNav = isProductRoute && !onboardingActive && !permissionActive && !NAV_HIDDEN_ROUTES.some(
     (r) => routePath === r || routePath.startsWith(r + "/"),
   );
-
-  useEffect(() => {
-    trackEvent("app_opened", { theme });
-    // Track one app open per page load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.hintTheme = theme;
