@@ -1,3 +1,56 @@
+/* Fit an odd number of complete days between the existing navigation arrows.
+   Five 44pt targets and four gaps need 236pt. Seven need 332pt. */
+[data-hint-platform="ios"] .hint-daily-page button[data-date] {
+  flex: 1 1 0;
+  min-width: 44px;
+}
+@container (width < 332px) {
+  [data-hint-platform="ios"] .hint-daily-page button[data-distance="3"] { display: none; }
+}
+@container (width < 236px) {
+  [data-hint-platform="ios"] .hint-daily-page button[data-distance="2"] { display: none; }
+}
+@container (width < 500px) {
+  [data-hint-platform="ios"][data-hint-large-text] .hint-daily-page button:is([data-distance="2"], [data-distance="3"]) {
+    display: none;
+  }
+}
+
+/* Use a short weekday in the strip. Keep the full date on its button
+   for VoiceOver, and let only the date detail wrap beneath the number. */
+[data-hint-platform="ios"] .hint-daily-calendar button[data-date] > span:first-child,
+[data-hint-platform="ios"] .hint-daily-page .hint-advice-heading {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Calendar captions share a row with fixed-width controls. Body text can still
+   use the full reading size. */
+[data-hint-platform="ios"][data-hint-large-text] .hint-daily-page {
+  & .hint-period-heading p:first-child, & .hint-period-status {
+    font-size: var(--hint-control-type);
+  }
+  & .hint-period-heading p:last-child,
+  & .hint-period-summary p.uppercase,
+  & .hint-period-highlights p {
+    font-size: var(--hint-caption-type);
+    letter-spacing: normal;
+    line-height: 1.35;
+  }
+  & .hint-period-highlights p:first-child {
+    font-size: var(--hint-compact-type);
+  }
+  /* These headings otherwise inherit the full paragraph size at AX5. */
+  & .hint-advice-heading, & .hint-report-guidance-item p:first-child {
+    font-size: min(var(--hint-caption-type), 5.4vw) !important;
+    letter-spacing: normal;
+    line-height: 1.35 !important;
+  }
+  & .hint-daily-calendar button[data-date] .tabular-nums {
+    font-size: max(24px, var(--hint-control-type));
+  }
+}
+
 /* Follow the iOS window width so Split View works without remounting a reading. */
 @media (min-width: 600px) {
   [data-hint-platform="ios"] .hint-app-scroll[data-app-layout="rooms"] {
@@ -6,10 +59,6 @@
 
   [data-hint-platform="ios"] .hint-app-scroll[data-app-layout="daily"] {
     --hint-app-width: 680px;
-  }
-
-  [data-hint-platform="ios"] .hint-daily-page button[data-date] {
-    flex-basis: calc((100% - 24px) / 7);
   }
 
   [data-hint-platform="ios"] .hint-mascot-dock {

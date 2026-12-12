@@ -356,7 +356,7 @@ export function DailyReportCard({
     [],
   );
 
-  const cardReady = cardOverride !== null;
+  const cardReady = Boolean(cardOverride);
 
   // A past date is a saved card record, never a freshly generated historical forecast.
   if (report.date !== currentDay) {
@@ -448,7 +448,7 @@ export function DailyReportCard({
             </p>
             <div className="mt-3 hidden grid-cols-2 gap-3 lg:grid">
               <div>
-                <p className="font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
+                <p className="hint-advice-heading font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
                   {t("daily.suggest")}
                 </p>
                 <p className="mt-1 font-serif text-[14px] leading-snug" style={{ color: "var(--hint-text)" }}>
@@ -456,7 +456,7 @@ export function DailyReportCard({
                 </p>
               </div>
               <div>
-                <p className="font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
+                <p className="hint-advice-heading font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
                   {t("daily.avoid")}
                 </p>
                 <p className="mt-1 font-serif text-[14px] leading-snug" style={{ color: "var(--hint-text)" }}>
@@ -486,11 +486,12 @@ export function DailyReportCard({
                   {report.overallScore}
                 </span>
                 <span className="hint-report-score-unit pb-1 font-serif text-[13px] lg:pb-2.5 lg:text-[20px]" style={{ color: "var(--hint-score-ink)" }}>
-                  {t("daily.score")}
+                  {t("dailyPull.symbolicScore")}
                 </span>
               </div>
               <span className="hint-report-signal-count pb-1 font-sans text-[9px] font-black uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
-                {report.scores.length}<LocalizedText text={" signals "} /></span>
+                {t("dailyPull.symbolicSignals").replace("{count}", String(report.scores.length))}
+              </span>
             </div>
             <div className={appearance === "page" ? "hint-report-score-columns" : "hint-report-scores-grid grid gap-1.5 min-[360px]:grid-cols-2 lg:grid-cols-1 lg:gap-3"}>
               {report.scores.map((score) => appearance === "page" ? (
@@ -510,7 +511,7 @@ export function DailyReportCard({
               borderColor: "var(--hint-border)",
             }}
           >
-            <p className="font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
+            <p className="hint-advice-heading font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
               {t("daily.suggest")}
             </p>
             <p className="mt-1 font-serif text-[13px] leading-snug" style={{ color: "var(--hint-text)" }}>
@@ -524,7 +525,7 @@ export function DailyReportCard({
               borderColor: "var(--hint-border)",
             }}
           >
-            <p className="font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
+            <p className="hint-advice-heading font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
               {t("daily.avoid")}
             </p>
             <p className="mt-1 font-serif text-[13px] leading-snug" style={{ color: "var(--hint-text)" }}>

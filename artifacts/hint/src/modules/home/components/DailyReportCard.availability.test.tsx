@@ -22,6 +22,12 @@ it.each([undefined, "The card service is unavailable. Try again."])("keeps the d
   expect(view.queryByRole("button", { name: "Keep card" })).toBeNull();
 });
 
+it("keeps the card sealed even when a caller omits the confirmation", () => {
+  const view = render(<LanguageProvider><DailyReportCard detailed /></LanguageProvider>);
+  expect(view.container.querySelector("[data-daily-card-id]")).toBeNull();
+  expect(view.queryByRole("button", { name: "Keep card" })).toBeNull();
+});
+
 it("adds only the confirmed card when the service recovers", () => {
   const view = render(<LanguageProvider><DailyReportCard detailed cardOverride={null} /></LanguageProvider>);
   const card = getDailyPullById("17-star", "en")!;

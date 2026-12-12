@@ -37,12 +37,15 @@ it("keeps the card sealed after a failed reveal and saves only the confirmed dra
   expect(screen.getByRole("button", { name: /dailyPull.revealedAriaPrefix/ })).toBeTruthy();
 });
 
-it("confirms one automatic reveal through a strict-mode remount", async () => {
+it("strict-mode remounts keep the assignment sealed until an explicit tap", async () => {
   const sealed = { dailyKey: "2026-12-11", assignedCardId: "17-star", openedAt: null };
   state.load.mockResolvedValue(sealed);
   state.reveal.mockResolvedValue({ ...sealed, openedAt: "2026-12-11T18:00:00Z" });
-  await act(async () => { render(<StrictMode><DailyPullCard autoRevealKey={1} /></StrictMode>); });
+  await act(async () => { render(<StrictMode><DailyPullCard /></StrictMode>); });
+  expect(state.reveal).not.toHaveBeenCalled();
+  expect(state.save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "dailyPull.revealAria" }));
+  await screen.findByRole("button", { name: /dailyPull.revealedAriaPrefix/ });
   expect(state.reveal).toHaveBeenCalledOnce();
   expect(state.save).toHaveBeenCalledOnce();
-  expect(screen.getByRole("button", { name: /dailyPull.revealedAriaPrefix/ })).toBeTruthy();
 });
