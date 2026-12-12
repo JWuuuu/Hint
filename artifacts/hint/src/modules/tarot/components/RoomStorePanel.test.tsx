@@ -164,3 +164,124 @@ it("an empty restore cannot make a pending order available for a second purchase
   await act(async () => fixture.update());
   expect(screen.getByText("Owned")).toBeTruthy();
 });
+
+it("keeps restore available when the catalog fails, without guessing a price", async () => {
+  fixture.status.mockResolvedValue({ ...locked, price: "", catalogUnavailable: true });
+  fixture.restore.mockResolvedValue({ ...unlocked, price: "" });
+  render(<Store />);
+  fireEvent.click(await screen.findByRole("button", { name: "Restore purchases" }));
+  await screen.findByText("Owned");
+  expect(fixture.purchase).not.toHaveBeenCalled();
+});
+
+it("recovers from a failed price lookup without reopening the room", async () => {
+  fixture.status.mockResolvedValueOnce({ ...locked, price: "", catalogUnavailable: true });
+  render(<Store />);
+  fireEvent.click(await screen.findByRole("button", { name: "Check price again" }));
+  await screen.findByRole("button", { name: /\$1.99/ });
+  expect(fixture.purchase).not.toHaveBeenCalled();
+});
+
+it("removes access even when the catalog is unavailable after revocation", async () => {
+  fixture.status.mockResolvedValueOnce(unlocked)
+    .mockResolvedValueOnce({ ...locked, price: "", catalogUnavailable: true });
+  render(<Store />);
+  await screen.findByText("Owned");
+  await act(async () => fixture.update());
+  expect(screen.queryByText("Owned")).toBeNull();
+  expect(screen.queryByText(/\$1.99/)).toBeNull();
+});
+
+it("does not count an existing entitlement discovered during checkout as an order", async () => {
+  vi.stubEnv("VITE_HINT_BETA_REPORT", "1");
+  const { setBetaReport, readBetaReport } = await import("../../../lib/betaReport");
+  localStorage.setItem("hint_anon_id", "test");
+  try {
+    setBetaReport(true);
+    fixture.purchase.mockResolvedValue({ ...unlocked, alreadyOwned: true, price: "" });
+    render(<Store />);
+    fireEvent.click(await screen.findByRole("button", { name: /\$1.99/ }));
+    await screen.findByText("Owned");
+    expect(Object.values(readBetaReport()!.days)[0]?.test_purchase).toBeUndefined();
+  } finally {
+    localStorage.clear();
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each([["Yes", "price_yes"], ["No", "price_no"], ["Unsure", "price_unsure"]])(
+  "saves the optional %s answer once, without selling or unlocking anything", async (answer, event) => {
+    vi.stubEnv("VITE_HINT_BETA_REPORT", "1");
+    vi.stubEnv("VITE_HINT_PRICE_STUDY", "1");
+    fixture.available = false;
+    const { setBetaReport, readBetaReport } = await import("../../../lib/betaReport");
+    localStorage.setItem("hint_anon_id", "price-test");
+    try {
+      render(<Store />);
+      expect(screen.queryByText("Night Garden")).toBeNull();
+      cleanup();
+      setBetaReport(true);
+      render(<Store />);
+      expect(screen.getByText(/All readings and six backgrounds stay free/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: answer }));
+      expect(screen.getByRole("status").textContent).toMatch(/saved on this device/);
+      expect(screen.queryByText("Owned")).toBeNull();
+      expect(fixture.purchase).not.toHaveBeenCalled();
+      cleanup();
+      render(<Store />);
+      expect(screen.queryByText("Night Garden")).toBeNull();
+      expect(Object.values(readBetaReport()!.days)[0]).toEqual({ active: 1, price_view: 1, [event]: 1 });
+    } finally {
+      localStorage.clear();
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it("does not save a stale answer under a second profile or claim success on a full phone", async () => {
+  vi.stubEnv("VITE_HINT_BETA_REPORT", "1");
+  vi.stubEnv("VITE_HINT_PRICE_STUDY", "1");
+  fixture.available = false;
+  const { setBetaReport, readBetaReport } = await import("../../../lib/betaReport");
+  try {
+    localStorage.setItem("hint_anon_id", "first");
+    setBetaReport(true);
+    render(<Store />);
+    const yes = screen.getByRole("button", { name: "Yes" });
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+    fireEvent.click(yes);
+    expect(screen.getByRole("status").textContent).toMatch(/Could not save/);
+    blocked.mockRestore();
+    localStorage.setItem("hint_anon_id", "second");
+    setBetaReport(true);
+    fireEvent.click(yes);
+    expect(Object.values(readBetaReport()!.days)[0]).toEqual({ active: 1 });
+  } finally {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each(["pending", "immediate"])("keeps a %s purchase out of a different tester's report", async mode => {
+  vi.stubEnv("VITE_HINT_BETA_REPORT", "1");
+  const { setBetaReport, readBetaReport } = await import("../../../lib/betaReport");
+  try {
+    localStorage.setItem("hint_anon_id", "owner");
+    setBetaReport(true);
+    let finish!: (payload: typeof unlocked) => void;
+    fixture.purchase.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    render(<Store />);
+    fireEvent.click(await screen.findByRole("button", { name: /\$1.99/ }));
+    if (mode === "pending") await act(async () => finish({ ...locked, state: "pending" }));
+    localStorage.setItem("hint_anon_id", "new-owner");
+    setBetaReport(true);
+    fixture.status.mockResolvedValue(unlocked);
+    await act(async () => mode === "pending" ? fixture.update() : finish(unlocked));
+    expect(screen.getByText("Owned")).toBeTruthy();
+    expect(Object.values(readBetaReport()!.days)[0]).toEqual({ active: 1 });
+  } finally {
+    localStorage.clear();
+    vi.unstubAllEnvs();
+  }
+});

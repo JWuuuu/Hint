@@ -1,6 +1,7 @@
 // Reports stay on the phone until the tester explicitly copies one. Only fixed
 // event names and day buckets are kept. Never accept payloads from errors or the store.
 const events = [
+  "price_view", "price_yes", "price_no", "price_unsure", "receipt_read", "invite_open", "invite_read",
   "active", "download_open", "daily_open", "tarot_reveal", "offer_view", "buy_tap",
   "test_purchase", "pending", "cancelled", "restored", "restore_empty", "access_removed",
   "store_error", "app_error", "promise_error", "slow_start", "service_error", "connected",
@@ -73,6 +74,11 @@ export function recordBetaEvent(event: EventName) {
     if (!report) return;
     const day = report.days[dayKey()] ??= {};
     day.active = 1;
+    // Keep the order of same-day actions without storing links or timestamps.
+    if (event === "daily_open" || event === "tarot_reveal") {
+      if (day.download_open) day.receipt_read = 1;
+      if (day.invite_open) day.invite_read = 1;
+    }
     if (event !== "active") day[event] = Math.min(999, (day[event] ?? 0) + 1);
     if (name === key() && saved === localStorage.getItem(name)) localStorage.setItem(name, JSON.stringify(report));
   } catch { /* A full phone must never interrupt a reading. */ }

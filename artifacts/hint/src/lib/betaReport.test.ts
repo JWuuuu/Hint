@@ -78,3 +78,20 @@ it("does not confirm withdrawal until the saved report is actually gone", () => 
   });
   expect(setBetaReport(false)).toBe(false);
 });
+
+it("records link then reading in that order, with no carryover to another UTC day", () => {
+  setBetaReport(true);
+  recordBetaEvent("daily_open");
+  recordBetaEvent("download_open");
+  expect(readBetaReport()?.days["2026-12-01"].receipt_read).toBeUndefined();
+  recordBetaEvent("tarot_reveal");
+  recordBetaEvent("invite_open");
+  expect(readBetaReport()?.days["2026-12-01"].receipt_read).toBe(1);
+  expect(readBetaReport()?.days["2026-12-01"].invite_read).toBeUndefined();
+  vi.advanceTimersByTime(86400000);
+  recordBetaEvent("daily_open");
+  expect(readBetaReport()?.days["2026-12-02"].invite_read).toBeUndefined();
+  recordBetaEvent("invite_open");
+  recordBetaEvent("daily_open");
+  expect(readBetaReport()?.days["2026-12-02"].invite_read).toBe(1);
+});

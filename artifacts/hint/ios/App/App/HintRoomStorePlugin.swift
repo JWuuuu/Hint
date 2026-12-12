@@ -19,7 +19,8 @@ public final class HintRoomStorePlugin: CAPPlugin, CAPBridgedPlugin {
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 guard let self, case .verified(let transaction) = result,
-                      transaction.productID == self.productID, transaction.environment == .xcode else { continue }
+                      transaction.productID == self.productID, transaction.productType == .nonConsumable,
+                      transaction.environment == .xcode else { continue }
                 await transaction.finish()
                 self.notifyListeners("entitlementsChanged", data: [:])
             }
@@ -54,19 +55,23 @@ public final class HintRoomStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 var hasPack = await owned()
                 // A verified entitlement is enough to use the pack offline.
                 if hasPack {
-                    call.resolve(["available": true, "owned": true, "price": "", "state": "ready"])
+                    call.resolve(["available": true, "owned": true, "price": "", "state": "ready", "alreadyOwned": true])
                     return
                 }
-                let product = try await Product.products(for: [productID]).first
-                guard product?.type == .nonConsumable else {
-                    call.resolve(["available": false]); return
+                // Restore and revocation depend on entitlements, even during a catalog outage.
+                guard let product = try? await Product.products(for: [productID]).first,
+                      product.id == productID, product.type == .nonConsumable,
+                      !product.displayPrice.isEmpty else {
+                    call.resolve(["available": true, "owned": false, "price": "",
+                                  "state": "ready", "catalogUnavailable": true])
+                    return
                 }
                 var state = "ready"
-                if action == .purchase, !hasPack, let product {
+                if action == .purchase {
                     switch try await product.purchase() {
                     case .success(.verified(let transaction)):
                         guard transaction.productID == productID, transaction.environment == .xcode,
-                              transaction.revocationDate == nil else { call.reject("Unverified purchase"); return }
+                              transaction.productType == .nonConsumable, transaction.revocationDate == nil else { call.reject("Unverified purchase"); return }
                         await transaction.finish()
                         hasPack = await owned()
                         if !hasPack { call.reject("Purchase not confirmed"); return }
@@ -75,7 +80,7 @@ public final class HintRoomStorePlugin: CAPPlugin, CAPBridgedPlugin {
                     default: call.reject("Unverified purchase"); return
                     }
                 }
-                call.resolve(["available": true, "owned": hasPack, "price": product?.displayPrice ?? "", "state": state])
+                call.resolve(["available": true, "owned": hasPack, "price": product.displayPrice, "state": state])
             } catch { call.reject("Store unavailable") }
         }
     }
