@@ -2,15 +2,15 @@
 
 ## Phone install · December 12
 
-**Run `5e6a7a7`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. The log commit after it only changes this file.
+**Run `cfc6f5f`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. The log commit after it only changes this file.
 
-**Included** · 17 jobs covering the smaller bundle, b1 through b11, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
+**Included** · 18 jobs covering the smaller bundle, b1 through b11, the wider iPad layout, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
 
-**Held** · Return needs the matching Daily API deployment. The collector is deferred because Jack chose option B. Models need the live comparison. DB needs the 62-test PostgreSQL run and restore results from Jack’s Terminal.
+**Held** · Return and DB await a backend-8 report of 62 PostgreSQL passes with zero skips. The Daily app changes require the matching API before distribution. The collector is deferred because Jack chose option B. Models need the live comparison.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,389 app tests, 45 scripts, 289 in-process API tests and 768 matching iOS assets. Unsigned builds passed. Device installation, socket suites and PostgreSQL remain unverified. Jack accepted the existing v3.1 mascot checksum failure.
+**Verified** · 2,391 app tests, 45 scripts, 289 in-process API tests and 768 matching iOS assets. Device installation, socket suites and PostgreSQL remain unverified. Jack accepted the existing v3.1 mascot checksum failure.
 
 ---
 
@@ -219,7 +219,19 @@ Checked the project’s sibling Hint checkouts for merged history, uncommitted f
 | Safe to retire when idle | `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` | Each tip is in the candidate. Local refs and reflog objects are available in recovery. No stashes or outstanding edits. |
 | Safe to retire as linked worktrees when idle | `hint-b1-ios-texts`, `hint-b2-touch-contrast`, `hint-b3-accessibility`, `hint-b4-history`, `hint-b5-settings-copy`, `hint-b6-failure-report`, `hint-b7-script-split`, `hint-b11-ipad-layout` | Fully merged and clean. Local extras are dependencies, builds, diagnostic logs, caches or identical mobile settings. |
 | Keep for operation | `hint-recovery`, `~/Projects/Hint`, `hint-continuation` | Active candidate, its shared Git object store, and dependencies linked from other copies. |
-| Keep for work in progress | `hint-ipad-fit` | New worktree based on `5e6a7a7`. No separate handoff or changes were included from this job. |
+| Keep for comparison | `hint-ipad-fit` | Merged. Preserve its local baseline backup and capture inputs. |
 | Keep for held work | `hint-return`, `hint-analytics`, `hint-models`, `hint-db` | Unmerged work. The analytics checkout is on the collector branch. |
 | Keep local changes or exports | `hint-daily-access`, `hint-product-experience-1212`, `hint-commercial-1212`, `hint-readability` | Uncommitted changes, patch exports, notes or local output remain. |
 | Review local material first | `hint-b8-mascot-idle`, `hint-b9-review-notes`, `hint-b10-tarot-room-colors`, `hint-size`, `hint-phone`, `hint-share`, `hint-overlap`, `hint-softdawn`, `hint-release-check` | Local settings differ or extra evidence, comparison files and test projects exist outside Git. Soft Dawn’s handoff links to local captures. |
+
+### 13:15 · Backup retry
+
+At Jack’s request, retried a plain push of the candidate branch alone at `22dd694`. DNS resolution of github.com failed. The environment’s automatic approval policy rejected the network escalation request. No remote backup is confirmed. No push to main or forced update was attempted.
+
+### 13:22 · Merged iPad fit
+
+Jack’s new instruction approved `job/ipad-fit-1212` despite the older hold in its handoff. Merge `cfc6f5f` joins `22dd694` and `6e33dcc`. The iPad changes widen the room and use the actual draw area. The new shared width rule would also have widened Astrology. Kept its existing 42rem limit and padding. Verified the Today and Daily centre rules against the prior candidate. No changes to their components or to Astrology components.
+
+The job supplied 136 before and after pairs and 14 interaction captures. All image dimensions paired, the saved geometry checks passed and all 642 iPhone rectangles matched. Reviewed the tablet question and draw screens in the supplied captures. They do not cover the separate Astrology width resolution or a physical installation.
+
+The preview and post-merge runs each passed 2,391 app tests, 45 scripts, the shared build, both type checks, the launch and chunk checks, 289 in-process API tests, eight in-process identity checks and eight offline DB checks. Mobile build, static iOS checks and Capacitor sync matched all 768 files, digest `5cc0ce2c156785284050bae01631d77674a9006fb1a40b45475ce8333acdd678`. The socket suites and 62 PostgreSQL cases remain pending.
