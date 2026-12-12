@@ -2,17 +2,17 @@
 
 ## Phone install · December 12
 
-**Run `5f57f53`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
+**Run `60f65f11`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
 
-**Included** · 19 jobs covering API deadlines and health checks, the smaller bundle, b1 through b11, the wider iPad layout, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
+**Included** · 20 jobs. This round added Daily. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
 
-**Waiting for screenshots** · Today, Daily, Voice, Opening, Receipt and QA have handoffs. None includes a complete before and after comparison. All six remain outside the phone build.
+**Waiting for integration** · Today, Opening, Voice, Receipt, QA sweep, iPad polish.
 
 **Held** · Return and DB require 62 PostgreSQL passes with zero skips. Backend-8 skipped all 62. Return needs a matching API before distribution. Models await the live comparison. The collector is deferred under option B.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,391 app tests, 45 scripts, both type checks, 305 in-process API tests, 768 matching iOS assets and unsigned Debug and Release builds. Device installation, socket suites and PostgreSQL remain unverified. The accepted v3.1 mascot checksum failure remains. The backup push failed.
+**Verified** · 2,400 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
 
 ---
 
@@ -221,7 +221,7 @@ Checked the project’s sibling Hint checkouts for merged history, uncommitted f
 | Safe to retire when idle | `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` | Each tip is in the candidate. Local refs and reflog objects are available in recovery. No stashes or outstanding edits. |
 | Safe to retire as linked worktrees when idle | `hint-b1-ios-texts`, `hint-b2-touch-contrast`, `hint-b3-accessibility`, `hint-b4-history`, `hint-b5-settings-copy`, `hint-b6-failure-report`, `hint-b7-script-split`, `hint-b11-ipad-layout` | Fully merged and clean. Local extras are dependencies, builds, diagnostic logs, caches or identical mobile settings. |
 | Keep for operation | `hint-recovery`, `~/Projects/Hint`, `hint-continuation` | Active candidate, its shared Git object store, and dependencies linked from other copies. |
-| Keep for this round | `hint-today-8`, `hint-daily-8`, `hint-voice-8`, `hint-opening-8`, `hint-receipt-8`, `hint-qa-sweep`, `hint-backend-8` | Pending screenshots, native fixtures and PostgreSQL verification. |
+| Keep for this round | `hint-today-8`, `hint-daily-8`, `hint-voice-8`, `hint-opening-8`, `hint-receipt-8`, `hint-qa-sweep`, `hint-backend-8` | Keep native fixtures, comparison evidence and PostgreSQL verification files. |
 | Keep for comparison | `hint-ipad-fit` | Merged. Preserve its local baseline backup and capture inputs. |
 | Keep for held work | `hint-return`, `hint-analytics`, `hint-models`, `hint-db` | Unmerged work. The analytics checkout is on the collector branch. |
 | Keep local changes or exports | `hint-daily-access`, `hint-product-experience-1212`, `hint-commercial-1212`, `hint-readability` | Uncommitted changes, patch exports, notes or local output remain. |
@@ -267,3 +267,13 @@ The source review found no relocation of the Today or Daily centre composition. 
 The first combined run failed one of 2,444 app tests. Opening moved birthday errors into a `message` property. In the isolated copy, added `message` beside `label` and `detail` in the property scanner in `onboardingCopy.test.ts`. Kept all five languages and all assertions. A deliberately untranslated message failed the test and removing it restored the pass. Carry this test adjustment into the Opening merge if the branch still needs it.
 
 With that adjustment, 2,444 app tests, 45 scripts, both type checks, the shared and mobile builds, launch and deferred imports, 305 in-process API tests, eight in-process identity checks and 15 offline DB tests passed. Isolated unsigned arm64 Debug and Release builds matched all 769 preview assets. The actual Xcode project retains the 768 assets of `5f57f53`.
+
+## Afternoon Simulator reviews
+
+Jack is handling PostgreSQL. Return and DB remain held. No push or deployment this round. The API counts below exclude socket listeners and 62 skipped PostgreSQL cases. Screening uses the local iOS fixtures in the handoffs. It does not verify physical phone behavior.
+
+### 14:36 · Merged daily-8
+
+Merge `60f65f11` joins `ab56c06a` and [`06a4e117`](handoff-daily-8.md). All 48 comparison pairs matched in size across the SE and 18 Pro Max, both themes and both text sizes. The chosen date stays centred. The adjacent dates and advice labels fit, and empty periods no longer show placeholder scores. The existing decorative Lucky Number label is faint in dark mode. The value is legible. The final handoff changed only documentation and screenshots after the preview.
+
+The preview and the merged app passed 2,400 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `76252961b231af10d59f585a0625e3d08909f7c27b67a904d371c097aef9370c`.
