@@ -91,3 +91,23 @@ Jack explicitly requested immediate integration of `job/size-1212` at `cc78b8d`.
 | Supplementary backend tests | 289 API tests passed with in-process HTTP. All 8 build identity checks passed over the in-process and IPC transport. All 8 offline DB checks passed. The 62 isolated PostgreSQL cases were skipped. The normal backend suite is still blocked. |
 | iOS sync | Mobile build, Capacitor iOS sync with five plugins and all 763 asset comparisons passed. Digest `79b28281bec7ad4fd26409884ae64c2dc005539b3a863db095206b186b45fadf`. Sync expanded symlinks to machine-specific plugin paths. Verified all five locations were identical and kept the tracked relative paths. |
 | Native build | Standard App scheme resolution stopped at sandbox_apply. Separate unsigned arm64 builds with the cached frameworks and compiled plugins passed for families 1 and 2. Debug measured 125,727,361 bytes and Release 125,385,949 bytes, down 53.7% from the earlier Release. Both matched all 763 assets. Signing and running on a device remain unverified. |
+
+### 10:59 · b1 through b7 reviewed and tested outside the candidate
+
+All seven handoffs were committed. The combined proposal starts at `9a5361f`. The following table shows the exact order used to resolve overlapping changes in an isolated index. These are proposed trees, not branch merges. No held work was imported.
+
+| Job | Tip | Cumulative tree | Integration decision |
+| --- | --- | --- | --- |
+| b1 iOS texts | `f23608f` | `1d0b57e5` | Checked build 1.0 (2), 20 permission strings and seven privacy categories in the built app. |
+| b4 history | `ba24487` | `4ce3f22f` | Preserved letter order, per-profile Daily opening time and history wording. |
+| b2 touch and contrast | `7512404` | `057fbbe7` | In readings.css kept the featured grid and date and used the active border to avoid dimming text. |
+| b6 failure report | `39e240b` | `de041c3f` | Verified the native marker and plugin symbols. C and Swift tests passed for redaction, 20 entries and one-time crash prompts. |
+| b5 settings copy | `dea4783` | `12a19838` | Combined the installed version and report row in Postscript. Kept b4 history labels and counters, b5 support text and both jobs’ deletion details across i18n, qualityCopy and meCopy. Checked the clear operation on the client and API. |
+| b3 accessibility | `b89c171` | `4107399f` | Kept both ReceiptShareDialog test groups, the deck note class and action marker in CardWashRitual, and localized card names and spoken positions in TarotHintReadingChat. |
+| b7 script split | `e6abce2` | `6e5d1e7d` | Reused the single startup root for identity recovery and the crash report prompt in main. Combined the delayed loading status and failure tracking in RouteLoader. Preserved the merged translations in the moved catalog. |
+
+**Ten files required conflict resolution.** The local checkpoint `.cache/integration-1212/b1-b7-6e5d1e7d.patch` has SHA-256 `78da367e0c55fa07daa99fbc670d764f599910f923f9af36264aa3adbe90f3c0`. Reapplying it to a separate Git index at `9a5361f` reproduced tree `6e5d1e7dbf846634c8a52d66a08ca5abd96ba911`. Use it as a reference for resolving the original branches, keeping their history. Do not apply it over newer changes.
+
+* Individually, b1 passed 2,205 app tests, b4 passed 2,219 and b6 passed 2,216. The first four-job run had one welcome timing failure among 2,244 tests. The unchanged file passed all eight tests in isolation. Subsequent five-, six- and seven-job runs passed all 2,272, 2,324 and 2,334 app tests respectively. The six-job conflict checks also passed 259 tests.
+* The seven-job proposal passed all 45 script checks, both type checks, mobile build and the five-language module loading check. Entry script measured 497,868 bytes. English welcome scripts measured 779,677 bytes. All 761 assets matched the unsigned native Debug build for device families 1 and 2. SHA-256 `afec4e20cbe2bb0b86fff8723766fb6ce2a324d44b2f91443252a6bcef51b874`. This used temporary cached package wiring. No physical device or signed build was verified.
+* There are no changes to artifacts/api-server or lib/db. The standard backend rerun still hit ten listener errors, 179 passes, one timeout failure and 171 skipped tests. Normal build identity had 1 pass and 7 failures. Supplemental runs passed 289 in-process API tests, 8 in-process identity checks and 8 offline database checks. The 62 PostgreSQL cases did not run. The all-tests condition is still unmet. No b-job is in the Xcode checkout.
