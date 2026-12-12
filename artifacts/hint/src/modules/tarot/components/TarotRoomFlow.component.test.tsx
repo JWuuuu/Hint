@@ -320,9 +320,10 @@ describe("Tarot card loading", () => {
 
   it.each([
     { reduced: false, failed: false },
+    { reduced: false, failed: true },
     { reduced: true, failed: false },
     { reduced: true, failed: true },
-  ])("decodes only the next auto front without delaying a flip, reduced=$reduced failed=$failed", async ({ reduced, failed }) => {
+  ])("warms the first pair in sequence during a normal lead-in and only one with reduced motion, reduced=$reduced failed=$failed", async ({ reduced, failed }) => {
     localStorage.setItem(HINT_PREFERENCES_STORAGE_KEY, JSON.stringify({ reduceMotion: reduced, soundAndHaptics: false }));
     vi.mocked(window.matchMedia).mockImplementation(query => ({ matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -352,10 +353,19 @@ describe("Tarot card loading", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(onReveal).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(reduced ? 30 : 760); });
+    expect(decoded).toEqual(sources.slice(0, reduced ? 1 : 2));
+    expect(container.querySelector("img")).toBeNull();
     expect(onReveal).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(reduced ? 30 : 220); });
     expect(onReveal.mock.calls).toEqual([[cards[0]!.visualId]]);
+    // A stalled first render must not let later flips catch up in a burst.
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(onReveal).toHaveBeenCalledTimes(1);
     rerender(reveal([cards[0]!.visualId]));
+    await act(async () => { await vi.advanceTimersByTimeAsync(reduced ? 69 : 429); });
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(onReveal).toHaveBeenLastCalledWith(cards[1]!.visualId);
     expect(decoded).toEqual(sources.slice(0, 2));
     const front = container.querySelector("img")!;
     expect(front.getAttribute("src")).toBe(sources[0]);

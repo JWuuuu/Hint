@@ -39,6 +39,17 @@ export function RoomTransitions({ location, children, ...props }: HTMLAttributes
   const { reduced, pageVisible } = useMotionPolicy();
   const { base } = useRouter();
 
+  useEffect(() => {
+    const path = entrancePath(location);
+    if (!pageVisible || !["/", "/app", "/app/profile"].includes(path)) return;
+    // Keep Ask warm for the first tap without importing rooms during setup.
+    const timer = window.setTimeout(() => {
+      if (root.current?.querySelector(".hint-onboarding, [data-room-loading]")) return;
+      preloadRoom("/app/ask");
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [location, pageVisible]);
+
   function warmLink(target: EventTarget | null) {
     if (!pageVisible || !isEntranceOrigin(location) || !(target instanceof Element)) return;
     const destination = navigationTarget(target, base);

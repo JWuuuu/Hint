@@ -54,7 +54,7 @@ export function ChatMessage({ message, speech }: Props) {
             </p>
           </>
         )}
-        <p
+        <p data-reading-text
           aria-live={isUser ? undefined : "polite"}
           className={
             isUser

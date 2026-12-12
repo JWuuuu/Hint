@@ -76,7 +76,9 @@ export function AskHint() {
   }
 
   const empty = chat.messages.length === 0;
-  const companionInHeader = guideEnabled && (!empty || keyboardOpen || chat.isThinking);
+  // Removing the large guide on focus shifts the invitation by a full card height.
+  const keepInvitation = typeof document !== "undefined" && document.documentElement.dataset.hintPlatform === "ios";
+  const companionInHeader = guideEnabled && (!empty || chat.isThinking || (keyboardOpen && !keepInvitation));
   const starters = [t("ask.starter.1"), t("ask.starter.2"), t("ask.starter.3")];
 
   return (
