@@ -38,9 +38,22 @@ iOS gets up to seven individual local notifications. Opening a letter cancels th
 
 The date tests cover 11:58 PM and 12:02 AM on both sides of March 14, 2027, a return to the opened 14th, check-in credit, the strip, the printed date and scores. A chosen 2:30 AM becomes 3:30 AM on Chicago’s spring-forward day only. Tests also cover duplicate open requests, late sealed responses, invalid dates, historical note edits, denial, rescheduling, cancellation and all five languages.
 
+## Xcode Debug recheck
+
+At 11:44:54 AM Chicago time, Xcode stopped before running `ReturnChecks` on iPhone Air. The five “Missing package product” errors were for `CapacitorApp`, `CapacitorFilesystem`, `CapacitorHaptics`, `CapacitorKeyboard` and `CapacitorShare`. The temporary `HintReturn` test project pointed at the same local Swift packages as another open verification project. Giving each project its own copy resolved all five errors. All 27 package inputs checked against the installed plugins matched byte for byte.
+
+I rebuilt `fc1fe22` in Xcode 27.2 on December 12. The tracked `App` scheme used its normal package paths and lockfile. Both Debug builds compiled `HintDailyReminderPlugin.swift` and contained all 767 matching mobile assets. No app source or dependency changes were needed.
+
+| Simulator on 27.2 | App Debug | HintReturn / ReturnChecks after Clean Build Folder |
+| --- | --- | --- |
+| iPhone Air | 12:11 PM, 0 errors | 12:14 PM, passed. Allowed notifications, verified seven pending requests, then disabled them and verified zero. |
+| iPad mini (A20 Pro) | 12:13 PM, 0 errors | 12:17 PM, passed. Declined notifications, reached the Notifications pane in Settings and returned to Hint with reminders off. |
+
+Each App build had four warnings. Two came from Capacitor (an optional string conversion and an unused value), one from `#pragma once` in `HintCrashMarker.h` and one from skipping App Intents metadata extraction. The two `ReturnChecks` reports also logged “Debug session ended with code 9: killed”. Both reached teardown and recorded `testLetter` as passed with zero test issues. All 416 focused tests and the three type checks above passed again.
+
 ## Simulator results
 
-The comparison uses the same offline tester responses and the same iPhone Air on iOS 27.2. The before build came from candidate `293f31f`. The after build includes the rebased Daily work. The two copies use separate app identifiers. Xcode initially could not link five local Capacitor packages, so the verification projects each used a private copy of the same installed plugin sources. Only the verification copies contain the offline fixture, test target and notification queue checks. The committed Xcode project keeps normal package resolution.
+The comparison uses the same offline tester responses and the same iPhone Air on iOS 27.2. The before build came from candidate `293f31f`. The after build includes the rebased Daily work. The two copies use separate app identifiers. Only the verification copies contain the offline fixture, test target and notification queue checks. The recheck used a fresh app identifier on both Simulators to exercise the first permission prompt again.
 
 * **iPhone Air** showed no prompt on launch or before consent. Closing the first opened letter showed the sheet. Tapping **Remind me** opened the system prompt. After consent, iOS held seven nonrepeating 9 AM requests for the next seven dates, each with “Your daily Hint is ready.” and empty user information. Reopening the letter did not repeat the offer. Switching off left zero requests.
 * **Same-day cancellation** used an already authorized Simulator with a test profile set to 11:45 PM. Before opening, the seven pending dates included today. After opening, the queue covered tomorrow and the following six dates. Turning reminders off emptied the queue. A cold launch restored The Star, the midnight label and an empty queue without another offer.
@@ -66,3 +79,4 @@ The checkout is `hint-return` on `job/return-1212`. The pre-UI backup `backup/re
 | `671193f`, `b75f7b3` | Earlier Simulator captures and handoff |
 | `d3d1431` | Review the reminder permission request and test that broader or repeated requests still fail preflight |
 | `54b40cc` | Fresh baseline, reminder, Daily, cancellation and relaunch screenshots |
+| `fc1fe22` | Handoff for the rebased branch and iPad permission recovery. This is the app revision used for the Debug recheck. |
