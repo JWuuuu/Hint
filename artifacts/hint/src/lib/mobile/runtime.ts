@@ -1,3 +1,4 @@
+import { observePadLayout } from "./padLayout";
 import { observeDynamicType } from "./dynamicType";
 import { followKeyboard } from "./iosKeyboard";
 import { configureAbortCompatibility } from "./abortCompatibility";
@@ -60,6 +61,7 @@ export function configureMobileRuntime() {
     // The keyboard covers the WebView. A shrinking visual viewport must not
     // also move the header, backdrop or navigation.
     const syncHeight = () => root.style.setProperty("--hint-vh", `${window.innerHeight * 0.01}px`);
+    observePadLayout();
     observeDynamicType();
     followKeyboard();
     syncHeight();

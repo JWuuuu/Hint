@@ -1,0 +1,254 @@
+/* Only UIKit can opt a window into these rules. Keep the dock within thumb
+   reach in both orientations. Its existing observer reserves the extra height. */
+html[data-hint-ipad="regular"] {
+  --pad-gutter: clamp(20px, 4vw, 56px);
+  --pad-column: min(100%, 42rem);
+  --pad-page: min(100%, 70rem);
+  --pad-rule: 1px solid var(--hint-border);
+  --pad-foot: calc(7.75rem + var(--hint-safe-bottom) + var(--hint-nav-extra-height, 0px));
+
+  /* Keep the dock clear of interactive rows, even in a short Stage Manager window. */
+  & .hint-mascot-nav { bottom: 6px; }
+  & [data-room-content]:has(+ .hint-mascot-nav) {
+    bottom: calc(var(--pad-foot) - 26px);
+  }
+  & [data-room-content]:has(+ .hint-mascot-nav) > :is(.hint-app-scroll, .hint-home-page),
+  & [data-room-content]:has(+ .hint-mascot-nav) .hint-home-page,
+  & .ipad-history > .hint-app-scroll {
+    padding-bottom: 2rem;
+    scroll-padding-bottom: 2rem;
+  }
+  & .hint-mascot-dock {
+    max-width: clamp(520px, 68vw, 660px);
+    padding-inline: 12px;
+    min-height: 78px;
+  }
+  & .hint-dock-perch { width: 62px; height: 32px; }
+  & .hint-dock-bounds { width: 80px; height: 80px; }
+  & .hint-dock-perch :is(.hint-dock-slot, .hint-dock-static, .hint-dock-loading) {
+    width: 76px;
+    height: 76px;
+    left: 2px;
+  }
+  & .hint-guide-corner { width: 88px; height: 88px; }
+
+  /* Let the introduction breathe without putting its button a screen away. */
+  & .hint-onboarding-scroll { max-width: 32rem; }
+  & .hint-guide-welcome {
+    min-height: min(100%, 60rem);
+    margin-block: max(0px, (100dvh - 60rem) / 2);
+  }
+  & .hint-guide-welcome-slot {
+    width: min(52vw, 45dvh, 26rem);
+    height: min(52vw, 45dvh, 26rem);
+  }
+  & .hint-consent-page {
+    min-height: min(100%, 44rem);
+    margin-block: max(0px, (100dvh - 44rem) / 2);
+  }
+  & .hint-tester .hint-consent-actions { margin-top: 0; }
+  & .hint-tester form { justify-content: center; }
+
+  /* Today keeps the check-in, letter, energy and room links in their original order. */
+  & .hint-home-content {
+    --hint-home-section-gap: 22px;
+    max-width: 42rem;
+    padding-inline: var(--pad-gutter);
+    padding-top: calc(var(--hint-safe-top) + clamp(18px, 5dvh, 66px));
+  }
+  & .hint-home-checkin { width: 100%; max-width: 34rem; margin: 0 auto clamp(24px, 5dvh, 60px); }
+  & .hint-home-sections { grid-template-columns: minmax(0, 1fr); row-gap: clamp(24px, 4dvh, 52px); }
+  & .hint-home-sections > .hint-home-energy { margin-block-start: 0; }
+  & .hint-home-hero {
+    --hint-home-card-inset: 14px;
+    --hint-home-revealed-card-width: clamp(120px, 18vw, 158px);
+    min-height: calc(1.73 * var(--hint-home-revealed-card-width) + 22px);
+  }
+  & .hint-home-revealed-card { height: calc(1.73 * var(--hint-home-revealed-card-width)); }
+  & .hint-home-card-copy { max-width: 26ch; }
+  & .hint-home-space { padding: 18px 14px; }
+  & .hint-home-space-icon { width: 44px; height: 44px; flex-basis: 44px; }
+
+  & .hint-app-scroll[data-app-layout="daily"] {
+    --hint-app-width: min(100%, 44rem);
+    padding-inline: max(0px, var(--pad-gutter) - 16px);
+  }
+  & .hint-daily-page { margin-block-start: clamp(6px, 2vh, 24px); }
+  & .hint-daily-page[data-period="day"] {
+    grid-template-columns: minmax(0, 1.65fr) minmax(256px, 1fr);
+    column-gap: var(--pad-gutter);
+  }
+  & .hint-daily-page:not([data-period="day"]) { max-width: 43rem; margin-inline: auto; }
+  & .hint-daily-notes textarea { height: clamp(120px, 24dvh, 300px); }
+
+  /* A single reading measure for chat, input and the empty Ask prompt. */
+  & .hint-ask > div {
+    max-width: min(100% - 2 * var(--pad-gutter), 46rem);
+    background: color-mix(in srgb, var(--hint-surface-soft) 42%, transparent);
+    border-inline: var(--pad-rule);
+    padding-inline: clamp(0px, 2vw, 24px);
+  }
+  & .hint-ask header .hint-guide-slot { width: 84px; height: 84px; }
+  & .hint-ask [role="region"] { padding-block: 2rem; }
+  & .hint-app-scroll:has(.astro-guide) { --hint-app-width: 42rem; }
+  & .hint-app-scroll:has(.hr-page, .me-page) { --hint-app-width: 38rem; }
+  & .receipt-share-footer > div, & .receipt-share-header, & .receipt-reading {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+
+  /* The sky fills the window. Keep the draw and ritual coordinate space intact. */
+  & .hint-tarot-room > [data-testid="tarot-phone-frame"] { max-width: none; box-shadow: none; }
+  & .hint-tarot-room [data-tarot-navigation] { max-width: 62rem; margin-inline: auto; }
+  & .hint-tarot-room section.hint-app-scroll {
+    max-width: 42rem;
+    margin-inline: auto;
+  }
+  & .hint-tarot-room section.hint-app-scroll:has([data-pick-stage], [data-ritual-stage]) {
+    max-width: var(--hint-app-width);
+  }
+  & .hint-tarot-room section.hint-app-scroll:has([data-pick-stage]) {
+    background: linear-gradient(transparent 15%, color-mix(in srgb, var(--room-panel) 32%, transparent));
+  }
+  & .hint-tarot-room section.hint-app-scroll > div:has(> .grid > button[aria-pressed]):has(> h1) {
+    margin-block: auto;
+  }
+  & .hint-tarot-room .tarot-review {
+    padding-top: calc(var(--hint-safe-top) + clamp(5.25rem, 16dvh, 12rem));
+  }
+  & .tarot-reading-theme:has(.ipad-spread) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding-inline: max(0px, (100% - 78rem) / 2);
+  }
+  & .tarot-reading-theme:has(.ipad-spread) [data-testid="tarot-reading-header"] {
+    grid-column: 1 / -1;
+    padding-inline: 1.5rem;
+  }
+  & .ipad-spread {
+    grid-area: 2 / 1 / 4 / 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 1.75rem 12px calc(1.75rem + var(--hint-safe-bottom));
+    border-right: var(--pad-rule);
+  }
+  & .ipad-spread h2 { color: var(--reading-ink); text-align: center; font-size: 1.625rem; }
+  & .ipad-spread ol {
+    position: relative;
+    flex: none;
+    width: min(100%, 30rem);
+    aspect-ratio: 1;
+    list-style: none;
+  }
+  & .ipad-spread li {
+    position: absolute;
+    width: var(--card-width);
+    aspect-ratio: 5 / 8;
+    transform: translate(-50%, -50%);
+  }
+  & .ipad-spread .ipad-card-face { width: 100%; height: 100%; }
+  & .ipad-card-face:focus-visible { outline: 2px solid var(--reading-accent); outline-offset: 3px; }
+  & .ipad-spread li > span {
+    position: absolute;
+    pointer-events: none;
+    top: -8px;
+    left: -8px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    color: var(--reading-ink);
+    background: var(--reading-control);
+  }
+  & .ipad-spread ~ [data-testid="tarot-reading-feed"] {
+    grid-area: 2 / 2;
+    padding-block: clamp(20px, 4vh, 48px);
+    background: color-mix(in srgb, var(--reading-header) 68%, transparent);
+  }
+  & .ipad-spread ~ [data-testid="tarot-reading-feed"] [id^="tarot-card-meaning-"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .ipad-spread ~ [data-testid="tarot-reading-composer"] { grid-area: 3 / 2; padding-inline: 1.5rem; }
+
+  /* The list and letter have separate scroll positions. */
+  & .ipad-history {
+    max-width: var(--pad-page);
+    height: 100%;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: clamp(8px, 2vw, 28px);
+    padding-inline: max(12px, var(--pad-gutter) - 24px);
+  }
+  & .ipad-history > .hint-app-scroll { --hint-app-width: 100%; min-width: 0; }
+  & .ipad-history .hr-entry[aria-current], & .ipad-preferences [aria-current] {
+    background: var(--hint-surface-soft);
+    box-shadow: inset 0 0 0 1px var(--hint-copy-accent);
+  }
+  & .ipad-letter {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    margin-block: calc(var(--hint-safe-top) + 16px) 18px;
+    border: var(--pad-rule);
+    border-radius: 26px;
+    background: var(--hint-surface-soft);
+  }
+  & .ipad-letter .hint-app-scroll {
+    --hint-app-width: 40rem;
+    padding-block: 0 1.25rem;
+    scroll-padding-block: 1rem;
+  }
+  & .ipad-letter .hint-app-scroll > div { padding: clamp(18px, 3vw, 36px); }
+  & .ipad-letter .hr-detail { margin-inline: auto; max-width: 36rem; }
+  & .ipad-history .hr-filter { flex: none; }
+  & .ipad-history:has(> :only-child) { grid-template-columns: minmax(0, 38rem); justify-content: center; }
+
+  & .hint-app-scroll:has(.ipad-preferences) { --hint-app-width: 67rem; }
+  & .me-page:has(.ipad-preferences) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--pad-gutter);
+    align-items: start;
+  }
+  & .me-page:has(.ipad-preferences) > * { min-width: 0; }
+  & .ipad-preferences {
+    padding-inline: 4px clamp(16px, 2vw, 30px);
+    border-right: var(--pad-rule);
+  }
+  & .ipad-preferences [aria-current] { border-radius: 16px; }
+  & .ipad-profile { isolation: isolate; overflow: clip; }
+  & .ipad-profile .me-medallion { width: 9.25rem; }
+  & .ipad-profile .me-sky { max-width: 28rem; margin-inline: auto; }
+  & .ipad-preferences + section { position: sticky; top: calc(1.25rem + var(--hint-safe-top)); }
+  & .ipad-preferences + section:not(.ipad-profile) { max-height: calc(100dvh - var(--pad-foot) - var(--hint-safe-top) - 2rem); overflow-y: auto; }
+
+  @media (min-width: 760px) {
+    & .hint-app-scroll[data-app-layout="daily"] { --hint-app-width: 66rem; }
+  }
+  @media (max-width: 759px) {
+    & .hint-daily-page[data-period="day"] { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 960px) {
+    & .hint-home-content { max-width: 72rem; padding-top: calc(var(--hint-safe-top) + clamp(22px, 8dvh, 112px)); }
+    & .hint-home-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .hint-home-hero { --hint-home-revealed-card-width: clamp(124px, 12vw, 156px); }
+    & .hint-home-checkin { margin-bottom: clamp(28px, 7dvh, 82px); }
+  }
+  @media (max-height: 620px) {
+    & .ipad-preferences + section { position: static; }
+    & .hint-mascot-dock { min-height: 72px; }
+    & .hint-tarot-room .hint-app-scroll > div:has(> h1) { margin-block: 0; }
+    & .ipad-preferences + section:not(.ipad-profile) { max-height: none; }
+    & .ipad-spread ol { width: min(100%, 18rem); }
+    & .hint-tarot-room .tarot-review { padding-top: calc(var(--hint-safe-top) + 5.25rem); }
+  }
+}

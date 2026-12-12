@@ -1,3 +1,4 @@
+import { usePadPanes } from "../lib/mobile/padLayout";
 import { LocalizedText } from "../lib/LocalizedText";
 import { lazy, useEffect } from "react";
 import { Link, useLocation } from "wouter";
@@ -84,10 +85,14 @@ function currentProductPath(location: string) {
 
 export function ProductRouter() {
   const [location] = useLocation();
-  return <RouteLoader route={currentProductPath(location)}><ProductPage /></RouteLoader>;
+  const path = currentProductPath(location);
+  const panes = usePadPanes();
+  // Keep the list mounted while the selected letter changes.
+  const route = panes && path.startsWith("/readings/") ? "/readings" : path;
+  return <RouteLoader route={route}><ProductPage historyPanes={panes} /></RouteLoader>;
 }
 
-function ProductPage() {
+function ProductPage({ historyPanes }: { historyPanes: boolean }) {
   const [location] = useLocation();
   const path = currentProductPath(location);
 
@@ -115,7 +120,7 @@ function ProductPage() {
   if (path === "/me") return <RedirectTo to="/app/profile" />;
   if (path === "/ask") return <AskHint />;
   if (path === "/rooms") return <RoomsLibrary />;
-  if (path.startsWith("/readings/")) return <ReadingDetailView />;
+  if (path.startsWith("/readings/")) return historyPanes ? <ReadingsView /> : <ReadingDetailView />;
   if (path === "/readings") return <ReadingsView />;
   if (path === "/login" || path === "/signup") return LoginView && profileAccessEnabled() ? <LoginView /> : <RedirectTo to="/app/profile" />;
   if (path === "/compatibility" || path.startsWith("/compatibility/")) return <CompatibilityView />;

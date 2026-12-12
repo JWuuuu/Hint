@@ -1,4 +1,5 @@
 import { usesContentSizing } from "../../../lib/mobile/iosKeyboard";
+import { usePadPanes } from "../../../lib/mobile/padLayout";
 import { TarotVoiceConversation } from "./TarotVoiceConversation";
 import { VoiceRecordingBar } from "../../../components/voice/VoiceRecordingBar";
 import { HintGuideSlot } from "../../../components/mascot/HintGuide";
@@ -516,6 +517,20 @@ function CardDetailPreview({
   );
 }
 
+// Fit a 5:8 card at each original spread coordinate on a square reading board.
+// Leave a small gap on at least one axis, including on the nine-card spreads.
+export function spreadCardWidth(layout: SpreadChoice["layout"]) {
+  let width = 48;
+  for (const slot of layout) {
+    width = Math.min(width, 2 * slot.x, 2 * (100 - slot.x), 1.25 * slot.y, 1.25 * (100 - slot.y));
+    for (const other of layout) {
+      if (slot.n === other.n) continue;
+      width = Math.min(width, Math.max(Math.abs(slot.x - other.x), Math.abs(slot.y - other.y) / 1.6));
+    }
+  }
+  return width * 0.92;
+}
+
 export function TarotHintReadingChat({
   selectedCards,
   spread,
@@ -559,6 +574,7 @@ export function TarotHintReadingChat({
   const [detailedReading, setDetailedReading] = useState(archivedReading?.detailedReading);
   const [detailedContext, setDetailedContext] = useState(archivedReading?.detailedContext ?? "");
   const [detailedFeedback, setDetailedFeedback] = useState(archivedReading?.detailedFeedback);
+  const panes = usePadPanes();
   const [cardPreviewIndex, setCardPreviewIndex] = useState<number | null>(null);
   const chatContentRef = useRef<HTMLDivElement | null>(null);
   const { captureOpener, restoreFocus } = useCardPreviewReturnFocus(cardPreviewIndex !== null, chatContentRef);
@@ -1021,6 +1037,25 @@ export function TarotHintReadingChat({
     setReceiptOpen(true);
   }
 
+  function previewCard(index: number) {
+    const visualCard = selectedCards[index];
+    const card = displayReading.cards[index];
+    if (!card) return null;
+    return visualCard ? <TarotCardVisual card={visualCard} faceDown={false} revealed instantReveal compact
+      backStyle={backStyle} cardBackId={cardBackId} cardArtId={cardArtId} positionLabel={card.position}
+      ariaLabel={formatChatCopy(t("tarot.flow.chat.previewCardAria"), {
+        position: language === "en" ? card.position : receiptPosition(spread.id, index, language),
+        card: language === "en" ? card.card_name : receiptCardName(visualCard.cardId, index, language),
+        orientation: t(`tarot.flow.chat.${card.orientation}`),
+      })}
+      showFrontCaption={false}
+      onClick={() => {
+        captureOpener(chatContentRef.current?.querySelector<HTMLElement>(`#tarot-card-${panes ? "position" : "meaning"}-${index} button`) ?? null);
+        setCardPreviewIndex(index);
+      }}
+      className={panes ? "ipad-card-face" : "!h-[122px] !w-[76px] min-[400px]:!h-[141px] min-[400px]:!w-[88px] !shadow-[0_5px_14px_var(--room-shadow)]"} /> : <span />;
+  }
+
   return (
     <section
       data-room-background={backgroundId}
@@ -1099,6 +1134,19 @@ export function TarotHintReadingChat({
         </DropdownMenu>
       </header>
 
+      {panes && (
+        <aside className="ipad-spread" aria-label={t("tarot.flow.chat.cards")}>
+          <h2 className="font-serif">{displaySpread.label}</h2>
+          <ol style={{ "--card-width": spreadCardWidth(spread.layout) + "%" } as CSSProperties}>
+            {spread.layout.map(({ n, x, y }) => (
+              <li key={n} id={`tarot-card-position-${n - 1}`} style={{ left: x + "%", top: y + "%" }}>
+                {previewCard(n - 1)}
+                <span aria-hidden="true">{n}</span>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )}
       <div data-reading-text ref={scrollRef} onScroll={(event) => {
         const feed = event.currentTarget;
         followingConversation.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 96;
@@ -1140,32 +1188,17 @@ export function TarotHintReadingChat({
                   <p className="font-sans text-[16px] font-bold leading-7 text-[var(--reading-ink)]">{reading.overall_summary}</p>
                 </section>
                 <ol aria-label={t("tarot.flow.chat.cards")} className="list-none space-y-6">
-                  {displayReading.cards.map((card, index) => {
-                    const visualCard = selectedCards[index];
-                    return (
+                  {displayReading.cards.map((card, index) => (
                       <li key={`meaning-${index}`} id={`tarot-card-meaning-${index}`}
                         className="grid grid-cols-[76px_minmax(0,1fr)] items-start gap-4 min-[400px]:grid-cols-[88px_minmax(0,1fr)]">
-                        {visualCard ? <TarotCardVisual card={visualCard} faceDown={false} revealed instantReveal compact
-                          backStyle={backStyle} cardBackId={cardBackId} cardArtId={cardArtId} positionLabel={card.position}
-                          ariaLabel={formatChatCopy(t("tarot.flow.chat.previewCardAria"), {
-                            position: language === "en" ? card.position : receiptPosition(spread.id, index, language),
-                            card: language === "en" ? card.card_name : receiptCardName(visualCard.cardId, index, language),
-                            orientation: t(`tarot.flow.chat.${card.orientation}`),
-                          })}
-                          showFrontCaption={false}
-                          onClick={() => {
-                            captureOpener(chatContentRef.current?.querySelector<HTMLElement>(`#tarot-card-meaning-${index} button`) ?? null);
-                            setCardPreviewIndex(index);
-                          }}
-                          className="!h-[122px] !w-[76px] min-[400px]:!h-[141px] min-[400px]:!w-[88px] !shadow-[0_5px_14px_var(--room-shadow)]" /> : <span />}
+                        {!panes && previewCard(index)}
                         <div className="tarot-reading-copy min-w-0">
                           <h3 className="font-sans text-[15px] font-semibold leading-6 text-[var(--reading-ink)]">{index + 1}. {card.card_name}</h3>
                           <p className="mt-0.5 font-sans text-[11px] leading-4 text-[var(--reading-muted)]">{card.position} · {t(`tarot.flow.chat.${card.orientation}`)}</p>
                           <p className="mt-2 font-sans text-[15px] leading-6 text-[var(--reading-body)] [overflow-wrap:anywhere]">{card.meaning}</p>
                         </div>
                       </li>
-                    );
-                  })}
+                  ))}
                 </ol>
                 {reading.cards_connection && <section data-testid="tarot-cards-synthesis" className="tarot-reading-copy">
                   <h3 className="sr-only">{t("tarot.flow.chat.deepConnection")}</h3>

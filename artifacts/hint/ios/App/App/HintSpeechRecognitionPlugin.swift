@@ -2,6 +2,7 @@ import AVFoundation
 import Capacitor
 import Speech
 import UIKit
+import WebKit
 
 @objc(HintSpeechRecognitionPlugin)
 public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -413,7 +414,17 @@ class HintBridgeViewController: CAPBridgeViewController {
         UIDevice.current.userInterfaceIdiom == .pad ? .all : super.supportedInterfaceOrientations
     }
 
+    private var padLayout: HintPadLayout?
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        padLayout?.update()
+    }
+
     override func capacitorDidLoad() {
+        if UIDevice.current.userInterfaceIdiom == .pad, let webView {
+            padLayout = HintPadLayout(webView)
+        }
         bridge?.registerPluginInstance(HintSpeechRecognitionPlugin())
         bridge?.registerPluginInstance(HintFailureReportPlugin())
         bridge?.registerPluginInstance(HintDeviceCredentialPlugin())
@@ -422,5 +433,33 @@ class HintBridgeViewController: CAPBridgeViewController {
         #if DEBUG
         bridge?.registerPluginInstance(HintRoomStorePlugin())
         #endif
+    }
+}
+
+// Ask the window for its size class. A wide phone and a compact iPad window
+// must both keep the phone layout, even on an external display.
+private final class HintPadLayout: NSObject, WKScriptMessageHandler {
+    private weak var webView: WKWebView?
+    private var lastRegular: Bool?
+
+    init(_ webView: WKWebView) {
+        self.webView = webView
+        super.init()
+        webView.configuration.userContentController.add(self, name: "hintPadLayout")
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
+        // Every new document needs the current value, including after a reload.
+        lastRegular = nil
+        update()
+    }
+
+    func update() {
+        guard let webView else { return }
+        let regular = webView.traitCollection.horizontalSizeClass == .regular
+        guard regular != lastRegular else { return }
+        lastRegular = regular
+        webView.evaluateJavaScript("window.dispatchEvent(new CustomEvent('hint:ipad-width', {detail: \(regular)}))")
     }
 }

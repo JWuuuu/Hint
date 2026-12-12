@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFailureScreen } from "../../lib/mobile/failureReport";
-import { ArrowLeft, Settings } from "lucide-react";
+import { usePadPanes } from "../../lib/mobile/padLayout";
+import { ArrowLeft, ChevronRight, Settings, UserRound } from "lucide-react";
 import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
 import { AppScreen, SpaceNavigation } from "../../components/app/AppChrome";
@@ -94,6 +95,7 @@ export function MeView({ section = "profile" }: { section?: MeSection }) {
   const { granted } = useServiceConsent();
   const { profile, saveProfile, isSaving, storageStatus } = useProfile({ localOnly: !granted });
   const [view, setView] = useState<View>("home");
+  const panes = usePadPanes();
   useFailureScreen(view === "home" ? section : view === "edit" ? "editProfile" : view);
   const { language, t } = useLanguage();
   const copy = ME_COPY[language];
@@ -164,8 +166,36 @@ export function MeView({ section = "profile" }: { section?: MeSection }) {
     if (session === editSession.current && revision === editRevision.current) finishEditing();
   }
 
+  const links = <LetterClose onOpenStorage={() => setView("storage")} onOpenServices={() => setView("services")} storageStatus={storageStatus} />;
+  const sky = <>
+    <header className="me-heading me-sky-bar">
+      {!panes && <SpaceNavigation />}
+      <h1>{copy.title}</h1>
+      {!panes && <Link href="/app/profile/settings" className="me-gear" aria-label={copy.settings} data-testid="link-open-settings"><Settings size={20} strokeWidth={1.6} aria-hidden="true" /></Link>}
+    </header>
+    <ProfileSky profile={profile} onEdit={beginEditing} sun={signs?.sun ?? null} lettersKept={practice.entries.length} reveal={reveal} />
+  </>;
+
   return <AppScreen>
     <div ref={container} className="me-page" data-reduced-motion={reduced} data-motion-paused={!pageVisible}>
+      {panes && <aside className="ipad-preferences">
+        <SpaceNavigation />
+        <nav className="me-group" aria-label={copy.title}>
+          <Link href="/app/profile" className="me-settings-row" onClick={finishEditing}
+            aria-current={view === "home" && section === "profile" ? "page" : undefined}>
+            <UserRound size={18} aria-hidden="true" />
+            <span className="me-row-copy"><strong>{copy.title}</strong></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+          <Link href="/app/profile/settings" className="me-settings-row" onClick={finishEditing}
+            data-testid="link-open-settings" aria-current={view === "home" && section === "settings" ? "page" : undefined}>
+            <Settings size={18} aria-hidden="true" />
+            <span className="me-row-copy"><strong>{copy.settings}</strong></span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        </nav>
+        {links}
+      </aside>}
       {view === "edit" ? <section className="me-edit-page" aria-labelledby="me-edit-heading">
         <button type="button" onClick={finishEditing} className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</button>
         <header className="me-heading"><p className="me-kicker">{copy.localProfile}</p><h1 id="me-edit-heading" tabIndex={-1}>{t("me.editProfile")}</h1><p>{copy.editIntro}</p></header>
@@ -173,18 +203,11 @@ export function MeView({ section = "profile" }: { section?: MeSection }) {
       </section> : view === "storage" ? <StoragePanel onBack={() => setView("home")} />
         : view === "services" ? <ServicesPanel onBack={() => setView("home")} />
         : section === "settings" ? <section className="me-settings-page" aria-labelledby="me-settings-heading">
-          <Link href="/app/profile" className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</Link>
+          {!panes && <Link href="/app/profile" className="me-back"><ArrowLeft size={17} aria-hidden="true" />{copy.back}</Link>}
           <header className="me-heading"><h1 id="me-settings-heading">{copy.settings}</h1></header>
           <div id="me-settings"><SettingsList /></div>
-          <LetterClose onOpenStorage={() => setView("storage")} onOpenServices={() => setView("services")} storageStatus={storageStatus} />
-        </section> : <>
-        <header className="me-heading me-sky-bar">
-          <SpaceNavigation />
-          <h1>{copy.title}</h1>
-          <Link href="/app/profile/settings" className="me-gear" aria-label={copy.settings} data-testid="link-open-settings"><Settings size={20} strokeWidth={1.6} aria-hidden="true" /></Link>
-        </header>
-        <ProfileSky profile={profile} onEdit={beginEditing} sun={signs?.sun ?? null} lettersKept={practice.entries.length} reveal={reveal} />
-      </>}
+          {!panes && links}
+        </section> : panes ? <section className="ipad-profile">{sky}</section> : sky}
     </div>
   </AppScreen>;
 }
