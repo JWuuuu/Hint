@@ -71,9 +71,18 @@ done
 
 if [[ $postgres_check == PASS ]]; then
   report "Running the isolated integration suite and restore drill."
-  if clean /bin/bash lib/db/scripts/run-local-postgres.sh; then
+  # The runner checks all discovered cases. Require its original 62 plus
+  # both new contention cases and explicit proof of restore and cleanup.
+  if clean /bin/bash lib/db/scripts/run-local-postgres.sh &&
+     grep -Fxq 'Backup and restore drill passed.' "$log" &&
+     grep -Fxq 'Removed temporary cluster.' "$log" &&
+     awk '/^Passed [0-9]+\/[0-9]+ PostgreSQL integration tests\.$/ {
+       split($2, counts, "/")
+       if (counts[1] == counts[2] && counts[1] + 0 >= 64) complete = 1
+     } END { exit !complete }' "$log"; then
     database=PASS
   else
+    report "Missing or failed integration, restore or cleanup results."
     database=FAIL
   fi
 else

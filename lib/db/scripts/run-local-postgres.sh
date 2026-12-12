@@ -73,8 +73,7 @@ cd artifacts/api-server
 node node_modules/vitest/vitest.mjs run .integration.test.ts --reporter=default --reporter=json --outputFile.json="$cluster/tests.json"
 node - "$cluster/tests.json" <<'JS'
 const results = require(process.argv[2]);
-// The original 62 plus enrollment and recovery contention across devices.
-if (!results.success || results.numPassedTests < 64 || results.numPassedTests !== results.numTotalTests) {
+if (!results.success || results.numPassedTests < 62 || results.numPassedTests !== results.numTotalTests) {
   throw new Error("Incomplete PostgreSQL integration run");
 }
 console.log(`Passed ${results.numPassedTests}/${results.numTotalTests} PostgreSQL integration tests.`);

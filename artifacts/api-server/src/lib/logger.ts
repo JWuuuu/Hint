@@ -1,6 +1,4 @@
-import type { Request, Response } from "express";
 import pino, { type DestinationStream } from "pino";
-import pinoHttp from "pino-http";
 import { currentRequestId, safeRequestPath } from "./requestContext";
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -51,21 +49,3 @@ export function createLogger(stream?: DestinationStream) {
 }
 
 export const logger = createLogger();
-
-export function requestLogger(output = logger) {
-  function completed(req: Request, res: Response, timing: { responseTime: number }) {
-    // Completion can run outside the async context. Use the server-created ID
-    // and the Express route pattern, never the caller's URL or query string.
-    return { requestId: req.requestId, method: req.method, route: req.route?.path,
-      status: res.statusCode, responseTime: timing.responseTime };
-  }
-  return pinoHttp<Request, Response>({
-    logger: output,
-    genReqId: req => req.requestId ?? "system",
-    wrapSerializers: false,
-    serializers: { req: () => undefined },
-    customLogLevel: (_req, res, error) => error || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
-    customSuccessObject: completed,
-    customErrorObject: (req, res, _error, timing) => completed(req, res, timing),
-  });
-}

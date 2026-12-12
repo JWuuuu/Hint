@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 // Exercise the real shell entry point with local stand-ins. Never start a server.
-function verify(t, { database = 0, api = 0, build = 0, pgVersion = "18.1" } = {}) {
+function verify(t, { database = 0, cases = 64, api = 0, build = 0, pgVersion = "18.1" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "hint-verifier-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const root = join(dir, "checkout");
@@ -27,7 +27,9 @@ function verify(t, { database = 0, api = 0, build = 0, pgVersion = "18.1" } = {}
     '[[ "$HINT_ISOLATED_DB" == 0 && "$HINT_VERIFY_LOCAL" == 1 ]]',
   ].join("\n");
   writeFileSync(join(root, "lib/db/scripts/run-local-postgres.sh"), [
-    "set -eu", guard, "echo database-fixture", "exit " + database,
+    "set -eu", guard, "echo database-fixture", "echo 'Backup and restore drill passed.'",
+    "echo 'Passed " + cases + "/" + cases + " PostgreSQL integration tests.'",
+    "echo 'Removed temporary cluster.'", "exit " + database,
   ].join("\n"));
   tool("pnpm", [
     guard, 'case "$*" in',
@@ -70,4 +72,10 @@ test("an unsupported PostgreSQL major skips database access and fails the run", 
   assert.equal(status, 1, log);
   assert.doesNotMatch(log, /database-fixture/);
   assert.match(last, /^FAIL .*PostgreSQL 18 FAIL .*restore PENDING/);
+});
+
+test("an older suite missing the two contention cases cannot pass", t => {
+  const { status, last } = verify(t, { cases: 62 });
+  assert.equal(status, 1);
+  assert.match(last, /^FAIL .*restore FAIL/);
 });

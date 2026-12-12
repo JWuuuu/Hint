@@ -2,10 +2,11 @@ import express, { type Express } from "express";
 import cors from "cors";
 import router from "./routes";
 import { errorHandler } from "./lib/errorHandler";
-import { requestLogger } from "./lib/logger";
+import { logger } from "./lib/logger";
 import { allowedOrigin, trustedProxies } from "./lib/accessPolicy";
+import { requestContext, safeRequestPath } from "./lib/requestContext";
+import { requestLogger } from "./lib/requestLogger";
 import { jsonBodyBytes } from "./lib/requestLimits";
-import { requestContext } from "./lib/requestContext";
 
 const app: Express = express();
 app.disable("x-powered-by");
@@ -27,7 +28,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(requestLogger());
+app.use(requestLogger(logger, safeRequestPath));
 app.use(cors({
   origin(origin, callback) {
     if (allowedOrigin(origin)) callback(null, true);

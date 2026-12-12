@@ -2,8 +2,9 @@ import express, { type Express } from "express";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { expect, it } from "vitest";
-import { createLogger, requestLogger } from "./logger";
-import { requestContext } from "./requestContext";
+import { createLogger } from "./logger";
+import { requestLogger } from "./requestLogger";
+import { requestContext, safeRequestPath } from "./requestContext";
 
 function capture() {
   const lines: string[] = [];
@@ -34,7 +35,7 @@ it("keeps async route and completion logs correlated across concurrent requests"
   const { log, lines } = capture();
   const app = express();
   app.use(requestContext);
-  app.use(requestLogger(log));
+  app.use(requestLogger(log, safeRequestPath));
   app.get("/ok", async (_req, res) => {
     await new Promise(resolve => setImmediate(resolve));
     log.info({ status: 200 }, "Healthy");
