@@ -2,7 +2,7 @@
 
 December 12, 2026 · `job/share-1212` · Local worktree `hint-share`
 
-The iOS changes are ready for integration review. **Live result links still need a signed device and a working download host.** No merge, push, deployment, website change or browser check was performed.
+The integration chat merged the feature and original handoff at `5152a49` on the local iPhone candidate. **Live result links still need a signed device and a working download host.** This checkout made no merge, push, deployment, website change or browser check.
 
 ## Commits and backup
 
@@ -11,6 +11,7 @@ The iOS changes are ready for integration review. **Live result links still need
 | `a0994223d50f0ef08858cb056c4747ca726d8c2b` | Base from `candidate/hint-iphone-2026-12-11` |
 | `3c076100e0f1c0bb15be6ae2d172e3cce99331b7` | Capacitor plugin, sharing flow, card links, printer gesture and regression tests |
 | `da7c3fa43d5f600032d56ce0af83babc68543a66` | iPhone and iPad Simulator comparisons in `docs/share-simulator` |
+| `c4224bb4668b247e86f26d0bbeb75a8bce286f4c` | Original handoff, included in the integration chat’s merge |
 
 Before editing the UI I archived the source and iOS files in `.cache/share/before.tar.gz` in this worktree and captured the baseline on both Simulators. The local backup has SHA-256 `823807fc10720b85ce9fffd47c67f361829c3dc2836a7639f7bbf92879c4f277`. The base commit is the tracked restore point.
 
@@ -38,6 +39,14 @@ Hint leans toward the printer light twice during 1.85 seconds of the existing fe
 The Xcode checks used isolated local builds with a separate bundle ID, synthetic data and the app’s actual UI and Capacitor plugin. The harness posted the UIKit screenshot notification through NotificationCenter. The images below are app-window captures from those running Simulators, resized for review. The harness is excluded from the commits.
 
 The focused tests also exercise unavailable images, invalid links, privacy when a received reading covers a local one, immediate pointer-down Skip, reduced motion and printing again from a screenshot taken inside the printer. The final guard for replay after a printer unmount was tested and rebuilt after the Simulator captures.
+
+## Verification after integration
+
+The existing worktree, source backup and 22 Simulator captures were intact. The backup checksum matched. The integration moved the Daily screenshot hook to `DailyReceiptButton.tsx` and kept the deferred printer in `ScreenshotPage.tsx`. No further changes to the app were needed.
+
+* On `c4224bb`, 303 focused tests passed across 22 files with normal test settings. The Xcode project lint and iOS static preflight passed. An initial run with the mobile build environment exported failed five existing language cases in `ReceiptShareDialog.test.tsx` because each expects an unset download URL. With that environment removed, all five passed.
+* With the download URL configured, 79 focused tests passed across seven files on a source snapshot of `5152a49` inside this worktree. These covered screenshot sharing, result links, the native link handler, the Daily button, the deferred launcher, receipt sharing and Skip. The test counts overlap.
+* CoreSimulator refused the connection during this recheck. The images below come from the original job builds. The merged app has not been run on a device or Simulator as part of this recheck.
 
 ## Remaining checks before release
 
