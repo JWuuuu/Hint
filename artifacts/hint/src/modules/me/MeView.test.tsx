@@ -121,7 +121,7 @@ it("keeps device storage one step away and returns focus when leaving it", () =>
   fireEvent.click(screen.getByTestId("button-open-storage"));
   expect(document.activeElement?.id).toBe("me-storage-heading");
   expect(screen.getByText(ME_COPY.en.beta)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.back }));
+  fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.settings }));
   expect(document.activeElement).toBe(screen.getByTestId("button-open-storage"));
 });
 
@@ -301,7 +301,7 @@ it("asks inside the page before clearing history, then clears once and offers a 
   // Nothing is deleted by the first tap: the page states what goes and waits for an answer.
   expect(state.deleteHistory).not.toHaveBeenCalled();
   expect(window.confirm).not.toHaveBeenCalled();
-  const question = screen.getByRole("group", { name: /Delete your readings/ });
+  const question = screen.getByRole("group", { name: /Delete your saved letters/ });
   expect(document.activeElement).toBe(screen.getByRole("button", { name: SERVICE_CONSENT_COPY.en.keepHistory }));
   const confirm = screen.getByTestId("button-confirm-clear-history");
   expect(question.contains(confirm)).toBe(true);
@@ -334,7 +334,7 @@ it("shows the sharing choice on the page and opens it with focus on its title", 
   expect(screen.getByRole("heading", { level: 1, name: SERVICE_CONSENT_COPY.en.label })).toBeTruthy();
   expect(screen.getByText("OpenAI")).toBeTruthy();
   expect(screen.getByText("AstrologyAPI")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.back }));
+  fireEvent.click(screen.getByRole("button", { name: ME_COPY.en.settings }));
   expect(document.activeElement).toBe(screen.getByTestId("button-open-services"));
 });
 

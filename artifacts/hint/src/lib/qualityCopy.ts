@@ -7,10 +7,10 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "Draft is only on this screen. Local storage is unavailable.",
     "quality.retry": "Retry",
     "quality.historyError": "History could not be loaded. Available local records are shown below.",
-    "quality.clearConfirm": "Delete your readings, journal entries, drafts, collection and compatibility records? Shared compatibility links you created will stop working. Your profile, birth details, language, appearance and today’s card remain.",
+    "quality.clearConfirm": "Delete your saved letters, chats, journal entries, drafts and chart results? Invitations you sent will stop working. Your profile, birth details, preferences and today’s card will stay.",
     "quality.clearLocalError": "History was cleared on the server. Some records may still be on this device.",
     "quality.retryLocal": "Retry on this device",
-    "quality.clearError": "Could not finish clearing history. Retry to complete; your profile and preferences are preserved.",
+    "quality.clearError": "We couldn’t finish clearing your history. Your profile and settings are safe. Please try again.",
     "quality.birthConflict": "Birth details disagree between saved profiles. Review and save the correct details before calculating a chart. Both original records are preserved."
   },
   "zh": {
@@ -20,10 +20,10 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "草稿仅保留在此画面。本机存储不可用。",
     "quality.retry": "重试",
     "quality.historyError": "无法加载历史。下方显示可用的本机记录。",
-    "quality.clearConfirm": "删除阅读、日记、草稿、收藏和合盘记录？你创建的合盘分享链接将失效。档案、出生资料、语言、外观和今日牌保持不变。",
+    "quality.clearConfirm": "要删除保存的信件、对话、日记、草稿和星盘结果吗？你发出的邀请将失效。个人资料、出生资料、偏好设置和今天的牌都会保留。",
     "quality.clearLocalError": "服务器上的历史记录已清除。此设备上可能仍有部分记录。",
     "quality.retryLocal": "重试清除此设备上的记录",
-    "quality.clearError": "未能完成历史清除。请重试；档案和偏好设置已保留。",
+    "quality.clearError": "历史记录还没清除完。个人资料和设置都已保留，请再试一次。",
     "quality.birthConflict": "保存的出生资料不一致。请确认并保存正确资料后再计算星盘。原始记录均已保留。"
   },
   "es": {
@@ -33,10 +33,10 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "El borrador solo está en esta pantalla. El almacenamiento local no está disponible.",
     "quality.retry": "Reintentar",
     "quality.historyError": "No se pudo cargar el historial. Abajo se muestran los registros locales disponibles.",
-    "quality.clearConfirm": "¿Eliminar lecturas, diario, borradores, colección y compatibilidades? Tus enlaces de compatibilidad dejarán de funcionar. Se conservan perfil, datos de nacimiento, idioma, apariencia y carta de hoy.",
+    "quality.clearConfirm": "¿Borrar tus cartas guardadas, conversaciones, entradas del diario, borradores y resultados de cartas astrales? Tus invitaciones dejarán de funcionar. Conservarás tu perfil, datos de nacimiento, preferencias y la carta de hoy.",
     "quality.clearLocalError": "Se borró el historial del servidor. Puede que queden registros en este dispositivo.",
     "quality.retryLocal": "Reintentar en este dispositivo",
-    "quality.clearError": "No se pudo completar el borrado. Reintenta; tu perfil y preferencias se conservan.",
+    "quality.clearError": "No se pudo terminar de borrar el historial. Tu perfil y tus ajustes siguen intactos. Vuelve a intentarlo.",
     "quality.birthConflict": "Los perfiles guardados tienen datos de nacimiento distintos. Revisa y guarda los datos correctos antes de calcular la carta. Se conservan ambos originales."
   },
   "ja": {
@@ -46,10 +46,10 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "下書きはこの画面にのみ残っています。端末に保存できません。",
     "quality.retry": "再試行",
     "quality.historyError": "履歴を読み込めませんでした。利用可能な端末の記録を表示しています。",
-    "quality.clearConfirm": "リーディング、日記、下書き、コレクション、相性記録を削除しますか？作成した相性共有リンクは無効になります。プロフィール、出生情報、言語、外観、今日のカードは保持されます。",
+    "quality.clearConfirm": "保存した手紙、会話、日記、下書き、チャートの結果を消去しますか？送った招待は無効になります。プロフィール、出生情報、設定、今日のカードは残ります。",
     "quality.clearLocalError": "サーバーの履歴を削除しました。この端末には一部の記録が残っている可能性があります。",
     "quality.retryLocal": "この端末で再試行",
-    "quality.clearError": "履歴の削除が完了しませんでした。再試行してください。プロフィールと設定は保持されています。",
+    "quality.clearError": "履歴をすべて消去できませんでした。プロフィールと設定は残っています。もう一度お試しください。",
     "quality.birthConflict": "保存された出生情報が一致しません。正しい情報を確認して保存してから計算してください。元の記録は両方保持されています。"
   },
   "ko": {
@@ -59,10 +59,10 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
     "quality.draftFailed": "초안은 이 화면에만 남아 있습니다. 기기 저장소를 사용할 수 없습니다.",
     "quality.retry": "다시 시도",
     "quality.historyError": "기록을 불러오지 못했습니다. 이용 가능한 기기 기록을 아래에 표시합니다.",
-    "quality.clearConfirm": "리딩, 일기, 초안, 컬렉션 및 궁합 기록을 삭제할까요? 생성한 궁합 공유 링크는 사용할 수 없게 됩니다. 프로필, 출생 정보, 언어, 외관 및 오늘의 카드는 유지됩니다.",
+    "quality.clearConfirm": "저장한 편지와 대화, 일기, 초안, 차트 결과를 지울까요? 보낸 초대는 더 이상 쓸 수 없어요. 프로필과 출생 정보, 설정, 오늘의 카드는 그대로 남아요.",
     "quality.clearLocalError": "서버 기록을 삭제했습니다. 이 기기에 일부 기록이 남아 있을 수 있습니다.",
     "quality.retryLocal": "이 기기에서 다시 시도",
-    "quality.clearError": "기록 삭제를 완료하지 못했습니다. 다시 시도하세요. 프로필과 설정은 유지됩니다.",
+    "quality.clearError": "기록을 모두 지우지 못했어요. 프로필과 설정은 그대로예요. 다시 시도해 주세요.",
     "quality.birthConflict": "저장된 출생 정보가 서로 다릅니다. 올바른 정보를 확인하고 저장한 후 차트를 계산하세요. 원본 기록은 모두 보존됩니다."
   }
 };
@@ -78,16 +78,16 @@ const betaCopy = {
   ja: ["端末内のベータプロフィールです。正式なログインや端末間同期は未接続です。", "{target} のデモコードを生成しました。メールやSMSは送信していません。", "このデモではメールやSMSを送信しません。", "デモコードは端末内にプロフィールを作ります。メールや電話番号の所有者確認は行いません。", "Apple・Google・Facebookログインは未接続のプレビューです。", "出生情報は端末内と、接続時には設定済みのベータサーバーに保存されます。端末間のログインや同期はできません。", "テスト用プロフィールは架空の出生情報を使ったフォームのプレビューです。", "デモコードを生成"],
   ko: ["기기 내 베타 프로필입니다. 정식 로그인과 기기 간 동기화는 연결되지 않았습니다.", "{target}의 데모 코드를 생성했습니다. 이메일이나 SMS는 보내지 않았습니다.", "이 데모는 이메일이나 SMS를 보내지 않습니다.", "데모 코드는 기기에 프로필을 만들며 이메일이나 전화번호의 소유권을 확인하지 않습니다.", "Apple, Google, Facebook 로그인은 연결되지 않은 미리보기입니다.", "출생 정보는 이 기기에 저장되고 연결되면 설정된 베타 서버에도 저장돼요. 기기 간 로그인이나 동기화를 제공하지는 않아요.", "테스터 프로필은 폼 미리보기용 가상 출생 정보를 사용합니다.", "데모 코드 생성"],
 };
-QUALITY_COPY.en["quality.synced"] = "Synced to the configured beta server";
+QUALITY_COPY.en["quality.synced"] = "Synced with Hint";
 QUALITY_COPY.en["dailyPull.eyebrow"] = "Daily reflection";
 QUALITY_COPY.zh["dailyPull.eyebrow"] = "每日反思";
 QUALITY_COPY.es["dailyPull.eyebrow"] = "Reflexión diaria";
 QUALITY_COPY.ja["dailyPull.eyebrow"] = "毎日の振り返り";
 QUALITY_COPY.ko["dailyPull.eyebrow"] = "매일의 성찰";
-QUALITY_COPY.zh["quality.synced"] = "已同步至配置的 beta 服务器";
-QUALITY_COPY.es["quality.synced"] = "Sincronizado con el servidor beta configurado";
-QUALITY_COPY.ja["quality.synced"] = "設定済みのベータサーバーに同期済み";
-QUALITY_COPY.ko["quality.synced"] = "설정된 베타 서버에 동기화됨";
+QUALITY_COPY.zh["quality.synced"] = "已同步到 Hint";
+QUALITY_COPY.es["quality.synced"] = "Sincronizado con Hint";
+QUALITY_COPY.ja["quality.synced"] = "Hintと同期済み";
+QUALITY_COPY.ko["quality.synced"] = "Hint와 동기화됨";
 for (const locale of Object.keys(betaCopy) as HintLanguage[]) {
   ["login.subtitle", "login.notice.codeRequested", "login.betaCodeSuffix", "login.saves.item1", "login.saves.item2", "login.saves.item3", "login.saves.item4", "login.requestCode"].forEach((key, index) => { QUALITY_COPY[locale][key] = betaCopy[locale][index]; });
 }
@@ -109,7 +109,7 @@ const flowCopy: Array<[string, string, string, string, string, string]> = [
   ["quality.inviteAccepted", "Invitation already accepted", "邀请已被接受", "Invitación ya aceptada", "招待は受諾済みです", "이미 수락된 초대"],
   ["quality.privateResult", "This result is private to the profiles that created and accepted the invitation.", "此结果仅对创建和接受邀请的档案开放。", "Este resultado es privado para los perfiles que crearon y aceptaron la invitación.", "結果は招待を作成・受諾したプロフィールにのみ表示されます。", "이 결과는 초대를 만들고 수락한 프로필만 볼 수 있어요."],
   ["quality.localProfiles", "Profiles on this device", "此设备上的档案", "Perfiles de este dispositivo", "この端末のプロフィール", "이 기기의 프로필"],
-  ["quality.localProfilesHint", "Each local profile keeps separate birth details, conversations and history. Selecting one does not sign in to an online account. Changing an email label does not switch profiles.", "每个本机档案分别保存出生资料、对话和历史。切换不会登录线上账号，修改邮箱标签也不会切换档案。", "Cada perfil local conserva sus propios datos, conversaciones e historial. Seleccionarlo no inicia sesión en una cuenta en línea. Cambiar la etiqueta de correo no cambia de perfil.", "各プロフィールは出生情報・会話・履歴を個別に保存します。選択してもオンラインアカウントにはログインしません。メール表示の変更では切り替わりません。", "로컬 프로필마다 출생 정보, 대화와 기록을 따로 저장해요. 선택해도 온라인 계정에 로그인하지 않으며 이메일 표시를 바꿔도 프로필은 전환되지 않아요."],
+  ["quality.localProfilesHint", "Each profile has its own birth details, conversations and history. You can switch without losing your place.", "每个档案都有独立的出生资料、对话和历史记录。切换档案时，这些内容都会保留。", "Cada perfil tiene sus propios datos de nacimiento, conversaciones e historial. Al cambiar de perfil, todo sigue en su sitio.", "出生情報、会話、履歴はプロフィールごとに保存されます。切り替えても、それまでの内容は残ります。", "프로필마다 출생 정보와 대화, 기록을 따로 저장해요. 프로필을 바꿔도 이전 내용은 그대로 남아요."],
   ["quality.newLocalProfile", "Start another local profile", "建立另一个本机档案", "Crear otro perfil local", "別の端末内プロフィールを作る", "다른 로컬 프로필 만들기"],
   ["quality.restoreProfile", "Switch to {name}", "切换到{name}", "Cambiar a {name}", "{name}に切り替える", "{name}(으)로 전환"],
   ["quality.unnamedProfile", "Local profile {number}", "本机档案{number}", "Perfil local {number}", "端末内プロフィール{number}", "로컬 프로필 {number}"],
@@ -119,7 +119,7 @@ const flowCopy: Array<[string, string, string, string, string, string]> = [
   ["quality.copyFailed", "Could not copy. Select the link and copy it manually.", "无法复制。请选择链接并手动复制。", "No se pudo copiar. Selecciona el enlace y cópialo manualmente.", "コピーできませんでした。リンクを選択して手動でコピーしてください。", "복사하지 못했어요. 링크를 선택해 직접 복사하세요."],
   ["quality.askSaved", "Conversation saved on this device", "对话已存入本机", "Conversación guardada en este dispositivo", "会話をこの端末に保存しました", "대화를 이 기기에 저장했어요"],
   ["quality.askUnsaved", "This reply is only on this screen. Retry saving the conversation.", "此回复仅保留在画面中。请重试保存对话。", "Esta respuesta solo está en pantalla. Reintenta guardar la conversación.", "この返信は画面上にのみ残っています。会話の保存を再試行してください。", "답변은 이 화면에만 남아 있어요. 대화 저장을 다시 시도하세요."],
-  ["quality.askHistory", "Ask conversations", "Ask 对话记录", "Conversaciones de Ask", "Ask の会話履歴", "Ask 대화 기록"],
+  ["quality.askHistory", "Conversations with Hint", "与 Hint 的对话", "Conversaciones con Hint", "Hintとの会話", "Hint와 나눈 대화"],
   ["quality.askResume", "Continue conversation", "继续对话", "Continuar conversación", "会話を続ける", "대화 이어가기"],
   ["quality.askNew", "New conversation", "新对话", "Nueva conversación", "新しい会話", "새 대화"],
   ["quality.quizSaved", "Quiz progress saved on this device", "测验进度已存入本机", "Progreso guardado en este dispositivo", "クイズの進み具合をこの端末に保存しました", "퀴즈 진행 상황을 기기에 저장했어요"],
