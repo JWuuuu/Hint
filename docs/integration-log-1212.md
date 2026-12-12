@@ -166,3 +166,13 @@ Post-merge checks passed, including 45 app scripts, both type checks, the shared
 * Soft Dawn at `1828d88` is held. A merge preview kept the restored dawn background and b10 room tokens. It did not modify the checkout.
 * Return at `eacd0a1` is held. The permission preflight failed at `b75f7b3`. After the branch's `d3d1431` correction, the preflight and all seven permission cases passed in isolation. Its API changes still require backend verification.
 * Analytics and return need explicit approval, as does Soft Dawn. Database and model jobs need the owner's Terminal results. No changes to artifacts/api-server or lib/db have entered this candidate.
+
+### 12:36 · Tarot integration check and overlap review
+
+The retry test failed again in the isolated overlap preview. The retry menu was already available, but the reading transition had not yet mounted the fallback notice. Commit `ef749d5` changes one test line from an immediate lookup to the same asynchronous lookup used by the other fallback cases. It still checks the sea room before retry. An isolated negative control expecting dawn failed with actual sea. No app code changed.
+
+The isolated preview and the checked-in correction each passed 2,380 app tests in 217 files, 45 script checks, both type checks, the shared build, mobile build and import checks, iOS preflights, 289 in-process API cases, eight in-process identity checks and eight offline DB tests. Capacitor sync still matched the same 768 files and digest recorded for b11. Socket suites and 62 PostgreSQL cases remain pending.
+
+The handoff on `job/overlap-1212` at `6f558ee` explicitly requires Jack's approval. Its changes to the Tarot steps and guide header remain out of the candidate. The isolated preview `facd23ed` passed 2,383 tests and the other local checks. After a disconnect, the resumed runner counted the repeated API type check twice and exited on its row count. Independently checked the 14 distinct results and both type check runs. No test failed on that preview. A separate preview `fded2e42` with overlap and Soft Dawn preserved the dawn background and b10 tokens. It passed 189 focused tests and all 198 sampled contrast pairs. Neither preview was synced into the candidate.
+
+The local incremental backup through `8ba18a2` was restored with the two earlier bundles into a separate Git object store. Its tree and connectivity were verified. Subsequent changes are the retry test adjustment and this log.
