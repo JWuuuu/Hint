@@ -308,7 +308,7 @@ export const ROOM_PRESETS: readonly RoomPreset[] = [
       deckStyleId: "ivory",
       cardFaceId: "hint-classic",
       cardBackId: getDefaultTarotCardBackForStyle("ivory"),
-      backgroundId: "dunes",
+      backgroundId: "dawn",
       cardColor: "Ivory with warm gold",
       spreadType: "three",
     },

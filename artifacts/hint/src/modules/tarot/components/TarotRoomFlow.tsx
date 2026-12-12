@@ -300,9 +300,9 @@ const ROOM_DESIGNS: RoomDesign[] = [
     backStyle: "ivory",
     cardBackId: "01_Final_Eight_Set/05_Dawn_Gate_Ivory_Gold.png",
     cardArtId: "hint-classic",
-    backgroundId: "dunes",
-    background: getTarotRoomSurfaceBackground("dunes"),
-    glow: getBackgroundGlow("dunes"),
+    backgroundId: "dawn",
+    background: getTarotRoomSurfaceBackground("dawn"),
+    glow: getBackgroundGlow("dawn"),
   },
   {
     id: "nocturne",

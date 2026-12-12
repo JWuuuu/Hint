@@ -61,7 +61,6 @@ export type RoomBackgroundId = (typeof ROOM_BACKGROUNDS)[number]["id"];
 
 // Keep the original artwork in History. Only migrate the preference for a new draw.
 export function preferredRoomBackground(value: unknown): RoomBackgroundId {
-  if (value === "dawn") return "dunes";
   if (value === "moon") return "eclipse";
   if (value === "jade") return "sea";
   return roomBackgroundId(value);
@@ -70,7 +69,7 @@ export function preferredRoomBackground(value: unknown): RoomBackgroundId {
 // A new design must have an explicit access rule before it can ship.
 const backgroundAccess = {
   stars: "free",
-  dawn: "archive",
+  dawn: "free",
   sea: "free",
   moon: "archive",
   jade: "archive",
