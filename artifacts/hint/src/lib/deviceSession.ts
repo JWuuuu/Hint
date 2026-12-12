@@ -1,4 +1,4 @@
-import { createRequestLifetime } from "@workspace/api-client-react";
+import { combineRequestSignals, createRequestLifetime } from "@workspace/api-client-react";
 import { deviceRequest } from "./deviceRequest";
 import { recordBetaEvent } from "./betaReport";
 import { assertCurrentIdentity, captureIdentityContext, getAnonId, profileGeneration } from "./identity";
@@ -329,7 +329,15 @@ export function wasInviteRefused(code: string) {
 export const getDeviceSessionToken = async (mode: "restore" | "connect" = "connect", signal?: AbortSignal) => {
   const context = captureIdentityContext();
   const session = manager();
-  const token = await (mode === "restore" ? session.restoreToken() : session.getToken(signal));
+  let token: string | null;
+  if (mode === "restore") token = await session.restoreToken();
+  else {
+    // Switching away and back restores the same owner and invite, but the
+    // original Connect action must expire before it can spend that invite.
+    const request = combineRequestSignals(context.signal, signal);
+    try { token = await session.getToken(request.signal); }
+    finally { request.dispose(); }
+  }
   context.assertCurrent();
   if (!token) {
     const refusal = currentRefusal();

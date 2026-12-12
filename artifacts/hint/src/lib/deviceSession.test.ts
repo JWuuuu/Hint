@@ -475,3 +475,26 @@ it("ends a shared stalled wake-up for returning readers so a later visit can try
     expect(await check()).toBe(true);
   } finally { vi.useRealTimers(); }
 });
+
+it("does not spend an invitation after switching away and back during startup", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const readiness = Promise.withResolvers<Response>();
+  const request = vi.fn<typeof fetch>().mockReturnValueOnce(readiness.promise)
+    .mockImplementation(async url => String(url).endsWith("/readyz")
+      ? Response.json({ status: "ready" }) : Response.json(mobileSession));
+  vi.stubGlobal("fetch", request);
+  const { switchLocalProfile } = await import("./identity");
+  const session = await import("./deviceSession");
+  const previous = expect(session.getDeviceSessionToken()).rejects.toMatchObject({ name: "AbortError" });
+  await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+  await switchLocalProfile();
+  expect(session.readTesterInvite()).toBeNull();
+  await switchLocalProfile("fixture-owner");
+  readiness.resolve(Response.json({ status: "ready" }));
+  await previous;
+  expect(request).toHaveBeenCalledOnce();
+  expect(session.readTesterInvite()).toBe("WXYZ-6789");
+  expect(await session.getDeviceSessionToken()).toBe(mobileSession.token);
+  expect(request.mock.calls.map(([, init]) => init?.method)).toEqual(["GET", "GET", "POST"]);
+  expect(session.readTesterInvite()).toBeNull();
+});
