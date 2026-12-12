@@ -1,8 +1,14 @@
 # Today and return visits
 
-Branch `job/today-8-1212` starts at `22dd694`. The app changes and tests are in `72043d0`. Scan App Features owns integration. No merge, push, deployment or phone installation.
+**Scan App Features** should hold `job/today-8-1212` until the final standard-size date check below. The branch starts at `22dd694`. The app changes and tests are in `72043d0`, `1b33b9b`, `715385c` and `e1a7525`. No merge, push, deployment or phone installation was performed here.
 
-**Review status** is 7.0/10 before and 7.5/10 provisional after. The previous estimate is in [the quality review](quality-goal.md). An 8 needs the post-change iPhone check, including recovery from a failed read.
+**Demo assessment** moved from [7/10](quality-goal.md) to a provisional 8/10 based on the Simulator comparisons and the two recovery paths. Physical reconnection and day rollover still need a phone.
+
+## Final date check
+
+The [standard SE capture](review-today-colours/standard/iphone-se/after/light-today.jpg) at `715385c` showed “Dec 11” intact but touching the edge of the card. A separate text-only follow-up in `e1a7525` reduces the available line on SE from 194 to 170 pt. With the measured 23 pt left inset and card edge at 208 pt, the expected gap is 15 pt. Pro Max keeps its 195 pt cap. The fix excludes enlarged text and iPad.
+
+The Mac locked before the updated Simulator run. Recheck standard light and dark on both phones with the latest build, including Today, Preparing, Offline, Retry recovery and the scrolled tile view. Replace the standard after screenshots when verified. The largest-size captures remain applicable.
 
 ## What changed
 
@@ -10,7 +16,9 @@ The existing line below “Your Hint is waiting” now shows the most recent ear
 
 Preparing and Offline offer Retry in the existing action and the check-in controls, including the calendar. A retry during a pending read can make one fresh read if the first returns a startup failure. A refused request, including a rate limit, cannot do that. Reading never turns the card. A failed turn gets its own deliberate Retry. An already opened card stays available while the phone reconnects.
 
-The SE baseline showed the dock mascot in front of the check-in calendar. The calendar now pauses the decoration layer until the dialog unmounts. This keeps the bottom action clear through the closing animation. Today’s centre layout and all Daily and Astrology layouts are unchanged.
+The SE baseline showed the dock mascot in front of the check-in calendar. The calendar now pauses the decoration layer until the dialog unmounts. This keeps the bottom action clear through the closing animation.
+
+At larger iPhone text sizes, the opened letter now wraps beside the card and continues across the full available width below it. The card keeps its position and tap target. At standard size, the previous letter date stays together. The two Your Spaces links use the existing caption and compact text scales at larger sizes on iPhone. The centre layout, tile grid and iPad layouts stay in place.
 
 ## Colour review
 
@@ -36,13 +44,26 @@ Original heading, check-in, calendar and night action colours also return where 
 
 ## Simulator evidence
 
-The first Xcode run produced 31 usable [iPhone SE captures](review-today-colours/largest/iphone-se) at the largest system text setting. [The earlier app](review-today-colours/largest/iphone-se/9a5361f) predates Dynamic Type support. Its first light Today frame was still fading in and was excluded. [The candidate](review-today-colours/largest/iphone-se/22dd694) uses the larger type. The [earlier calendar](review-today-colours/largest/iphone-se/9a5361f/light-calendar.jpg) shows the mascot over the action. The [candidate calendar](review-today-colours/largest/iphone-se/22dd694/dark-calendar.jpg) shows the same issue over the stats.
+I compared the light and dark pairs at both system text settings in the iOS Simulator. The isolated Debug app used HomeDashboard, DailyPullView and the app shell with sample letters and controlled responses. No live account was used. All 226 screenshots are under [review-today-colours](review-today-colours). The `9a5361f` build predates Dynamic Type support. The largest after captures use `1b33b9b` for the top views and `715385c` for the scrolled tiles. Standard text uses `715385c` for the after views.
 
-Post-change captures, standard text comparisons and the iPhone 18 Pro Max run are still pending. The fixtures run inside an isolated iOS Debug app with real HomeDashboard and DailyPullView components, the app shell, local sample letters and controlled network responses. They use no live account.
+| iPhone and text | Colour reference | Before | After |
+| --- | --- | --- | --- |
+| SE, standard | [9a5361f (16)](review-today-colours/standard/iphone-se/9a5361f) | [22dd694 (18)](review-today-colours/standard/iphone-se/22dd694) | [after (22)](review-today-colours/standard/iphone-se/after) |
+| 18 Pro Max, standard | [9a5361f (16)](review-today-colours/standard/iphone-18-pro-max/9a5361f) | [22dd694 (18)](review-today-colours/standard/iphone-18-pro-max/22dd694) | [after (22)](review-today-colours/standard/iphone-18-pro-max/after) |
+| SE, largest | [9a5361f (18)](review-today-colours/largest/iphone-se/9a5361f) | [22dd694 (20)](review-today-colours/largest/iphone-se/22dd694) | [after (20)](review-today-colours/largest/iphone-se/after) |
+| 18 Pro Max, largest | [9a5361f (16)](review-today-colours/largest/iphone-18-pro-max/9a5361f) | [22dd694 (20)](review-today-colours/largest/iphone-18-pro-max/22dd694) | [after (20)](review-today-colours/largest/iphone-18-pro-max/after) |
+
+The [SE calendar before](review-today-colours/largest/iphone-se/22dd694/dark-calendar.jpg) shows the mascot covering the stats. The [same calendar after](review-today-colours/largest/iphone-se/after/dark-calendar.jpg) and [scrolled Retry action](review-today-colours/largest/iphone-se/after/light-calendar-action.jpg) are clear. At standard size the mascot also clears the [bottom action](review-today-colours/standard/iphone-se/after/light-offline-calendar.jpg).
+
+The opened sample letter at the largest size went from eight lines to five. Its available width below the card increased from 167 to 323 pt on [SE](review-today-colours/largest/iphone-se/after/light-opened.jpg) and from 195 to 378 pt on [18 Pro Max](review-today-colours/largest/iphone-18-pro-max/after/dark-opened.jpg). The card bounds match the candidate in every opened and saved pair. At the largest size the SE still needs scrolling to read past the dock. The [two link captions](review-today-colours/largest/iphone-se/after/dark-today-rooms.jpg) keep whole English words without changing the two-column grid.
+
+At standard text the driver tapped Retry in both [Offline](review-today-colours/standard/iphone-se/after/light-offline-recovered.jpg) and [Preparing](review-today-colours/standard/iphone-18-pro-max/after/dark-preparing-recovered.jpg) on each phone in both themes. All eight attempts made a fresh read, issued zero open requests and returned to the sealed card. The largest-size captures also show Retry in both states.
+
+Daily appears here for the colour comparison only. Its enlarged date-strip labels still split on this isolated branch. Use `job/daily-8-1212` for the Daily fix.
 
 ## Checks
 
-All 230 focused tests in 20 files passed. The app type check and mobile build also passed. Local build settings use the public configuration fixture from `scripts/check-live-release.test.mjs`. Existing canvas warnings in component tests, source map notices and the bundle size warning remain.
+All 233 focused tests in 20 files passed. Type checking, the mobile build, static iOS release checks and an unsigned arm64 Xcode Debug build passed. All 768 bundled files matched the mobile build. Local build settings use the public configuration fixture from `scripts/check-live-release.test.mjs`. Existing canvas warnings in component tests, source map notices and the bundle size warning remain.
 
 ```sh
 node_modules/.bin/tsc --build lib/api-client-react
