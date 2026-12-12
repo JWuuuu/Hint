@@ -78,12 +78,10 @@ import { getTarotCardImage, isTarotCardArtId, readingCardFace } from "../logic/c
 import { createHiddenDeck } from "../logic/createHiddenDeck";
 import { selectCardByVisualId } from "../logic/selectCards";
 import {
-  PICK_WHEEL_CARD_H,
-  PICK_WHEEL_CARD_H_ZOOM,
-  PICK_WHEEL_CARD_W,
-  PICK_WHEEL_CARD_W_ZOOM,
+  pickWheelCardSize,
   pickWheelDragSensitivity,
   TAROT_PHONE_FRAME_MAX_WIDTH,
+  fitPadPickFan,
   getPickWheelGeometry,
   getPickWheelLayout,
   getTarotPhoneStageSize,
@@ -3216,11 +3214,11 @@ function PickStep({
   const remainingDeck = deck.filter((card) => !selectedIds.has(card.visualId));
   const displaySpread = localizeSpreadChoice(spread, t);
   const done = selectedCards.length >= spread.cardCount;
-  const wheelGeometry = getPickWheelGeometry(stageSize, zoomed, zoomed ? 0 : trayBottom + 24);
-  const wheelCardWidth = zoomed ? PICK_WHEEL_CARD_W_ZOOM : PICK_WHEEL_CARD_W;
-  const wheelCardHeight = zoomed ? PICK_WHEEL_CARD_H_ZOOM : PICK_WHEEL_CARD_H;
-  const armedLift = zoomed ? 12 : 14;
-  const armedScale = zoomed ? 1.035 : 1.055;
+  const reservedTop = zoomed ? 0 : trayBottom + 24;
+  const wheel = getPickWheelGeometry(stageSize, zoomed, reservedTop);
+  const padFan = padPanes ? fitPadPickFan(wheel, stageSize, reservedTop, zoomed) : undefined;
+  const wheelGeometry = padFan ?? wheel;
+  const { width: wheelCardWidth, height: wheelCardHeight, armedLift, armedScale } = pickWheelCardSize(zoomed);
   const cardBackImageUrl = getTarotCardBackImage(design.cardBackId);
   const pickTarget = {
     x: stageSize.width * 0.52,
@@ -3235,6 +3233,7 @@ function PickStep({
   const virtualCenterIndex = Math.round(
     (targetAngle - wheelGeometry.startAngle - fanRotation) / wheelStep,
   );
+  // Hit testing and drawing must use the same visible sector on iPad.
   const candidateWheelCards = remainingDeck.map((card, index) => {
     const virtualIndex =
       index +
@@ -3252,7 +3251,8 @@ function PickStep({
         wheelGeometry,
       ),
     };
-  });
+  }).filter(({ layout }) => !padFan ||
+    (layout.angle >= padFan.startAngle && layout.angle <= -Math.PI / 2));
   let activeWheelCard: (typeof candidateWheelCards)[number] | null = null;
   let activeDistance = Number.POSITIVE_INFINITY;
 
@@ -3662,6 +3662,7 @@ function PickStep({
   const visibleWheelCards = candidateWheelCards
     .filter(({ card, layout }) => {
       if (selectedIds.has(card.visualId)) return false;
+      if (padFan) return true;
       const topLimit = stageSize.height * (zoomed ? 0.30 : 0.36);
       return (
         layout.x > -310 &&
@@ -3699,6 +3700,7 @@ function PickStep({
         <div
           ref={pickTrayRef}
           data-testid="tarot-pick-tray"
+          data-slot-count={spread.cardCount}
           aria-hidden={zoomed}
           style={{ height: spread.cardCount >= 7 ? 224 : Math.min(224, Math.max(176, stageSize.height * 0.27)) }}
           className={`pointer-events-none relative z-[30] mt-4 shrink-0 rounded-[24px] tarot-pick-tray border transition duration-200 ${
