@@ -2,17 +2,17 @@
 
 ## Phone install · December 12
 
-**Run `0a60cd01`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
+**Run `b6b882ae`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
 
-**Included** · 23 jobs. This round added Daily, Today, Opening, Voice. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
+**Included** · 24 jobs. This round added Daily, Today, Opening, Voice, Receipt. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
 
-**Waiting for integration** · Receipt, QA sweep, iPad polish.
+**Waiting for integration** · QA sweep, iPad polish.
 
 **Held** · Return and DB require 62 PostgreSQL passes with zero skips. Backend-8 skipped all 62. Return needs a matching API before distribution. Models await the live comparison. The collector is deferred under option B.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,445 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
+**Verified** · 2,451 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
 
 ---
 
@@ -295,3 +295,9 @@ The preview and the merged app passed 2,425 tests, 45 script checks, both type c
 Merge `0a60cd01` joins `c88217a7` and [`8290123d`](handoff-voice-8.md). Verified 40 paired views across both phones, both text sizes and both themes. The first paused draft capture showed a mascot overlap. The final images show a clear title and visible draft. The transcript scrolls to the latest line. Real microphone permission, recognition, audio routing and interruptions still need a signed phone.
 
 The preview and the merged app passed 2,445 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `bae687f380578591f266622c0cd662aa5f03dc2eeefbaf5397a1ddced710f7fe`.
+
+### 14:54 · Merged receipt-8
+
+Merge `b6b882ae` joins `8d50131b` and [`e5d9dc19`](handoff-receipt-8.md). Verified 56 comparison pairs across the two phones, both themes and text sizes. In the final SE large-text view both Photos recovery buttons are visible. The receipt artwork is unchanged. The handoff notes a brief mascot crossing during the source reading entrance. Real Photos access and the system share sheet remain phone checks.
+
+The preview and the merged app passed 2,451 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `f9347f073220cc67ed6e78923c2f20b68830eec2deb025b8acf3ccaa94c428f6`.
