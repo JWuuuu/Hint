@@ -32,3 +32,18 @@ Review the exact committed job diff and its handoff. Check dependencies and cros
 Record each review, any approval, the tested commits, blockers, merge commit, app and backend results, and iOS sync below. A skipped suite or alternate test transport must be identified separately from an all-tests pass.
 
 At 08:45 all seven worktrees were present. No job handoff had arrived and no job had been merged.
+
+### 08:59 · First handoff reviews
+
+The following are separate proposed merges against `4a91b3a`. Each ran in an isolated directory using the combined Git tree. None changed the running candidate or the other checkouts.
+
+| Branch tip | Reviewed tree | App | API | Offline DB | Decision |
+| --- | --- | --- | --- | --- | --- |
+| models `8b9f6af` | `730ca93e` | 2,202 passed | 303 passed | 8 passed | Held for incomplete checks |
+| db `3a8b355` | `6f1bf791` | 2,202 passed | 302 passed | 15 passed | Held for PostgreSQL and restore verification |
+
+Both passed type checks, 39 app script tests, the static iOS checks and a mobile build with 767 matching assets. The models build used the candidate's ignored mobile environment file after a clean scratch checkout lacked it. The API used in-memory HTTP. For each tree 62 PostgreSQL tests were skipped. The normal build identity suite reported 1 pass and 7 failures under the same listener EPERM as the baseline. All 8 passed using the separate in-process transport. These are incomplete test runs under the all-tests requirement.
+
+* Models changed reading, speech and transcription defaults, including an FFmpeg MP3 conversion. All six offline request pairs matched after excluding the model and reasoning settings. Live model quality, cost, WebSocket connectivity and the host encoder remain unverified. No paid requests were sent.
+* DB adds a disposable PostgreSQL runner and changes proxy trust. The scripts passed shell syntax checks. The one-hop setting requires confirmation on every ingress before use. Neither the PostgreSQL rehearsal nor the restore ran. No database was modified.
+* Analytics offers mutually exclusive alternatives. Collector `f760d5b` sends opt-in snapshots to API logs. Confirm log access, retention and deletion before enabling. Ask `05b38b9` relies on manual follow-up and removes two tracked analytics files. Both diffs were reviewed only. Neither option has approval, and no files were removed.
