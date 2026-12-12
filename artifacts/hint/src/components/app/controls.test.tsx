@@ -110,6 +110,40 @@ function checkPair(ink: number[], surface: number[], minimum: number) {
   expect(ratio, `rgb(${value(ink)}) on rgb(${value(surface)})`).toBeGreaterThanOrEqual(minimum);
 }
 
+it("lets enlarged Today text use the width below an opened card on a phone", () => {
+  const { container } = render(<section className="hint-home-hero" data-revealed="true">
+    <div className="hint-home-hero-copy">
+      <p className="hint-home-card-copy">Hope is allowed back. Even small. Even just for tonight.</p>
+    </div>
+    <button className="hint-home-revealed-card">View card again</button>
+  </section>);
+  const root = document.documentElement;
+  const hero = container.querySelector("section")!;
+  const copy = container.querySelector("p")!;
+  const card = container.querySelector("button")!;
+  const cardBounds = () => {
+    const { top, right, width, height } = getComputedStyle(card);
+    return [top, right, width, height];
+  };
+  const original = cardBounds();
+  const standard = getComputedStyle(copy).maxWidth;
+  try {
+    root.dataset.hintLargeText = "true";
+    expect(getComputedStyle(copy).maxWidth).toBe("none");
+    expect(getComputedStyle(copy).display).toBe("block");
+    expect(getComputedStyle(copy.parentElement!).width).toBe("100%");
+    expect(cardBounds()).toEqual(original);
+    hero.dataset.revealed = "false";
+    expect(getComputedStyle(copy).maxWidth).toBe(standard);
+    hero.dataset.revealed = "true";
+    root.dataset.hintIpad = "regular";
+    expect(getComputedStyle(copy).maxWidth).toBe(standard);
+  } finally {
+    delete root.dataset.hintLargeText;
+    delete root.dataset.hintIpad;
+  }
+});
+
 describe.each(["bright", "dark"] as const)("%s touch controls", theme => {
   beforeEach(() => { document.documentElement.dataset.hintTheme = theme; });
 
