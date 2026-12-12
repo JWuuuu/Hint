@@ -5,6 +5,13 @@ loadDotEnv();
 const { default: app } = await import("./app");
 const { logger } = await import("./lib/logger");
 
+const { pool } = await import("@workspace/db");
+const { buildProvenance } = await import("./lib/buildProvenance");
+
+// pg removes failed idle clients itself. An unhandled pool error would
+// terminate the API and interrupt unrelated requests during a database restart.
+pool.on("error", () => logger.warn(buildProvenance, "Idle database connection lost"));
+
 const rawPort =
   (process.env["NODE_ENV"] === "production" ? process.env["PORT"] : undefined) ??
   process.env["API_PORT"] ??
@@ -35,7 +42,6 @@ async function shutdown() {
   const force = setTimeout(() => { server.closeAllConnections(); process.exit(1); }, 150000);
   force.unref();
   server.close(async () => {
-    const { pool } = await import("@workspace/db");
     await pool.end();
     clearTimeout(force);
     process.exit(0);

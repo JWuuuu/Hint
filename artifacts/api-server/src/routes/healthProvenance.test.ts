@@ -2,7 +2,8 @@ import express from "express";
 import type { Server } from "node:http";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
-const fixture = vi.hoisted(() => ({ query: vi.fn(), expected: vi.fn() }));
+const fixture = vi.hoisted(() => ({ query: vi.fn(), expected: vi.fn(), warn: vi.fn(), info: vi.fn() }));
+vi.mock("../lib/logger", () => ({ logger: { warn: fixture.warn, info: fixture.info } }));
 vi.mock("@workspace/db", () => ({ pool: { query: fixture.query } }));
 vi.mock("../lib/schemaReadiness", () => ({ expectedMigrations: fixture.expected }));
 import router from "./health";
@@ -50,7 +51,8 @@ it.each([
   expect(await response.json()).toEqual({ status: body });
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(fixture.query).toHaveBeenCalledExactlyOnceWith(
-    "SELECT name,sha256 FROM hint_schema_migrations WHERE name = ANY($1::text[])", [[migration.name]],
+    { text: "SELECT name,sha256 FROM hint_schema_migrations WHERE name = ANY($1::text[])",
+      values: [[migration.name]], query_timeout: 2500 },
   );
 });
 
@@ -87,4 +89,35 @@ it("refuses to report ready when the build contains no migration list", async ()
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ status: "unavailable" });
   expect(fixture.query).not.toHaveBeenCalled();
+});
+
+it("shares a stalled readiness probe, fails promptly and rechecks after recovery", async () => {
+  let rejectQuery!: (error: Error) => void;
+  fixture.query.mockReturnValueOnce(new Promise((_resolve, reject) => { rejectQuery = reject; }));
+  fixture.warn.mockClear();
+  fixture.info.mockClear();
+  const probes = [fetch(origin + "/api/readyz"), fetch(origin + "/api/readyz")];
+  const health = await fetch(origin + "/api/healthz");
+  expect(health.status).toBe(200);
+  for (const response of await Promise.all(probes)) {
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: "unavailable" });
+  }
+  expect(fixture.query).toHaveBeenCalledTimes(1);
+  expect(fixture.warn).toHaveBeenCalledTimes(1);
+  expect(fixture.warn.mock.calls[0][0]).toMatchObject({ reason: "timeout", build: "unknown", schema: "unknown" });
+  rejectQuery(new Error("late private database message"));
+  await new Promise(resolve => setImmediate(resolve));
+  expect((await fetch(origin + "/api/readyz")).status).toBe(200);
+  expect(fixture.query).toHaveBeenCalledTimes(2);
+  expect(fixture.info).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(fixture.warn.mock.calls)).not.toContain("private");
+}, 6000);
+
+it("does not report ready if shutdown begins during the ledger query", async () => {
+  fixture.query.mockImplementationOnce(async () => {
+    vi.stubEnv("HINT_DRAINING", "1");
+    return { rows: [migration] };
+  });
+  expect((await fetch(origin + "/api/readyz")).status).toBe(503);
 });

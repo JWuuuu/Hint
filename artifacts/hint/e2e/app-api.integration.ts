@@ -141,7 +141,7 @@ test("real API: profile, same daily card, note reload, failed clear rollback and
 test("real API: another device cannot read or overwrite a profile using its old anonymous ID", async ({ page, browser }, info) => {
   await setup(page);
   const first = await saveProfile(page, "Fictional First Reader");
-  const context = await browser.newContext({ viewport: info.project.use.viewport, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport, isMobile: true, hasTouch: true });
   try {
     const secondPage = await context.newPage(); await setup(secondPage);
     const second = await saveProfile(secondPage, "Fictional Second Reader");

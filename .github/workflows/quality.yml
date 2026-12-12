@@ -76,6 +76,27 @@ jobs:
       - run: pnpm --filter @workspace/hint exec vitest run
       - run: cd artifacts/hint && node --test scripts/*.test.mjs
       - run: pnpm --filter @workspace/api-server test
+      # Exercise the API and PostgreSQL together before packaging. This
+      # same-origin test build must never replace the distributable bundle.
+      - name: Verify private beta access, reader isolation and history recovery
+        if: ${{ inputs.mobile }}
+        working-directory: artifacts/hint
+        timeout-minutes: 18
+        env:
+          VITE_API_BASE_URL: ""
+          HINT_QA_BUILD_DIR: ${{ runner.temp }}/hint-qa-web
+          HINT_HANDOFF_OUTPUT: ${{ runner.temp }}/hint-qa-results
+        run: |
+          pnpm exec playwright install --with-deps webkit
+          pnpm exec vite build --mode mobile --outDir "$HINT_QA_BUILD_DIR"
+          node scripts/run-app-api-qa.mjs
+      - name: Summarize isolated browser and database checks
+        if: ${{ always() && inputs.mobile }}
+        run: |
+          result="$RUNNER_TEMP/hint-qa-results/results.json"
+          if test -f "$result"; then
+            node artifacts/hint/scripts/e2e-summary.mjs "$result" "Isolated WebKit, API and PostgreSQL"
+          fi
       - run: pnpm run build:api
       - if: ${{ inputs.mobile }}
         run: pnpm run mobile:build

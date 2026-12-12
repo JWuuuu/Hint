@@ -37,5 +37,6 @@ jobs:
           name: unsigned-ios-simulator-${{ github.sha }}
           path: artifacts/hint/tmp/ios-derived-data/Build/Products/Debug-iphonesimulator/App.app
           if-no-files-found: error
+          include-hidden-files: true
       # A signed device archive, physical-device evidence and TestFlight upload
       # are separate release steps. This workflow cannot publish.

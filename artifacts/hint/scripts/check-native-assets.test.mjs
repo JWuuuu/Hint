@@ -37,3 +37,23 @@ test("modified and stale copied assets fail", t => {
   f.write("assets/app.js", "export default 'fixture'"); f.write("assets/old.js", "stale", [f.native]);
   assert.equal(f.run().status, 1);
 });
+test("matching folders cannot hide a missing entry script or stylesheet", t => {
+  const f = fixture(t);
+  f.write("index.html", '<script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css">');
+  f.write("assets/unrelated.js", "export {}");
+  assert.equal(f.run().status, 1);
+  f.write("assets/main.js", "export {}");
+  assert.equal(f.run().status, 1);
+  f.write("assets/main.css", "html{}");
+  assert.equal(f.run().status, 0);
+  f.write("assets/main.js", "");
+  assert.equal(f.run().status, 1);
+});
+
+test("only empty Cordova placeholders are allowed outside the verified build", t => {
+  const f = fixture(t);
+  f.write("index.html", '<script src="assets/app.js"></script>');
+  f.write("assets/app.js", "export {}");
+  f.write("cordova_plugins.js", "old plugin", [f.native]);
+  assert.equal(f.run().status, 1);
+});

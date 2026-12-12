@@ -6,7 +6,7 @@ const app = resolve(import.meta.dirname, "..");
 const timeout = 10_000; // Match the phone's enrollment deadline.
 const checks = [["/api/readyz", "ready"], ["/api/healthz", "ok"]];
 
-async function check(origin, path, expected, request) {
+async function check(origin, path, expected, request, target) {
   const start = performance.now();
   const signal = AbortSignal.timeout(timeout);
   const result = (ok, detail) => ({ path, ok, detail, ms: Math.round(performance.now() - start) });
@@ -20,6 +20,10 @@ async function check(origin, path, expected, request) {
     }
     const body = await response.json();
     if (body?.status !== expected) return result(false, "unexpected status");
+    if (target && path === "/api/healthz") {
+      const mismatch = ["build", "schema"].filter(key => response.headers.get("x-hint-" + key) !== target[key]);
+      if (mismatch.length) return result(false, mismatch.join(" and ") + " mismatch");
+    }
     return result(true, expected);
   } catch (error) {
     if (signal.aborted || error?.name === "TimeoutError") return result(false, "timeout");
@@ -27,7 +31,7 @@ async function check(origin, path, expected, request) {
   }
 }
 
-export async function checkMobileService(args, request = fetch, readEnv = loadEnv) {
+export async function checkMobileService(args, request = fetch, readEnv = loadEnv, target) {
   if (args.length !== 1 || args[0] !== "--live") {
     throw new Error("No requests sent. Run node scripts/check-mobile-service.mjs --live to check public readiness and health.");
   }
@@ -41,7 +45,7 @@ export async function checkMobileService(args, request = fetch, readEnv = loadEn
     throw new Error("No requests sent. Check the mobile API configuration. A public HTTPS origin is required.");
   }
   // Start together so a health request cannot warm the server before the readiness check.
-  return Promise.all(checks.map(([path, expected]) => check(origin, path, expected, request)));
+  return Promise.all(checks.map(([path, expected]) => check(origin, path, expected, request, target)));
 }
 
 if (import.meta.main) {

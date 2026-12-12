@@ -155,4 +155,13 @@ if (build.status !== 0) {
   process.exit(build.status || 1);
 }
 
+// Check the app that will be handed off, including incremental Xcode builds.
+const packaged = spawnSync(process.execPath, [
+  "scripts/check-native-assets.mjs", "dist/public",
+  "tmp/ios-derived-data/Build/Products/Debug-iphonesimulator/App.app/public",
+], { cwd: root, stdio: "inherit" });
+if (packaged.status !== 0) {
+  console.error("The simulator app does not contain the verified web build.");
+  process.exit(1);
+}
 console.log("iOS Simulator build passed.");
