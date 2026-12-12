@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
-# Runs inside the ephemeral PostgreSQL service. Use its own pg_dump and pg_restore
-# so the client version always matches the server. No dump leaves the service.
+# Use the disposable server's own tools and stream the dump into a second database.
 set -euo pipefail
-if [[ ${HINT_ISOLATED_DB:-} != 1 || ${POSTGRES_DB:-} != hint_quality || ${POSTGRES_USER:-} != hint_test || -n ${PGHOST:-} ]]; then
+if [[ ${HINT_ISOLATED_DB:-} != 1 || ${POSTGRES_DB:-} != hint_quality || ${POSTGRES_USER:-} != hint_test ||
+      -n ${PGHOST:-} || -n ${PGHOSTADDR:-} || -n ${PGSERVICE:-} ]]; then
   echo "Refusing to run outside the isolated database service." >&2
   exit 1
 fi
 export PGUSER=hint_test PGHOST=/var/run/postgresql
-createdb hint_restore_fixture --template=hint_quality
+if (( $# )); then
+  # Only accept the private socket created by run-local-postgres.sh.
+  if [[ $# != 2 || $1 != --local || ! ${2:-} =~ ^(/private)?/tmp/hint-db\.[a-zA-Z0-9]{8}$ ||
+        ${PGPORT:-} != 55439 || ! -O $2 || ! -S $2/.s.PGSQL.55439 ]]; then
+    echo "Refusing an unrecognized local cluster." >&2
+    exit 1
+  fi
+  export PGHOST=$2
+  if [[ $(psql -XAt -d hint_quality -c 'SHOW cluster_name') != "${2##*/}" ]]; then
+    echo "Local cluster identity mismatch." >&2
+    exit 1
+  fi
+fi
+createdb --template=hint_quality hint_restore_fixture
 psql -X -v ON_ERROR_STOP=1 -d hint_restore_fixture <<'SQL'
 DO $$
 DECLARE
@@ -30,7 +43,7 @@ BEGIN
     VALUES (reader::text,now(),'2026-12-11');
 END $$;
 SQL
-createdb hint_restore_result --template=template0
+createdb --template=template0 hint_restore_result
 pg_dump -Fc hint_restore_fixture | pg_restore --exit-on-error --single-transaction -d hint_restore_result
 psql -X -v ON_ERROR_STOP=1 -d hint_restore_result <<'SQL'
 DO $$

@@ -68,7 +68,7 @@ describe.skipIf(!enabled)("isolated additive history index migration", () => {
       await database.query("DROP FUNCTION reject_index_ledger()");
     }
   });
-  it("serializes concurrent runners, adds only the two intended indexes and retains retry uniqueness", async () => {
+  it("serializes concurrent runners, adds only the history and recovery indexes and retains retry uniqueness", async () => {
     const oldIndexes = (await database.query("SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY indexname")).rows;
     await Promise.all([migrate(), migrate()]);
     await migrate();
@@ -78,7 +78,14 @@ describe.skipIf(!enabled)("isolated additive history index migration", () => {
       { indexname: indexNames[1], indexdef: "CREATE INDEX readings_owner_created_at_idx ON public.readings USING btree (anon_id, created_at DESC)" },
     ]);
     const allIndexes = (await database.query("SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY indexname")).rows;
-    expect(allIndexes.filter(row => !indexNames.includes(row.indexname))).toEqual(oldIndexes);
+    // The runner applies migration 10 as well as the two history indexes from 9.
+    const recoveryIndex = "device_sessions_recovery_unique";
+    expect(allIndexes.filter(row => row.indexname === recoveryIndex)).toEqual([{
+      indexname: recoveryIndex,
+      indexdef: "CREATE UNIQUE INDEX device_sessions_recovery_unique ON public.device_sessions USING btree (recovery_hash) WHERE (recovery_hash IS NOT NULL)",
+    }]);
+    const added = [...indexNames, recoveryIndex];
+    expect(allIndexes.filter(row => !added.includes(row.indexname))).toEqual(oldIndexes);
     expect(await snapshot()).toEqual(before);
     expect((await database.query("SELECT name FROM hint_schema_migrations WHERE name=$1", [migrationName])).rows).toHaveLength(1);
     await expect(database.query("INSERT INTO journal_entries(anon_id,body,client_request_id) VALUES ('owner-a','Duplicate','00000000-0000-4000-8000-000000000001')")).rejects.toMatchObject({ code: "23505" });
