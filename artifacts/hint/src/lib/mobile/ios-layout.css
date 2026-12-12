@@ -106,8 +106,18 @@
   margin-bottom: var(--hint-keyboard-inset);
   padding-bottom: 4px;
 }
-[data-hint-platform="ios"][data-hint-keyboard="open"] .tarot-question-scroll {
-  bottom: var(--hint-keyboard-inset);
+/* The question field grows as you type. Its own grid row keeps the last
+   suggestion above the field and counts the keyboard margin only once. */
+[data-hint-platform="ios"] .tarot-room-frame > [data-keyboard-bar="question"] {
+  position: relative;
+  grid-row: 3;
+  min-width: 0;
+  max-height: max(6rem, calc(100 * var(--hint-vh, 1vh) - var(--hint-keyboard-inset) - var(--hint-safe-top) - 6rem));
+  overflow-y: auto;
+}
+[data-hint-platform="ios"] .tarot-question-scroll,
+[data-hint-platform="ios"] .tarot-question-scroll > div:last-child {
+  padding-bottom: 0.5rem;
 }
 [data-hint-platform="ios"][data-hint-keyboard="open"] [data-app-tabbar] { visibility: hidden; }
 [data-hint-platform="ios"] [data-keyboard-scroll] {
