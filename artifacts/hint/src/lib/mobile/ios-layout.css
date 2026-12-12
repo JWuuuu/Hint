@@ -16,6 +16,14 @@
   }
 }
 
+/* Use a short weekday in the strip. Keep the full date on its button
+   for VoiceOver, and let only the date detail wrap beneath the number. */
+[data-hint-platform="ios"] .hint-daily-calendar button[data-date] > span:first-child,
+[data-hint-platform="ios"] .hint-daily-page .hint-advice-heading {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 /* Calendar captions share a row with fixed-width controls. Body text can still
    use the full reading size. */
 [data-hint-platform="ios"][data-hint-large-text] .hint-daily-page {
@@ -33,8 +41,8 @@
     font-size: var(--hint-compact-type);
   }
   /* These headings otherwise inherit the full paragraph size at AX5. */
-  & :is(.hint-report-advice, .hint-report-guidance-item) p:first-child {
-    font-size: var(--hint-caption-type) !important;
+  & .hint-advice-heading, & .hint-report-guidance-item p:first-child {
+    font-size: min(var(--hint-caption-type), 5.4vw) !important;
     letter-spacing: normal;
     line-height: 1.35 !important;
   }

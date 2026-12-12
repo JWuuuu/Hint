@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DailyPull, DailyPullResult } from "@workspace/api-client-react";
@@ -554,6 +555,24 @@ it("keeps checkmarks visible and explains when progress cannot be saved", () => 
     expect(task.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/only on this screen/i)).toBeTruthy();
   } finally { storage.mockRestore(); }
+});
+
+it.each([false, true])("keeps both adjacent weekdays and advice headings whole on iOS with enlarged text %s", large => {
+  const styles = readFileSync("src/lib/mobile/ios-layout.css", "utf8");
+  const type = readFileSync("src/lib/mobile/dynamic-type.css", "utf8");
+  const view = render(<div data-hint-platform="ios" data-hint-large-text={large || undefined}>
+    <style>{styles + type}</style>
+    <DailyPullView />
+  </div>);
+  const strip = screen.getByTestId("daily-date-strip");
+  for (const [date, name] of [["2026-09-09", "Wed"], ["2026-09-11", "Fri"]]) {
+    const caption = strip.querySelector(`button[data-date="${date}"] > span`)!;
+    expect(caption.textContent).toBe(name);
+    expect(getComputedStyle(caption).whiteSpace).toBe("nowrap");
+  }
+  const advice = view.container.querySelectorAll(".hint-report-advice p:first-child");
+  expect(Array.from(advice, label => label.textContent)).toEqual(["Suggest", "Avoid"]);
+  for (const heading of advice) expect(getComputedStyle(heading).whiteSpace).toBe("nowrap");
 });
 
 it("keeps the selected date centered when the iPad window changes width without resetting the draft", () => {

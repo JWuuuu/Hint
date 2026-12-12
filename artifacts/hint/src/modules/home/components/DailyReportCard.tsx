@@ -448,7 +448,7 @@ export function DailyReportCard({
             </p>
             <div className="mt-3 hidden grid-cols-2 gap-3 lg:grid">
               <div>
-                <p className="font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
+                <p className="hint-advice-heading font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
                   {t("daily.suggest")}
                 </p>
                 <p className="mt-1 font-serif text-[14px] leading-snug" style={{ color: "var(--hint-text)" }}>
@@ -456,7 +456,7 @@ export function DailyReportCard({
                 </p>
               </div>
               <div>
-                <p className="font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
+                <p className="hint-advice-heading font-sans text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--hint-faint)" }}>
                   {t("daily.avoid")}
                 </p>
                 <p className="mt-1 font-serif text-[14px] leading-snug" style={{ color: "var(--hint-text)" }}>
@@ -511,7 +511,7 @@ export function DailyReportCard({
               borderColor: "var(--hint-border)",
             }}
           >
-            <p className="font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
+            <p className="hint-advice-heading font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
               {t("daily.suggest")}
             </p>
             <p className="mt-1 font-serif text-[13px] leading-snug" style={{ color: "var(--hint-text)" }}>
@@ -525,7 +525,7 @@ export function DailyReportCard({
               borderColor: "var(--hint-border)",
             }}
           >
-            <p className="font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
+            <p className="hint-advice-heading font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: "var(--hint-faint)" }}>
               {t("daily.avoid")}
             </p>
             <p className="mt-1 font-serif text-[13px] leading-snug" style={{ color: "var(--hint-text)" }}>

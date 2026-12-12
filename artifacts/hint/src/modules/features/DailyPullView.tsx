@@ -373,7 +373,7 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary | number }) {
 
       <div className="grid gap-5 min-[390px]:grid-cols-2">
         <div>
-          <p className="font-sans text-[12px] leading-[1.4] uppercase tracking-[0.2em]" style={{ color: GLASS.faint }}>
+          <p className="hint-advice-heading font-sans text-[12px] leading-[1.4] uppercase tracking-[0.2em]" style={{ color: GLASS.faint }}>
             {t("daily.suggest")}
           </p>
           <p className="mt-2 font-serif text-[15px] leading-[1.6]" style={{ color: GLASS.text }}>
@@ -381,7 +381,7 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary | number }) {
           </p>
         </div>
         <div>
-          <p className="font-sans text-[12px] leading-[1.4] uppercase tracking-[0.2em]" style={{ color: GLASS.faint }}>
+          <p className="hint-advice-heading font-sans text-[12px] leading-[1.4] uppercase tracking-[0.2em]" style={{ color: GLASS.faint }}>
             {t("daily.avoid")}
           </p>
           <p className="mt-2 font-serif text-[15px] leading-[1.6]" style={{ color: GLASS.text }}>
