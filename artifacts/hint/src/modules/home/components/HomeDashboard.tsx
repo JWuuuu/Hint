@@ -1,6 +1,7 @@
 import { recordBetaEvent } from "../../../lib/betaReport";
 import { getDeviceSessionFailure, subscribeDeviceSession } from "../../../lib/deviceSession";
 import { DEVICE_CONNECTION_COPY } from "../../../components/app/deviceConnectionCopy";
+import { LastDailyLetter } from "./LastDailyLetter";
 import { NextLetterTime } from "./NextLetterTime";
 import { DailyReceiptButton } from "../../receipt-printer/DailyReceiptButton";
 import { LocalizedText, translateText } from "../../../lib/LocalizedText";
@@ -3166,7 +3167,9 @@ function ReferenceHero({
   const failure = useSyncExternalStore(subscribeDeviceSession, getDeviceSessionFailure, () => null);
   const invite = failure === "invite" || failure === "inviteFull";
   const connection = DEVICE_CONNECTION_COPY[report.language ?? "en"];
-  const unavailable = !receiptReady && !!onRetry;
+  const retryRead = !receiptReady && !!onRetry;
+  const action = revealed ? "View card again" : revealing ? "Opening Today’s Hint"
+    : retryRead || statusMessage ? "Retry" : "Reveal Today’s Hint";
   const keyword = report.card.keyword?.split("·")[0]?.trim() || report.card.cardName;
 
   function handleRevealClick() {
@@ -3188,25 +3191,24 @@ function ReferenceHero({
         </h2>
         {revealed && <p className="hint-home-keyword">{keyword}</p>}
         <p className="hint-home-card-copy font-serif">
-          {revealed ? reading.shortAnswer : translateText("The universe left you a little note.", report.language)}
+          {revealed ? reading.shortAnswer : <LastDailyLetter today={report.date} />}
         </p>
         <div className="hint-home-hero-actions">
           <button
             type="button"
-            disabled={!revealed && !unavailable && (!receiptReady || revealing)}
-            onClick={unavailable ? onRetry : handleRevealClick}
+            disabled={revealing || (!receiptReady && !onRetry)}
+            onClick={retryRead ? onRetry : handleRevealClick}
             aria-busy={!revealed && revealing ? "true" : "false"}
-            data-testid={revealed ? "home-reveal-trigger" : "home-reveal-action"} className="hint-pressable hint-home-reveal"
+            data-testid={revealed ? "home-reveal-trigger" : retryRead ? "home-retry-action" : "home-reveal-action"} className="hint-pressable hint-home-reveal"
           >
-            {unavailable ? (invite ? connection.connect : translateText("Retry", report.language))
-              : translateText(revealed ? "View card again" : revealing ? "Opening Today’s Hint" : receiptReady ? "Reveal Today’s Hint" : "Preparing Today’s Hint", report.language)}
+            {retryRead && invite ? connection.connect : translateText(action, report.language)}
             <ArrowRight size={16} strokeWidth={1.4} aria-hidden />
           </button>
           {revealed && <DailyReceiptButton report={report} compact />}
         </div>
-        {statusMessage && <p className="hint-home-sync-status" role="status">{unavailable && invite ? connection[failure] : statusMessage}</p>}
+        {statusMessage && <p className="hint-home-sync-status" role="status">{retryRead && invite ? connection[failure] : statusMessage}</p>}
         {revealed && <NextLetterTime day={report.date} className="hint-home-sync-status" />}
-        {onRetry && !unavailable && <button type="button" onClick={onRetry} className="hint-pressable inline-flex min-h-11 items-center px-3 underline">
+        {onRetry && !retryRead && <button type="button" onClick={onRetry} className="hint-pressable inline-flex min-h-11 items-center px-3 underline">
           <LocalizedText text="Retry" />
         </button>}
       </motion.div>
@@ -3659,6 +3661,7 @@ function ReferenceHomePage({
   dailyCardRevealing,
   dailyReceiptReady,
   receiptStatusMessage,
+  receiptUnavailable,
   onRetryReceipt,
   dailyRevealOverlayOpen,
   dailyRevealFresh,
@@ -3675,6 +3678,7 @@ function ReferenceHomePage({
   dailyCardRevealing: boolean;
   dailyReceiptReady: boolean;
   receiptStatusMessage?: string;
+  receiptUnavailable: boolean;
   onRetryReceipt?: () => void;
   dailyRevealOverlayOpen: boolean;
   dailyRevealFresh: boolean;
@@ -3696,7 +3700,8 @@ function ReferenceHomePage({
           today={report.date}
           receipt={dailyReceipt}
           ready={dailyReceiptReady}
-          unavailable={!dailyReceiptReady && !!onRetryReceipt}
+          unavailable={receiptUnavailable}
+          onRetry={onRetryReceipt}
           revealing={dailyCardRevealing}
           onReveal={onReveal}
         />
@@ -3712,7 +3717,7 @@ function ReferenceHomePage({
             statusMessage={receiptStatusMessage}
             onRetry={onRetryReceipt}
           />
-          <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} revealed={dailyCardRevealed} unavailable={!dailyReceiptReady && !!onRetryReceipt} />
+          <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} revealed={dailyCardRevealed} unavailable={receiptUnavailable} />
           <ReferenceSpaces cards={roomShortcuts} />
         </div>
       </div>
@@ -3751,6 +3756,7 @@ export function HomeDashboard() {
   const [dailyReceiptReady, setDailyReceiptReady] = useState(false);
   const [dailyReceiptError, setDailyReceiptError] = useState(false);
   const [receiptAttempt, setReceiptAttempt] = useState(0);
+  const retryPending = useRef(false);
   const [dailyRevealError, setDailyRevealError] = useState(false);
   const revealGeneration = useRef(0);
   const revealInFlight = useRef(false);
@@ -3812,6 +3818,8 @@ export function HomeDashboard() {
     setDailyCheckInCredits(null);
     revealInFlight.current = false;
     revealFeedback.current = null;
+    const retryRead = retryPending.current;
+    retryPending.current = false;
     const stop = watchDailyCard(receipt => {
       const receiptAnonId = receipt.anonId || getAnonId();
       const openedToday = Boolean(receipt.openedAt);
@@ -3826,7 +3834,7 @@ export function HomeDashboard() {
       setDailyReceiptError(true);
       // An unavailable refresh must not hide a letter already opened on this phone.
       setDailyReceiptReady(previous => previous || Boolean(cached?.openedAt));
-    });
+    }, retryRead);
     return () => {
       stop();
       revealGeneration.current++;
@@ -3952,6 +3960,8 @@ export function HomeDashboard() {
   }
 
   const profileName = profile?.name ?? birthProfile?.name;
+  const receiptUnavailable = dailyReceiptError && !dailyReceipt?.openedAt;
+  const receiptReady = dailyReceiptReady && dailyReceipt?.dailyKey === currentDay && !receiptUnavailable;
 
   const roomShortcuts: RoomShortcutData[] = [
     {
@@ -3997,16 +4007,18 @@ export function HomeDashboard() {
       dailyReceipt={dailyReceipt}
       dailyCardRevealed={dailyCardRevealed && dailyReceipt?.dailyKey === currentDay}
       dailyCardRevealing={dailyCardRevealing}
-      dailyReceiptReady={dailyReceiptReady && dailyReceipt?.dailyKey === currentDay}
+      dailyReceiptReady={receiptReady}
+      receiptUnavailable={receiptUnavailable}
       receiptStatusMessage={dailyRevealError ? t("home.revealFailed") : dailyReceiptError || dailyReceipt?.displayOnly ? t(dailyReceipt?.openedAt ? "home.savedOffline" : "home.receiptUnavailable") : dailyReceipt?.openedAt && dailyReceipt.syncStatus !== "synced"
         ? t(dailyReceipt.persistence === "memory" ? "quality.cardMemory" : dailyReceipt.syncStatus === "conflict" ? "quality.cardConflict" : "quality.cardPending")
         : undefined}
-      onRetryReceipt={dailyReceiptError ? () => {
+      onRetryReceipt={!receiptReady || dailyReceiptError || dailyReceipt?.displayOnly ? () => {
         const failure = getDeviceSessionFailure();
         if (failure === "invite" || failure === "inviteFull") {
           window.dispatchEvent(new Event("hint:show-invite"));
           return;
         }
+        retryPending.current = !receiptReady && !dailyReceiptError;
         setReceiptAttempt(attempt => attempt + 1);
       } : undefined}
       dailyRevealOverlayOpen={dailyRevealOverlayOpen}

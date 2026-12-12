@@ -1,6 +1,9 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { decorationsCovered } from "../../../lib/decorationCover";
+import { getAnonId } from "../../../lib/identity";
+import { saveLocalDailyReading } from "../../readings/localDailyReadings";
 import { HomeDashboard } from "./HomeDashboard";
 import { translateText } from "../../../lib/LocalizedText";
 import { LANGUAGE_OPTIONS, LanguageProvider } from "../../../lib/i18n";
@@ -17,7 +20,6 @@ vi.mock("../../../lib/feedback", () => ({ triggerFeedback: () => undefined }));
 vi.mock("../../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: true, pageVisible: true }) }));
 vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: async () => async () => undefined }));
 vi.mock("../../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => null }));
-vi.mock("../../readings/localDailyReadings", () => ({ listLocalDailyReadings: () => [], listLocalDailyReadingMemory: () => [], saveLocalDailyReading: () => null, subscribeToLocalDailyReadings: () => () => undefined }));
 function receipt(opened = false, day = state.day) { return { id: "fictional", anonId: "reader", dailyKey: day, assignedCardId: "17-star", source: "server", openedAt: opened ? `${day}T12:00:00Z` : null, syncStatus: "synced" }; }
 function deferred() { let resolve!: (v: ReturnType<typeof receipt>) => void; const promise = new Promise<ReturnType<typeof receipt>>(r => { resolve = r; }); return { promise, resolve }; }
 const theme = () => document.querySelector(".hint-home-theme-title")!.textContent!.trim();
@@ -116,5 +118,88 @@ it("shows the same next letter offline and online until the UTC day changes", as
   state.restore.mockResolvedValue(receipt(false));
   await act(async () => { view.rerender(<LanguageProvider><HomeDashboard /></LanguageProvider>); });
   expect(view.queryByText(/Next letter/)).toBeNull();
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("keeps the original line until this reader has an earlier letter, then replaces it only while sealed", async () => {
+  const other = { id: "daily-2026-11-09", anonId: "another-reader", cardId: "19-sun", createdAt: "2026-11-09T18:00:00Z" };
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([
+    other, { ...other, anonId: getAnonId(), cardId: "not-a-card" },
+  ]));
+  state.restore.mockResolvedValueOnce(receipt()).mockResolvedValue(receipt(true));
+  const view = mount();
+  await view.findByTestId("home-reveal-action");
+  const line = () => view.container.querySelector(".hint-home-card-copy")!.textContent;
+  expect(line()).toBe("The universe left you a little note.");
+  act(() => {
+    saveLocalDailyReading(getDailyPullById("19-sun"), new Date(2026, 10, 7, 12));
+    saveLocalDailyReading(getDailyPullById("17-star"), new Date(2026, 10, 8, 12));
+    saveLocalDailyReading(getDailyPullById("19-sun"), new Date(2026, 10, 10, 12));
+    saveLocalDailyReading(getDailyPullById("19-sun"), new Date(2026, 10, 11, 12));
+  });
+  expect(line()).toBe("Your last letter: The Star, Nov 8");
+  expect(view.container.querySelector(".hint-home-card-copy time")?.getAttribute("datetime")).toBe("2026-11-08");
+  expect(theme()).toBe("");
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(line()).not.toContain("Your last letter");
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it.each(LANGUAGE_OPTIONS)("uses the saved day and the current language for yesterday's card in $code", async ({ code }) => {
+  localStorage.setItem("hint-language", code);
+  const letter = { id: "daily-2025-12-31", anonId: getAnonId(), cardId: "19-sun", createdAt: "2026-01-01T03:00:00Z" };
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([letter]));
+  state.restore.mockResolvedValue(receipt());
+  const view = mount();
+  await view.findByTestId("home-reveal-action");
+  const line = view.container.querySelector(".hint-home-card-copy")!;
+  expect(line.textContent).toContain(getDailyPullById("19-sun", code).cardName);
+  expect(line.querySelector("time")?.getAttribute("datetime")).toBe("2025-12-31");
+  expect(line.textContent).toContain("2025");
+  if (code !== "en") expect(line.textContent).not.toContain("Your last letter");
+  localStorage.setItem(`hint_history_cleared_v1:${getAnonId()}`, "2026-01-01");
+  act(() => { window.dispatchEvent(new Event("storage")); });
+  expect(line.querySelector("time")).toBeNull();
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("retries preparation without opening a card and ignores the superseded read", async () => {
+  const first = deferred();
+  state.restore.mockReturnValueOnce(first.promise).mockResolvedValue(receipt(false));
+  const view = mount();
+  expect(view.getByRole("button", { name: "Preparing · Retry" })).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  await view.findByTestId("home-reveal-action");
+  await act(async () => first.resolve(receipt(true)));
+  expect(state.restore).toHaveBeenCalledTimes(2);
+  expect(view.queryByRole("button", { name: "Retry" })).toBeNull();
+  expect(theme()).toBe("");
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("lets the calendar retry offline and keeps reveal a separate tap", async () => {
+  state.restore.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(receipt());
+  const view = mount();
+  await view.findByRole("button", { name: "Offline · Retry" });
+  fireEvent.click(view.getByRole("button", { name: "Your check-in calendar" }));
+  const calendar = within(view.getByRole("dialog"));
+  expect(decorationsCovered()).toBe(true);
+  fireEvent.click(calendar.getByRole("button", { name: "Offline · Retry" }));
+  await calendar.findByRole("button", { name: "Reveal +1" });
+  fireEvent.click(calendar.getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(decorationsCovered()).toBe(false));
+  expect(state.restore).toHaveBeenCalledTimes(2);
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("always offers refresh with a display-only letter, even before the restore times out", async () => {
+  state.saved = { ...receipt(true), displayOnly: true };
+  state.restore.mockReturnValueOnce(deferred().promise).mockResolvedValue(receipt(true));
+  const view = mount();
+  await view.findByText("Saved on this phone. Reconnect to refresh.");
+  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(view.queryByText(/Saved on this phone/)).toBeNull());
+  expect(theme()).toBe("Hope");
+  expect(state.restore).toHaveBeenCalledTimes(2);
   expect(state.open).not.toHaveBeenCalled();
 });

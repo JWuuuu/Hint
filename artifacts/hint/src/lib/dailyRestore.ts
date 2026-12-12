@@ -26,16 +26,23 @@ export function dailyReadRecovery() {
   };
 }
 
-export function watchDailyCard(onReceipt: (receipt: DailyReceipt) => void, onFailure: () => void) {
+export function watchDailyCard(onReceipt: (receipt: DailyReceipt) => void, onFailure: () => void, retryPending = false) {
+  const owner = getAnonId();
   const recover = dailyReadRecovery();
   let generation = 0;
   const restore = () => {
     const attempt = ++generation;
-    const current = () => attempt === generation;
+    const current = () => attempt === generation && owner === getAnonId();
     void getOrCreateDailyReceipt("daily-card").then(receipt => {
       if (current()) onReceipt(receipt);
     }, error => {
       if (!current()) return;
+      // Retry can join the original in-flight read. If that read times out,
+      // honour the tap once without replaying a reveal or a refused request.
+      if (retryPending && attempt === 1 && isStartupFailure(error) && serviceConsentGranted()) {
+        restore();
+        return;
+      }
       onFailure();
       recover(error, current, restore);
     });

@@ -5,6 +5,8 @@ import {
 } from "../../../components/ui/dialog";
 import { captureIdentityContext, getAnonId, getLocalDateString } from "../../../lib/identity";
 import type { DailyReceipt } from "../../../lib/dailyReceipts";
+import { useCoverDecorations } from "../../../lib/decorationCover";
+import { translateText } from "../../../lib/LocalizedText";
 import { useLanguage, type HintLanguage } from "../../../lib/i18n";
 import {
   getHomeCheckInProgress, recordHomeCheckIn, subscribeToHomeCheckIn,
@@ -99,8 +101,15 @@ function checkInIdentity() {
   };
 }
 
+// Stay covered through the dialog's exit animation. The dock guide is drawn
+// outside the dialog and otherwise lands on the bottom calendar action.
+function CalendarCover() {
+  useCoverDecorations();
+  return null;
+}
+
 export function HomeCheckIn({
-  today, receipt, ready, revealing, onReveal, unavailable = false,
+  today, receipt, ready, revealing, onReveal, onRetry, unavailable = false,
 }: {
   today: string;
   receipt: DailyReceipt | null;
@@ -108,6 +117,7 @@ export function HomeCheckIn({
   unavailable?: boolean;
   revealing: boolean;
   onReveal: () => void | Promise<void>;
+  onRetry?: () => void;
 }) {
   const { language } = useLanguage();
   const copy = COPY[language];
@@ -144,6 +154,10 @@ export function HomeCheckIn({
   const Icon = completed ? CalendarCheck2 : CalendarDays;
   const pending = !ready || revealing;
   const pendingLabel = unavailable ? { en: "Offline", zh: "离线", es: "Sin conexión", ja: "オフライン", ko: "오프라인" }[language] : copy.preparing;
+  const retry = !ready && !revealing ? onRetry : undefined;
+  const actionLabel = retry ? `${pendingLabel} · ${translateText("Retry", language)}`
+    : revealing ? { en: "Opening", zh: "翻牌中", es: "Abriendo", ja: "開いています", ko: "여는 중" }[language]
+    : pendingLabel;
   const caption = `${copy.day(progress.activeDay)} · ${theme}${completed ? ` · +${progress.todayCredits}` : ""}`;
   const revealLabel = `${copy.reveal} +${progress.nextCredits}`;
 
@@ -206,9 +220,9 @@ export function HomeCheckIn({
           <span aria-live="polite" aria-atomic="true">{caption}</span>
         </button>
         <button type="button" className="hint-home-checkin-action"
-          onClick={completed ? openCalendar : reveal} disabled={!completed && pending}
-          aria-label={completed ? copy.title : pending ? pendingLabel : `${copy.description} ${revealLabel}`}>
-          <span>{completed ? copy.calendar : pending ? pendingLabel : revealLabel}</span>
+          onClick={completed ? openCalendar : retry ?? reveal} disabled={!completed && pending && !retry}
+          aria-label={completed ? copy.title : pending ? actionLabel : `${copy.description} ${revealLabel}`}>
+          <span>{completed ? copy.calendar : pending ? actionLabel : revealLabel}</span>
           <ChevronRight size={12} strokeWidth={1.6} aria-hidden="true" />
         </button>
       </div>
@@ -218,6 +232,7 @@ export function HomeCheckIn({
           event.preventDefault();
           if (!revealingFromCalendar.current && returnFocus.current?.isConnected) returnFocus.current.focus();
         }}>
+          <CalendarCover />
           <DialogHeader>
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>{copy.description}</DialogDescription>
@@ -267,8 +282,8 @@ export function HomeCheckIn({
                 <span>{copy.daily} +1{selected.credits > 1 ? ` · ${copy.bonus} +${selected.credits - 1}` : ""}</span>
               </>
             ) : selectedDay === today ? (
-              <button type="button" className="hint-home-checkin-reveal" disabled={pending} onClick={reveal}>
-                {pending ? pendingLabel : revealLabel}<ChevronRight size={14} aria-hidden="true" />
+              <button type="button" className="hint-home-checkin-reveal" disabled={pending && !retry} onClick={retry ?? reveal}>
+                {pending ? actionLabel : revealLabel}<ChevronRight size={14} aria-hidden="true" />
               </button>
             ) : <span>{selectedDay > today ? copy.future : copy.missed}</span>}
           </div>

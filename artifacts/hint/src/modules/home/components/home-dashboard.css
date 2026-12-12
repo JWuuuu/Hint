@@ -10,7 +10,7 @@
 .hint-home-page::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .hint-home-content {
-  --hint-home-body: var(--hint-copy-body);
+  --hint-home-body: #5d5660;
   --hint-home-muted: var(--hint-copy-muted);
   --hint-home-faint: var(--hint-copy-muted);
   --hint-home-accent: var(--hint-copy-accent);
@@ -19,7 +19,6 @@
   --hint-home-chip-text: var(--hint-copy-accent);
   --hint-home-cta-text: var(--hint-action-ink);
   --hint-home-cta-bg: var(--hint-action-fill);
-  color: var(--hint-copy-ink);
   max-width: 430px;
   padding: calc(10px + var(--hint-safe-top)) 23px 0;
 }
@@ -56,7 +55,7 @@
   line-height: 1.4;
   letter-spacing: .17em;
   text-transform: uppercase;
-  color: var(--hint-copy-muted);
+  color: #68616e;
 }
 .hint-home-sections { display: grid; gap: var(--hint-home-section-gap); }
 /* Let the parent own section spacing so individual panels cannot double it. */
@@ -70,6 +69,8 @@
 .hint-home-hero {
   --hint-home-card-inset: 22px;
   --hint-home-revealed-card-width: 106px;
+  --hint-home-revealed-card-height: 183px;
+  --hint-home-revealed-card-top: 13px;
   --hint-home-revealed-card-right: calc(16px + var(--hint-home-card-inset));
   --hint-home-revealed-card-gap: 12px;
   position: relative;
@@ -95,9 +96,16 @@
 .hint-home-tarot-label { color: var(--hint-copy-accent); margin-bottom: 9px; }
 .hint-home-card-title { font-size: 34px; font-weight: 500; line-height: 1.02; letter-spacing: -.025em; }
 .hint-home-hero[data-revealed="true"] .hint-home-card-title { font-size: 33px; }
-.hint-home-card-title em { color: var(--hint-copy-accent); font-weight: 400; }
+.hint-home-card-title em { color: #9574a9; font-weight: 400; }
 .hint-home-keyword { margin-top: 8px; font-size: 9px; letter-spacing: .17em; color: var(--hint-copy-accent); text-transform: uppercase; }
-.hint-home-card-copy { margin-top: 15px; max-width: 195px; font-size: 16px; line-height: 1.25; color: var(--hint-copy-body); }
+.hint-home-card-copy { margin-top: 15px; max-width: 195px; font-size: 16px; line-height: 1.25; color: #554d5d; }
+html:not([data-hint-large-text], [data-hint-ipad]) .hint-home-card-copy:has(time) {
+  max-width: min(195px, calc(100% - 24px));
+  text-wrap: balance;
+}
+html:not([data-hint-large-text], [data-hint-ipad]) .hint-home-card-copy time {
+  white-space: nowrap;
+}
 .hint-home-hero[data-revealed="true"] .hint-home-card-copy {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -106,6 +114,23 @@
   font-size: 15px;
   line-height: 1.3;
   margin-top: 10px;
+}
+/* Let enlarged text flow beside the opened card, then use the full line
+   below it. The later card button stays in front of the text for taps. */
+html[data-hint-large-text]:not([data-hint-ipad]) .hint-home-hero[data-revealed="true"] .hint-home-hero-copy {
+  width: 100%;
+  max-width: none;
+  z-index: auto;
+}
+html[data-hint-large-text]:not([data-hint-ipad]) .hint-home-hero[data-revealed="true"] .hint-home-hero-copy::before {
+  content: "";
+  float: right;
+  width: calc(var(--hint-home-revealed-card-width) + var(--hint-home-revealed-card-right) + var(--hint-home-revealed-card-gap));
+  height: calc(var(--hint-home-revealed-card-top) + var(--hint-home-revealed-card-height) + 8px);
+}
+html[data-hint-large-text]:not([data-hint-ipad]) .hint-home-hero[data-revealed="true"] .hint-home-card-copy {
+  display: block;
+  max-width: none;
 }
 .hint-home-reveal {
   display: inline-flex;
@@ -133,9 +158,9 @@
 }
 .hint-home-revealed-card {
   right: var(--hint-home-revealed-card-right);
-  top: 13px;
+  top: var(--hint-home-revealed-card-top);
   width: var(--hint-home-revealed-card-width);
-  height: 183px;
+  height: var(--hint-home-revealed-card-height);
   padding: 0;
   border: 0;
   border-radius: 15px;
@@ -157,9 +182,10 @@
 .hint-home-energy-summary { display: grid; grid-template-columns: 36% minmax(0, 1fr); gap: var(--hint-home-section-gap); }
 .hint-home-energy-value { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: 7px; }
 .hint-home-energy-value > .font-serif { font-size: 60px; line-height: 1; font-variant-numeric: proportional-nums lining-nums; font-weight: 400; }
-.hint-home-energy-total { margin-left: 4px; color: var(--hint-copy-muted); font-size: 14px; }
+.hint-home-energy-total { margin-left: 4px; color: #655c6e; font-size: 14px; }
+.hint-home-energy[data-sealed] .hint-home-energy-total { color: var(--hint-copy-muted); }
 .hint-home-theme-title { margin-top: 8px; font-size: 30px; font-weight: 500; line-height: 1; }
-.hint-home-theme-copy { margin-top: 7px; color: var(--hint-copy-body); font-size: 15px; line-height: 1.25; }
+.hint-home-theme-copy { margin-top: 7px; color: #605666; font-size: 15px; line-height: 1.25; }
 .hint-home-scores {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 3em), 1fr));
@@ -172,7 +198,7 @@
   background: none;
 }
 .hint-home-score { min-width: 0; text-align: center; }
-.hint-home-score-label { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--hint-copy-muted); }
+.hint-home-score-label { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #514b56; }
 .hint-home-score-label svg { flex-shrink: 0; }
 .hint-home-score-number { display: block; margin-top: 3px; font-size: 22px; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
 .hint-home-details-link {
@@ -184,16 +210,16 @@
   min-height: 44px;
   margin-top: 3px;
   padding-block: 10px;
-  color: var(--hint-copy-body);
+  color: #6f6376;
   font-size: 16px;
   line-height: 1.25;
   background: none;
 }
 .hint-home-details-link > svg { flex-shrink: 0; }
 .hint-home-details-link:disabled { cursor: default; }
-.hint-home-detail-content { padding: 0; margin-top: var(--hint-home-section-gap); color: var(--hint-copy-muted); }
+.hint-home-detail-content { padding: 0; margin-top: var(--hint-home-section-gap); color: #64596b; }
 .hint-home-evidence-signals { display: grid; gap: 1px; margin-top: 5px; }
-.hint-home-evidence-signal { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 2px 0; color: var(--hint-copy-body); font-family: var(--app-font-serif); font-size: 14px; line-height: 1.25; text-align: left; background: none; }
+.hint-home-evidence-signal { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 2px 0; color: #6f6475; font-family: var(--app-font-serif); font-size: 14px; line-height: 1.25; text-align: left; background: none; }
 .hint-home-evidence-signal[data-selected="true"] { color: var(--hint-copy-accent); }
 .hint-home-signal-symbol { flex: 0 0 20px; text-align: center; font-size: 21px; line-height: 1; color: var(--hint-copy-accent); }
 
@@ -214,6 +240,13 @@
 }
 .hint-home-space-icon { display: grid; place-items: center; flex: 0 0 35px; width: 35px; height: 35px; border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
 .hint-home-space-copy { min-width: 0; }
+/* These two links share a row with fixed icons. Scale their captions like
+   dock labels so words stay intact without changing the grid. */
+html[data-hint-large-text]:not([data-hint-ipad]) .hint-home-space-copy {
+  --hint-control-type: max(16px, var(--hint-caption-type));
+  --hint-body-type: var(--hint-compact-type);
+  text-wrap: balance;
+}
 .hint-home-space-title { display: block; font-size: 16px; line-height: 1.1; font-weight: 500; overflow-wrap: break-word; hyphens: auto; }
 .hint-home-space-description { display: block; margin-top: 4px; color: var(--hint-copy-muted); font-size: 10px; line-height: 1.25; }
 .hint-home-space-chevron { flex-shrink: 0; margin-left: auto; transform: rotate(-90deg); color: #8b7e94; }
@@ -235,6 +268,7 @@
   .hint-home-hero {
     --hint-home-card-inset: 14px;
     --hint-home-revealed-card-width: 88px;
+    --hint-home-revealed-card-height: 158px;
     --hint-home-revealed-card-right: calc(6px + var(--hint-home-card-inset));
   }
   .hint-home-content { padding-left: 18px; padding-right: 18px; }
@@ -243,7 +277,6 @@
   .hint-home-hero-copy { width: 57%; }
   .hint-home-hero[data-revealed="true"] .hint-home-hero-copy { padding-left: 4px; }
   .hint-home-hero-art > button { right: 6px !important; width: 88px !important; height: 168px !important; }
-  .hint-home-revealed-card { height: 158px; }
   .hint-home-card-copy { font-size: 14px; }
   .hint-home-reveal { padding: 8px 10px; font-size: 11px; gap: 5px; }
   .hint-home-eyebrow { font-size: 9px; letter-spacing: .13em; }
@@ -283,7 +316,21 @@
 [data-hint-theme="dark"] .hint-home-hero-art > .hint-home-atmosphere {
   opacity: 0;
 }
-[data-hint-theme="dark"] .hint-home-space-chevron { color: var(--hint-copy-muted); }
+[data-hint-theme="dark"] .hint-home-content {
+  --hint-home-body: var(--hint-copy-body);
+  --hint-home-score: #cbbfe6;
+  --hint-home-chip-text: var(--hint-night-pearl);
+  --hint-home-cta-text: var(--hint-special-action-text);
+  --hint-home-cta-bg: var(--hint-special-action-bg);
+}
+[data-hint-theme="dark"] .hint-home-page :is(.hint-home-eyebrow, .hint-home-energy-total, .hint-home-score-label) { color: var(--hint-copy-muted); }
+[data-hint-theme="dark"] .hint-home-page .hint-home-tarot-label { color: var(--hint-copy-accent); }
+[data-hint-theme="dark"] .hint-home-card-title em { color: var(--hint-night-lavender); }
+[data-hint-theme="dark"] .hint-home-page :is(.hint-home-card-copy, .hint-home-theme-copy, .hint-home-details-link) { color: var(--hint-night-body); }
+[data-hint-theme="dark"] .hint-home-page :is(.hint-home-detail-content, .hint-home-space-chevron) { color: var(--hint-muted); }
+[data-hint-theme="dark"] .hint-home-energy-details > p { color: var(--hint-text); }
+[data-hint-theme="dark"] .hint-home-evidence-signal { color: var(--hint-copy-body); }
+[data-hint-theme="dark"] .hint-home-evidence-signal[data-selected="true"] { color: var(--hint-copy-accent); }
 [data-hint-theme="dark"] .hint-home-hero[data-revealed="true"]::before {
   background: radial-gradient(ellipse, rgba(134, 122, 190, .16), transparent 70%);
 }
@@ -293,7 +340,7 @@
 }
 /* Mirrors the paper theme's soft lilac pill rather than the global prism action. */
 [data-hint-theme="dark"] .hint-home-reveal {
-  color: var(--hint-copy-ink);
+  color: #ebe4f6;
   background: linear-gradient(135deg, rgba(188, 178, 226, .22), rgba(134, 122, 190, .14));
   box-shadow: inset 0 0 0 1px rgba(205, 196, 236, .2), inset 0 1px 0 rgba(255, 255, 255, .1);
 }
