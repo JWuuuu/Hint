@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 import { useState, type ReactNode } from "react";
+import { Link } from "wouter";
+import { LanguageProvider } from "../../lib/i18n";
+import { guideNotes, nextGuideNote } from "./guideNotes";
+import { NOTE_MS, TAP_GAP_MS } from "./useGuideTaps";
 import { navigate } from "wouter/use-browser-location";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -668,7 +672,7 @@ it("yawns once after a quiet minute on a calm screen, and a touch starts the min
   act(() => { vi.advanceTimersByTime(IDLE_YAWN_MS - 5000); });
   expect(state.player.playGesture).not.toHaveBeenCalled();
   act(() => { vi.advanceTimersByTime(6000); });
-  expect(state.player.playGesture).toHaveBeenCalledExactlyOnceWith("sleepy");
+  expect(state.player.playGesture).toHaveBeenCalledExactlyOnceWith("sleepy", { doze: true });
   act(() => { vi.advanceTimersByTime(IDLE_YAWN_MS * 3); });
   expect(state.player.playGesture).toHaveBeenCalledTimes(1);
 });
@@ -756,4 +760,116 @@ it("cancels a long press when the guide stops accepting touches", async () => {
   view.rerender(<HintGuideProvider enabled><HintGuideSlot context={idle} interactive={false} /></HintGuideProvider>);
   vi.advanceTimersByTime(PET_HOLD_MS + 1);
   expect(state.player.playGesture).not.toHaveBeenCalled();
+});
+
+it("has twelve distinct letters in each language and skips the previous letter even with a constant draw", () => {
+  expect(guideNotes).toHaveLength(12);
+  for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
+    expect(new Set(guideNotes.map(note => note[language].trim()).filter(Boolean)).size).toBe(12);
+  }
+  localStorage.setItem("hint_last_guide_note", "0");
+  const random = vi.spyOn(Math, "random").mockReturnValue(0);
+  let previous = nextGuideNote();
+  expect(previous).toBe(guideNotes[1]);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Storage full"); });
+  for (const value of [0, .5, .999999]) {
+    random.mockReturnValue(value);
+    for (let i = 0; i < 12; i++) {
+      const note = nextGuideNote();
+      expect(guideNotes).toContain(note);
+      expect(note).not.toBe(previous);
+      previous = note;
+    }
+  }
+  localStorage.clear();
+});
+
+function TapScene({ dock = false }: { dock?: boolean }) {
+  return <LanguageProvider><HintGuideProvider enabled>
+    {dock ? <Link href="/app/ask"><HintGuideSlot interactive={false} className="hint-dock-slot" context={idle} />Ask</Link>
+      : <HintGuideSlot context={idle} />}
+  </HintGuideProvider></LanguageProvider>;
+}
+
+it.each(["en", "zh", "es", "ja", "ko"] as const)("shows a short %s letter only after five quick taps, even with reduced motion", async language => {
+  localStorage.setItem("hint-language", language);
+  state.policy = { reduced: true, pageVisible: true };
+  const view = render(<TapScene />);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  const button = view.getByRole("button", { name: "Hint" });
+  const status = view.getByRole("status");
+  const tick = vacancyClock();
+  const tap = () => { fireEvent.pointerDown(button);fireEvent.pointerUp(button);fireEvent.click(button); };
+  fireEvent.pointerDown(document.body);
+  await tick(60_000);
+  expect(view.getByText("z").hidden).toBe(false);
+  tap();
+  expect(view.getByText("z").hidden).toBe(true);
+  await tick(TAP_GAP_MS + 1);
+  for (let i = 0; i < 4; i++) { tap();await tick(140); }
+  expect(status.textContent).toBe("");
+  tap();
+  const first = status.textContent;
+  expect(guideNotes.map(note => note[language])).toContain(first);
+  for (let i = 0; i < 5; i++) { await tick(120);tap(); }
+  expect(status.textContent).not.toBe(first);
+  expect(guideNotes.map(note => note[language])).toContain(status.textContent);
+  await tick(NOTE_MS - 1);
+  expect(status.textContent).toBeTruthy();
+  await tick(1);
+  expect(status.textContent).toBe("");
+  expect(state.player.react).not.toHaveBeenCalled();
+  expect(state.player.playGesture).not.toHaveBeenCalled();
+  localStorage.clear();
+});
+
+it("forgets an interrupted run and drops a letter when covered", async () => {
+  const view = render(<TapScene />);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  const button = view.getByRole("button", { name: "Hint" });
+  const tick = vacancyClock();
+  for (let i = 0; i < 4; i++) fireEvent.click(button);
+  fireEvent.pointerDown(document.body);
+  fireEvent.click(button);
+  expect(view.getByRole("status").textContent).toBe("");
+  fireEvent.pointerDown(button);
+  await tick(PET_HOLD_MS);
+  fireEvent.pointerUp(button);
+  fireEvent.click(button);
+  for (let i = 0; i < 4; i++) fireEvent.click(button);
+  expect(view.getByRole("status").textContent).toBe("");
+  fireEvent.click(button);
+  expect(view.getByRole("status").textContent).toBeTruthy();
+  expect(state.player.playGesture).toHaveBeenCalledExactlyOnceWith("shy");
+  state.policy = { reduced: false, pageVisible: false };
+  view.rerender(<TapScene />);
+  expect(view.queryByRole("status")).toBeNull();
+  state.policy = { reduced: false, pageVisible: true };
+  view.rerender(<TapScene />);
+  expect(view.getByRole("status").textContent).toBe("");
+});
+
+it("keeps the dock as one Ask link and cancels a pending visit on a burst or a different touch", async () => {
+  const view = render(<TapScene dock />);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  const tick = vacancyClock();
+  const ask = view.getByRole("link", { name: "Ask" });
+  const art = ask.querySelector(".hint-dock-slot")!;
+  expect(ask.querySelector("button")).toBeNull();
+  fireEvent.click(art);
+  fireEvent.pointerDown(document.body);
+  await tick(TAP_GAP_MS);
+  expect(window.location.pathname).toBe("/");
+  for (let i = 0; i < 5; i++) { fireEvent.click(art);await tick(110); }
+  await tick(TAP_GAP_MS);
+  expect(window.location.pathname).toBe("/");
+  expect(view.getByRole("status").textContent).toBeTruthy();
+  fireEvent.click(art);
+  await tick(TAP_GAP_MS - 1);
+  expect(window.location.pathname).toBe("/");
+  await tick(1);
+  expect(window.location.pathname).toBe("/app/ask");
+  await act(async () => navigate("/"));
+  fireEvent.click(ask);
+  expect(window.location.pathname).toBe("/app/ask");
 });

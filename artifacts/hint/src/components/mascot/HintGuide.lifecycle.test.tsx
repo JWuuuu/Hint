@@ -137,3 +137,37 @@ it('explains beta access on a new device without offering an empty profile list'
   expect(skip).toHaveBeenCalledOnce();
   expect(begin).not.toHaveBeenCalled();
 });
+
+it('holds one closed-eye doze without frames until a touch anywhere wakes her once', async () => {
+  const view = render(<Scene />);
+  const layer = await view.findByTestId('hint-guide-layer');
+  await waitFor(() => expect(layer.dataset.gesture).toBeDefined());
+  advance(5000);
+  const z = view.getByText('z');
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    fireEvent.pointerDown(document.body);
+    act(() => vi.advanceTimersByTime(59_999));
+    expect(layer.dataset.gesture).toBe('idle');
+    expect(z.hidden).toBe(true);
+    act(() => vi.advanceTimersByTime(1));
+    expect(layer.dataset.gesture).toBe('sleepy');
+    advance(4000);
+    expect(z.hidden).toBe(false);
+    expect(raf.size).toBe(0);
+    act(() => vi.advanceTimersByTime(180_000));
+    expect(raf.size).toBe(0);
+    fireEvent.pointerDown(document.body);
+    expect(z.hidden).toBe(true);
+    expect(layer.dataset.gesture).toBe('stretch');
+    advance(800);
+    fireEvent.pointerDown(document.body);
+    advance(600);
+    expect(layer.dataset.gesture).toBe('idle');
+    expect(layer.dataset.reaction).toBe('none');
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -1,6 +1,6 @@
 // One admission decision for ordinary scene feedback. There is deliberately no queue.
 const priority = id => id === 'reassure' ? 4 : id === 'present-card' ? 3
-  : ['welcome', 'welcome-back'].includes(id) ? 1 : 2;
+  : id === 'sleepy' ? 0 : ['welcome', 'welcome-back', 'stretch'].includes(id) ? 1 : 2;
 const group = id => ['acknowledge', 'nod', 'celebration'].includes(id) ? 'acknowledge'
   : ['welcome', 'welcome-back'].includes(id) ? 'arrival' : id;
 const cooldown = { reassure: 8000, acknowledge: 6000, arrival: 20000 };

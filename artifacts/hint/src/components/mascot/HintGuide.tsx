@@ -5,6 +5,7 @@ import { useDecorationsCovered } from "../../lib/decorationCover";
 import { triggerFeedback } from "../../lib/feedback";
 import type { GestureId, HintSceneContext, HintSceneFrame, HintScenePlayer } from "../../../mascot-library/versions/v3.2/src/index";
 import { renderer, textures } from "./guideRenderer";
+import { useGuideTaps } from "./useGuideTaps";
 import "./hint-guide.css";
 
 type Delivery = { key: string; cardBack: string; target: RefObject<HTMLDivElement | null>; done: boolean };
@@ -14,7 +15,7 @@ type GuideContext = {
   mount: (key: symbol, slot: Omit<Slot, "order">) => void;
   update: (key: symbol, context: HintSceneContext, delivery?: Delivery) => void;
   unmount: (key: symbol) => void;
-  react: () => void;
+  tap: (key: symbol, link?: HTMLAnchorElement) => void;
   pet: () => void;
   playGesture: (id: GestureId) => void;
   subscribe: (listener: (frame: HintSceneFrame) => void) => () => void;
@@ -29,7 +30,7 @@ const clips = (overflow: string) => Boolean(overflow) && overflow !== "visible";
 const VACANCY_HOLD = 1200, NAVIGATION_WINDOW = 1000;
 /** A finger held on Hint this long pets her instead of tapping her. */
 export const PET_HOLD_MS = 450;
-/** With nothing touched for this long on a calm screen, she yawns once. */
+/** With nothing touched for this long on a calm screen, she yawns and settles down. */
 export const IDLE_YAWN_MS = 60_000;
 /** After a page change she waits this long to see whether she teleports before she nods. */
 const NOD_AFTER_MS = 140, NOD_WINDOW_MS = 1500;
@@ -81,6 +82,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   const order = useRef(0), selected = useRef<symbol | null>(null), lastContext = useRef("");
   const overlay = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const actor = useRef<HTMLDivElement>(null), fallback = useRef<HTMLImageElement>(null), shadow = useRef<HTMLSpanElement>(null);
+  const sleepMark = useRef<HTMLSpanElement>(null);
   const origin = useRef<SVGSVGElement>(null), portal = useRef<HTMLSpanElement>(null);
   const listeners = useRef(new Set<(frame: HintSceneFrame) => void>());
   const player = useRef<HintScenePlayer | null>(null);
@@ -88,6 +90,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   const syncQueued = useRef(false);
   const [requested, setRequested] = useState(false);
   const [location] = useLocation();
+  const { tap, reset: resetTaps, note } = useGuideTaps(location, enabled && policy.pageVisible);
   const navigatedAt = useRef(Number.NEGATIVE_INFINITY), visited = useRef(location);
   // A page change she stays in place for earns one small nod toward the tab that was tapped.
   const nodDue = useRef(0), lastTap = useRef({ x: 0, at: Number.NEGATIVE_INFINITY });
@@ -117,35 +120,56 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   // React replaces a large slot with its compact counterpart within one commit.
   // Measure the final registration set rather than briefly departing the room.
   const unmount = useCallback((key: symbol) => { slots.current.delete(key);scheduleSync(); }, [scheduleSync]);
-  const react = useCallback(() => {
-    if (currentPolicy.current.pageVisible && !currentPolicy.current.reduced) player.current?.react();
-  }, []);
+  const tapGuide = useCallback((key: symbol, link?: HTMLAnchorElement) => {
+    const slot = slots.current.get(key);
+    if (!currentPolicy.current.pageVisible || selected.current !== key || !slot || slot.delivery && !slot.delivery.done) return;
+    tap(slot.node, slot.priority, link);
+    if (!currentPolicy.current.reduced) player.current?.react();
+  }, [tap]);
   const pet = useCallback(() => {
+    resetTaps();
     if (!currentPolicy.current.pageVisible || currentPolicy.current.reduced) return;
     if (player.current?.playGesture("shy")) triggerFeedback("soft");
-  }, []);
+  }, [resetTaps]);
   const playGesture = useCallback((id: GestureId) => {
     if (currentPolicy.current.pageVisible && !currentPolicy.current.reduced) player.current?.playGesture(id);
   }, []);
   const subscribe = useCallback((listener: (frame: HintSceneFrame) => void) => {
     listeners.current.add(listener);return () => { listeners.current.delete(listener); };
   }, []);
-  const value = useMemo(() => ({ enabled, mount, update, unmount, react, pet, playGesture, subscribe }), [enabled, mount, update, unmount, react, pet, playGesture, subscribe]);
-  // Left alone for a minute on a calm screen, she yawns once. Any touch or key starts the minute again.
+  const value = useMemo(() => ({ enabled, mount, update, unmount, tap: tapGuide, pet, playGesture, subscribe }), [enabled, mount, update, unmount, tapGuide, pet, playGesture, subscribe]);
+
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !policy.pageVisible) return;
     let timer = 0;
-    const calm = () => {
-      try {
-        const context = JSON.parse(lastContext.current || "null") as Partial<HintSceneContext> | null;
-        return Boolean(context && context.phase === "idle" && context.room !== "away" && !context.typing && !context.keyboardOpen && !context.audioPlaying);
-      } catch { return false; }
+    const doze = () => {
+      const slot = selected.current && slots.current.get(selected.current);
+      if (!slot || !player.current || slot.delivery && !slot.delivery.done) return;
+      const context = slot.context;
+      if (context.phase !== "idle" || context.room === "away" || context.typing || context.keyboardOpen || context.audioPlaying || context.revealing) return;
+      if (currentPolicy.current.reduced) {
+        if (sleepMark.current) sleepMark.current.hidden = false;
+      } else player.current.playGesture("sleepy", { doze: true });
     };
-    const arm = () => { window.clearTimeout(timer);timer = window.setTimeout(() => { if (calm()) playGesture("sleepy"); }, IDLE_YAWN_MS); };
+    const arm = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(doze, IDLE_YAWN_MS);
+    };
+    const wake = () => {
+      if (sleepMark.current) sleepMark.current.hidden = true;
+      if (overlay.current?.dataset.gesture === "sleepy") playGesture("stretch");
+      arm();
+    };
     arm();
-    window.addEventListener("pointerdown", arm, true);window.addEventListener("keydown", arm, true);
-    return () => { window.clearTimeout(timer);window.removeEventListener("pointerdown", arm, true);window.removeEventListener("keydown", arm, true); };
-  }, [enabled, playGesture, location]);
+    window.addEventListener("pointerdown", wake, true);
+    window.addEventListener("keydown", wake, true);
+    return () => {
+      window.clearTimeout(timer);
+      if (sleepMark.current) sleepMark.current.hidden = true;
+      window.removeEventListener("pointerdown", wake, true);
+      window.removeEventListener("keydown", wake, true);
+    };
+  }, [enabled, playGesture, location, policy.reduced, policy.pageVisible]);
 
   useEffect(() => {
     if (!enabled || !requested || !canvas.current || !overlay.current) return;
@@ -179,6 +203,8 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
         .sort((a, b) => b[1].priority - a[1].priority || b[1].order - a[1].order)[0];
       if (!player.current) return;
       if (!entry) {
+        resetTaps();
+        if (sleepMark.current) sleepMark.current.hidden = true;
         player.current.cancelGestures();
         const now = performance.now();
         if (!vacantSince) vacantSince = now;
@@ -235,6 +261,8 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
         : area.bottom <= area.top || area.right <= area.left ? "inset(50%)"
         : `inset(${px(area.top - screen.top)} ${px(screen.right - area.right)} ${px(screen.bottom - area.bottom)} ${px(area.left - screen.left)})`, area.mask);
       const visible = delivering || bounds.width > 0 && bounds.height > 0 && bounds.bottom > area.top && bounds.top < area.bottom && bounds.right > area.left && bounds.left < area.right;
+      if (changed || !visible || delivering) resetTaps();
+      if (sleepMark.current && (changed || contextChanged || !visible || delivering)) sleepMark.current.hidden = true;
       slotVisible = visible;
       stage.style.zIndex = String(Math.max(20, slot.priority));
       player.current.setMotionPolicy({ reduced: currentPolicy.current.reduced, visible: currentPolicy.current.pageVisible && visible });
@@ -366,6 +394,8 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
           stage.dataset.introduction = intro?.phase ?? "none";
           stage.dataset.reaction = frame.state.reaction ?? "none";
           stage.dataset.gesture = frame.state.gesture ?? frame.gesture;
+          const hideMark = !frame.state.dozing;
+          if (sleepMark.current && !currentPolicy.current.reduced && sleepMark.current.hidden !== hideMark) sleepMark.current.hidden = hideMark;
           stage.dataset.letter = frame.letter;
           stage.dataset.delivery = frame.delivery?.phase ?? "none";
           stage.dataset.transitioning = String(frame.state.transitioning);
@@ -385,7 +415,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       window.visualViewport?.removeEventListener("resize", follow);window.visualViewport?.removeEventListener("scroll", follow);
       player.current?.destroy();player.current = null;selected.current = null;lastContext.current = "";
     };
-  }, [enabled, requested]);
+  }, [enabled, requested, resetTaps]);
   useEffect(() => { synchronize.current(); }, [policy.reduced, policy.pageVisible]);
   useEffect(() => { if (import.meta.env.DEV && review?.speed) player.current?.setSpeed(review.speed); }, [review?.speed]);
   useEffect(() => {
@@ -407,8 +437,11 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       <rect x="42" y="34" width="64" height="152" rx="18" fill="url(#hint-guide-gold)" /><rect x="120" y="34" width="64" height="152" rx="18" fill="url(#hint-guide-gold)" />
       <path d="M110 77 Q116 104 143 110 Q116 116 110 143 Q104 116 77 110 Q104 104 110 77" fill="#fff5d9" />
     </svg>
-    <div ref={actor} className="hint-guide-actor"><img ref={fallback} alt="" hidden /></div>
-  </div>}</Context.Provider></PlaybackContext.Provider>;
+    <div ref={actor} className="hint-guide-actor">
+      <img ref={fallback} alt="" hidden />
+      <span ref={sleepMark} hidden className="hint-guide-z">z</span>
+    </div>
+  </div>}{enabled && requested && policy.pageVisible && note}</Context.Provider></PlaybackContext.Provider>;
 }
 
 export function HintGuideSlot({ context, delivery, priority = 50, className = "", fallback, interactive = true }: {
@@ -432,14 +465,22 @@ export function HintGuideSlot({ context, delivery, priority = 50, className = ""
   }, [guide?.enabled, interactive, context.room]);
   if (!guide?.enabled) return <>{fallback}</>;
   const release = () => window.clearTimeout(press.current.timer);
-  return <div ref={node} className={`hint-guide-slot ${className}`} data-hint-guide-slot>
+  return <div ref={node} className={`hint-guide-slot ${className}`} data-hint-guide-slot
+    onClick={interactive ? undefined : event => {
+      // The dock is one accessible link. Only taps directly on her artwork
+      // take this path, without nesting a second control in the link.
+      const link = event.currentTarget.closest("a");
+      if (!link || !event.currentTarget.dataset.guideSelected || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      guide.tap(key.current, link);
+    }}>
     {interactive && <button type="button" aria-label="Hint" className="hint-guide-hit"
       onPointerDown={() => {
         release();press.current.petted = false;
         press.current.timer = window.setTimeout(() => { press.current.petted = true;guide.pet(); }, PET_HOLD_MS);
       }}
       onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={event => event.preventDefault()}
-      onClick={() => { if (press.current.petted) { press.current.petted = false;return; } guide.react(); }} />}
+      onClick={() => { if (press.current.petted) { press.current.petted = false;return; } guide.tap(key.current); }} />}
   </div>;
 }
 

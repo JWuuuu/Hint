@@ -1,5 +1,5 @@
 export type ActivityId = 'idle' | 'listening' | 'thinking' | 'reading' | 'speaking' | 'waiting' | 'sitting' | 'typing';
-export type GestureId = ActivityId | 'welcome' | 'welcome-back' | 'acknowledge' | 'reassure' | 'present-card' | 'offer-letter' | 'wink-left' | 'wink-right' | 'nod' | 'shake-head' | 'celebration' | 'curious' | 'surprised' | 'shy' | 'comfort' | 'disappointed' | 'frustrated' | 'sleepy';
+export type GestureId = ActivityId | 'welcome' | 'welcome-back' | 'acknowledge' | 'reassure' | 'present-card' | 'offer-letter' | 'wink-left' | 'wink-right' | 'nod' | 'shake-head' | 'celebration' | 'curious' | 'surprised' | 'shy' | 'comfort' | 'disappointed' | 'frustrated' | 'sleepy' | 'stretch';
 export type MotionId = GestureId | 'deliver-letter';
 export type LetterState = 'held' | 'offered' | 'delivered';
 export type ActivityPhase = 'entering' | 'holding' | 'exiting' | 'gesture' | 'offered' | 'settled';
@@ -82,6 +82,7 @@ export interface HintSceneState {
   phase: 'gesture' | 'entering' | 'arriving' | 'holding' | 'introduction' | 'delivery';
   letter: LetterState;
   placement: 'welcome' | 'avatar' | 'voice' | 'away';
+  dozing: boolean;
   gesture: GestureId | null;
   reaction: 'wink-left' | 'wink-right' | null;
   paused: boolean;
@@ -118,7 +119,7 @@ export interface HintScenePlayer {
   react(): boolean;
   /** One small nod with a glance to the left (-1) or right (1). False when she is busy. */
   acknowledge(direction?: number): boolean;
-  playGesture(id: GestureId, options?: {interrupt?: boolean}): boolean;
+  playGesture(id: GestureId, options?: {interrupt?: boolean; doze?: boolean}): boolean;
   cancelGestures(): void;
   pause(): void;
   resume(): void;
