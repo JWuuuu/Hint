@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { HINT_SYSTEM_PROMPT, buildSpreadHistoryBlock } from "./tarotPrompt.js";
 import { zodResponseFormat } from "openai/helpers/zod";
+import { requestTimeout } from "../../../lib/requestPolicy.js";
 import type { DrawnCard } from "../logic/drawCards.js";
 import { getOpenAIClient, openaiModel } from "../../../lib/openaiConfig.js";
 
@@ -429,7 +430,7 @@ export async function generateStructuredTarotReading(params: {
 Detailed-reading quality contract: Add new reasoning, not more adjectives. Each card explanation must connect its exact position to a concrete implication for the user's question and add an observable sign, tradeoff, or small experiment. Use conditional examples when context is missing; never invent personal facts. Explain what supports the original answer and what could complicate it. When advice is requested, name an action small enough to try and what to observe afterward; otherwise state an interpretive limit. For a single card, explore that card's helpful side and its limitation; do not invent relationships to cards that were not drawn. Avoid filler such as "trust the process", "embrace the journey", "unguarded heart", or repeated invitations to be open. Preserve warmth while making every sentence informative.` : "") + `\n\n${readingLanguageInstruction(params.question)}` },
       { role: "user", content: buildStructuredPrompt(params) },
     ],
-  }, { signal: params.signal, timeout: 12_500 });
+  }, { signal: params.signal, timeout: requestTimeout.tarotReading });
 
   const choice = response.choices[0];
   if (!choice || choice.finish_reason !== "stop" || choice.message.refusal) {

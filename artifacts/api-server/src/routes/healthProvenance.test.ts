@@ -51,9 +51,10 @@ it.each([
   expect(await response.json()).toEqual({ status: body });
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(fixture.query).toHaveBeenCalledExactlyOnceWith(
-    { text: "SELECT name,sha256 FROM hint_schema_migrations WHERE name = ANY($1::text[])",
-      values: [[migration.name]], query_timeout: 2500 },
+    { text: "SELECT name,sha256 FROM hint_schema_migrations", query_timeout: expect.any(Number) },
   );
+  expect(fixture.query.mock.calls[0][0].query_timeout).toBeGreaterThan(0);
+  expect(fixture.query.mock.calls[0][0].query_timeout).toBeLessThanOrEqual(2500);
 });
 
 it.each(["database", "expected metadata"])("preserves unavailable readiness on %s failure", async failure => {
@@ -120,4 +121,56 @@ it("does not report ready if shutdown begins during the ledger query", async () 
     return { rows: [migration] };
   });
   expect((await fetch(origin + "/api/readyz")).status).toBe(503);
+});
+
+it.each([
+  ["matching", [migration], 200],
+  ["newer", [migration, { name: "002_fixture.sql", sha256: "b".repeat(64) }], 200],
+  ["missing", [], 503],
+  ["changed", [{ ...migration, sha256: "b".repeat(64) }], 503],
+] as const)("reports the build and actual count for a %s ledger without exposing migration details", async (_name, rows, status) => {
+  fixture.query.mockResolvedValue({ rows });
+  const response = await fetch(origin + "/api/health");
+  expect(response.status).toBe(status);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("retry-after")).toBe(status === 503 ? "2" : null);
+  expect(await response.json()).toEqual({
+    status: status === 200 ? "ready" : "unavailable",
+    version: "unknown", migrationCount: rows.length, expectedMigrationCount: 1,
+  });
+  expect(fixture.query).toHaveBeenCalledOnce();
+});
+
+it("distinguishes a failed ledger read from zero applied migrations", async () => {
+  fixture.query.mockRejectedValue(new Error("private database information"));
+  const response = await fetch(origin + "/api/health");
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({
+    status: "unavailable", version: "unknown", migrationCount: null, expectedMigrationCount: null,
+  });
+  expect(fixture.query).toHaveBeenCalledOnce();
+});
+
+it("retries a lost read once under the same query deadline", async () => {
+  fixture.query.mockRejectedValueOnce(Object.assign(new Error("reset"), { code: "ECONNRESET" }));
+  const response = await fetch(origin + "/api/readyz");
+  expect(response.status).toBe(200);
+  expect(response.headers.has("retry-after")).toBe(false);
+  expect(await response.json()).toEqual({ status: "ready" });
+  expect(fixture.query).toHaveBeenCalledTimes(2);
+  expect(fixture.query.mock.calls[1][0].query_timeout).toBeLessThan(fixture.query.mock.calls[0][0].query_timeout);
+});
+
+it("shares a single ledger read between the health report and the phone's wake probe", async () => {
+  let finish!: () => void;
+  fixture.query.mockImplementation(() => new Promise(resolve => {
+    finish = () => resolve({ rows: [migration] });
+  }));
+  const responses = Promise.all([fetch(origin + "/api/health"), fetch(origin + "/api/readyz")]);
+  await vi.waitFor(() => expect(fixture.query).toHaveBeenCalledOnce());
+  finish();
+  const [health, wake] = await responses;
+  expect(await health.json()).toMatchObject({ status: "ready", migrationCount: 1 });
+  expect(await wake.json()).toEqual({ status: "ready" });
+  expect(fixture.query).toHaveBeenCalledOnce();
 });

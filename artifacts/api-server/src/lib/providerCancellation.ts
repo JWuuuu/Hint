@@ -48,6 +48,10 @@ export function withProviderDeadline<T>(timeoutMs: number, work: (signal: AbortS
       const result = await work(controller.signal);
       controller.signal.throwIfAborted();
       return result;
+    } catch (error) {
+      // Some SDKs turn an aborted response body into a generic transport error.
+      controller.signal.throwIfAborted();
+      throw error;
     } finally {
       clearTimeout(timer);
       parent?.removeEventListener("abort", cancel);

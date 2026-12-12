@@ -8,6 +8,7 @@ import {
   getOpenAIClient,
   openaiModel,
 } from "../../../lib/openaiConfig.js";
+import { requestTimeout } from "../../../lib/requestPolicy.js";
 import type { DrawnCard } from "../logic/drawCards.js";
 import {
   HINT_CHAT_SYSTEM_PROMPT,
@@ -58,7 +59,7 @@ export async function generateTarotChatReply(params: {
     model: openaiModel,
     max_completion_tokens: 1100,
     messages,
-  }, { signal: params.signal, timeout: 11_500 });
+  }, { signal: params.signal, timeout: requestTimeout.tarotChat });
 
   const choice = response.choices[0];
   const reply = choice?.message.content?.trim();

@@ -148,6 +148,13 @@ describe.skipIf(!enabled)("isolated installation access boundary", () => {
     expect((await request("/api/device-sessions", undefined, {}, "POST")).status).toBe(503);
     delete process.env.HINT_DEVICE_ENROLLMENT_CLOSED;
     expect((await request("/api/readyz")).status).toBe(200);
+    const ledger = await database.pool.query("SELECT count(*)::int AS n FROM hint_schema_migrations");
+    const health = await request("/api/health");
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({
+      status: "ready", version: "unknown",
+      migrationCount: ledger.rows[0].n, expectedMigrationCount: ledger.rows[0].n,
+    });
     process.env.HINT_DRAINING = "1";
     expect((await request("/api/readyz")).status).toBe(503);
     delete process.env.HINT_DRAINING;

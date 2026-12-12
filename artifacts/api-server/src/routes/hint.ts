@@ -4,6 +4,8 @@
  */
 
 import { Router } from "express";
+import { withProviderDeadline } from "../lib/providerCancellation.js";
+import { requestTimeout } from "../lib/requestPolicy.js";
 import * as z from "zod";
 import { EmptyAmbientReplyError, generateAmbientChatReply } from "../modules/hint/chat/ambientReader.js";
 import { aiRequestSignal, consumeAiBudget, withAiLease } from "../lib/aiCostGuards.js";
@@ -68,11 +70,11 @@ router.post("/hint/chat", withAiLease(async (req, res) => {
   let source: "api" | "local" = "api";
 
   try {
-    message = await generateAmbientChatReply({
+    message = await withProviderDeadline(requestTimeout.provider, signal => generateAmbientChatReply({
       messages: parsed.data.messages,
       followUp: parsed.data.followUp,
-      signal: aiRequestSignal(req),
-    });
+      signal,
+    }));
   } catch (err) {
     if (aiRequestSignal(req).aborted) return;
     logger.error({ err }, "Failed to generate ambient chat reply");

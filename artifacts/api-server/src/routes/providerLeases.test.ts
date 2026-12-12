@@ -121,3 +121,30 @@ it("twelve HTTP voice cancellations leave capacity for the next user's request",
   const response = await post(); expect(response.status).toBe(200); await response.json(); await released();
   expect(charges).toBe(13); expect(mock.release).toHaveBeenCalledTimes(13);
 });
+
+it("stops a stalled speech body at the provider deadline without replaying the paid request", async () => {
+  const started = deferred<AbortSignal>();
+  mock.speech.mockImplementationOnce(async (_input, { signal }: { signal: AbortSignal }) => ({
+    arrayBuffer: () => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("transport closed")), { once: true });
+      started.resolve(signal);
+    }),
+  }));
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const request = post("/speech");
+    const signal = await started.promise;
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(signal.aborted).toBe(false);
+    expect(active.size).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(signal.reason.name).toBe("TimeoutError");
+    const response = await request;
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ code: "PROVIDER_UNAVAILABLE" });
+    expect(mock.speech).toHaveBeenCalledTimes(1);
+    expect(mock.release).toHaveBeenCalledExactlyOnceWith("lease-1");
+  } finally {
+    vi.useRealTimers();
+  }
+});

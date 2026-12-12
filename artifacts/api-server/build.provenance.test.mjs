@@ -107,6 +107,15 @@ net.Socket.prototype.connect = function(...args) {
           status: "unavailable", error: "The request could not be completed.",
           code: "HTTP_503", requestId: ready.headers.get("x-request-id"),
         });
+        const details = await fetch(`http://127.0.0.1:${port}/api/health`);
+        assert.equal(details.status, 503);
+        assert.equal(details.headers.get("cache-control"), "no-store");
+        assert.equal(details.headers.get("retry-after"), "2");
+        assert.deepEqual(await details.json(), {
+          status: "unavailable", version: expected ? `sha256:${expected.artifactSha256}` : "unknown",
+          migrationCount: null, expectedMigrationCount: null,
+          error: "The request could not be completed.", code: "HTTP_503", requestId: details.headers.get("x-request-id"),
+        });
         const privateStatus = await fetch(`http://127.0.0.1:${port}/api/astro/status`);
         assert.equal(privateStatus.status, 401);
         assert.equal((await privateStatus.json()).code, "DEVICE_SESSION_REQUIRED");
