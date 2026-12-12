@@ -239,10 +239,10 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       if (activeNode !== slot.node) {
         if (activeNode) { resize.unobserve(activeNode); delete activeNode.dataset.guideSelected; }
         activeNode = slot.node; activeNode.dataset.guideSelected = "true"; resize.observe(activeNode);
-        // Larger navigation labels can move the slot without resizing it.
-        // Watch the dock or the viewport below the controls as well.
+        // Larger navigation labels and the expanding voice transcript can
+        // move the slot without resizing it. Watch the containing row too.
         if (activeContainer) resize.unobserve(activeContainer);
-        activeContainer = slot.node.closest("[data-app-tabbar], [data-guide-fade]");
+        activeContainer = slot.node.closest("[data-app-tabbar], [data-guide-fade], [data-voice-stage]");
         if (activeContainer) resize.observe(activeContainer);
       }
       const bounds = slot.node.getBoundingClientRect(), screen = stage.getBoundingClientRect();

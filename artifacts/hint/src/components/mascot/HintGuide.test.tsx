@@ -262,6 +262,26 @@ const roomMotion = (active: boolean, id = "1") => window.dispatchEvent(new Custo
 // Anchors are normalized to the window, which jsdom reports without a visual viewport.
 const anchor = (x: number, y: number, width: number) => ({ x: x / window.innerWidth, y: y / window.innerHeight, width: width / window.innerWidth });
 
+it("follows the voice stage when opening the transcript moves a fixed-size guide", async () => {
+  let top = 192;
+  phone(() => ({ left: 152, top, width: 70, height: 70 }));
+  const observe = vi.fn();
+  let resize!: () => void;
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe = observe;
+    unobserve() {}
+    disconnect() {}
+  });
+  const view = render(<HintGuideProvider enabled>
+    <div data-voice-stage><HintGuideSlot context={voiceGuideContext("listening", "idle")} /></div>
+  </HintGuideProvider>);
+  await waitFor(() => expect(observe).toHaveBeenCalledWith(view.container.querySelector("[data-voice-stage]")));
+  top = 100;
+  act(() => resize());
+  expect(state.player.setAnchor).toHaveBeenLastCalledWith(anchor(187, 135, 70), { followLayout: true });
+});
+
 it("clips the guide to its scrolling body instead of painting over the fixed header", async () => {
   let slot: Box = { left: 67.5, top: -80.667, width: 240, height: 240 };
   phone(() => slot);

@@ -270,7 +270,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
               so a short screen scrolls from its first line rather than an unreachable top.
               The stage may shrink to the body height so the transcript keeps a bounded scroll box;
               the mascot is capped by a share of the body height (cqh) as well as its width. */}
-          <div className="my-auto flex min-h-0 w-full flex-col items-center gap-3">
+          <div data-voice-stage className="my-auto flex min-h-0 w-full flex-col items-center gap-3">
           {/* The guide draws in a separate layer. Clip its glide to this slot
               when a pause or an error opens the transcript underneath. */}
           <div className={`hint-voice-guide relative flex aspect-square shrink-0 items-center justify-center overflow-hidden ${showTranscript ? "w-[min(100%,10rem,27cqh)]" : "w-[min(100%,18rem,55cqh)]"}`}>
