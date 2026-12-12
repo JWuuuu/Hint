@@ -8,12 +8,32 @@ export type StoreResult = {
   price: string;
   catalogUnavailable?: boolean;
   alreadyOwned?: boolean;
+  approvalPending?: boolean;
   state: "ready" | "cancelled" | "pending";
 };
 type Action = "status" | "purchase" | "restore";
 type Bridge = Record<Action, () => Promise<StoreResult>> & {
   addListener: (event: "entitlementsChanged", callback: () => void) => Promise<{ remove: () => Promise<void> }>;
 };
+
+// Keep the original opt-in only in memory while the room is closed.
+// StoreKit remains the only source of ownership.
+let pendingOrder: { sample?: string } | undefined;
+
+function validResult(reply: StoreResult, action: Action) {
+  if (reply?.available !== true || typeof reply.owned !== "boolean" || typeof reply.price !== "string") return false;
+  for (const flag of [reply.alreadyOwned, reply.catalogUnavailable, reply.approvalPending]) {
+    if (flag !== undefined && typeof flag !== "boolean") return false;
+  }
+  if (reply.owned) return reply.state === "ready" && !reply.approvalPending && !reply.catalogUnavailable;
+  if (reply.alreadyOwned) return false;
+  if (reply.catalogUnavailable) return reply.state === "ready" && reply.price === "";
+  if (!reply.price.trim()) return false;
+  if (reply.state === "ready") return true;
+  if (action !== "purchase") return false;
+  if (reply.state === "pending") return reply.approvalPending !== false;
+  return reply.state === "cancelled" && !reply.approvalPending;
+}
 
 export function useRoomStore() {
   const [product, setProduct] = useState<StoreResult | null>(null);
@@ -24,12 +44,10 @@ export function useRoomStore() {
   const version = useRef(0);
   const refreshNeeded = useRef(false);
   const owned = useRef(false);
-  const awaitingApproval = useRef(false);
-  const approvalSample = useRef<string | undefined>(undefined);
 
   async function run(action: Action) {
     const plugin = bridge.current;
-    if (!plugin || (action === "purchase" && (!product || product.catalogUnavailable || owned.current || awaitingApproval.current))) return;
+    if (!plugin || (action === "purchase" && (!product || product.catalogUnavailable || owned.current || pendingOrder))) return;
     if (requesting.current) {
       if (action === "status") refreshNeeded.current = true;
       return;
@@ -51,37 +69,24 @@ export function useRoomStore() {
         setNotice(null);
         return;
       }
-      const purchaseOutcome = action === "purchase" && !reply?.owned &&
-        (reply?.state === "pending" || reply?.state === "cancelled");
-      if (reply?.available !== true || typeof reply.owned !== "boolean" ||
-          (reply.catalogUnavailable === true
-            ? reply.owned || reply.state !== "ready" || reply.price !== ""
-            : !reply.owned && (typeof reply.price !== "string" || !reply.price.trim())) ||
-          (reply.alreadyOwned === true && !reply.owned) ||
-          (reply.state !== "ready" && !purchaseOutcome)) {
-        throw new Error("Unconfirmed store result");
-      }
+      if (!validResult(reply, action)) throw new Error("Unconfirmed store result");
       if (reply.catalogUnavailable && action !== "purchase") record("store_error");
       if (owned.current && !reply.owned) record("access_removed");
       if (action === "restore") record(reply.owned ? "restored" : "restore_empty");
-      if (action === "purchase") {
-        awaitingApproval.current = !reply.owned && reply.state === "pending";
-        approvalSample.current = awaitingApproval.current ? sample : undefined;
-        if (!reply.owned) record(reply.state === "ready" ? "store_error" : reply.state);
-      }
+      if (action === "purchase" && !reply.owned) record(reply.state === "ready" ? "store_error" : reply.state);
       const purchased = action === "purchase" && !reply.alreadyOwned;
-      const approved = action === "status" && awaitingApproval.current && approvalSample.current === sample;
+      const approved = action === "status" && pendingOrder && pendingOrder.sample === sample;
       if (reply.owned && !owned.current && (purchased || approved)) record("test_purchase");
-      // Restore only lists completed orders. An empty result says nothing
-      // about an outstanding approval, so keep the purchase button disabled.
-      if (reply.owned) {
-        awaitingApproval.current = false;
-        approvalSample.current = undefined;
-      }
+
+      // Empty restores only describe completed transactions. A pending order
+      // survives navigation until native status explicitly clears it.
+      if (reply.owned || reply.approvalPending === false) pendingOrder = undefined;
+      else if (reply.state === "pending") pendingOrder = { sample };
+      else if (reply.approvalPending) pendingOrder ??= {};
       owned.current = reply.owned;
       setProduct(reply);
       if (reply.owned) setNotice(null);
-      else if (awaitingApproval.current) setNotice("pending");
+      else if (pendingOrder) setNotice("pending");
       else if (action === "restore") setNotice("empty");
       else if (action === "status") setNotice(null);
       else if (action === "purchase") setNotice(reply.state === "ready" ? "failed" : reply.state);
@@ -93,7 +98,7 @@ export function useRoomStore() {
         if (action === "status" && !owned.current) {
           setProduct(previous => previous ? { ...previous, catalogUnavailable: true, price: "" } : null);
         }
-        setNotice(awaitingApproval.current ? "pending" : "failed");
+        setNotice(pendingOrder ? "pending" : "failed");
       }
     } finally {
       if (attempt === version.current && action !== "status") {

@@ -153,7 +153,7 @@ import {
   getTarotRoomStarClassName,
   getTarotRoomSurfaceBackground,
 } from "../logic/roomVisuals";
-import { ROOM_BACKGROUNDS, roomBackgroundId, GARDEN_STYLES, isGarden } from "../logic/roomBackgrounds";
+import { ROOM_BACKGROUNDS, roomBackgroundId, canUseRoomBackground, selectableBackgrounds } from "../logic/roomBackgrounds";
 
 type QuestionCard = {
   category: string;
@@ -2185,7 +2185,7 @@ function RoomDesignStudioStep({
                         </p>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
-                        {(store.product?.owned ? [...BACKGROUND_STYLES, ...GARDEN_STYLES] : BACKGROUND_STYLES).map((item) => {
+                        {selectableBackgrounds(store.product?.owned === true).map((item) => {
                           const selected = item.id === design.backgroundId;
                           return (
                             <button
@@ -4036,7 +4036,7 @@ export function TarotRoomFlow() {
   );
   const design = useMemo<RoomDesign>(() => {
     // Archived art is part of the reading. Only new draws require ownership.
-    if (archivedReading || !isGarden(selectedDesign.backgroundId) || store.product?.owned) return selectedDesign;
+    if (archivedReading || canUseRoomBackground(selectedDesign.backgroundId, store.product?.owned === true)) return selectedDesign;
     const fallback = getRoomBackground("stars");
     return { ...selectedDesign, id: fallback.id, backgroundId: fallback.id, label: fallback.label,
       mood: fallback.description, glow: fallback.glow, background: getTarotRoomSurfaceBackground(fallback.id) };

@@ -357,6 +357,15 @@ describe("Tarot Room components", () => {
     expect(loadSavedTarotRoomSetup()).toMatchObject({ backgroundId: replacement, cardFaceId: "ivory-gold" });
   });
 
+  it.each(["wisteria", "lotus"])("keeps a saved %s preference locked without a verified purchase", backgroundId => {
+    localStorage.setItem("hint.tarotRoomSetup.v1", JSON.stringify({ backgroundId, cardFaceId: "ivory-gold" }));
+    window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    expect(screen.queryByTestId("tarot-room-background-" + backgroundId)).toBeNull();
+    expect(screen.getByTestId("tarot-room-background-stars").getAttribute("aria-pressed")).toBe("true");
+    expect(loadSavedTarotRoomSetup()?.backgroundId).toBe(backgroundId);
+  });
+
   it.each(["stars", "sea", "silk", "eclipse", "aurora", "dunes"])("saves the %s room from the background picker", id => {
     window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
     renderWithProviders(<TarotRoomFlow />);

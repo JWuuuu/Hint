@@ -67,9 +67,34 @@ export function preferredRoomBackground(value: unknown): RoomBackgroundId {
   return roomBackgroundId(value);
 }
 
-export function isGarden(id: RoomBackgroundId) { return id === "wisteria" || id === "lotus"; }
-export const BACKGROUND_STYLES = ROOM_BACKGROUNDS.filter(({ id }) => !isGarden(id) && preferredRoomBackground(id) === id);
-export const GARDEN_STYLES = ROOM_BACKGROUNDS.filter(({ id }) => isGarden(id));
+// A new design must have an explicit access rule before it can ship.
+const backgroundAccess = {
+  stars: "free",
+  dawn: "archive",
+  sea: "free",
+  moon: "archive",
+  jade: "archive",
+  silk: "free",
+  eclipse: "free",
+  aurora: "free",
+  dunes: "free",
+  wisteria: "nightGarden",
+  lotus: "nightGarden",
+} as const satisfies Record<RoomBackgroundId, "free" | "nightGarden" | "archive">;
+
+export function canUseRoomBackground(id: unknown, ownsGarden: boolean) {
+  if (!isRoomBackgroundId(id)) return false;
+  const access = backgroundAccess[id];
+  return access === "free" || (access === "nightGarden" && ownsGarden === true);
+}
+
+export const BACKGROUND_STYLES = ROOM_BACKGROUNDS.filter(({ id }) => canUseRoomBackground(id, false));
+export const GARDEN_STYLES = ROOM_BACKGROUNDS.filter(({ id }) => backgroundAccess[id] === "nightGarden");
+const unlockedStyles = ROOM_BACKGROUNDS.filter(({ id }) => canUseRoomBackground(id, true));
+
+export function selectableBackgrounds(ownsGarden: boolean) {
+  return ownsGarden === true ? unlockedStyles : BACKGROUND_STYLES;
+}
 
 export function isRoomBackgroundId(value: unknown): value is RoomBackgroundId {
   return ROOM_BACKGROUNDS.some((background) => background.id === value);

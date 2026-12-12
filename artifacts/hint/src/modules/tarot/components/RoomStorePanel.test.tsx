@@ -285,3 +285,76 @@ it.each(["pending", "immediate"])("keeps a %s purchase out of a different tester
     vi.unstubAllEnvs();
   }
 });
+
+it("blocks a repeat request after leaving and reopening the store", async () => {
+  fixture.purchase.mockResolvedValue({ ...locked, state: "pending" });
+  fixture.restore.mockResolvedValue(locked);
+  const first = render(<Store />);
+  fireEvent.click(await screen.findByRole("button", { name: /\$1.99/ }));
+  await screen.findByText("Waiting for approval");
+  first.unmount();
+
+  render(<Store />);
+  const buy = await screen.findByRole("button", { name: /\$1.99/ });
+  fireEvent.click(buy);
+  expect(fixture.purchase).toHaveBeenCalledOnce();
+  await act(async () => { fireEvent.click(screen.getByText("Restore purchases")); });
+  expect(screen.getByText("Waiting for approval")).toBeTruthy();
+  fixture.status.mockResolvedValue(unlocked);
+  await act(async () => fixture.update());
+  expect(screen.getByText("Owned")).toBeTruthy();
+  fixture.status.mockResolvedValue(locked);
+  await act(async () => fixture.update());
+  expect(screen.queryByText("Waiting for approval")).toBeNull();
+});
+
+it("uses the native pending marker after a cold start and releases it only on confirmation", async () => {
+  fixture.status.mockResolvedValueOnce({ ...locked, approvalPending: true })
+    .mockRejectedValueOnce(Error("offline")).mockResolvedValue({ ...locked, approvalPending: false });
+  render(<Store />);
+  const buy = await screen.findByRole("button", { name: /\$1.99/ });
+  expect(screen.getAllByRole("img", { name: "Locked" })).toHaveLength(2);
+  expect(buy.hasAttribute("disabled")).toBe(true);
+  await act(async () => fixture.update());
+  expect(screen.getByText("Waiting for approval")).toBeTruthy();
+  expect(screen.queryByText("Owned")).toBeNull();
+  await act(async () => fixture.update());
+  expect(screen.getByRole("button", { name: /\$1.99/ }).hasAttribute("disabled")).toBe(false);
+  expect(fixture.purchase).not.toHaveBeenCalled();
+});
+
+it.each([{ approvalPending: true }, { approvalPending: "false" }, { price: null }, { alreadyOwned: "yes" }])(
+  "does not unlock on an invalid native response %o", async fields => {
+    fixture.purchase.mockResolvedValue({ ...unlocked, ...fields });
+    render(<Store />);
+    fireEvent.click(await screen.findByRole("button", { name: /\$1.99/ }));
+    await act(async () => {});
+    expect(screen.queryByText("Owned")).toBeNull();
+    expect(screen.getByText(/Could not confirm/)).toBeTruthy();
+  },
+);
+
+it("rechecks an order that becomes pending after the purchase screen has closed", async () => {
+  const order = Promise.withResolvers<typeof locked>();
+  fixture.purchase.mockReturnValueOnce(order.promise);
+  const first = render(<Store />);
+  fireEvent.click(await screen.findByRole("button", { name: /\$1.99/ }));
+  first.unmount();
+
+  render(<Store />);
+  await screen.findByRole("button", { name: /\$1.99/ });
+  fixture.status.mockResolvedValue({ ...locked, approvalPending: true, catalogUnavailable: true, price: "" });
+  await act(async () => {
+    order.resolve({ ...locked, state: "pending" });
+    fixture.update();
+  });
+  expect(screen.getByText("Waiting for approval")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /\$1.99/ })).toBeNull();
+  fixture.status.mockResolvedValue({ ...locked, approvalPending: true });
+  await act(async () => { fireEvent.click(screen.getByText("Check price again")); });
+  fireEvent.click(screen.getByRole("button", { name: /\$1.99/ }));
+  expect(fixture.purchase).toHaveBeenCalledOnce();
+  fixture.restore.mockResolvedValue(unlocked);
+  await act(async () => { fireEvent.click(screen.getByText("Restore purchases")); });
+  expect(screen.getByText("Owned")).toBeTruthy();
+});

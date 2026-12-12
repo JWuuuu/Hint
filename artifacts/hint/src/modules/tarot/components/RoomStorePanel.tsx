@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { readBetaReport, recordBetaEvent } from "../../../lib/betaReport";
 import { useLanguage } from "../../../lib/i18n";
+import { Lock } from "lucide-react";
+import { GARDEN_STYLES } from "../logic/roomBackgrounds";
 import type { useRoomStore } from "../logic/useRoomStore";
 
 const copy = {
@@ -18,6 +20,8 @@ const details = {
   ja: ["背景を2種類追加。すべての鑑定と6種類の背景は引き続き無料です。", "価格を取得できません", "価格を再確認", "2種類の背景を買い切りでUS$1.99なら購入しますか？", "回答は任意で、ベータレポートにのみ保存されます。購入や請求はありません。", "はい", "いいえ", "未定", "回答をこの端末に保存しました。", "回答を保存できませんでした。"],
   ko: ["배경 두 가지가 추가돼요. 모든 리딩과 기존 배경 여섯 가지는 계속 무료예요.", "가격을 확인할 수 없어요", "가격 다시 확인", "한 번에 US$1.99로 두 배경을 구매하시겠어요?", "선택 사항이에요. 응답은 베타 보고서에만 저장되며 구매나 결제는 없어요.", "예", "아니요", "모르겠어요", "이 기기에 응답을 저장했어요.", "응답을 저장하지 못했어요."],
 } as const;
+
+const lockedLabel = { en: "Locked", zh: "未解锁", es: "Bloqueado", ja: "ロック中", ko: "잠김" };
 
 const answers = ["price_yes", "price_no", "price_unsure"] as const;
 
@@ -76,8 +80,12 @@ export function RoomStorePanel({ store }: { store: ReturnType<typeof useRoomStor
     <h3 className="font-serif text-lg">{title}</h3>
     <p>{description}</p>
     <div className="my-2 grid grid-cols-2 gap-3">
-      {(["wisteria", "lotus"] as const).map(id => <div key={id}>
-        <div className="mb-1 h-20 rounded-xl" style={{ background: `var(--tarot-room-${id}-surface)` }} />
+      {GARDEN_STYLES.map(({ id }) => <div key={id}>
+        <div className="mb-1 flex h-20 items-end justify-end rounded-xl p-2" style={{ background: `var(--tarot-room-${id}-surface)` }}>
+          <span role="img" aria-label={lockedLabel[language]} className="rounded-full bg-black/60 p-1.5 text-white">
+            <Lock size={14} aria-hidden="true" />
+          </span>
+        </div>
         {t(`tarot.background.${id}.label`)}
       </div>)}
     </div>
