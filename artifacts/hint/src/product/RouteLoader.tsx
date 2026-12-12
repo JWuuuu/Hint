@@ -9,14 +9,23 @@ const COPY = {
   ja: ["ルームを開いています…", "このルームを読み込めませんでした。", "接続を確認して、このページを再読み込みしてください。", "再読み込み"],
   ko: ["공간을 여는 중…", "이 공간을 불러오지 못했습니다.", "연결을 확인한 후 이 페이지를 다시 불러오세요.", "다시 불러오기"],
 };
+const HELP_COPY = {
+  en: ["Opening the page…", "This page could not be loaded.", "Reload page"],
+  zh: ["正在打开页面…", "无法加载此页面。", "重新加载页面"],
+  es: ["Abriendo la página…", "No se pudo cargar la página.", "Volver a cargar"],
+  ja: ["ページを開いています…", "ページを読み込めませんでした。", "再読み込み"],
+  ko: ["페이지를 여는 중…", "페이지를 불러올 수 없습니다.", "다시 불러오기"],
+};
+
 class ChunkBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
-export function RouteLoader({ children, route }: { children: ReactNode; route: string }) {
+export function RouteLoader({ children, route, help = false }: { children: ReactNode; route: string; help?: boolean }) {
   const { language, t } = useLanguage();
   const copy = COPY[language];
+  const [loading, failed, reload] = help ? HELP_COPY[language] : [copy[0], copy[1], copy[3]];
   const [reloading, setReloading] = useState(false);
   async function reloadRoom() {
     if (reloading) return;
@@ -30,13 +39,13 @@ export function RouteLoader({ children, route }: { children: ReactNode; route: s
     window.location.reload();
   }
   const error = <section data-room-load-error role="alert" className="hint-app-scroll h-full px-6 pb-[calc(8rem+var(--hint-safe-bottom))] pt-[calc(3rem+var(--hint-safe-top))]" style={{ color: "var(--hint-text)", background: "var(--hint-surface)" }}>
-    <h1 className="font-serif text-2xl">{copy[1]}</h1>
+    <h1 className="font-serif text-2xl">{failed}</h1>
     <p className="mt-3 text-sm">{copy[2]}</p>
-    <button className="mt-5 min-h-11 rounded-full border px-5 disabled:opacity-60" disabled={reloading} onClick={() => void reloadRoom()}>{copy[3]}</button>
+    <button className="mt-5 min-h-11 rounded-full border px-5 disabled:opacity-60" disabled={reloading} onClick={() => void reloadRoom()}>{reload}</button>
     <Link className="mt-4 flex min-h-11 items-center" href="/app">{t("common.home")}</Link>
   </section>;
   return <ChunkBoundary key={route} fallback={error}>
-    <Suspense fallback={<div data-room-loading role="status" className="grid h-full place-items-center px-6 text-center font-serif text-lg" style={{ color: "var(--hint-text)", background: "var(--hint-surface)" }}>{copy[0]}</div>}>
+    <Suspense fallback={<div data-room-loading role="status" className="grid h-full place-items-center px-6 text-center font-serif text-lg" style={{ color: "var(--hint-text)", background: "var(--hint-surface)" }}>{loading}</div>}>
       {children}
     </Suspense>
   </ChunkBoundary>;

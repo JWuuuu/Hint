@@ -1,3 +1,4 @@
+import { dailyNoteMessages, dailyNoteRestriction, type NoteRestriction } from "./dailyNoteAvailability";
 import { useReadingDays } from "../../lib/useReadingDays";
 import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
@@ -45,7 +46,7 @@ const PERIODS = [
 const SCORE_ORDER: DailyScoreKey[] = ["love", "wealth", "career", "study", "people"];
 
 type PeriodMode = (typeof PERIODS)[number]["key"];
-type PeriodOffsets = Record<PeriodMode, number>;
+type BrowsedPeriods = Partial<Record<PeriodMode, Date>>;
 type Translate = (key: string) => string;
 
 function startOfLocalDay(date = new Date()): Date {
@@ -676,10 +677,12 @@ function DayDateStrip({ options, selectedOffset, onSelect }: {
   );
 }
 
+type NoteResult = TextDraft | NoteRestriction | null;
+
 type NoteSave = {
   revision: string;
   next?: TextDraft;
-  done: Promise<TextDraft | null>;
+  done: Promise<NoteResult>;
 };
 
 // Daily can unmount while a write is pending. Serialize writes by owner and date
@@ -693,7 +696,7 @@ function saveDailyNote(key: string, draft: TextDraft, write: (draft: TextDraft) 
     return pending;
   }
 
-  async function flush(current: TextDraft): Promise<TextDraft | null> {
+  async function flush(current: TextDraft): Promise<NoteResult> {
     try {
       for (;;) {
         await write(current);
@@ -703,8 +706,8 @@ function saveDailyNote(key: string, draft: TextDraft, write: (draft: TextDraft) 
         saving.revision = current.revision;
         saving.next = undefined;
       }
-    } catch {
-      return null;
+    } catch (error) {
+      return dailyNoteRestriction(error);
     } finally {
       pendingNotes.delete(key);
     }
@@ -717,28 +720,28 @@ function saveDailyNote(key: string, draft: TextDraft, write: (draft: TextDraft) 
 
 // The host can serve its startup page with HTTP 200. Treat it as a failed
 // read or save instead of accepting an HTML string as a Daily pull.
-const pullRequest = { headers: { Accept: "application/json" }, responseType: "json" } as const;
+// Never queue a date-specific request across an offline period or a day change.
+const pullOptions = {
+  request: { headers: { Accept: "application/json" }, responseType: "json" },
+  mutation: { networkMode: "always", retry: false },
+} as const;
 
 export function DailyPullView() {
-  const drawMutation = useGetOrCreateDailyPull({ request: pullRequest });
-  const updateMutation = useUpdateDailyPull({ request: pullRequest });
+  const drawMutation = useGetOrCreateDailyPull(pullOptions);
+  const updateMutation = useUpdateDailyPull(pullOptions);
   const [pull, setPull] = useState<DailyPullResult | null>(null);
   const [note, setNote] = useState("");
   const [savedNote, setSavedNote] = useState("");
   const [noteError, setNoteError] = useState(false);
+  const [restriction, setRestriction] = useState<NoteRestriction | null>(null);
   const [draftError, setDraftError] = useState(false);
   const noteDrafts = useRef(new Map<string, TextDraft>());
   const [retryNoteRead, setRetryNoteRead] = useState<(() => void) | null>(null);
   const noteSaveVersions = useRef(new Map<string, number>());
   const noteKey = (date: string) => textDraftKey("daily", getAnonId(), date);
   const [period, setPeriod] = useState<PeriodMode>("day");
-  const [periodOffsets, setPeriodOffsets] = useState<PeriodOffsets>({
-    day: 0,
-    week: 0,
-    month: 0,
-    year: 0,
-  });
-  const [selectedOffset, setSelectedOffset] = useState(0);
+  const [browsedPeriods, setBrowsedPeriods] = useState<BrowsedPeriods>({});
+  const [chosenDay, setChosenDay] = useState<Date | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const activePullDateRef = useRef("");
   const { language, t } = useLanguage();
@@ -764,9 +767,22 @@ export function DailyPullView() {
   const today = useMemo(() => startOfLocalDay(new Date(`${currentDay}T12:00:00`)), [currentDay]);
   const [receiptVersion, setReceiptVersion] = useState(0);
   const [receiptCheck, setReceiptCheck] = useState<{ day: string; state: "sealed" | "opened" | "failed" } | null>(null);
-  const activeOffset = period === "day" ? selectedOffset : periodOffsets[period];
+  // Today follows the server clock. An explicitly browsed date keeps its draft across UTC midnight.
+  const selectedOffset = chosenDay ? daysBetween(chosenDay, today) : 0;
+  function selectDay(offset: number) {
+    setChosenDay(offset === 0 ? null : addLocalDays(today, offset));
+  }
+  // Only the current period follows the clock. A browsed week, month or
+  // year keeps its calendar dates when the next period starts.
+  const browsed = browsedPeriods[period];
+  const activeOffset = period === "day" ? selectedOffset : browsed ? offsetForPeriod(period, browsed, today) : 0;
+  function selectPeriod(mode: PeriodMode, offset: number) {
+    const date = offset === 0 ? undefined : getPeriodAnchor(mode, today, offset);
+    setBrowsedPeriods(previous => ({ ...previous, [mode]: date }));
+  }
   const selectedDate = useMemo(() => getPeriodAnchor(period, today, activeOffset), [activeOffset, period, today]);
   const selectedDateKey = useMemo(() => getLocalDateString(selectedDate), [selectedDate]);
+  const noteRestriction = selectedDateKey > currentDay ? "future" : restriction;
   const todayStatus = selectedDateKey === currentDay && receiptCheck?.day === currentDay ? receiptCheck.state : null;
   const receiptError = todayStatus === "failed";
   const syncedDailyCard = useMemo(
@@ -800,7 +816,7 @@ export function DailyPullView() {
       if (receipt.dailyKey !== dailyKey) return;
       setReceiptCheck({ day: dailyKey, state: receipt.openedAt ? "opened" : "sealed" });
       // Browsing Daily must not spend today's first reveal or claim its check-in.
-      if (receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
+      if (!receipt.historyExcluded && receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
     }, () => setReceiptCheck({ day: dailyKey, state: "failed" }));
   }, [selectedDateKey, currentDay, period]);
   const activeLabel = formatPeriodButtonLabel(period, activeOffset, selectedDate, t);
@@ -868,6 +884,10 @@ export function DailyPullView() {
   function watchSave(pullDate: string, draftKey: string, saving: NoteSave) {
     setNoteError(false);
     void saving.done.then(saved => {
+      if (typeof saved === "string") {
+        if (activePullDateRef.current === pullDate) setRestriction(saved);
+        return;
+      }
       if (saved) {
         noteSaveVersions.current.set(draftKey, (noteSaveVersions.current.get(draftKey) ?? 0) + 1);
         if (noteDrafts.current.get(pullDate)?.revision === saved.revision) noteDrafts.current.delete(pullDate);
@@ -896,6 +916,9 @@ export function DailyPullView() {
     setDraftError(Boolean(draft && readTextDraft(draftKey)?.revision !== draft.revision));
     if (pending) watchSave(pullDate, draftKey, pending);
     setRetryNoteRead(null);
+    setRestriction(null);
+    // A future draft from an older build stays readable without a request that always fails.
+    if (pullDate > currentDay) return;
     let current = true;
     let failed = false;
     let reconnected = false;
@@ -926,6 +949,11 @@ export function DailyPullView() {
           },
           onError: (error) => {
             if (!current || attempt !== generation) return;
+            const blocked = dailyNoteRestriction(error);
+            if (blocked) {
+              if ((noteSaveVersions.current.get(draftKey) ?? 0) === saveVersion) setRestriction(blocked);
+              return;
+            }
             // The old request can fail just after the phone comes back online.
             if (reconnected && !(error?.status >= 400 && error.status < 500)) return loadNote();
             failed = true;
@@ -947,7 +975,7 @@ export function DailyPullView() {
       window.removeEventListener("online", reconnect);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [period, selectedDateKey]);
+  }, [period, selectedDateKey, currentDay]);
 
   useEffect(() => {
     const syncBirthProfile = () => setBirthProfile(readBirthProfile());
@@ -968,6 +996,7 @@ export function DailyPullView() {
   );
 
   function saveNote() {
+    if (noteRestriction) return;
     const pullDate = selectedDateKey;
     const owner = getAnonId();
     const draftKey = noteKey(pullDate);
@@ -1010,14 +1039,11 @@ export function DailyPullView() {
     setCalendarOpen(false);
 
     if (period === "day") {
-      setSelectedOffset((value) => value + delta);
+      selectDay(selectedOffset + delta);
       return;
     }
 
-    setPeriodOffsets((next) => ({
-      ...next,
-      [period]: next[period] + delta,
-    }));
+    selectPeriod(period, activeOffset + delta);
   }
 
   function jumpToDate(date: Date, nextPeriod: PeriodMode) {
@@ -1025,12 +1051,9 @@ export function DailyPullView() {
 
     setPeriod(nextPeriod);
     if (nextPeriod === "day") {
-      setSelectedOffset(offsetForPeriod("day", normalizedDate, today));
+      selectDay(daysBetween(normalizedDate, today));
     } else {
-      setPeriodOffsets((next) => ({
-        ...next,
-        [nextPeriod]: offsetForPeriod(nextPeriod, normalizedDate, today),
-      }));
+      selectPeriod(nextPeriod, offsetForPeriod(nextPeriod, normalizedDate, today));
     }
     setCalendarOpen(false);
   }
@@ -1140,7 +1163,7 @@ export function DailyPullView() {
                 <DayDateStrip
                   options={dayOptions}
                   selectedOffset={selectedOffset}
-                  onSelect={(offset) => setSelectedOffset(offset)}
+                  onSelect={selectDay}
                 />
                 <button
                   type="button"
@@ -1157,12 +1180,7 @@ export function DailyPullView() {
                     <button
                       key={option.key}
                       type="button"
-                      onClick={() =>
-                        setPeriodOffsets((next) => ({
-                          ...next,
-                          [period]: option.offset,
-                        }))
-                      }
+                      onClick={() => selectPeriod(period, option.offset)}
                       aria-pressed={option.selected}
                       className="hint-tap-sparkle min-h-[48px] rounded-[12px] border px-1 py-1.5 text-left transition active:scale-[0.98]"
                       style={{
@@ -1208,7 +1226,7 @@ export function DailyPullView() {
           />
         )}
 
-        {period === "day" && retryNoteRead && (
+        {period === "day" && !noteRestriction && retryNoteRead && (
           <p className="font-serif italic text-[15px] leading-[1.6] text-center" style={{ color: GLASS.muted }}>
             {t("dailyPull.notesUnavailable")}
             <button type="button" onClick={retryNoteRead} className="min-h-11 px-3 underline">{t("quality.retry")}</button>
@@ -1219,16 +1237,26 @@ export function DailyPullView() {
           <section className="[&>div:first-child>p]:text-[12px] [&>div:first-child>p]:leading-[1.4]">
             <SectionLabel>{t("dailyPull.noteTitle")}</SectionLabel>
             <div>
+              {noteRestriction && (
+                <p id="daily-note-availability" role="status" className="mb-2 text-sm" style={{ color: GLASS.muted }}>
+                  {dailyNoteMessages[language][noteRestriction]}
+                </p>
+              )}
               <textarea
+                aria-label={t("dailyPull.noteTitle")}
+                aria-describedby={noteRestriction ? "daily-note-availability" : undefined}
+                readOnly={Boolean(noteRestriction)}
+                hidden={Boolean(noteRestriction && !note)}
                 value={note}
                 maxLength={2000}
                 onChange={(e) => {
+                  if (noteRestriction) return;
                   const value = e.target.value; setNote(value);
                   const result = writeTextDraft(noteKey(selectedDateKey), value);
                   noteDrafts.current.set(selectedDateKey, result.draft); setDraftError(!result.saved);
                 }}
                 onBlur={saveNote}
-                placeholder={t("dailyPull.notePlaceholder")}
+                placeholder={noteRestriction ? undefined : t("dailyPull.notePlaceholder")}
                 className="h-20 w-full resize-none rounded-[22px] bg-transparent px-3.5 py-3 font-serif text-[16px] leading-[1.5] focus:outline-none"
                 style={{
                   background: "color-mix(in srgb, var(--hint-input-bg) 86%, transparent)",
@@ -1239,8 +1267,8 @@ export function DailyPullView() {
                 data-testid="input-pull-note"
               />
               {draftError && <p role="status">{t("quality.draftFailed")}</p>}
-              {noteError && <button type="button" onClick={saveNote} className="min-h-11 text-sm">{t("quality.saveRetry")}</button>}
-              <div className="mt-2 flex min-h-4 items-center justify-between">
+              {!noteRestriction && noteError && <button type="button" onClick={saveNote} className="min-h-11 text-sm">{t("quality.saveRetry")}</button>}
+              <div hidden={Boolean(noteRestriction)} className="mt-2 flex min-h-4 items-center justify-between">
                 <span className="font-sans text-[12px] leading-[1.4]" style={{ color: GLASS.faint }}>
                   {updateMutation.isPending
                     ? t("profile.keeping")

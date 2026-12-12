@@ -84,21 +84,21 @@ it("does not request a personal comparison with unknown partner time or coordina
 });
 
 it("keeps the invitation readable after copy failure and native share cancellation", async () => {
-  mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ token: "fixture", expiresAt: "2026-09-17T12:00:00Z" })));
+  mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ token: "fixture_0123456789", expiresAt: new Date(Date.now() + 60_000).toISOString() })));
   const copy = vi.fn().mockRejectedValue(new Error("Clipboard denied"));
   const share = vi.fn().mockRejectedValue(new DOMException("Cancelled", "AbortError"));
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copy } });
   Object.defineProperty(navigator, "share", { configurable: true, value: share });
   render(<TogetherReading profile={profile} />);
   fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
-  await waitFor(() => expect(screen.getByText("https://hint.test/app/compatibility/invite/fixture")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("https://hint.test/app/compatibility/invite/fixture_0123456789")).toBeTruthy());
   fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
   await waitFor(() => expect(screen.getByRole("status").textContent).toContain("could not be copied"));
   fireEvent.click(screen.getByRole("button", { name: "Share invite link" }));
   await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.getByText("https://hint.test/app/compatibility/invite/fixture")).toBeTruthy();
-  expect(share.mock.calls[0][0]).toEqual({ title: "The space between you", url: "https://hint.test/app/compatibility/invite/fixture" });
+  expect(screen.getByText("https://hint.test/app/compatibility/invite/fixture_0123456789")).toBeTruthy();
+  expect(share.mock.calls[0][0]).toEqual({ title: "The space between you", url: "https://hint.test/app/compatibility/invite/fixture_0123456789" });
 });
 
 it("profile changes cancel an invitation and ignore a late result", async () => {
@@ -109,7 +109,7 @@ it("profile changes cancel an invitation and ignore a late result", async () => 
   const signal = mocks.fetch.mock.calls[0]![1].signal as AbortSignal;
   view.rerender(<TogetherReading profile={{ ...profile, name: "Reader B" }} />);
   expect(signal.aborted).toBe(true);
-  await act(async () => finish(new Response(JSON.stringify({ token: "stale", expiresAt: "2026-09-17T12:00:00Z" }))));
+  await act(async () => finish(new Response(JSON.stringify({ token: "stale", expiresAt: new Date(Date.now() + 60_000).toISOString() }))));
   expect(screen.queryByText(/https:\/\/hint.test/)).toBeNull();
 });
 
@@ -146,4 +146,52 @@ it("history clearing removes an open comparison and pending invitation without r
   expect(mocks.fetch).toHaveBeenCalledTimes(1);
   expect(mocks.calculate).toHaveBeenCalledTimes(1);
   expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+});
+
+it.each(["expired", "invalid token", "short token"])("hides unusable invitations (%s)", async problem => {
+  const token = problem === "expired" ? "fixture_0123456789" : problem === "short token" ? "short" : "bad token";
+  const expiresAt = new Date(Date.now() + (problem === "expired" ? -1000 : 60_000)).toISOString();
+  mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ token, expiresAt })));
+  render(<TogetherReading profile={profile} />);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create invite link" })); });
+  expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+  expect(screen.getByRole("alert")).toBeTruthy();
+});
+
+it.each(["Copy link", "Share invite link"])("blocks %s when a link expires while the app is asleep", async action => {
+  const now = Date.now();
+  const copy = vi.fn(), share = vi.fn();
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copy } });
+  Object.defineProperty(navigator, "share", { configurable: true, value: share });
+  mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ token: "fixture_0123456789", expiresAt: new Date(now + 60_000).toISOString() })));
+  render(<TogetherReading profile={profile} />);
+  fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
+  const button = await screen.findByRole("button", { name: action });
+  vi.spyOn(Date, "now").mockReturnValue(now + 60_001);
+  fireEvent.click(button);
+  expect(copy).not.toHaveBeenCalled();
+  expect(share).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toContain("expired");
+  expect(mocks.fetch).toHaveBeenCalledOnce();
+});
+
+it("does not release an old link before the history clear event arrives", async () => {
+  const copy = vi.fn();
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: copy } });
+  mocks.fetch.mockResolvedValue(new Response(JSON.stringify({ token: "fixture_0123456789", expiresAt: new Date(Date.now() + 60_000).toISOString() })));
+  render(<TogetherReading profile={profile} />);
+  fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
+  const button = await screen.findByRole("button", { name: "Copy link" });
+  localStorage.setItem("hint_history_clear_version_v1:fixture", "clear");
+  fireEvent.click(button);
+  expect(copy).not.toHaveBeenCalled();
+  expect(screen.queryByText(/invite\/fixture/)).toBeNull();
+});
+
+it("rejects missing comparison content without rendering a broken reading", async () => {
+  mocks.calculate.mockResolvedValueOnce({ ...result, aspects: [null] });
+  render(<TogetherReading profile={profile} />); fillPartner(); fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Explore the connection" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("unavailable");
+  expect(screen.queryByTestId("together-result")).toBeNull();
 });

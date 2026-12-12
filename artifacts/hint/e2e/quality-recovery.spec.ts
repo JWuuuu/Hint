@@ -121,7 +121,7 @@ test("a new local beta profile returns to the invitation after onboarding", asyn
   await page.getByTestId("onboarding-name").fill("Fictional Reader");
   await page.getByTestId("onboarding-birth-month").selectOption("02");
   await page.getByTestId("onboarding-birth-day").selectOption("29");
-  await page.getByTestId("onboarding-birth-year").selectOption("2000");
+  await page.getByTestId("onboarding-birth-year").fill("2000");
   await page.getByTestId("button-save-onboarding-profile").click();
   // The welcome steps end here: no email and no sign-in code are asked.
   await expect(page.getByTestId("onboarding-email")).toHaveCount(0);

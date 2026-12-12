@@ -20,6 +20,11 @@ function parseProfile(value: unknown): BirthProfile | null {
   };
   return birthDetailsError(profile) ? null : profile;
 }
+function writeProfileValue(key: string, value: string) {
+  localStorage.setItem(key, value);
+  if (localStorage.getItem(key) !== value) throw new Error("Profile could not be saved on this device");
+}
+
 function readJson(key: string): unknown {
   try { return JSON.parse(localStorage.getItem(key) ?? "null"); } catch { return null; }
 }
@@ -48,16 +53,16 @@ export function migrateBirthProfile(owner = getAnonId()): BirthProfile | null {
   const conflict = account && legacy && fields.some(key => account[key] != null && account[key] !== "" && legacy[key] != null && legacy[key] !== "" && account[key] !== legacy[key]);
   try {
     identity.assertCurrent();
-    if (legacyRaw && !claimedOwner) localStorage.setItem("hint_birth_legacy_owner_v3", owner);
+    if (legacyRaw && !claimedOwner) writeProfileValue("hint_birth_legacy_owner_v3", owner);
     if (conflict || accountRaw && !account || legacyRaw && !legacy) {
-      localStorage.setItem(conflictKey(owner), JSON.stringify({ account: accountRaw, legacy: legacyRaw }));
+      writeProfileValue(conflictKey(owner), JSON.stringify({ account: accountRaw, legacy: legacyRaw }));
       return null;
     }
     const profile = account || legacy;
     if (!profile) return null;
     const merged = { ...profile, id: owner };
     for (const key of fields) if ((merged[key] == null || merged[key] === "") && legacy?.[key] != null) Object.assign(merged, { [key]: legacy[key] });
-    localStorage.setItem(canonicalKey(owner), JSON.stringify(merged));
+    writeProfileValue(canonicalKey(owner), JSON.stringify(merged));
     identity.assertCurrent();
     return merged;
   } catch { return null; }
@@ -75,22 +80,23 @@ export function saveBirthProfile(input: Omit<BirthProfile, "id" | "createdAt" | 
     createdAt: input.createdAt || previous?.createdAt || now, updatedAt: now,
   };
   identity.assertCurrent();
-  localStorage.setItem(canonicalKey(owner), JSON.stringify(profile));
+  writeProfileValue(canonicalKey(owner), JSON.stringify(profile));
   // Explicitly saving a reviewed form resolves the conflict; the original backup remains recoverable.
   const conflict = localStorage.getItem(conflictKey(owner));
   if (conflict) {
-    localStorage.setItem(`${conflictKey(owner)}:backup`, conflict);
+    writeProfileValue(`${conflictKey(owner)}:backup`, conflict);
     localStorage.removeItem(conflictKey(owner));
   }
-  localStorage.setItem(`hint_profile_v2_${owner}`, JSON.stringify({ ...profile, anonId: owner }));
+  writeProfileValue(`hint_profile_v2_${owner}`, JSON.stringify({ ...profile, anonId: owner }));
   localStorage.removeItem(deletedKey(owner));
+  if (localStorage.getItem(deletedKey(owner))) throw new Error("Profile could not be restored on this device");
   identity.assertCurrent();
   window.dispatchEvent(new CustomEvent("hint.birthProfile.updated", { detail: profile }));
   return profile;
 }
 export function clearBirthProfile() {
   const identity = captureIdentityContext();
-  localStorage.setItem(deletedKey(identity.owner), "1");
+  writeProfileValue(deletedKey(identity.owner), "1");
   localStorage.removeItem(canonicalKey(identity.owner));
   localStorage.removeItem(`hint_profile_v2_${identity.owner}`);
   identity.assertCurrent();

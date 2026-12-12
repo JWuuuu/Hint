@@ -36,3 +36,17 @@ it("brings storage failure into focus without marking valid fields invalid, reta
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it.each([["name", 120], ["birthplace", 200]] as const)("focuses an overlong %s before saving", (field, limit) => {
+  const save = vi.fn();
+  render(<ProfileForm submitLabel="Save" onSubmit={save} />);
+  fireEvent.change(screen.getByTestId("input-name"), { target: { value: "Reader" } });
+  fireEvent.change(screen.getByTestId("input-birthdate"), { target: { value: "2000-02-29" } });
+  const input = screen.getByTestId("input-" + field);
+  expect(input).toHaveProperty("maxLength", limit);
+  fireEvent.change(input, { target: { value: "a".repeat(limit + 1) } });
+  fireEvent.click(screen.getByTestId("button-save-profile"));
+  expect(document.activeElement).toBe(input);
+  expect(screen.getByRole("alert").textContent).toContain(String(limit));
+  expect(save).not.toHaveBeenCalled();
+});

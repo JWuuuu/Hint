@@ -167,7 +167,7 @@ function companionCard(cardId: string) {
   const card = RITUAL_TAROT_DECK.find((item) => item.cardId === cardId) ?? RITUAL_TAROT_DECK[0]!;
   return {
     ...card,
-    image: getTarotCardImage(card.cardId, "hint-card-2") ?? getTarotCardImage(card.cardId),
+    image: getTarotCardImage(card.cardId, "hint-classic") ?? getTarotCardImage(card.cardId),
   };
 }
 
@@ -197,7 +197,7 @@ function SpiritCard({
           <SafeImage
             src={cardImage}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-contain"
             fallbackClassName="absolute inset-0 h-full w-full rounded-[20px]"
             fallbackLabel={t("animalTarot.imageFallback")}
           />

@@ -1,4 +1,7 @@
-import { assertCurrentIdentity, captureIdentityContext, getAnonId } from "./identity";
+import { createRequestLifetime } from "@workspace/api-client-react";
+import { deviceRequest } from "./deviceRequest";
+import { recordBetaEvent } from "./betaReport";
+import { assertCurrentIdentity, captureIdentityContext, getAnonId, profileGeneration } from "./identity";
 import { withIdentityLock } from "./identityLock";
 import { isNativeShell } from "./mobile/runtime";
 import { createDeviceSessionManager, DeviceSessionError, type DeviceSession, type DeviceSessionFailure } from "./deviceSessionCore";
@@ -17,6 +20,15 @@ const REFUSED_KEY = "hint_enrollment_refused_v1";
 export const REFUSAL_MEMORY_MS = { invite: 30 * 60_000, inviteFull: 5 * 60_000 } as const;
 type Refusal = { code: string | null; reason: "invite" | "inviteFull"; at: number };
 let refused: Refusal | null | undefined;
+let unsavedInvite: string | null = null;
+let inviteGeneration: string | null | undefined;
+function checkInviteProfile() {
+  const generation = profileGeneration();
+  if (generation === inviteGeneration) return;
+  inviteGeneration = generation;
+  refused = undefined;
+  unsavedInvite = null;
+}
 
 function forgetRefusal() {
   refused = null;
@@ -27,6 +39,7 @@ function rememberRefusal(code: string | null, reason: Refusal["reason"]) {
   try { localStorage.setItem(REFUSED_KEY, JSON.stringify({ ...refused, api: base() })); } catch { /* remembered for this page load only */ }
 }
 function currentRefusal(): Refusal | null {
+  checkInviteProfile();
   if (refused === undefined) {
     refused = null;
     try {
@@ -45,12 +58,13 @@ function currentRefusal(): Refusal | null {
 }
 
 // Keep a failed replacement ahead of any old code still on disk, including for invite links.
-let unsavedInvite: string | null = null;
 export function readTesterInvite() {
+  checkInviteProfile();
   if (unsavedInvite !== null) return unsavedInvite || null;
   try { return localStorage.getItem(INVITE_KEY); } catch { return null; }
 }
 export function saveTesterInvite(code: string): boolean {
+  checkInviteProfile();
   const trimmed = code.trim();
   unsavedInvite = trimmed;
   try {
@@ -70,7 +84,31 @@ export function captureTesterInviteFromUrl() {
   url.searchParams.delete("tester");
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
 }
-const key = () => `hint_device_session_v1:${encodeURIComponent(base())}:${encodeURIComponent(getAnonId())}`;
+const key = (owner = getAnonId()) => `hint_device_session_v1:${encodeURIComponent(base())}:${encodeURIComponent(owner)}`;
+
+// Use a reserved slot outside the profile namespace. Native stores retain
+// just one non-secret probe, even after multiple failed attempts.
+export async function checkRecoveryStorage() {
+  const probe = key("") + ":recovery-check";
+  await persistSession(probe, crypto.randomUUID());
+  if (!isNativeShell()) localStorage.removeItem(probe);
+}
+
+export async function storeRecoveredSession(owner: string, session: DeviceSession) {
+  await persistSession(key(owner), JSON.stringify(session));
+}
+
+// A platform write can resolve before the credential can be read back.
+async function persistSession(namespace: string, value: string) {
+  if (isNativeShell()) {
+    const store = await nativeStore();
+    await store.write({ key: namespace, value });
+    if ((await store.read({ key: namespace })).value !== value) throw new DeviceSessionError("storage");
+  } else {
+    localStorage.setItem(namespace, value);
+    if (localStorage.getItem(namespace) !== value) throw new DeviceSessionError("storage");
+  }
+}
 
 async function nativeStore() {
   const { registerPlugin } = await import("@capacitor/core");
@@ -86,52 +124,105 @@ async function nativeStore() {
   };
 }
 
+// The enrollment limit is shared across invites on this network.
+let enrollmentRetryAt = 0;
+export function getEnrollmentRetryAt() { return enrollmentRetryAt; }
+
 function inviteForEnrollment() {
+  checkInviteProfile();
   if (unsavedInvite !== null && !saveTesterInvite(unsavedInvite)) throw new DeviceSessionError("storage");
   const inviteCode = readTesterInvite();
   // Ask locally first. Empty enrollment probes spend the same shared quota
   // as real testers, and a sleeping server must not hide the code screen.
   if (!inviteCode?.trim()) throw new DeviceSessionError("invite");
+  if (Date.now() < enrollmentRetryAt) throw new DeviceSessionError("rateLimited");
+  enrollmentRetryAt = 0;
   const earlier = currentRefusal();
   if (earlier && earlier.code === inviteCode) throw new DeviceSessionError(earlier.reason);
   return inviteCode;
 }
 
-// A sleeping host can return an HTML startup page for more than a minute.
-// Only the public readiness check can be repeated. Never replay enrollment.
-async function waitForEnrollmentService(owner: string) {
-  const invite = inviteForEnrollment();
-  await waitForService(owner, () => readTesterInvite() === invite);
+// Start only after the reader focuses the code field. Omit the code, owner
+// and credentials. Reuse a recent successful probe on the same installation.
+let warmup: { owner: string; started: number; ready: Promise<boolean> } | undefined;
+export function prepareInviteConnection() {
+  if (!base().startsWith("https://") || navigator.onLine === false || Date.now() < enrollmentRetryAt) return;
+  const owner = getAnonId();
+  if (warmup?.owner === owner && Date.now() - warmup.started < 15000) return;
+  const ready = checkReadiness(5000).then(result => result === "ready", () => false);
+  warmup = { owner, started: Date.now(), ready };
 }
 
-async function waitForService(owner: string, stillNeeded: () => boolean) {
+// A sleeping host can return an HTML startup page for more than a minute.
+// Only the public readiness check can be repeated. Never replay enrollment.
+async function waitForEnrollmentService(owner: string, signal?: AbortSignal) {
+  const invite = inviteForEnrollment();
+  const probe = warmup;
+  warmup = undefined;
+  if (probe?.owner === owner && Date.now() - probe.started < 15000 && await probe.ready) {
+    assertCurrentIdentity(owner);
+    if (readTesterInvite() !== invite || navigator.onLine === false) throw new DeviceSessionError("unavailable");
+    return;
+  }
+  signal?.throwIfAborted();
+  await waitForService(owner, () => !signal?.aborted && readTesterInvite() === invite, signal);
+}
+
+function checkReadiness(timeout: number, caller?: AbortSignal) {
+  return deviceRequest(timeout, async signal => {
+    const response = await fetch(base() + "/api/readyz", {
+      method: "GET", credentials: "omit", redirect: "error", cache: "no-store", signal,
+    });
+    if (response.status === 429) throw new DeviceSessionError("rateLimited");
+    if ([502, 503, 504].includes(response.status) ||
+        (response.ok && response.headers.get("content-type")?.includes("text/html"))) {
+      void response.body?.cancel().catch(() => {});
+      return "retry";
+    }
+    return response.status === 200 && (await response.json())?.status === "ready" ? "ready" : "unavailable";
+  }, caller);
+}
+
+function waitForRetry(ms: number, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", cancel);
+      resolve();
+    }, ms);
+    function cancel() {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
+  });
+}
+
+export async function waitForService(owner: string, stillNeeded: () => boolean, caller?: AbortSignal) {
   const deadline = Date.now() + 120_000;
   for (const delay of [0, 3, 6, 10, 15, 15, 15, 15, 15, 15, 10]) {
     if (Date.now() + delay * 1000 >= deadline) break;
-    if (delay) await new Promise(resolve => setTimeout(resolve, delay * 1000));
+    if (delay) await waitForRetry(delay * 1000, caller);
     assertCurrentIdentity(owner);
     if (!stillNeeded() || navigator.onLine === false) break;
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    const signal = AbortSignal.timeout(Math.min(10_000, remaining));
     try {
-      const response = await fetch(base() + "/api/readyz", {
-        method: "GET", credentials: "omit", redirect: "error", cache: "no-store", signal,
-      });
-      if (response.status === 429) throw new DeviceSessionError("rateLimited");
-      if ([502, 503, 504].includes(response.status) ||
-          (response.ok && response.headers.get("content-type")?.includes("text/html"))) {
-        void response.body?.cancel().catch(() => {});
-        continue;
+      const result = await checkReadiness(Math.min(10_000, remaining), caller);
+      if (result === "retry") continue;
+      if (result === "ready" && stillNeeded()) {
+        if (Date.now() >= deadline - 110_000) recordBetaEvent("slow_start");
+        return;
       }
-      if (response.status === 200 && (await response.json())?.status === "ready" && stillNeeded()) return;
       break;
     } catch (error) {
       if (error instanceof DeviceSessionError) throw error;
       // A proxy startup page can be blocked by CORS before its HTML is visible.
-      if (!signal.aborted && !(error instanceof TypeError)) break;
+      caller?.throwIfAborted();
+      if ((error as Error)?.name !== "TimeoutError" && !(error instanceof TypeError)) break;
     }
   }
+  if (stillNeeded()) recordBetaEvent("service_error");
   throw new DeviceSessionError("unavailable");
 }
 
@@ -163,7 +254,9 @@ function manager() {
   const localOwner = getAnonId();
   let current = managers.get(namespace);
   if (!current) {
+    let acceptedInvite: string | null = null;
     current = createDeviceSessionManager({
+      wasRevoked: () => localStorage.getItem("revoked:" + namespace) === "1",
       withLock: async work => withIdentityLock(async () => {
         assertCurrentIdentity(localOwner);
         const token = await work();
@@ -178,31 +271,47 @@ function manager() {
         if (localStorage.getItem("hint_anon_id") !== localOwner) throw new DeviceSessionError("storage");
         return isNativeShell() ? (await (await nativeStore()).read({ key: namespace })).value : localStorage.getItem(namespace);
       },
-      write: async (value) => {
-        if (isNativeShell()) await (await nativeStore()).write({ key: namespace, value });
-        else {
-          localStorage.setItem(namespace, value);
-          if (localStorage.getItem(namespace) !== value) throw new DeviceSessionError("storage");
-        }
-      },
-      prepareEnrollment: base().startsWith("https://") ? () => waitForEnrollmentService(localOwner) : undefined,
+      write: value => persistSession(namespace, value),
+      prepareEnrollment: base().startsWith("https://") ? async signal => {
+        if (!signal) return waitForEnrollmentService(localOwner);
+        const lifetime = createRequestLifetime(signal);
+        try { await lifetime.waitFor(waitForEnrollmentService(localOwner, lifetime.signal)); }
+        finally { lifetime.dispose(); }
+      } : undefined,
       enroll: async () => {
         const inviteCode = inviteForEnrollment();
-        const response = await fetch(`${base()}/api/device-sessions`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(inviteCode ? { inviteCode } : {}),
-          credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10000),
+        const { response, body } = await deviceRequest(10_000, async signal => {
+          const response = await fetch(`${base()}/api/device-sessions`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ inviteCode }),
+            credentials: "omit", redirect: "error", signal,
+          });
+          const body = response.ok || response.status === 403 ? await response.json() : null;
+          return { response, body };
         });
         if (response.status === 403) {
-          const code = await response.json().then((body: { code?: unknown }) => body?.code, () => undefined);
+          const code = body?.code;
           const reason = code === "INVITE_EXHAUSTED" ? "inviteFull" : code === "INVITE_REQUIRED" || code === "INVITE_INVALID" ? "invite" : null;
           if (reason) { rememberRefusal(inviteCode, reason); throw new DeviceSessionError(reason); }
         }
-        if (response.status === 429) throw new DeviceSessionError("rateLimited");
+        if (response.status === 429) {
+          const seconds = Number(response.headers.get("Retry-After"));
+          enrollmentRetryAt = Number.isInteger(seconds) && seconds > 0 && seconds <= 86400
+            ? Date.now() + seconds * 1000 : 0;
+          throw new DeviceSessionError("rateLimited");
+        }
         if (!response.ok) throw new DeviceSessionError("unavailable");
+        const session = body as DeviceSession;
+        acceptedInvite = inviteCode;
         forgetRefusal();
-        return await response.json() as DeviceSession;
+        return session;
       },
       onFailure: (reason) => {
+        // Retain an invite through a storage retry. A newer invitation may
+        // have arrived while the server was confirming the previous one.
+        if (reason === null && acceptedInvite !== null) {
+          if (readTesterInvite() === acceptedInvite) saveTesterInvite("");
+          acceptedInvite = null;
+        }
         if (failures.get(namespace) === reason) return;
         failures.set(namespace, reason);
         window.dispatchEvent(new Event(EVENT));
@@ -213,14 +322,36 @@ function manager() {
   return current;
 }
 
-export const getDeviceSessionToken = async () => {
+export function wasInviteRefused(code: string) {
+  return !!code && currentRefusal()?.code === code;
+}
+
+export const getDeviceSessionToken = async (mode: "restore" | "connect" = "connect", signal?: AbortSignal) => {
   const context = captureIdentityContext();
-  const token = await manager().getToken();
+  const session = manager();
+  const token = await (mode === "restore" ? session.restoreToken() : session.getToken(signal));
   context.assertCurrent();
+  if (!token) {
+    const refusal = currentRefusal();
+    const reason = refusal && refusal.code === readTesterInvite() ? refusal.reason : "invite";
+    if (failures.get(key()) !== reason) {
+      failures.set(key(), reason);
+      window.dispatchEvent(new Event(EVENT));
+    }
+    throw new DeviceSessionError(reason);
+  }
   return token;
 };
-export const invalidateDeviceSession = (token: string) => {
-  for (const current of managers.values()) current.invalidate(token);
+export const invalidateDeviceSession = (token: string, confirmedInvalid = false) => {
+  for (const [namespace, current] of managers) {
+    if (!current.invalidate(token) || !confirmedInvalid) continue;
+    // Recovery always starts a new local namespace. Remember a confirmed
+    // rejection only in the old one, without copying a Keychain secret.
+    try {
+      localStorage.setItem("revoked:" + namespace, "1");
+      if (namespace === key()) localStorage.removeItem("hint_device_connected_v1");
+    } catch { /* This session still blocks access if the phone is full. */ }
+  }
 };
 export const getDeviceSessionFailure = () => failures.get(key()) ?? null;
 export function subscribeDeviceSession(listener: () => void) {

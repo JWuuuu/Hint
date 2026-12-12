@@ -5,7 +5,7 @@ import { Router, Route, Switch } from "wouter";
 import { RoomVisitBoundary, guardRoomNavigation } from "../../../components/app/RoomVisitBoundary";
 import { AskHint } from "../../ask/AskHint";
 import { saveAskConversation } from "../../ask/askHistory";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +30,7 @@ import { TarotHintReadingChat } from "./TarotHintReadingChat";
 import { TarotRoomFlow } from "./TarotRoomFlow";
 import { ReadingReveal } from "./ReadingReveal";
 import { getTarotCardImage } from "../logic/cardImageMap";
-import { SPREAD_CHOICES } from "../../hold/useHoldFlow";
+import { loadSavedTarotRoomSetup, SPREAD_CHOICES } from "../../hold/useHoldFlow";
 
 const nativeLifecycle = vi.hoisted(() => ({
   listeners: new Set<(active: boolean) => void>(),
@@ -267,9 +267,21 @@ describe("bringing a saved question from Ask to Tarot", () => {
 describe("Tarot card loading", () => {
   afterEach(() => { vi.useRealTimers(); });
 
+  it("reveals the Ivory Gold Eight of Wands and falls back to the same rank on image failure", () => {
+    const eight = createHiddenDeck().find(card => card.cardId === "eight-wands")!;
+    const { container } = renderWithProviders(
+      <ReadingReveal selectedCards={[eight]} revealedIds={[eight.visualId]} spread={SINGLE_SPREAD}
+        cardArtId="ivory-gold" onReveal={vi.fn()} onRestart={vi.fn()} />,
+    );
+    const front = container.querySelector("img")!;
+    expect(front.getAttribute("src")).toContain("/ivory-gold/cards/Wands08.webp");
+    fireEvent.error(front);
+    expect(front.getAttribute("src")).toBe(getTarotCardImage("eight-wands", "original"));
+  });
+
   it("keeps the first prompts eager and lets the browser defer lower images", () => {
     const { container } = renderWithProviders(<TarotRoomFlow />);
-    const prompts = Array.from(container.querySelectorAll('img[src*="/hint-card-2/"]'));
+    const prompts = Array.from(container.querySelectorAll('img[src*="/hint-classic/"]'));
     expect(prompts.map(image => image.getAttribute("loading"))).toEqual(["eager", "eager", "lazy", "lazy", "lazy", "lazy"]);
     expect(prompts.every(image => image.getAttribute("decoding") === "async")).toBe(true);
   });
@@ -333,12 +345,46 @@ describe("Tarot card loading", () => {
       fireEvent.error(front);
       expect(front.getAttribute("src")).toBe(getTarotCardImage(cards[0]!.cardId));
       fireEvent.error(front);
-      expect(front.style.display).toBe("none");
+      expect(container.contains(front)).toBe(false);
+      expect(container.textContent).toContain(cards[0]!.name);
     }
   });
 });
 
 describe("Tarot Room components", () => {
+  it.each([["moon", "eclipse"], ["dawn", "dunes"], ["jade", "sea"]])("moves the retired %s preference to %s", (backgroundId, replacement) => {
+    localStorage.setItem("hint.tarotRoomSetup.v1", JSON.stringify({ backgroundId, cardFaceId: "ivory-gold" }));
+    expect(loadSavedTarotRoomSetup()).toMatchObject({ backgroundId: replacement, cardFaceId: "ivory-gold" });
+  });
+
+  it.each(["stars", "sea", "silk", "eclipse", "aurora", "dunes"])("saves the %s room from the background picker", id => {
+    window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    const room = screen.getByTestId("tarot-room-background-" + id);
+    fireEvent.click(room);
+    expect(room.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Save room" }));
+    expect(loadSavedTarotRoomSetup()?.backgroundId).toBe(id);
+  });
+
+  it("keeps Ivory Gold selected after saving and reopening the room", async () => {
+    const openSettings = () => {
+      window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+      const room = renderWithProviders(<TarotRoomFlow />);
+      fireEvent.click(screen.getByRole("button", { name: /^Front/ }));
+      return room;
+    };
+    const room = openSettings();
+    const gold = screen.getByRole("button", { name: "Ivory Gold" });
+    expect(gold.querySelector("img")?.src).toContain("/ivory-gold/cards/02-TheHighPriestess.webp");
+    fireEvent.click(gold);
+    fireEvent.click(screen.getByRole("button", { name: "Save room" }));
+    expect(loadSavedTarotRoomSetup()?.cardFaceId).toBe("ivory-gold");
+    room.unmount();
+    openSettings();
+    expect(await screen.findByRole("button", { name: "Ivory Gold", pressed: true })).toBeTruthy();
+  });
+
   it.each([false, true])("keeps preview artwork until the latest selected front loads, reduced=%s", async reduced => {
     localStorage.setItem(HINT_PREFERENCES_STORAGE_KEY, JSON.stringify({ reduceMotion: reduced, soundAndHaptics: false }));
     vi.mocked(window.matchMedia).mockImplementation(query => ({ matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
@@ -354,9 +400,9 @@ describe("Tarot Room components", () => {
     const original = preview.querySelector("img")!.src;
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /^Front/ }));
-    await user.click(screen.getByTestId("tarot-card-front-original"));
+    await user.click(screen.getByTestId("tarot-card-front-heritage"));
     const abandoned = pendingImages.at(-1)!;
-    await user.click(screen.getByTestId("tarot-card-front-hint-card-2"));
+    await user.click(screen.getByTestId("tarot-card-front-sunset"));
     const latest = pendingImages.at(-1)!;
     fireEvent.load(abandoned);
     expect(preview.querySelectorAll("img")).toHaveLength(1);
@@ -373,17 +419,18 @@ describe("Tarot Room components", () => {
       expect(preview.querySelector("img")!.style.opacity).toBe("1");
     });
     await user.click(screen.getByRole("button", { name: /^Room/ }));
-    for (const id of ["stars", "dawn", "sea"]) {
+    expect(screen.getAllByTestId(/^tarot-room-background-/)).toHaveLength(6);
+    for (const id of ["stars", "sea", "silk", "eclipse", "aurora", "dunes"]) {
       const swatch = screen.getByTestId(`tarot-room-background-${id}`).querySelector("span");
       expect(swatch?.style.background).toBe(`var(--tarot-room-${id}-surface)`);
     }
     await user.click(screen.getByTestId("tarot-room-background-stars"));
-    await user.click(screen.getByTestId("tarot-room-background-dawn"));
+    await user.click(screen.getByTestId("tarot-room-background-dunes"));
     await waitFor(() => {
       const backgrounds = document.querySelectorAll<HTMLElement>("[data-design-preview-background]");
       expect(backgrounds).toHaveLength(1);
-      expect(backgrounds[0]!.dataset.designPreviewBackground).toBe("dawn");
-      expect(backgrounds[0]!.style.background).toBe("var(--tarot-room-dawn-surface)");
+      expect(backgrounds[0]!.dataset.designPreviewBackground).toBe("dunes");
+      expect(backgrounds[0]!.style.background).toBe("var(--tarot-room-dunes-surface)");
       expect(backgrounds[0]!.style.opacity).toBe("1");
     });
   });
@@ -1013,6 +1060,28 @@ describe("Tarot Room components", () => {
     first.unmount();
   });
 
+  it("does not queue an offline follow-up to send on reconnect", async () => {
+    const user = userEvent.setup();
+    const card = createHiddenDeck()[0]!;
+    const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }] });
+    const request = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(jsonResponse({ source: "api", message: "Now answered." }));
+    vi.stubGlobal("fetch", request);
+    renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
+    onlineManager.setOnline(false);
+    try {
+      await user.type(screen.getByTestId("tarot-follow-up-composer"), "What next?");
+      await user.click(screen.getByRole("button", { name: "Send follow-up" }));
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      await act(async () => onlineManager.setOnline(true));
+      expect(request).toHaveBeenCalledTimes(1);
+      await user.click(retry);
+      expect(await screen.findByText("Now answered.")).toBeTruthy();
+      expect(getLocalTarotReading(saved.id, saved.anonId)?.chatMessages.map(message => message.content)).toEqual(["What next?", "Now answered."]);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it("restores an unanswered question with an explicit retry", async () => {
     const user = userEvent.setup();
     const card = createHiddenDeck()[0]!;
@@ -1312,11 +1381,11 @@ describe("Tarot Room components", () => {
     expect(
       await screen.findByRole("heading", { name: "Decorate your room." }),
     ).toBeTruthy();
-    await user.click(screen.getByTestId("tarot-room-background-dawn"));
+    await user.click(screen.getByTestId("tarot-room-background-dunes"));
     await user.click(screen.getByRole("button", { name: "Save room" }));
 
     expect(await screen.findByRole("heading", { name: "Pick Cards" })).toBeTruthy();
-    expect(document.querySelector('[data-room-background="dawn"]')).toBeTruthy();
+    expect(document.querySelector('[data-room-background="dunes"]')).toBeTruthy();
   });
 
   it("restarts an in-memory wash from Prepare after the app returns to foreground", async () => {
@@ -1531,7 +1600,8 @@ describe("Tarot Room components", () => {
     });
   });
 
-  it("starts a clean question from a saved reading without bouncing to History", async () => {
+  it.each(["normal", "other tab", "legacy", "conflicting metadata"])(
+    "starts a clean question from History without losing an existing draw (%s)", async scenario => {
     const selectedCard = createHiddenDeck()[0]!;
     // A complete current-format ready archive: opening it re-persists identical
     // content, so the raw stored bytes must survive the whole visit unchanged.
@@ -1561,8 +1631,8 @@ describe("Tarot Room components", () => {
       spreadLabel: SINGLE_SPREAD.label,
       question: "What is opening now?",
       focusLabel: "Clear signal",
-      cardArtId: ROOM_DESIGN.cardArtId,
-      roomDesign: ROOM_DESIGN,
+      cardArtId: scenario === "legacy" ? undefined : scenario === "conflicting metadata" ? "original" : ROOM_DESIGN.cardArtId,
+      roomDesign: scenario === "legacy" ? undefined : ROOM_DESIGN,
       structuredReading,
       interpretationStatus: "ready",
       chatMessages,
@@ -1601,6 +1671,17 @@ describe("Tarot Room components", () => {
     })).toBeTruthy();
     expect(window.location.search).toBe(`?reading=${saved.id}&returnTo=detail`);
 
+    const expected = getTarotCardImage(selectedCard.cardId, scenario === "legacy" ? "original" : ROOM_DESIGN.cardArtId);
+    expect([...document.images].some(image => image.getAttribute("src") === expected)).toBe(true);
+    expect(buildTarotReceiptModel(archiveBefore!, false).cards[0]?.image).toBe(expected);
+    if (scenario === "other tab") {
+      saveActiveTarotSession({
+        phase: "reveal", question: "An unfinished draw", spreadId: "single", focusLabel: "Signal",
+        design: { ...ROOM_DESIGN, id: "sea", label: "Sea", mood: "Quiet", deckStyleId: "rose", background: "", glow: "" },
+        selectedCards: [createHiddenDeck()[1]!], revealedIds: [],
+      });
+    }
+    const prior = loadActiveTarotSession();
     await chooseReadingOption("New reading");
 
     expect(await screen.findByRole("heading", { name: "What do you need help seeing clearly?" })).toBeTruthy();
@@ -1612,8 +1693,24 @@ describe("Tarot Room components", () => {
     expect(window.location.pathname).toBe("/app/tarot");
     expect(window.location.search).toBe("");
     expect(new URLSearchParams(window.location.search).get("reading")).toBeNull();
+    if (scenario === "legacy" || scenario === "conflicting metadata") {
+      expect(getLocalTarotReading(saved.id, saved.anonId)?.cards).toEqual(archiveBefore?.cards);
+      return;
+    }
     expect(getLocalTarotReading(saved.id, saved.anonId)).toEqual(archiveBefore);
     expect(localStorage.getItem("hint_local_tarot_readings_v1")).toBe(storedBefore);
+    if (scenario === "other tab") {
+      expect(loadActiveTarotSession()).toEqual(prior);
+      const field = screen.getByPlaceholderText("Type your question...");
+      fireEvent.change(field, { target: { value: "A separate question" } });
+      expect(loadActiveTarotSession()).toMatchObject({ question: "A separate question", tabOnly: true });
+      cleanup();
+      renderWithProviders(<TarotRoomFlow />);
+      expect(await screen.findByDisplayValue("A separate question")).toBeTruthy();
+      sessionStorage.clear();
+      expect(loadActiveTarotSession()).toEqual(prior);
+      return;
+    }
     await waitFor(() => expect(loadActiveTarotSession()).toMatchObject({
       phase: "question",
       question: "",

@@ -47,3 +47,71 @@ it("ignores damaged rows in the fallback store instead of failing the lookup", a
   vi.resetModules();
   expect((await import("./dailyReceipts")).getCachedDailyReceipt("animal-tarot")).toBeNull();
 });
+
+const animal = {
+  anonymousDeviceId: "remote-reader", dailyKey: "2026-09-09", featureType: "animal-tarot",
+  assignedCardId: "black-cat", assignedAt: "2026-09-09T01:00:00Z", expiresAt: "2026-09-10T00:00:00Z",
+};
+
+it("never replaces the opened animal when an older assignment finishes decoding", async () => {
+  let finish!: (value: unknown) => void;
+  const json = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({ ok: true, json }).mockRejectedValueOnce(new Error("offline")));
+  const receipts = await import("./dailyReceipts");
+  const assignment = receipts.getOrCreateDailyReceipt("animal-tarot");
+  await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
+  const opened = await receipts.openDailyReceipt("animal-tarot", { fallbackAssignedCardId: "moon-moth" });
+  finish(animal);
+  expect(await assignment).toEqual(opened);
+  expect(receipts.getCachedDailyReceipt("animal-tarot")).toEqual(opened);
+});
+
+it.each([{ ...animal, dailyKey: "2026-09-10" }, { ...animal, featureType: "sky-deck" }, {}])(
+  "uses the local animal instead of an incomplete or unrelated assignment", async payload => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(payload)));
+    const receipts = await import("./dailyReceipts");
+    const result = await receipts.getOrCreateDailyReceipt("animal-tarot", { fallbackAssignedCardId: "moon-moth" });
+    expect(result).toMatchObject({ source: "local-fallback", assignedCardId: "moon-moth", syncStatus: "pending" });
+    expect(receipts.getCachedDailyReceipt("animal-tarot", { dailyKey: "2026-09-10" })).toBeNull();
+    expect(receipts.getCachedDailyReceipt("sky-deck")).toBeNull();
+  },
+);
+
+it("keeps the open locally until the server confirms that day and reveal", async () => {
+  const request = vi.fn().mockResolvedValueOnce(Response.json(animal))
+    .mockResolvedValueOnce(Response.json({ ...animal, openedAt: "2026-09-09T18:00:00Z" }));
+  vi.stubGlobal("fetch", request);
+  const receipts = await import("./dailyReceipts");
+  const opened = await receipts.openDailyReceipt("animal-tarot", { fallbackAssignedCardId: "black-cat" });
+  expect(opened.syncStatus).toBe("pending");
+  expect(opened.openedAt).toBeTruthy();
+  await receipts.syncPendingDailyReceipts();
+  expect(receipts.getCachedDailyReceipt("animal-tarot")).toMatchObject({ syncStatus: "synced", assignedCardId: "black-cat" });
+});
+
+it("shares the in-flight reveal with returning readers and reconnects", async () => {
+  let finish!: (response: Response) => void;
+  const request = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
+  vi.stubGlobal("fetch", request);
+  const receipts = await import("./dailyReceipts");
+  const opening = receipts.openDailyReceipt("animal-tarot", { fallbackAssignedCardId: "black-cat" });
+  const returning = receipts.getOrCreateDailyReceipt("animal-tarot");
+  const reconnect = receipts.syncPendingDailyReceipts();
+  expect(request).toHaveBeenCalledOnce();
+  finish(Response.json({ ...animal, openedAt: "2026-09-09T17:00:00Z" }));
+  const [opened, restored] = await Promise.all([opening, returning, reconnect]);
+  expect(opened.syncStatus).toBe("synced");
+  expect(restored).toEqual(opened);
+});
+
+it.each(["ignored write", "unreadable archive"])("keeps an offline animal in memory on %s", async failure => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  const key = "hint_daily_receipt_fallbacks_v1";
+  if (failure === "ignored write") vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+  else localStorage.setItem(key, "[invalid");
+  const receipts = await import("./dailyReceipts");
+  const draw = await receipts.openDailyReceipt("animal-tarot", { fallbackAssignedCardId: "moon-moth" });
+  expect(draw.persistence).toBe("memory");
+  expect(receipts.getCachedDailyReceipt("animal-tarot")?.assignedCardId).toBe("moon-moth");
+  if (failure === "unreadable archive") expect(localStorage.getItem(key)).toBe("[invalid");
+});

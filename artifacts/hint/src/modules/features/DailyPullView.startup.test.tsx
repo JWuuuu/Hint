@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { configureApiClient } from "../../lib/api";
@@ -20,6 +20,7 @@ vi.mock("../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: ()
 const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 afterEach(() => {
   cleanup();
+  onlineManager.setOnline(true);
   client.clear();
   startIdentityCoordination()();
   vi.unstubAllGlobals();
@@ -62,11 +63,13 @@ it("recovers Daily through the real API client and preserves a draft if the host
   expect(request.mock.calls.filter(([url]) => url.endsWith("/readyz"))).toHaveLength(1);
 
   awake = false;
+  onlineManager.setOnline(false);
   fireEvent.change(field, { target: { value: "New draft" } });
   fireEvent.blur(field);
   const retry = await screen.findByRole("button", { name: /Retry saving/ });
   expect(readTextDraft(draft)?.text).toBe("New draft");
   expect(request.mock.calls.filter(([, init]) => init.method === "PATCH")).toHaveLength(1);
+  onlineManager.setOnline(true);
   awake = true;
   fireEvent.click(retry);
   await waitFor(() => expect(readTextDraft(draft)).toBeNull());

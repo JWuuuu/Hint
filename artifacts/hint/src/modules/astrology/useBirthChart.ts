@@ -83,7 +83,7 @@ export function useBirthChart(anonId: string, details: ChartProfileDetails) {
       if (!profile || !birthInput) return null;
       // A user-requested refresh bypasses the local cache; normal mounts never do.
       const result = await query.refetch();
-      return result.data && currentContext.current === context ? toLegacyCalculatedChart(result.data.chart, birthInput) : null;
+      return result.isSuccess && result.data && currentContext.current === context ? toLegacyCalculatedChart(result.data.chart, birthInput) : null;
     },
   };
 }

@@ -90,3 +90,12 @@ it("does not add network requests on ordinary focus or pageshow", async () => {
   await act(async () => { window.dispatchEvent(new Event("focus")); window.dispatchEvent(new Event("pageshow")); });
   expect(apiFetch).toHaveBeenCalledOnce();
 });
+
+it("keeps cached dates when a server returns an object instead of the list", async () => {
+  vi.mocked(apiFetch).mockImplementation(async () => Response.json({ error: "starting" }));
+  const hook = mount();
+  hook.client.setQueryData(["reading-days", getAnonId()], ["2026-12-02"]);
+  await advance(1600);
+  expect(hook.result.current.error?.message).toBe("Reading dates unavailable");
+  expect(hook.result.current.data).toEqual(["2026-12-02"]);
+});

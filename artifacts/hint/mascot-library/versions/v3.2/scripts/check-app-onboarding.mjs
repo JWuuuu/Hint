@@ -73,15 +73,16 @@ for(const engine of process.env.HINT_REVIEW_HELPERS_ONLY?[]:process.env.HINT_REV
     await page.setViewportSize({width:390,height:844});
     await page.getByTestId('onboarding-birth-month').selectOption('08');
     await page.getByTestId('onboarding-birth-day').selectOption('18');
-    await page.getByTestId('onboarding-birth-year').selectOption('1996');
+    await page.getByTestId('onboarding-birth-year').fill('1996');
     await page.getByTestId('button-save-onboarding-profile').tap();
     await page.getByTestId('onboarding-email').waitFor();await settle();await shot('account');
-    assert.equal(requests.filter(r=>r.path==='/api/profile'&&r.method==='POST').length,1);
+    assert.equal(requests.filter(r=>r.path==='/api/profile'&&r.method==='POST').length,0);
+    assert.equal(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith('hint_pending_profile_v1:'))),true);
     await page.getByRole('button',{name:'Back',exact:true}).tap();
     await page.getByRole('button',{name:'Back',exact:true}).tap();await settle();
     assert.equal(await layer.getAttribute('data-introduction'),'none');
     assert.equal(await layer.locator('canvas').evaluate((node,original)=>node===original,canvas),true);
-    checks.push('phone widths 320/390/430; form transition reuses the canvas; invalid data does not save; keyboard layout keeps the character clear; valid profile saves once and nods; Back does not replay the flight');
+    checks.push('phone widths 320/390/430; form transition reuses the canvas; invalid data does not save; keyboard layout keeps the character clear; valid profile stays local before permission; Back does not replay the flight');
     assert.deepEqual(errors,[]);
   } catch(error) {await shot('failure');console.log(JSON.stringify({engine,error:String(error),errors,text:(await page.locator('body').innerText()).slice(-1800)}));throw error;}
   finally {const video=page.video();await context.close();if(video)await video.saveAs(path.join(out,`${engine}-welcome-to-profile.webm`));}

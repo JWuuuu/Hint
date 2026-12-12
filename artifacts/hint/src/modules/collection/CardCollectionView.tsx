@@ -64,7 +64,7 @@ function CollectionCardTile({
           alt={card.name}
           loading={compact ? "lazy" : "eager"}
           className={[
-            "h-full w-full object-cover transition duration-500",
+            "h-full w-full object-contain transition duration-500",
             card.unlocked ? "opacity-100" : "scale-[1.04] opacity-[0.38] blur-[1.4px] saturate-[0.65]",
           ].join(" ")}
           fallbackClassName="h-full w-full rounded-[8px]"
@@ -159,7 +159,7 @@ export function CardCollectionView() {
       // An old grid activation must never apply to a later assignment.
       setRareCardActivation(null);
       if (receipt.assignedCardId) setSelectedRareCardId(receipt.assignedCardId);
-      if (receipt.openedAt && receipt.assignedCardId && !wasDailyHistoryCleared(owner, day)) {
+      if (!receipt.historyExcluded && receipt.openedAt && receipt.assignedCardId && !wasDailyHistoryCleared(owner, day)) {
         setSaveError(!saveLocalCollectionUnlock(receipt.assignedCardId, "reward", owner));
       }
     });

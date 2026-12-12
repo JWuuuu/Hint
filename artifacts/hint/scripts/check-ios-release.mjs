@@ -51,6 +51,14 @@ requireText("ios/App/App.xcodeproj/project.pbxproj", "HintSpeechRecognitionPlugi
 requireText("ios/App/App/HintDeviceCredentialPlugin.swift", "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly", "Device-only Keychain credential protection");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "registerPluginInstance(HintDeviceCredentialPlugin())", "Credential plugin registration");
 requireText("ios/App/App.xcodeproj/project.pbxproj", "HintDeviceCredentialPlugin.swift in Sources", "Credential plugin build membership");
+const store = read("ios/App/App/HintRoomStorePlugin.swift").trim();
+if (!store.startsWith("#if DEBUG") || !store.endsWith("#endif") || !store.includes("app.environment == .xcode")) {
+  failures.push("Local StoreKit testing must remain debug-only and limited to Xcode.");
+}
+const product = JSON.parse(read("ios/App/NightGarden.storekit")).products[0];
+if (product.type !== "NonConsumable" || !store.includes('"' + product.productID + '"')) {
+  failures.push("Local StoreKit item must match the single-purchase room pack.");
+}
 requireText("ios/App/App.xcodeproj/project.pbxproj", "PrivacyInfo.xcprivacy in Resources", "Bundled privacy manifest");
 requireText("ios/App/App/Hint.entitlements", "com.apple.developer.associated-domains", "Associated domains entitlement");
 requireText("src/lib/mobile/deepLinks.ts", '"appUrlOpen"', "Universal-link handler");

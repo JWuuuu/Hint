@@ -54,3 +54,53 @@ it("ignores a late speech response after unmount", async () => {
   expect(players).toHaveLength(0);
   expect(transport.fetch.mock.calls[0][1].signal.aborted).toBe(true);
 });
+
+it.each(["fetch", "body", "starting", "playing"])("allows retry when speech stalls during %s", async stage => {
+  vi.useFakeTimers();
+  try {
+    const stalled = new Promise<never>(() => {});
+    if (stage === "fetch") transport.fetch.mockReturnValueOnce(stalled);
+    if (stage === "body") transport.fetch.mockResolvedValueOnce({ ok: true, blob: () => stalled });
+    const start = Promise.withResolvers<void>();
+    if (stage === "starting") vi.stubGlobal("Audio", class extends Audio {
+      play = vi.fn(() => start.promise);
+    });
+    const { result } = renderHook(useTarotSpeechPlayback);
+    let playback!: Promise<boolean>;
+    await act(async () => { playback = result.current.play("A reading", "old"); });
+    await act(async () => vi.advanceTimersByTimeAsync(30_000));
+    expect(result.current.status).toBe("error");
+    expect(await playback).toBe(false);
+    if (players.length) {
+      expect(players[0].pause).toHaveBeenCalled();
+      expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
+    }
+    await act(async () => { start.resolve(); });
+    expect(result.current.status).toBe("error");
+    expect(transport.fetch).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
+});
+
+it("keeps an emoji at the chunk boundary intact", () => {
+  const [first, second] = splitSpokenReading("a".repeat(3899) + "🌙More");
+  expect(first).toHaveLength(3899);
+  expect(second).toBe("🌙More");
+});
+
+it("continues playing a long reading while audio advances", async () => {
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(useTarotSpeechPlayback);
+    let playback!: Promise<boolean>;
+    await act(async () => { playback = result.current.play("A long reading", "reading"); });
+    const audio = players[0] as typeof players[number] & { currentTime: number; ontimeupdate: () => void };
+    for (const seconds of [15, 30, 45, 60]) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(result.current.status).toBe("playing");
+      audio.currentTime = seconds;
+      audio.ontimeupdate();
+    }
+    await act(async () => { audio.onended?.(); await playback; });
+    expect(result.current.status).toBe("idle");
+  } finally { vi.useRealTimers(); }
+});

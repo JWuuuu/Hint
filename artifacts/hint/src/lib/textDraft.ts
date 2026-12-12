@@ -10,12 +10,18 @@ export function readTextDraft(key: string): TextDraft | null {
 }
 export function writeTextDraft(key: string, text: string): { draft: TextDraft; saved: boolean } {
   const draft = { text, revision: crypto.randomUUID(), editedAt: new Date().toISOString() };
-  try { localStorage.setItem(key, JSON.stringify(draft)); return { draft, saved: true }; }
+  try {
+    const value = JSON.stringify(draft);
+    localStorage.setItem(key, value);
+    return { draft, saved: localStorage.getItem(key) === value };
+  }
   catch { return { draft, saved: false }; }
 }
 export function clearTextDraft(key: string, submitted: TextDraft): boolean {
   try {
-    if (readTextDraft(key)?.revision === submitted.revision) localStorage.removeItem(key);
-    return true;
+    const value = localStorage.getItem(key);
+    if (value === null || JSON.parse(value)?.revision !== submitted.revision) return true;
+    localStorage.removeItem(key);
+    return localStorage.getItem(key) !== value;
   } catch { return false; }
 }

@@ -39,6 +39,7 @@ describe("native invitation deep links", () => {
     mocks.getLaunchUrl.mockResolvedValue(undefined);
     vi.stubEnv("BASE_URL", "/");
     vi.stubEnv("VITE_HINT_PUBLIC_URL", publicBase);
+    vi.stubEnv("VITE_HINT_DOWNLOAD_URL", "");
     vi.stubGlobal("window", { location, history: { pushState }, dispatchEvent });
     vi.stubGlobal("PopStateEvent", class extends Event {});
   });
@@ -46,6 +47,27 @@ describe("native invitation deep links", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it("opens a receipt link on Today on cold and warm launch without repeating it", async () => {
+    location.pathname = "/app/tarot";
+    mocks.getLaunchUrl.mockResolvedValue({ url: publicBase + "/download" });
+    const cleanup = await configureNativeDeepLinks();
+    warmLink(publicBase + "/download");
+    expect(pushState).toHaveBeenCalledExactlyOnceWith(null, "", "/app");
+    warmLink(publicBase + firstRoute);
+    warmLink(publicBase + "/download");
+    expect(pushState.mock.calls.map(call => call[2])).toEqual(["/app", firstRoute, "/app"]);
+    await cleanup();
+  });
+
+  it("leaves a stale subview when a receipt link points to Today", async () => {
+    const previous = window.location;
+    vi.stubGlobal("window", { ...window, location: { ...previous, search: "?tab=old", hash: "#detail" } });
+    const cleanup = await configureNativeDeepLinks();
+    warmLink(publicBase + "/download");
+    expect(pushState).toHaveBeenCalledWith(null, "", "/app");
+    await cleanup();
   });
 
   it("opens an allowed cold-launch invitation and notifies the router", async () => {
@@ -87,6 +109,9 @@ describe("native invitation deep links", () => {
   it.each([
     "https://unrelated.com/Hint" + firstRoute,
     publicBase + "/app/profile",
+    publicBase + "/download?code=secret",
+    publicBase + "/download#secret",
+    "https://unrelated.com/Hint/download",
     publicBase + firstRoute + "?next=/app/profile",
     publicBase + "/app/compatibility/invite/%2Fbad",
   ])("ignores disallowed cold and warm links: %s", async url => {

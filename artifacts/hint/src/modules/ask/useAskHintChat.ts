@@ -1,3 +1,4 @@
+import { accessIssue } from "../../components/app/DeviceAccessNotice";
 /**
  * Standalone ambient-chat hook — no tarot reading attached.
  * Mirrors useTarotChat in shape but talks to /hint/chat.
@@ -28,6 +29,7 @@ export interface UseAskHintChatResult {
   isThinking: boolean;
   isLimited: boolean;
   error: string | null;
+  connectionIssue: ReturnType<typeof accessIssue>;
   /** False when sending the same text again cannot succeed (it is too long). */
   canRetry: boolean;
   historySaved: boolean | null;
@@ -107,6 +109,7 @@ export function useAskHintChat(): UseAskHintChatResult {
   const [messages, setMessages] = useState<ChatMessage[]>(() => conversation.current?.messages ?? []);
   const [historySaved, setHistorySaved] = useState<boolean | null>(conversation.current ? true : null);
   const [error, setError] = useState<string | null>(null);
+  const [connectionIssue, setConnectionIssue] = useState<ReturnType<typeof accessIssue>>(null);
   const [canRetry, setCanRetry] = useState(true);
   const [limitedUntil, setLimitedUntil] = useState(0);
   const inFlightRef = useRef(false);
@@ -121,7 +124,8 @@ export function useAskHintChat(): UseAskHintChatResult {
   function setConversationLocation(id: string, explicitHistory = false) {
     const url = new URL(window.location.href); url.searchParams.set("conversation", id);
     if (explicitHistory) url.searchParams.delete("askVisit"); else url.searchParams.set("askVisit", "1");
-    window.history.replaceState(window.history.state, "", url);
+    try { window.history.replaceState(window.history.state, "", url); }
+    catch { /* The reply is still usable without a refresh link. */ }
   }
   function beginVisit() {
     if (!started.current) setConversationLocation("");
@@ -131,19 +135,29 @@ export function useAskHintChat(): UseAskHintChatResult {
   useRoomVisit({ room: "ask", hasProgress: Boolean(draft.trim() || messages.length || isThinking), onLeave: () => {
     generation.current++; controller.current?.abort(); inFlightRef.current = false;
   } });
-  useEffect(() => {
-    let version = historyClearVersion(owner);
-    const changed = () => {
-      const current = historyClearVersion(owner);
-      if (current === version) return;
-      version = current; generation.current++; controller.current?.abort();
-      inFlightRef.current = false; setIsThinking(false); setMessages([]); conversation.current = null; setHistorySaved(null); setError(null);
-      draftRef.current = readTextDraft(draftKey); setDraftText(draftRef.current?.text ?? "");
-      setRecoverableDraft(null);
-    };
-    window.addEventListener("storage", changed);
-    return () => window.removeEventListener("storage", changed);
+  const clearVersion = useRef(historyClearVersion(owner));
+  // A reply can arrive before the browser delivers another tab's storage event.
+  const syncHistoryClear = useCallback(() => {
+    const current = historyClearVersion(owner);
+    if (current === clearVersion.current) return false;
+    clearVersion.current = current;
+    generation.current++;
+    controller.current?.abort();
+    inFlightRef.current = false;
+    setIsThinking(false);
+    setMessages([]);
+    conversation.current = null;
+    setHistorySaved(null);
+    setError(null);
+    draftRef.current = readTextDraft(draftKey);
+    setDraftText(draftRef.current?.text ?? "");
+    setRecoverableDraft(null);
+    return true;
   }, [owner, draftKey]);
+  useEffect(() => {
+    window.addEventListener("storage", syncHistoryClear);
+    return () => window.removeEventListener("storage", syncHistoryClear);
+  }, [syncHistoryClear]);
   const setDraft = useCallback((value: string) => {
     beginVisit();
     setRecoverableDraft(null);
@@ -180,9 +194,10 @@ export function useAskHintChat(): UseAskHintChatResult {
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed) return null;
+      if (!trimmed || syncHistoryClear()) return null;
       if (inFlightRef.current) return null;
 
+      setConnectionIssue(null);
       if (limitedUntil > Date.now()) {
         setError(t("ask.error.limit"));
         setCanRetry(true);
@@ -226,7 +241,7 @@ export function useAskHintChat(): UseAskHintChatResult {
           messages: buildAskContext(messages),
           followUp: trimmed,
         }, { signal: request.signal }), request.signal));
-        if (requestGeneration !== generation.current) return null;
+        if (requestGeneration !== generation.current || syncHistoryClear()) return null;
         setDraftError(!clearTextDraft(draftKey, submitted));
         if (draftRef.current?.revision === submitted.revision) {
           draftRef.current = null;
@@ -245,10 +260,15 @@ export function useAskHintChat(): UseAskHintChatResult {
         setConversationLocation(saved.id);
         return reply.message;
       } catch (e) {
-        if (requestGeneration !== generation.current) return null;
+        if (requestGeneration !== generation.current || syncHistoryClear()) return null;
         const status = readStatus(e);
         const msg = e instanceof Error ? e.message : String(e ?? "");
-        if (status === 429) {
+        const issue = accessIssue(e);
+        if (issue) {
+          setConnectionIssue(issue);
+          setCanRetry(false);
+          setError(t("ask.error.offline"));
+        } else if (status === 429) {
           setLimitedUntil(Date.now() + Math.max(readRetryAfter(e), 10_000));
           setError(t("ask.error.limit"));
         } else if (e instanceof UnusableReplyError && e.kind === "fallback") {
@@ -276,7 +296,7 @@ export function useAskHintChat(): UseAskHintChatResult {
         }
       }
     },
-    [limitedUntil, messages, draftKey, t, owner, persistConversation]
+    [limitedUntil, messages, draftKey, t, owner, persistConversation, syncHistoryClear]
   );
 
   return {
@@ -290,7 +310,7 @@ export function useAskHintChat(): UseAskHintChatResult {
       setDraftText(latest?.text ?? ""); setRecoverableDraft(null); setDraftError(false);
     },
     historySaved,
-    retrySaveHistory: () => { if (conversation.current) persistConversation(conversation.current); },
+    retrySaveHistory: () => { if (!syncHistoryClear() && conversation.current) persistConversation(conversation.current); },
     openConversation: (id: string) => {
       if (inFlightRef.current || historySaved === false) return;
       const selected = readActiveAskConversation(owner, id);
@@ -300,7 +320,7 @@ export function useAskHintChat(): UseAskHintChatResult {
       setConversationLocation(id, true);
     },
     newConversation: () => {
-      if (inFlightRef.current) return;
+      if (inFlightRef.current || historySaved === false) return;
       started.current = true; markRoomVisitStarted("ask");
       conversation.current = null; setMessages([]); setHistorySaved(null); setError(null);
       setConversationLocation("");
@@ -308,6 +328,7 @@ export function useAskHintChat(): UseAskHintChatResult {
     isThinking,
     isLimited: limitedUntil > Date.now(),
     error,
+    connectionIssue: error ? connectionIssue : null,
     canRetry,
     sendMessage,
   };

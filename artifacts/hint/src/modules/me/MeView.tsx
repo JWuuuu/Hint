@@ -3,6 +3,7 @@ import { ArrowLeft, Settings } from "lucide-react";
 import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
 import { AppScreen, SpaceNavigation } from "../../components/app/AppChrome";
+import { useServiceConsent } from "../../lib/serviceConsent";
 import { useProfile } from "../../lib/useProfile";
 import { ProfileForm } from "../../components/app/ProfileForm";
 import type { SkySigns } from "./components/ProfileCard";
@@ -89,7 +90,8 @@ function readSigns(profile: Profile | null): SkySigns | null {
  * device plumbing one step further.
  */
 export function MeView({ section = "profile" }: { section?: MeSection }) {
-  const { profile, saveProfile, isSaving, storageStatus } = useProfile();
+  const { granted } = useServiceConsent();
+  const { profile, saveProfile, isSaving, storageStatus } = useProfile({ localOnly: !granted });
   const [view, setView] = useState<View>("home");
   const { language, t } = useLanguage();
   const copy = ME_COPY[language];

@@ -177,3 +177,13 @@ it("ignores a cancelled transit response after switching the requested period", 
   expect(screen.getByTestId("personal-transits").textContent).toContain("weekly-result");
   expect(screen.getByTestId("personal-transits").textContent).not.toContain("stale-daily-result");
 });
+
+it("rejects a damaged transit row before rendering the personal reading", async () => {
+  seed(profile); storeChart(profile.id, profile, response);
+  window.history.replaceState({}, "", "/app/astrology?tab=transits");
+  mocks.transits.mockResolvedValue({ source: "astrologyapi", mode: "live", date: "2026-12-11", transits: [null] });
+  render(<AstrologyView />);
+  await waitFor(() => expect(mocks.transits).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.queryByText("Loading transits")).toBeNull());
+  expect(screen.getByTestId("personal-transits").textContent).toContain("No transits");
+});

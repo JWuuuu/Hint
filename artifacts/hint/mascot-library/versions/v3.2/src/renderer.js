@@ -12,7 +12,19 @@ export function cardSurface(width,height,imageAspect=2/3){
 export async function createRenderer(canvas, bundle) {
   const images = await Promise.all(Object.entries(bundle.images).map(async ([name, src]) => {
     const image = new Image();
-    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error(`Could not load ${name}`)); image.src = src; });
+    await new Promise((resolve, reject) => {
+      // A stalled texture must let the player settle on its still image.
+      const finish = (error) => {
+        clearTimeout(timer);
+        image.onload = image.onerror = null;
+        if (error) reject(error);
+        else resolve();
+      };
+      const timer = setTimeout(() => finish(new Error(`Timed out loading ${name}`)), 8000);
+      image.onload = () => finish();
+      image.onerror = () => finish(new Error(`Could not load ${name}`));
+      image.src = src;
+    });
     return [name, image];
   }));
   // The canvas covers the whole viewport, so multisampling resolved every pixel of

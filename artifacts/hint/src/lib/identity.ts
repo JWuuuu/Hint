@@ -28,7 +28,18 @@ export async function initializeLocalIdentity(): Promise<string> {
   }
 }
 const PROFILE_INDEX_KEY = "hint_local_profile_index_v1";
-const PROFILE_GLOBAL_KEYS = ["hint_local_auth_v1", "hint_onboarding_complete_v3", "hint_onboarding_preferences_v1", "hint_onboarding_skipped"] as const;
+const ORIGINAL_PROFILE_KEYS = ["hint_local_auth_v1", "hint_onboarding_complete_v3", "hint_onboarding_preferences_v1", "hint_onboarding_skipped"] as const;
+// Older profiles and interrupted switches may lack these keys. Start those
+// profiles without permission or a connection hint instead of borrowing one.
+const PROFILE_GLOBAL_KEYS = [
+  ...ORIGINAL_PROFILE_KEYS, "hint_service_consent_v1", "hint_device_connected_v1",
+  "hint_tester_invite_v1", "hint_enrollment_refused_v1",
+] as const;
+
+export function profileGeneration() {
+  try { return localStorage.getItem(GENERATION_KEY) ?? ""; }
+  catch { return null; }
+}
 type ProfileNamespace = { id: string; label: string; values: Record<string, string | null>; activeTarot: string | null; activeTarotLocal?: string | null };
 export const localAccountStorageKey = (owner: string) => `hint_local_auth_v2:${owner}`;
 type IdentityTransition = { version: 1; previous: ProfileNamespace; previousIndex: string | null };
@@ -64,7 +75,8 @@ function recoverInterruptedSwitch(): void {
   if (!raw) return;
   const record = JSON.parse(raw) as IdentityTransition;
   if (record?.version !== 1 || typeof record.previous?.id !== "string" || !record.previous.id || typeof record.previous.label !== "string" || !record.previous.values ||
-      !PROFILE_GLOBAL_KEYS.every(key => Object.hasOwn(record.previous.values, key) && (record.previous.values[key] === null || typeof record.previous.values[key] === "string")) ||
+      !ORIGINAL_PROFILE_KEYS.every(key => Object.hasOwn(record.previous.values, key)) ||
+      !PROFILE_GLOBAL_KEYS.every(key => record.previous.values[key] == null || typeof record.previous.values[key] === "string") ||
       !(record.previous.activeTarot === null || typeof record.previous.activeTarot === "string") ||
       !(record.previous.activeTarotLocal === null || typeof record.previous.activeTarotLocal === "string") ||
       (record.previousIndex !== null && (typeof record.previousIndex !== "string" || !Array.isArray(JSON.parse(record.previousIndex))))) {
@@ -97,21 +109,42 @@ export function listLocalProfiles(): Array<{ id: string; label: string; current:
 }
 /** Explicit device-local namespace selection. Email never identifies a server owner. */
 export async function switchLocalProfile(targetId?: string): Promise<string> {
-  const expectedOwner = getAnonId();
-  return withIdentityLock(() => {
+  return selectProfile(getAnonId(), targetId);
+}
+
+// A recovered server owner starts in a fresh namespace. No local drafts or
+// pending birth profile from the phone being used may follow it.
+export function restoreLocalProfile(owner: string, prepare: (id: string) => Promise<void>) {
+  return selectProfile(owner, undefined, prepare);
+}
+
+function selectProfile(expectedOwner: string, targetId?: string, prepare?: (id: string) => Promise<void>) {
+  return withIdentityLock(async () => {
     assertCurrentIdentity(expectedOwner);
-    const current = currentNamespace();
+    let current = currentNamespace();
     const previousIndex = readProfileIndex();
     const next: ProfileNamespace = targetId
       ? previousIndex.find(row => row.id === targetId) ?? (() => { throw new Error("Unknown local profile"); })()
       : { id: crypto.randomUUID(), label: "", values: {}, activeTarot: null, activeTarotLocal: null };
     if (next.id === current.id) return next.id;
-    const index = [current, ...previousIndex.filter(row => row.id !== current.id && row.id !== next.id), next];
+    if (prepare) {
+      await prepare(next.id);
+      assertCurrentIdentity(expectedOwner);
+      // The reader can edit the current profile while a transfer is in flight.
+      current = currentNamespace();
+      next.values["hint_onboarding_complete_v3"] = "1";
+    }
+    // Only inactive readers need a snapshot. Copying the selected reader's
+    // old values would keep another copy of an invite even after enrollment.
+    const selected = { id: next.id, label: next.label, values: {}, activeTarot: null, activeTarotLocal: null };
+    const index = [current, ...previousIndex.filter(row => row.id !== current.id && row.id !== next.id), selected];
     const oldIndex = localStorage.getItem(PROFILE_INDEX_KEY);
     const transition: IdentityTransition = { version: 1, previous: current, previousIndex: oldIndex };
     // Publish the fence before changing any shared slots. The journal is also
     // sufficient to roll back a crash without guessing which owner committed.
-    localStorage.setItem(TRANSITION_KEY, JSON.stringify(transition));
+    const journal = JSON.stringify(transition);
+    localStorage.setItem(TRANSITION_KEY, journal);
+    if (localStorage.getItem(TRANSITION_KEY) !== journal) throw new Error("Could not save profile transition");
     ownership.abort(new DOMException("Local profile changed", "AbortError"));
     try {
       const generation = crypto.randomUUID();
@@ -129,7 +162,13 @@ export async function switchLocalProfile(targetId?: string): Promise<string> {
       if (next.activeTarotLocal == null) localStorage.removeItem("hint_active_tarot_reading_v1");
       else localStorage.setItem("hint_active_tarot_reading_v1", next.activeTarotLocal);
       localStorage.setItem(STORAGE_KEY, next.id);
+      if (localStorage.getItem(STORAGE_KEY) !== next.id || localStorage.getItem(GENERATION_KEY) !== generation ||
+          localStorage.getItem(PROFILE_INDEX_KEY) !== JSON.stringify(index) ||
+          PROFILE_GLOBAL_KEYS.some(key => localStorage.getItem(key) !== (next.values[key] ?? null))) {
+        throw new Error("Could not save selected profile");
+      }
       localStorage.removeItem(TRANSITION_KEY);
+      if (localStorage.getItem(TRANSITION_KEY) !== null) throw new Error("Could not finish profile switch");
       cached = next.id; cachedGeneration = generation;
     } catch (error) {
       // Roll back selection if any storage operation fails; owned data is untouched.

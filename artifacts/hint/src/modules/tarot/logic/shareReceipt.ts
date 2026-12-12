@@ -1,5 +1,5 @@
 import { usesGeneralCardMeanings, type LocalTarotReading } from "../../readings/localTarotReadings";
-import { getTarotCardImage } from "./cardImageMap";
+import { getTarotCardImage, readingCardFace } from "./cardImageMap";
 import { getTarotReceiptInsight } from "./receiptPrivacy";
 import { getReceiptCardCaption } from "./receiptCardCaptions";
 import { hintDownloadUrl, validatePublicUrl } from "@/lib/publicUrls";
@@ -78,7 +78,7 @@ export function buildTarotReceiptModel(
       meaning: getReceiptCardCaption(card.cardId, card.orientation),
       image: getTarotCardImage(
         card.cardId,
-        reading.roomDesign?.cardArtId ?? reading.cardArtId ?? "original",
+        readingCardFace(reading),
       ) ?? undefined,
     })),
     downloadUrl,
@@ -164,12 +164,32 @@ export async function createTarotReceiptBlob(model: TarotReceiptModel, { signal 
   }
 }
 
-function blobToBase64(blob: Blob) {
+function blobToBase64(blob: Blob, signal?: AbortSignal) {
   return new Promise<string>((resolve, reject) => {
+    requireActive(signal);
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error);
-    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
-    reader.readAsDataURL(blob);
+    const cancel = () => {
+      finish(new DOMException("Receipt cancelled", "AbortError"));
+      reader.abort();
+    };
+    const timer = setTimeout(() => {
+      finish(new Error("Receipt conversion timed out"));
+      reader.abort();
+    }, 10_000);
+    function finish(error?: unknown) {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      reader.onload = reader.onerror = reader.onabort = null;
+      if (error) { reject(error); return; }
+      const data = String(reader.result).split(",", 2)[1];
+      if (data) resolve(data);
+      else reject(new Error("Receipt image unavailable"));
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
+    reader.onerror = reader.onabort = () => finish(reader.error ?? new Error("Receipt read failed"));
+    reader.onload = () => finish();
+    try { reader.readAsDataURL(blob); }
+    catch (error) { finish(error); }
   });
 }
 
@@ -200,7 +220,7 @@ export async function saveTarotReceipt(blob: Blob, fileName: string, { signal }:
   const { granted } = await photoLibrary.requestSavePermission();
   requireActive(signal);
   if (!granted) throw Object.assign(new Error("Photo permission denied"), { code: "PHOTO_PERMISSION_DENIED" });
-  const base64 = await blobToBase64(blob);
+  const base64 = await blobToBase64(blob, signal);
   requireActive(signal);
   await photoLibrary.saveImage({ base64, fileName });
   requireActive(signal);
@@ -233,7 +253,7 @@ export async function shareTarotReceipt(
       import("@capacitor/share"),
     ]);
     requireActive(signal);
-    const data = await blobToBase64(blob);
+    const data = await blobToBase64(blob, signal);
     requireActive(signal);
     const cacheFileName = `${crypto.randomUUID()}-${fileName}`;
     try {

@@ -51,9 +51,17 @@ export async function claimInvite(client: Client, rawCode: unknown): Promise<str
     "SELECT id,max_devices FROM tester_invites WHERE code_hash=$1 AND revoked_at IS NULL FOR UPDATE", [inviteCodeHash(code)],
   )).rows[0] as { id: string; max_devices: number } | undefined;
   if (!invite) throw new InviteAccessError("INVITE_INVALID");
+  await checkInviteCapacity(client, invite);
+  return invite.id;
+}
+
+// Count after locking the invite so a concurrent enrollment or recovery is visible.
+// The phone being replaced may still hold its place.
+export async function checkInviteCapacity(client: Client, invite: { id: string; max_devices: number }, replacing: string | null = null) {
   const active = (await client.query(
-    "SELECT count(*)::int AS active FROM device_sessions WHERE invite_id=$1 AND revoked_at IS NULL AND expires_at > now()", [invite.id],
+    `SELECT count(*)::int AS active FROM device_sessions
+      WHERE invite_id=$1 AND id IS DISTINCT FROM $2::uuid AND revoked_at IS NULL AND expires_at > now()`,
+    [invite.id, replacing],
   )).rows[0] as { active: number };
   if (active.active >= invite.max_devices) throw new InviteAccessError("INVITE_EXHAUSTED");
-  return invite.id;
 }

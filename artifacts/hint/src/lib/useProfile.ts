@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getProfile,
+  saveProfile as uploadProfile,
   useSaveProfile,
   getGetProfileQueryKey,
 } from "@workspace/api-client-react";
 import type { Profile, ProfileInput } from "@workspace/api-client-react";
 import { readBirthProfile, saveBirthProfileFromAccountProfile, getBirthProfileConflict } from "./astro/userBirthProfile";
-import { birthDetailsError, birthInputFingerprint } from "./birthDetails";
+import { birthDetailsError, birthInputFingerprint, NAME_LIMIT, CITY_LIMIT } from "./birthDetails";
 import { captureIdentityContext, getAnonId } from "./identity";
+import { serviceConsentGranted, subscribeServiceConsent } from "./serviceConsent";
 import type { BirthProfile } from "../types/astrology";
 
 // The generated client can also return a startup page with HTTP 200.
@@ -61,11 +63,45 @@ function recordSave(anonId: string, current: BirthProfile, status: StorageStatus
   return attempt;
 }
 
-export function useProfile() {
+const pendingKey = (owner: string) => `hint_pending_profile_v1:${owner}`;
+const uploading = new Set<string>();
+
+// Keep only the revision here. The canonical profile remains the sole source of birth data.
+export async function syncPendingProfile() {
+  const identity = captureIdentityContext();
+  const key = pendingKey(identity.owner);
+  const revision = localStorage.getItem(key);
+  if (!revision || !serviceConsentGranted() || uploading.has(key)) return;
+  const profile = readBirthProfile();
+  if (!profile || profile.updatedAt !== revision || !canImportProfile(identity.owner)) return;
+
+  const attempt = recordSave(identity.owner, profile, "local");
+  uploading.add(key);
+  const permission = new AbortController();
+  const unsubscribe = subscribeServiceConsent(() => {
+    if (!serviceConsentGranted()) permission.abort();
+  });
+  try {
+    const saved = await uploadProfile({ ...profileInput(profile), anonId: identity.owner }, { signal: permission.signal });
+    permission.signal.throwIfAborted();
+    identity.assertCurrent();
+    const current = readBirthProfile();
+    if (!current || current.updatedAt !== revision || localStorage.getItem(key) !== revision ||
+        lastSave.get(identity.owner) !== attempt || savedDetails(current) !== attempt.details ||
+        !isRemoteProfile(saved) || savedDetails(saved) !== attempt.details) return;
+    localStorage.removeItem(key);
+    recordSave(identity.owner, current, "synced");
+  } finally {
+    unsubscribe();
+    uploading.delete(key);
+  }
+}
+
+export function useProfile({ localOnly = false } = {}) {
   const anonId = getAnonId();
   const [storageStatus, setStatus] = useState(() => storageStatusFor(anonId, readBirthProfile()));
   const queryClient = useQueryClient();
-  const queryKey = getGetProfileQueryKey({ anonId });
+  const queryKey = localOnly ? ["onboarding-profile", anonId] : getGetProfileQueryKey({ anonId });
 
   const query = useQuery<Profile | null>({
     queryKey,
@@ -74,7 +110,7 @@ export function useProfile() {
       if (identity.owner !== anonId) throw new DOMException("Local profile changed", "AbortError");
       const canonical = readBirthProfile();
       if (canonical) return { ...canonical, anonId };
-      if (!canImportProfile(anonId)) return null;
+      if (localOnly || !canImportProfile(anonId)) return null;
       try {
         const remote = await getProfile({ anonId }, { signal });
         identity.assertCurrent();
@@ -121,6 +157,7 @@ export function useProfile() {
   async function saveProfile(input: Omit<ProfileInput, "anonId">) {
     const identity = captureIdentityContext();
     if (identity.owner !== anonId) throw new DOMException("Local profile changed", "AbortError");
+    if (input.name.trim().length > NAME_LIMIT || (input.birthPlace?.trim().length ?? 0) > CITY_LIMIT) throw new Error("Profile details are too long");
     // Resolve inherited geo fields before writing the same values to the mirror and the API.
     const birth = saveBirthProfileFromAccountProfile(input);
     if (!birth) throw new Error("Invalid birth details");
@@ -136,6 +173,13 @@ export function useProfile() {
     }
     queryClient.setQueryData(queryKey, local);
     const attempt = recordSave(anonId, birth, "local");
+    if (localOnly) {
+      const key = pendingKey(anonId);
+      localStorage.setItem(key, birth.updatedAt);
+      if (localStorage.getItem(key) !== birth.updatedAt) throw new Error("Profile could not be queued on this device");
+      return local;
+    }
+    localStorage.removeItem(pendingKey(anonId));
     let saved: Profile | undefined;
     try {
       saved = await saveMutation.mutateAsync({ data });

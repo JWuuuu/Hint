@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   saved: [] as string[],
   stored: "",
   storageFull: false,
+  retryAt: 0,
   connect: (() => Promise.reject(new Error("refused"))) as () => Promise<string>,
   granted: true,
   feedback: [] as string[],
@@ -18,9 +19,12 @@ vi.mock("../../lib/i18n", () => ({ useLanguage: () => ({ language: "en" }) }));
 vi.mock("../../lib/serviceConsent", () => ({ useServiceConsent: () => ({ granted: state.granted }) }));
 vi.mock("../../lib/feedback", () => ({ triggerFeedback: (intent: string) => { state.feedback.push(intent); } }));
 vi.mock("../../lib/deviceSession", () => ({
+  prepareInviteConnection: vi.fn(),
+  getEnrollmentRetryAt: () => state.retryAt,
   getDeviceSessionFailure: () => state.failure,
   subscribeDeviceSession: (listener: () => void) => { state.listeners.add(listener); return () => state.listeners.delete(listener); },
   readTesterInvite: () => state.stored || null,
+  wasInviteRefused: (code: string) => !!code && code === state.stored,
   saveTesterInvite: (code: string) => { state.saved.push(code); return !state.storageFull; },
   getDeviceSessionToken: () => state.connect(),
 }));
@@ -32,7 +36,7 @@ const accept = () => { setFailure(null); return Promise.resolve("token"); };
 const mount = () => render(<TesterInviteGate><p>App page</p></TesterInviteGate>);
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-beforeEach(() => { window.localStorage.clear(); state.failure = null; state.saved = []; state.stored = ""; state.storageFull = false; state.feedback = []; state.granted = true; state.connect = refuse("invite"); });
+beforeEach(() => { window.localStorage.clear(); state.failure = null; state.saved = []; state.retryAt = 0; state.stored = ""; state.storageFull = false; state.feedback = []; state.granted = true; state.connect = refuse("invite"); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("asks for the tester code as the app opens on a phone the server refuses", async () => {
@@ -138,6 +142,26 @@ it("has every line in all five languages", () => {
   for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
     for (const line of Object.values(TESTER_INVITE_COPY[language])) expect(line.length).toBeGreaterThan(1);
   }
+});
+
+it("shows the retry time, keeps Explore available and waits for a deliberate retry", async () => {
+  vi.useFakeTimers();
+  mount(); await settle();
+  state.retryAt = Date.now() + 17_000;
+  state.connect = refuse("rateLimited");
+  fireEvent.change(screen.getByLabelText(copy.label), { target: { value: "ABCD-EFGH" } });
+  const connect = screen.getByRole("button", { name: copy.connect });
+  fireEvent.click(connect); await settle();
+  expect(screen.getByRole("alert").textContent).toContain("Try again at");
+  expect(connect).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: copy.notNow })).toHaveProperty("disabled", false);
+  state.connect = accept;
+  act(() => { vi.advanceTimersByTime(17_000); });
+  expect(connect).toHaveProperty("disabled", false);
+  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(state.saved).toEqual(["ABCD-EFGH"]);
+  fireEvent.click(connect); await settle();
+  expect(screen.getByText("App page")).toBeTruthy();
 });
 
 it("retains the entered code and explains a rate limit", async () => {

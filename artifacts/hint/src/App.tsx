@@ -1,3 +1,4 @@
+import { lazy, useState } from "react";
 import { Switch, Route, Link, Router as WouterRouter } from "wouter";
 import { LocalizedText } from "./lib/LocalizedText";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { TesterInviteGate } from "./components/app/TesterInviteGate";
 import { PublicInvitationLanding, shouldShowPublicInvitationLanding } from "./components/app/PublicInvitationLanding";
 import { DownloadLanding } from "./components/app/DownloadLanding";
 import { LanguageProvider } from "./lib/i18n";
-import { AboutView, ContactView, DisclaimerView, PrivacyPolicyView, TermsView } from "./modules/legal";
+import { RouteLoader } from "./product/RouteLoader";
 import { LEGACY_PRODUCT_ROUTES, LegacyProductRedirect, ProductRouter } from "./product/ProductRouter";
 import { MotionPolicyProvider } from "./lib/motionPolicy";
 import { RoomVisitBoundary, guardRoomNavigation } from "./components/app/RoomVisitBoundary";
@@ -16,12 +17,35 @@ import { HintGuideProvider } from "./components/mascot/HintGuide";
 
 const queryClient = new QueryClient();
 
+// Keep the help screens and their page animations off the welcome path.
+function helpPage(name: keyof typeof import("./modules/legal")) {
+  const Page = lazy(() => import("./modules/legal").then(pages => ({ default: pages[name] })));
+  return function HelpPage() {
+    return <RouteLoader route={name} help><Page /></RouteLoader>;
+  };
+}
+
+const PrivacyPolicyView = helpPage("PrivacyPolicyView");
+const TermsView = helpPage("TermsView");
+const DisclaimerView = helpPage("DisclaimerView");
+const ContactView = helpPage("ContactView");
+const AboutView = helpPage("AboutView");
+
 function ProductRouteBoundary() {
+  const [exploring, setExploring] = useState(false);
   if (shouldShowPublicInvitationLanding()) return <PublicInvitationLanding />;
   return (
-    <OnboardingGate>
+    <OnboardingGate accessStep={(profile, explore) => (
+      <TesterInviteGate onExplore={() => {
+        if (!explore()) return false;
+        setExploring(true);
+        return true;
+      }}>
+        {profile}
+      </TesterInviteGate>
+    )}>
       <ServiceConsentGate>
-        <TesterInviteGate>
+        <TesterInviteGate exploring={exploring}>
           <ProductRouter />
         </TesterInviteGate>
       </ServiceConsentGate>

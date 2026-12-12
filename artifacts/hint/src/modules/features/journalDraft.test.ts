@@ -83,3 +83,17 @@ describe("journal draft recovery", () => {
     expect(restarted.readJournalDraftRecord("first")).toMatchObject({ draft: page, submission: pending.submission });
   });
 });
+
+it("keeps a retry key in memory if storage ignores a draft write", () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+  const written = writeJournalDraftRecord("first", page);
+  expect(written.saved).toBe(false);
+  expect(readJournalDraftRecord("first")).toMatchObject({ draft: page, storageFailed: true, submission: written.submission });
+});
+
+it("reports a silently ignored draft removal after a save", () => {
+  const written = writeJournalDraftRecord("first", page);
+  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {});
+  expect(clearSavedJournalDraft("first", page, written.revision)).toBe(false);
+  expect(readJournalDraft("first")).toEqual(EMPTY_JOURNAL_DRAFT);
+});

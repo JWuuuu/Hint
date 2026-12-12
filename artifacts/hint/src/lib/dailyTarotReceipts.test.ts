@@ -241,3 +241,35 @@ it.each([null, "invalid"])('never displays an unopened or malformed cached lette
   const receipts = await import("./dailyReceipts");
   expect(receipts.getSavedOpenedDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).toBeNull();
 });
+
+it.each([
+  { dailyKey: "2026-09-10" },
+  { dailyKey: "2026-02-31" },
+  { openedAt: "unknown" },
+  { assignedCardId: 17 },
+  { historyExcluded: "false" },
+])("does not cache a malformed or mismatched daily reading %j", async extra => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(assigned(extra))));
+  const receipts = await import("./dailyReceipts");
+  await expect(receipts.getOrCreateDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).rejects.toThrow();
+  expect(localStorage.getItem("hint_daily_receipt_fallbacks_v1")).toBeNull();
+});
+
+it("does not accept a sealed response as a confirmed reveal", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok(assigned())));
+  const receipts = await import("./dailyReceipts");
+  await expect(receipts.openDailyReceipt("daily-card")).rejects.toThrow();
+  expect(receipts.getCachedDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).toBeNull();
+});
+
+it("keeps a cleared receipt out of history when a stale response arrives later", async () => {
+  const late = Promise.withResolvers<ReturnType<typeof ok>>();
+  vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce(ok(assigned({ historyExcluded: true, openedAt: "2026-09-09T12:00:02Z", serverTime: "2026-09-09T12:00:02Z" }))));
+  const receipts = await import("./dailyReceipts");
+  const earlier = receipts.getOrCreateDailyReceipt("daily-card");
+  await receipts.openDailyReceipt("daily-card");
+  late.resolve(ok(assigned({ historyExcluded: false })));
+  expect((await earlier).historyExcluded).toBe(true);
+  expect(receipts.getCachedDailyReceipt("daily-card")?.historyExcluded).toBe(true);
+});

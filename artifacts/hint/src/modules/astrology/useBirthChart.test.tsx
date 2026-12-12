@@ -176,3 +176,11 @@ it("rejects a fallback personal calculation and preserves the verified cached ch
   expect(hook.result.current.chart?.sunSign).toBe("capricorn");
   expect(readChart(profile.id, profile)?.mode).toBe("live");
 });
+
+it("does not return a cached chart as the result of a failed recalculation", async () => {
+  storeChart(profile.id, profile, response);
+  state.natal.mockRejectedValueOnce(new Error("Offline"));
+  const hook = setup();
+  await act(async () => { expect(await hook.result.current.recalculate()).toBeNull(); });
+  expect(hook.result.current.chart?.sunSign).toBe("capricorn");
+});

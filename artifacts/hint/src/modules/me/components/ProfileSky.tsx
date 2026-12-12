@@ -189,7 +189,11 @@ export function ProfileSky({ profile, onEdit, sun: calculated, lettersKept, reve
   const choosePicture = () => pictureInput.current?.click();
   function restoreConstellation() {
     pictureRevision.current += 1;
-    clearProfilePicture();
+    if (!clearProfilePicture()) {
+      setPictureProblem(copy.pictureNotRemoved);
+      triggerFeedback("warning");
+      return;
+    }
     setPictureProblem(null);
   }
   async function keepPicture(event: ChangeEvent<HTMLInputElement>) {

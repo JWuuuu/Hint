@@ -13,12 +13,13 @@ const artifactDir = path.dirname(fileURLToPath(import.meta.url));
 
 async function buildAll() {
   const distDir = path.resolve(artifactDir, "dist");
-  await rm(distDir, { recursive: true, force: true });
   const migrationDir = path.resolve(artifactDir, "../../lib/db/migrations");
   const expectedMigrations = await Promise.all((await readdir(migrationDir)).filter(name => /^\d.*\.sql$/.test(name)).sort().map(async name => ({
     name, sha256: createHash("sha256").update(await readFile(path.join(migrationDir, name))).digest("hex"),
   })));
 
+  if (!expectedMigrations.length) throw new Error("No database migrations found.");
+  await rm(distDir, { recursive: true, force: true });
   await esbuild({
     absWorkingDir: artifactDir,
     entryPoints: [path.resolve(artifactDir, "src/index.ts")],

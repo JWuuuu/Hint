@@ -48,7 +48,7 @@ app.use(
     },
   }),
 );
-app.use(cors({ origin(origin, callback) { callback(allowedOrigin(origin) ? null : Object.assign(new Error("Origin not allowed"), { status: 403 }), allowedOrigin(origin)); }, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"], allowedHeaders: ["Content-Type", "Authorization"], maxAge: 600 }));
+app.use(cors({ origin(origin, callback) { callback(allowedOrigin(origin) ? null : Object.assign(new Error("Origin not allowed"), { status: 403 }), allowedOrigin(origin)); }, methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"], allowedHeaders: ["Content-Type", "Authorization"], exposedHeaders: ["Retry-After"], maxAge: 600 }));
 app.use(express.json({ limit: "100kb" }));
 
 app.use("/api", router);

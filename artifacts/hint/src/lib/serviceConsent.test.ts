@@ -78,3 +78,22 @@ it("lets the old sign-in addresses go on to Profile without asking", () => {
   for (const path of ["/app/login", "/app/signup", "/app/login?next=x"]) expect(permissionPageOwns(path, false), path).toBe(false);
 })
 
+
+it("removes the old permission when storage silently ignores a withdrawal", async () => {
+  setServiceConsent(true);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+  setServiceConsent(false);
+  expect(serviceConsentGranted()).toBe(false);
+  expect(localStorage.getItem(KEY)).toBeNull();
+  vi.resetModules();
+  expect((await import("./serviceConsent")).serviceConsentGranted()).toBe(false);
+});
+
+it("does not let a temporary yes override a newer withdrawal from another tab", () => {
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error("full"); });
+  setServiceConsent(true);
+  expect(serviceConsentGranted()).toBe(true);
+  write.mockRestore();
+  localStorage.setItem(KEY, JSON.stringify({ version: SERVICE_CONSENT_VERSION, granted: false, at: new Date().toISOString() }));
+  expect(serviceConsentGranted()).toBe(false);
+});

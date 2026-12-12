@@ -24,3 +24,12 @@ it("reports quota errors without reporting persistence", () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
   expect(writeTextDraft("x", "retain in UI").saved).toBe(false);
 });
+it("reports silently ignored saves and removals", () => {
+  const key = textDraftKey("ask", "a");
+  const previous = writeTextDraft(key, "old").draft;
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {});
+  expect(writeTextDraft(key, "new").saved).toBe(false);
+  expect(clearTextDraft(key, previous)).toBe(false);
+  expect(readTextDraft(key)).toEqual(previous);
+});

@@ -18,9 +18,14 @@ export function RoomsLibrary() {
     const key = `module.${id}.${part}`;
     return t(key) === key ? fallback : t(key);
   };
+  function searchText(value: string) {
+    const text = value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase(language);
+    return language === "es" ? text.replace(/[áéíóúü]/g, letter => letter.normalize("NFD")[0]) : text;
+  }
+  const search = searchText(query);
   const visible = groups.filter(({ section }) => filter === "all" || section.key === filter).map(({ section, modules }) => ({ section, modules: modules.filter((module) => {
     if (!includeUpcoming && (!module.href || module.preview)) return false;
-    return `${translated(module.id, "title", module.title)} ${translated(module.id, "hint", module.hint)} ${t(`section.${section.key}.label`)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+    return searchText(`${translated(module.id, "title", module.title)} ${translated(module.id, "hint", module.hint)} ${t(`section.${section.key}.label`)}`).includes(search);
   }) })).filter((group) => group.modules.length);
   const count = visible.reduce((sum, group) => sum + group.modules.length, 0);
 

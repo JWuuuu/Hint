@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HintGuideProvider, HintGuideSlot, useHintGuideGesture } from './HintGuide';
 import { HintOnboardingWelcome } from './HintOnboarding';
+import { getAnonId } from '../../lib/identity';
 import { LanguageProvider } from '../../lib/i18n';
 import { MotionPolicyProvider } from '../../lib/motionPolicy';
 import { coverDecorations, useCoverDecorations } from '../../lib/decorationCover';
@@ -32,6 +33,8 @@ function Scene(){return <MotionPolicyProvider><HintGuideProvider enabled><HintGu
 function advance(ms:number){act(()=>{for(let t=0;t<ms;t+=16){now+=16;const pending=[...raf.values()];raf.clear();pending.forEach(fn=>fn(now));}});}
 
 it.each(['greeting','reduced motion'])('keeps hidden welcome actions out of focus until %s reveals them',async mode=>{
+  localStorage.setItem('hint_anon_id',getAnonId());
+  localStorage.setItem('hint_local_profile_index_v1',JSON.stringify([{id:'other',label:'Second profile',values:{}}]));
   const onContinue=vi.fn();
   const view=render(<LanguageProvider><MotionPolicyProvider><HintGuideProvider enabled>
     <HintOnboardingWelcome onContinue={onContinue}/>
@@ -45,7 +48,12 @@ it.each(['greeting','reduced motion'])('keeps hidden welcome actions out of focu
   expect(profiles.closest('[inert]')).not.toBeNull();
 
   if(mode==='reduced motion')act(()=>{media.matches=true;media.dispatchEvent(new Event('change'));});
-  else advance(7000);
+  else {
+    advance(1200);
+    expect(welcome.dataset.phase).toBe('peek');
+    expect(welcome.dataset.actions).toBe('waiting');
+    advance(2000);
+  }
   expect(welcome.dataset.actions).toBe('arrived');
   expect(begin.closest('[inert]')).toBeNull();
   expect(profiles.closest('[inert]')).toBeNull();
@@ -115,4 +123,15 @@ it('system reduced motion switches mid-clip without replay and a later confirmed
   act(()=>{media.matches=false;media.dispatchEvent(new Event('change'));});advance(1000);
   expect(layer.dataset.gesture).toBe('idle');
   fireEvent.click(view.getByRole('button',{name:'Saved'}));advance(300);expect(layer.dataset.gesture).toBe('celebration');
+});
+
+it('explains beta access on a new device without offering an empty profile list', () => {
+  localStorage.setItem('hint_anon_id', getAnonId());
+  const skip = vi.fn(), begin = vi.fn();
+  const view = render(<LanguageProvider><HintOnboardingWelcome onContinue={begin} onSkip={skip} /></LanguageProvider>);
+  expect(view.container.querySelector('summary')).toBeNull();
+  expect(view.getByText(/tester code/)).toBeTruthy();
+  fireEvent.click(view.getByRole('button', {name: 'Skip intro'}));
+  expect(skip).toHaveBeenCalledOnce();
+  expect(begin).not.toHaveBeenCalled();
 });

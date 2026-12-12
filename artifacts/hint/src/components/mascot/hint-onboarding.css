@@ -2,7 +2,7 @@
 .hint-guide-welcome{--hello-opacity:0;--hint-text:#73586b;--hint-border:#e6d7df;--hint-surface-soft:rgba(255,252,249,.82);display:flex;flex-direction:column;min-height:100%;padding:calc(var(--hint-safe-top) + 12px) 24px calc(var(--hint-safe-bottom) + 22px);color:#5d4055}
 .hint-guide-welcome-leaving{position:absolute;inset:0;pointer-events:none;opacity:var(--welcome-exit,0)}
 .hint-guide-form-arrival .hint-onboarding-step{opacity:var(--form-opacity,1);transform:translateY(var(--form-offset,0px))}
-.hint-guide-welcome-header{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#ad889f}
+.hint-guide-welcome-header{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#67465c}
 .hint-guide-welcome-header button{min-height:44px;padding:10px 0 10px 16px;font-size:12px;letter-spacing:0;text-transform:none;touch-action:manipulation}
 /* The greeting sits in the stage's flow, so the mascot slot starts below it however many lines it wraps to. --hello-tuck is how far a one-line bubble reaches past the design reserve; pulling the slot area up by it keeps the regular-size layout where it was. The tuck is released as the greeting's line grows (2px per 1px), so enlarged or wrapped text clears the slot box. First margin-bottom is the fallback where lh is unsupported. */
 .hint-guide-welcome-stage{--hello-top:24px;--hello-size:28px;--hello-pad:16px;--hello-reserve:70px;--hello-line:calc(var(--hello-size) * 1.3);--hello-tuck:calc(var(--hello-top) + var(--hello-line) + var(--hello-pad) * 2 + 2px - var(--hello-reserve));position:relative;flex:1;min-height:410px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:var(--hello-top)}
@@ -10,18 +10,18 @@
 .hint-guide-welcome-bubble{position:relative;left:50%;align-self:flex-start;flex-shrink:0;margin-bottom:min(0px,calc((1.3em - var(--hello-line)) * 2 - var(--hello-tuck)));margin-bottom:min(0px,calc((1lh - var(--hello-line)) * 2 - var(--hello-tuck)));transform:translate(-50%,calc((1 - var(--hello-opacity)) * 7px));opacity:var(--hello-opacity);width:max-content;max-width:calc(100% + 24px);white-space:normal;overflow-wrap:anywhere;text-align:center;background:#fffdfaf0;border:1px solid #fff;border-radius:24px;padding:var(--hello-pad) 24px;font:400 var(--hello-size)/1.3 Georgia,serif;box-shadow:0 8px 28px #7652710a}
 .hint-guide-welcome-bubble::after{content:"";position:absolute;bottom:-8px;left:calc(50% - 8px);width:16px;height:16px;background:#fffdfa;transform:rotate(45deg);border-radius:0 0 4px}
 .hint-guide-welcome-actions{position:relative;z-index:2;display:grid;gap:18px;padding-top:20px}
-.hint-guide-welcome-actions p{text-align:center;color:#937989;font-size:14px;line-height:1.6;margin:0 auto 4px;max-width:292px;text-wrap:pretty;opacity:var(--hello-opacity)}
+.hint-guide-welcome-actions p{text-align:center;color:#654c5d;font-size:14px;line-height:1.6;margin:0 auto 4px;max-width:292px;text-wrap:pretty;opacity:var(--hello-opacity)}
 .hint-guide-welcome-actions .hint-onboarding-primary{margin:0}
-.hint-guide-welcome[data-phase="flight"] .hint-guide-welcome-header,.hint-guide-welcome[data-phase="peek"] .hint-guide-welcome-header{color:#d3b8c8}
+.hint-guide-welcome[data-phase="flight"] .hint-guide-welcome-header,.hint-guide-welcome[data-phase="peek"] .hint-guide-welcome-header{color:#f5dfec}
 @media(max-height:720px){.hint-guide-welcome-stage{--hello-top:12px;--hello-size:25px;--hello-pad:13px;--hello-reserve:50px;min-height:335px}.hint-guide-welcome-slot{width:min(78vw,294px);height:min(78vw,294px)}.hint-guide-welcome-bubble{padding-left:22px;padding-right:22px}.hint-guide-welcome-actions{gap:12px}}
 @media(max-height:620px){.hint-guide-welcome{padding-bottom:calc(var(--hint-safe-bottom) + 16px)}.hint-guide-welcome-stage{--hello-top:6px;--hello-size:24px;--hello-pad:12px;min-height:280px}.hint-guide-welcome-slot{width:min(72vw,230px);height:min(72vw,230px)}.hint-guide-welcome-bubble{padding-left:20px;padding-right:20px}.hint-guide-welcome-actions{gap:10px;padding-top:14px}}
 /* Night: the bubble becomes a lit plum card; copy steps down to moonlit ink. */
 [data-hint-theme="dark"] .hint-guide-welcome{--hint-text:#e6dcea;--hint-border:rgba(232,222,238,.14);--hint-surface-soft:rgba(244,236,246,.06);color:#e6dcea}
-[data-hint-theme="dark"] .hint-guide-welcome-header{color:rgba(208,196,222,.62)}
-[data-hint-theme="dark"] .hint-guide-welcome[data-phase="flight"] .hint-guide-welcome-header,[data-hint-theme="dark"] .hint-guide-welcome[data-phase="peek"] .hint-guide-welcome-header{color:rgba(208,196,222,.42)}
+[data-hint-theme="dark"] .hint-guide-welcome-header{color:#e4d6ed}
+[data-hint-theme="dark"] .hint-guide-welcome[data-phase="flight"] .hint-guide-welcome-header,[data-hint-theme="dark"] .hint-guide-welcome[data-phase="peek"] .hint-guide-welcome-header{color:#e4d6ed}
 [data-hint-theme="dark"] .hint-guide-welcome-bubble{color:#f4ecf1;background:#3f374f;border-color:rgba(232,222,238,.14);box-shadow:0 10px 30px rgba(2,2,10,.4),inset 0 1px 0 rgba(255,255,255,.06)}
 [data-hint-theme="dark"] .hint-guide-welcome-bubble::after{background:#3f374f;box-shadow:1px 1px 0 rgba(232,222,238,.14)}
-[data-hint-theme="dark"] .hint-guide-welcome-actions p{color:rgba(222,212,228,.7)}
+[data-hint-theme="dark"] .hint-guide-welcome-actions p{color:#e4d6ed}
 [data-hint-theme="dark"] .hint-guide-welcome-header button:focus-visible{outline:2px solid #bcb2e2;outline-offset:2px}
 /* The opening plays alone. Begin and the profile list arrive after Hint's greeting, one after the other. */
 .hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition-property:opacity,transform;transition-duration:.46s;transition-timing-function:cubic-bezier(.22,.8,.3,1)}
@@ -30,3 +30,49 @@
 @media(prefers-reduced-motion:reduce){.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition:none}}
 /* Until the opening's first frame is drawn, its sky holds the launch screen's night, so the page's own plum never shows in between. */
 .hint-onboarding:has(.hint-guide-welcome[data-actions="waiting"]:not([data-phase])) .hint-onboarding-guide-sky{opacity:1;background:linear-gradient(180deg,#14111d,#1d1923)}
+
+
+/* The invite notice and profile hints must stay legible on both paper and plum. */
+.hint-onboarding {
+  --onboarding-ink: #654c5d;
+  --onboarding-label: #6a4c61;
+}
+[data-hint-theme="dark"] .hint-onboarding {
+  --onboarding-ink: #e4d6ed;
+  --onboarding-label: #e9dff0;
+}
+.hint-welcome-beta {
+  display: block;
+  margin-top: 8px;
+  color: var(--onboarding-label);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.hint-onboarding-note {
+  color: var(--onboarding-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hint-onboarding .hint-onboarding-step .hint-onboarding-input input::placeholder {
+  color: var(--onboarding-ink);
+  opacity: 1;
+}
+.hint-onboarding .hint-onboarding-step .hint-onboarding-label {
+  color: var(--onboarding-label);
+  font-size: 11px;
+}
+.hint-onboarding .hint-onboarding-step .hint-onboarding-body {
+  color: var(--onboarding-ink);
+}
+/* The dark opening sky appears before the first guide frame. */
+.hint-guide-welcome[data-actions="waiting"]:not([data-phase]) .hint-guide-welcome-header {
+  color: #f5dfec;
+}
+.hint-guide-welcome:not([data-actions="waiting"]) .hint-guide-welcome-actions p,
+.hint-guide-welcome:not([data-actions="waiting"]) .hint-guide-welcome-bubble {
+  opacity: 1;
+}
+.hint-onboarding:has(.hint-guide-welcome[data-actions="arrived"]) .hint-onboarding-guide-sky {
+  visibility: hidden;
+}

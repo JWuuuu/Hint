@@ -2,10 +2,6 @@ import { LocalizedText } from "../../../lib/LocalizedText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
-import {
-  useGetOrCreateDailyPull,
-  useUpdateDailyPull,
-} from "@workspace/api-client-react";
 import { IVORY, GOLD, TEXT_HALO } from "../../hold/atmosphere";
 import { CardSigil } from "../../hold/components/CardSigil";
 import { FollowUpInput, type FollowUpInputHandle } from "../../hold/chat/components/FollowUpInput";
@@ -15,7 +11,7 @@ import { getDefaultTarotCardBackForStyle, getTarotCardBackImage } from "../../ta
 import { getDailyPull, getDailyPullById } from "../data/dailyPulls";
 import { CornerOrnaments, EtchedBorder, StarlitDivider } from "./CardChrome";
 import { useLanguage } from "../../../lib/i18n";
-import { getAnonId, getLocalDateString } from "../../../lib/identity";
+import { getAnonId } from "../../../lib/identity";
 import {
   getOrCreateDailyReceipt,
   openDailyReceipt,
@@ -51,68 +47,60 @@ export function DailyPullCard({ delay = 0, autoRevealKey = 0 }: Props = {}) {
   );
   const [flipped, setFlipped] = useState(false);
   const [saved, setSaved] = useState(false);
-  const drawMutation = useGetOrCreateDailyPull();
-  const updateMutation = useUpdateDailyPull();
+  const opening = useRef(false);
+  const [failed, setFailed] = useState(false);
+  const revision = useRef(0);
   const chat = useAskHintChat();
   const inputRef = useRef<FollowUpInputHandle | null>(null);
-  const localDate = useMemo(() => getLocalDateString(), []);
+
 
   useEffect(() => {
-    let mounted = true;
-    getOrCreateDailyReceipt("daily-card", {
-      fallbackAssignedCardId: fallbackPull.cardId,
-    }).then((receipt) => {
-      if (!mounted) return;
+    const attempt = ++revision.current;
+    getOrCreateDailyReceipt("daily-card").then(receipt => {
+      if (revision.current !== attempt) return;
       setDailyReceipt(receipt);
-      const opened = Boolean(receipt.openedAt);
-      setFlipped(opened);
-      setSaved(opened);
-    });
+      setFlipped(Boolean(receipt.openedAt));
+      setSaved(Boolean(receipt.openedAt && !receipt.historyExcluded));
+    }).catch(() => { if (revision.current === attempt) setFailed(true); });
     return () => {
-      mounted = false;
+      revision.current++;
     };
-  }, [fallbackPull.cardId]);
+  }, []);
 
   async function revealCard() {
-    if (flipped) return;
-    setFlipped(true);
-    const openedReceipt = await openDailyReceipt("daily-card", {
-      fallbackAssignedCardId: pull.cardId,
-    });
-    setDailyReceipt(openedReceipt);
-    saveLocalDailyReading(
-      pull,
-      openedReceipt.dailyKey ? parseServerDailyKey(openedReceipt.dailyKey) : new Date(),
-    );
-    setSaved(true);
-    trackEvent("daily_card_pulled", {
-      cardId: pull.cardId,
-      cardName: pull.cardName,
-      date: localDate,
-      source: "home",
-    });
-    trackEvent("reading_saved", {
-      readingId: `daily-${localDate}`,
-      spreadType: "daily-pull",
-      source: "daily-pull",
-    });
-
-    drawMutation.mutate(
-      { data: { anonId: getAnonId(), date: localDate } },
-      {
-        onSuccess: () => {
-          updateMutation.mutate({
-            data: { anonId: getAnonId(), date: localDate, isFlipped: true },
-          });
-        },
-      },
-    );
+    if (flipped || opening.current) return;
+    const attempt = ++revision.current;
+    opening.current = true;
+    setFailed(false);
+    const owner = getAnonId();
+    try {
+      const receipt = await openDailyReceipt("daily-card", { dailyKey: dailyReceipt?.dailyKey });
+      if (revision.current !== attempt || owner !== getAnonId()) return;
+      if (!receipt.openedAt || !receipt.assignedCardId) throw new Error("Unconfirmed daily card");
+      const opened = getDailyPullById(receipt.assignedCardId, language);
+      setDailyReceipt(receipt);
+      setFlipped(true);
+      const savedReading = !receipt.historyExcluded && saveLocalDailyReading(opened, parseServerDailyKey(receipt.dailyKey));
+      setSaved(Boolean(savedReading));
+      trackEvent("daily_card_pulled", {
+        cardId: opened.cardId, cardName: opened.cardName, date: receipt.dailyKey, source: "home",
+      });
+      if (savedReading) trackEvent("reading_saved", {
+        readingId: savedReading.id, spreadType: "daily-pull", source: "daily-pull",
+      });
+    } catch {
+      if (revision.current === attempt && owner === getAnonId()) setFailed(true);
+    } finally {
+      opening.current = false;
+    }
   }
 
   useEffect(() => {
-    if (autoRevealKey > 0) {
-      revealCard();
-    }
+    if (autoRevealKey <= 0) return;
+    // Let a discarded mount cancel before sending an irreversible reveal.
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) void revealCard(); });
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRevealKey]);
 
@@ -243,7 +231,7 @@ export function DailyPullCard({ delay = 0, autoRevealKey = 0 }: Props = {}) {
                 className="font-serif text-[10px] uppercase tracking-[0.32em]"
                 style={{ color: IVORY.mute }}
               >
-                {t("dailyPull.alreadyDrawn")}
+                {failed ? <span role="alert">{t("quality.retry")}</span> : t("dailyPull.alreadyDrawn")}
               </p>
               <div
                 aria-hidden

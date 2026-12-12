@@ -1,3 +1,6 @@
+import { recordBetaEvent } from "../../../lib/betaReport";
+import { useRoomStore } from "../logic/useRoomStore";
+import { RoomStorePanel } from "./RoomStorePanel";
 import { LocalizedText } from "../../../lib/LocalizedText";
 import { useRoomVisit } from "../../../components/app/RoomVisitBoundary";
 import { markRoomVisitStarted, roomVisitWasClosed } from "../../../components/app/roomVisits";
@@ -7,6 +10,7 @@ import { voiceGuideContext } from "../../../components/mascot/hintGuideContext";
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -66,7 +70,7 @@ import {
   type TarotCardBackId,
   type TarotCardBackStyle,
 } from "../logic/cardBacks";
-import { getTarotCardImage } from "../logic/cardImageMap";
+import { getTarotCardImage, isTarotCardArtId, readingCardFace } from "../logic/cardImageMap";
 import { createHiddenDeck } from "../logic/createHiddenDeck";
 import { selectCardByVisualId } from "../logic/selectCards";
 import {
@@ -148,6 +152,7 @@ import {
   getTarotRoomStarClassName,
   getTarotRoomSurfaceBackground,
 } from "../logic/roomVisuals";
+import { ROOM_BACKGROUNDS, roomBackgroundId, GARDEN_STYLES, isGarden } from "../logic/roomBackgrounds";
 
 type QuestionCard = {
   category: string;
@@ -294,9 +299,9 @@ const ROOM_DESIGNS: RoomDesign[] = [
     backStyle: "ivory",
     cardBackId: "01_Final_Eight_Set/05_Dawn_Gate_Ivory_Gold.png",
     cardArtId: "hint-classic",
-    backgroundId: "dawn",
-    background: getTarotRoomSurfaceBackground("dawn"),
-    glow: getBackgroundGlow("dawn"),
+    backgroundId: "dunes",
+    background: getTarotRoomSurfaceBackground("dunes"),
+    glow: getBackgroundGlow("dunes"),
   },
   {
     id: "nocturne",
@@ -500,15 +505,13 @@ function getCardBackStyle(cardBackId: TarotCardBackId): TarotCardBackStyle {
 
 function getRoomBackground(backgroundId: RoomBackgroundId) {
   return (
-    BACKGROUND_STYLES.find((item) => item.id === backgroundId) ??
+    ROOM_BACKGROUNDS.find((item) => item.id === backgroundId) ??
     BACKGROUND_STYLES[0]!
   );
 }
 
 function getBackgroundGlow(backgroundId: RoomBackgroundId) {
-  if (backgroundId === "dawn") return "rgba(236,198,129,0.48)";
-  if (backgroundId === "sea") return "rgba(83,194,194,0.38)";
-  return "rgba(171,151,255,0.42)";
+  return getRoomBackground(backgroundId).glow;
 }
 
 function loadInitialRoomDesign(): RoomDesign {
@@ -526,6 +529,9 @@ function loadInitialRoomDesign(): RoomDesign {
 
   return {
     ...base,
+    id: saved.backgroundId,
+    label: getRoomBackground(saved.backgroundId).label,
+    mood: getRoomBackground(saved.backgroundId).description,
     deckStyleId: saved.deckStyleId,
     backStyle,
     cardBackId: saved.cardBackId,
@@ -542,18 +548,19 @@ function roomDesignFromReading(reading: LocalTarotReading): RoomDesign {
     const fallback = loadInitialRoomDesign();
     return {
       ...fallback,
-      cardArtId: reading.cardArtId ?? fallback.cardArtId,
+      cardArtId: readingCardFace(reading),
     };
   }
-  const base =
-    ROOM_DESIGNS.find((item) => item.backgroundId === saved.backgroundId) ??
-    loadInitialRoomDesign();
+  const background = getRoomBackground(roomBackgroundId(saved.backgroundId));
   return {
-    ...base,
-    backgroundId: saved.backgroundId as RoomBackgroundId,
-    background: getTarotRoomSurfaceBackground(saved.backgroundId as RoomBackgroundId),
-    glow: getBackgroundGlow(saved.backgroundId as RoomBackgroundId),
-    cardArtId: saved.cardArtId,
+    ...loadInitialRoomDesign(),
+    id: background.id,
+    label: background.label,
+    mood: background.description,
+    backgroundId: background.id,
+    background: getTarotRoomSurfaceBackground(background.id),
+    glow: background.glow,
+    cardArtId: readingCardFace(reading),
     cardBackId: saved.cardBackId,
     backStyle: saved.backStyle,
   };
@@ -584,7 +591,7 @@ function saveRoomDesignPreference(
     ...DEFAULT_TAROT_ROOM_SETUP,
     ...saved,
     presetId:
-      design.backgroundId === "dawn"
+      design.backgroundId === "dawn" || design.backgroundId === "dunes"
         ? "dawn"
         : design.backgroundId === "sea"
           ? "rose"
@@ -647,16 +654,16 @@ function getWashTheme(design: RoomDesign): WashRitualTheme {
     tableBackground: "var(--tarot-room-table, " + (
       background === "sea"
         ? "radial-gradient(circle at 50% 44%, rgba(255,255,255,0.70), rgba(183,218,215,0.34) 52%, rgba(185,164,216,0.20) 100%)"
-        : background === "dawn"
+        : background === "dawn" || background === "dunes"
           ? "radial-gradient(circle at 50% 44%, rgba(255,255,255,0.72), rgba(239,216,172,0.30) 54%, rgba(197,221,210,0.22) 100%)"
           : "radial-gradient(circle at 48% 42%, rgba(255,255,255,0.74), rgba(230,195,213,0.28) 48%, rgba(190,164,217,0.22) 100%)"
     ) + ")",
     tableBorderColor:
-      background === "dawn"
+      background === "dawn" || background === "dunes"
         ? "rgba(174,132,56,0.22)"
         : "rgba(123,91,145,0.18)",
     tableShadow:
-      background === "dawn"
+      background === "dawn" || background === "dunes"
         ? "0 28px 80px rgba(95,82,72,0.14), inset 0 0 92px rgba(255,255,255,0.30)"
         : "0 28px 84px rgba(88,62,98,0.16), inset 0 0 92px rgba(255,255,255,0.28)",
     tableRingColor:
@@ -1535,7 +1542,6 @@ function QuestionStep({
                 `tarot.flow.prompt.${promptKey}.question`,
               );
               const image =
-                getTarotCardImage(card.imageCardId, "hint-card-2") ??
                 getTarotCardImage(card.imageCardId, "hint-classic");
               // A top-aligned column: buttons centre their content vertically, so with a
               // minimum height the prompt would sit a fraction of a pixel lower than it
@@ -1564,7 +1570,7 @@ function QuestionStep({
                         loading={index < 2 ? "eager" : "lazy"}
                         alt=""
                         aria-hidden="true"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain"
                         draggable={false}
                       />
                     </span>
@@ -1863,6 +1869,7 @@ function SpotlightSelectorStep({
 }
 
 function RoomDesignStudioStep({
+  store,
   design,
   onDesign,
   spread,
@@ -1874,6 +1881,7 @@ function RoomDesignStudioStep({
   spread: SpreadChoice;
   onContinue: () => void;
   settingsMode?: boolean;
+  store: ReturnType<typeof useRoomStore>;
 }) {
   const { t } = useLanguage();
   const [activePanel, setActivePanel] = useState<DesignPanel>("room");
@@ -1884,10 +1892,10 @@ function RoomDesignStudioStep({
   const [storedBirthProfile, setStoredBirthProfile] = useState(() =>
     readBirthProfile(),
   );
-  const cardFace = getCardFace(design.cardArtId);
+  const cardFaceId = design.cardArtId === "original" ? "original" : getCardFace(design.cardArtId).id;
   const background = getRoomBackground(design.backgroundId);
   const displaySpread = localizeSpreadChoice(spread, t);
-  const cardFaceLabel = t(`tarot.cardFace.${cardFace.id}.label`);
+  const cardFaceLabel = t(`tarot.cardFace.${cardFaceId}.label`);
   const backgroundLabel = t(`tarot.background.${background.id}.label`);
   const activeBirthDate =
     profile?.birthDate ?? storedBirthProfile?.birthDate ?? null;
@@ -2175,7 +2183,7 @@ function RoomDesignStudioStep({
                         </p>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
-                        {BACKGROUND_STYLES.map((item) => {
+                        {(store.product?.owned ? [...BACKGROUND_STYLES, ...GARDEN_STYLES] : BACKGROUND_STYLES).map((item) => {
                           const selected = item.id === design.backgroundId;
                           return (
                             <button
@@ -2204,7 +2212,7 @@ function RoomDesignStudioStep({
                               }`}
                             >
                               <span
-                                className="block h-16 rounded-[14px] border border-white/54"
+                                className="block h-[clamp(36px,6dvh,56px)] rounded-[11px] border border-white/54"
                                 style={{ background: getTarotRoomSurfaceBackground(item.id) }}
                               />
                               <span className="mt-2 block [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
@@ -2214,6 +2222,7 @@ function RoomDesignStudioStep({
                           );
                         })}
                       </div>
+                      <RoomStorePanel store={store} />
                     </section>
                   ) : null}
 
@@ -2227,16 +2236,10 @@ function RoomDesignStudioStep({
                           {t("tarot.flow.design.cardFrontBody")}
                         </p>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {CARD_FACE_STYLES.map((item) => {
                           const selected = item.id === design.cardArtId;
-                          const images = item.previewCards
-                            .map((cardId) =>
-                              getTarotCardImage(cardId, item.id),
-                            )
-                            .filter((image): image is string =>
-                              Boolean(image),
-                            );
+                          const image = getTarotCardImage(item.previewCards[1] ?? "2-high-priestess", item.id);
                           return (
                             <button
                               key={item.id}
@@ -2253,23 +2256,17 @@ function RoomDesignStudioStep({
                                   : "border-white/54 bg-[var(--room-panel,#fff)]/30"
                               }`}
                             >
-                              <span className="grid h-16 grid-cols-3 items-center gap-1">
-                                {images.slice(0, 3).map((image) => (
-                                  <span
-                                    key={image}
-                                    className="block aspect-[2/3] min-w-0 overflow-hidden rounded-[4px] border border-white/68 shadow-[0_8px_14px_rgba(90,65,95,0.14)]"
-                                  >
-                                    <img
-                                      src={image}
-                                      alt=""
-                                      aria-hidden="true"
-                                      className="h-full w-full object-contain"
-                                      draggable={false}
-                                    />
-                                  </span>
-                                ))}
+                              <span className="flex h-[clamp(70px,12dvh,112px)] items-center justify-center">
+                                {image && (
+                                  <img
+                                    src={image}
+                                    alt=""
+                                    className="max-h-full max-w-full rounded-[5px] shadow-md"
+                                    draggable={false}
+                                  />
+                                )}
                               </span>
-                              <span className="mt-1 block [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
+                              <span className="mt-2 block text-center [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
                                 {t(`tarot.cardFace.${item.id}.label`)}
                               </span>
                             </button>
@@ -3962,6 +3959,7 @@ export function TarotRoomFlow() {
     if (session && session.phase !== "question" && !session.question?.trim()) return { ...session, phase: "question" as const };
     return session;
   });
+  const recovery = useRef(restoredSession);
   const [archivedReading, setArchivedReading] = useState(() => {
     if (archivedRequest) {
       return getLocalTarotReading(archivedRequest.readingId);
@@ -4064,13 +4062,26 @@ export function TarotRoomFlow() {
   const [crisisSupport, setCrisisSupport] = useState(false);
   const [spreadRecommendationPending, setSpreadRecommendationPending] =
     useState(false);
-  const [design, setDesign] = useState<RoomDesign>(() =>
+  const store = useRoomStore();
+  const [selectedDesign, setDesign] = useState<RoomDesign>(() =>
     archivedReading
       ? roomDesignFromReading(archivedReading)
       : restoredSession
-      ? (restoredSession.design as RoomDesign)
+      ? {
+          ...(restoredSession.design as RoomDesign),
+          cardArtId: isTarotCardArtId(restoredSession.design.cardArtId) && restoredSession.design.cardArtId !== "hint-card-2"
+            ? restoredSession.design.cardArtId
+            : "hint-classic",
+        }
       : loadInitialRoomDesign(),
   );
+  const design = useMemo<RoomDesign>(() => {
+    // Archived art is part of the reading. Only new draws require ownership.
+    if (archivedReading || !isGarden(selectedDesign.backgroundId) || store.product?.owned) return selectedDesign;
+    const fallback = getRoomBackground("stars");
+    return { ...selectedDesign, id: fallback.id, backgroundId: fallback.id, label: fallback.label,
+      mood: fallback.description, glow: fallback.glow, background: getTarotRoomSurfaceBackground(fallback.id) };
+  }, [archivedReading, selectedDesign, store.product?.owned]);
   const [selectedCards, setSelectedCards] = useState<RitualCard[]>(
     archivedReading
       ? ritualCardsFromReading(archivedReading)
@@ -4183,6 +4194,20 @@ export function TarotRoomFlow() {
     }
   }, [archivedReading, archivedRequest, navigate]);
 
+  // A History visit has no claim on a draft created in another tab.
+  function hasOtherReading() {
+    const current = loadActiveTarotSession();
+    if (!current || current.savedAt === recovery.current?.savedAt) return false;
+    if (current.readingId && current.readingId === readingArchiveRef.current?.id) return false;
+    return Boolean(current.question.trim() || current.selectedCards.length);
+  }
+
+  function resetRecovery() {
+    if (hasOtherReading()) return;
+    clearActiveTarotSession();
+    recovery.current = null;
+  }
+
   useEffect(() => {
     if (!visitOpen.current || archivedReading || (settingsMode && !settingsReturnStep)) return;
     // A new empty entrance must not replace another tab's durable recovery copy.
@@ -4192,7 +4217,10 @@ export function TarotRoomFlow() {
     // Room settings opened over another step are an overlay: recover the step
     // underneath, not the settings' design screen.
     const stablePhase = getTarotStableRecoveryStep(settingsMode && settingsReturnStep ? settingsReturnStep : step);
-    saveActiveTarotSession({
+    const separate = hasOtherReading();
+    if (separate && step === "question" && !question.trim()) return;
+    const saved = saveActiveTarotSession({
+      tabOnly: separate || recovery.current?.tabOnly || undefined,
       phase: stablePhase,
       question,
       spreadId: spread.id,
@@ -4206,6 +4234,7 @@ export function TarotRoomFlow() {
       readingId: readingArchiveRef.current?.id,
       readingCreatedAt: readingArchiveRef.current?.createdAt,
     });
+    if (saved) recovery.current = saved;
     if (question || step !== "question") markRoomVisitStarted("tarot");
   }, [archivedReading, deck, design, freshVisit, protectOtherVisit, question, revealedIds, selectedCards, settingsMode, settingsReturnStep, spread.id, spreadRecommendation?.focusLabel, step, t]);
 
@@ -4219,7 +4248,7 @@ export function TarotRoomFlow() {
       setCrisisSupport(true);
       return;
     }
-    clearActiveTarotSession();
+    resetRecovery();
     setProtectOtherVisit(false);
     readingArchiveRef.current = null;
     hapticPulse([8, 26, 8]);
@@ -4387,10 +4416,14 @@ export function TarotRoomFlow() {
                 id: reading.id,
                 createdAt: reading.createdAt,
               };
-              updateActiveTarotSessionArchive(reading);
+              if (!archivedRequest) {
+                const linked = updateActiveTarotSessionArchive(reading);
+                if (linked) recovery.current = linked;
+              }
             }}
             onNewReading={() => {
-              clearActiveTarotSession();
+              resetRecovery();
+              setDesign(loadInitialRoomDesign());
               // Same-route navigation keeps this instance mounted; consume the
               // archive request so the missing-reading redirect cannot fire.
               setArchivedRequest(null);
@@ -4493,6 +4526,7 @@ export function TarotRoomFlow() {
             <RoomDesignStudioStep
               key={`design-${settingsMode ? "settings" : "ritual"}`}
               design={design}
+              store={store}
               onDesign={setDesign}
               spread={spread}
               settingsMode={settingsMode}
@@ -4591,11 +4625,12 @@ export function TarotRoomFlow() {
                 }}
                 onContinue={() => {
                   hapticTick(12);
+                  recordBetaEvent("tarot_reveal");
                   setStep("reading");
                 }}
                 onRestart={() => {
                   hapticTick(10);
-                  clearActiveTarotSession();
+                  resetRecovery();
                   readingArchiveRef.current = null;
                   setSelectedCards([]);
                   setRevealedIds([]);

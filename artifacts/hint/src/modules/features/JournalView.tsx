@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { accessIssue, DeviceAccessNotice } from "../../components/app/DeviceAccessNotice";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BookOpen, Check, RefreshCw } from "lucide-react";
 import { ACCENT, GLASS } from "../hold/atmosphere";
 import { AppScreen, ScreenHeader, GlassPanel, SectionLabel } from "../../components/app/AppChrome";
@@ -88,12 +89,27 @@ function formatDate(iso: string, language: string, todayLabel: string): string {
   });
 }
 
+function rejectedSubmission(error: unknown) {
+  const response = error as { status?: number; data?: { code?: string } } | null;
+  if (response?.status !== 409) return null;
+  if (response.data?.code === "HISTORY_CLEARED") return "journal.saveCleared";
+  if (response.data?.code === "IDEMPOTENCY_CONFLICT") return "journal.saveConflict";
+  return null;
+}
+
+function subscribeClear(listener: () => void) {
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
 export function JournalView() {
   const anonId = getAnonId();
   const queryClient = useQueryClient();
-  const queryKey = getListJournalEntriesQueryKey({ anonId });
-  const { data, isLoading, isError, isFetching, refetch } = useListJournalEntries({ anonId }, { query: {
-    queryKey, retry: false,
+  // A late read or a remount must never reuse pages from before Clear History.
+  const version = useSyncExternalStore(subscribeClear, () => historyClearVersion(anonId), () => "");
+  const queryKey = [...getListJournalEntriesQueryKey({ anonId }), version];
+  const { data, isLoading, isError, error, isFetching, refetch } = useListJournalEntries({ anonId }, { query: {
+    queryKey, retry: false, networkMode: "always",
     queryFn: async ({ signal }) => {
       const pages = await listJournalEntries({ anonId }, { signal });
       if (!Array.isArray(pages) || !pages.every(isJournalEntry)) throw new Error("Invalid journal history");
@@ -115,7 +131,9 @@ export function JournalView() {
   const hasDraft = Boolean(title || body || mood);
 
   const createMutation = useCreateJournalEntry({ mutation: {
-    retry: false,
+    // Finish the explicit attempt offline instead of freezing the editor and
+    // queuing a private page for automatic submission on reconnect.
+    retry: false, networkMode: "always",
     mutationFn: async ({ data }) => {
       const page = await createJournalEntry(data);
       // The server uses the authenticated device owner in place of the local ID.
@@ -127,8 +145,26 @@ export function JournalView() {
     },
   } });
   useRoomVisit({ room: "journal", hasProgress: hasDraft || createMutation.isPending, onLeave: () => { saveGeneration.current++; saving.current = false; } });
+  const draftVersion = useRef(version);
+  function syncClear() {
+    const nextVersion = historyClearVersion(anonId);
+    if (nextVersion === draftVersion.current) return false;
+    draftVersion.current = nextVersion;
+    saveGeneration.current++;
+    saving.current = false;
+    const stored = readJournalDraftRecord(anonId);
+    setDraft(stored.draft);
+    draftRevision.current = stored.revision;
+    setRecoverableDraft(null);
+    draftSubmission.current = stored.submission;
+    setSaved(false);
+    setDraftStored(stored.storageFailed !== true);
+    createMutation.reset();
+    return true;
+  }
+
   useEffect(() => {
-    let clearVersion = historyClearVersion(anonId);
+    draftVersion.current = historyClearVersion(anonId);
     const stored = readJournalDraftRecord(anonId);
     const fresh = roomVisitWasClosed("journal");
     setDraft(fresh ? { ...EMPTY_JOURNAL_DRAFT } : stored.draft);
@@ -139,24 +175,12 @@ export function JournalView() {
     setDraftStored(stored.storageFailed !== true);
     saving.current = false;
     createMutation.reset();
-    const syncClear = () => {
-      const nextVersion = historyClearVersion(anonId);
-      if (nextVersion === clearVersion) return;
-      clearVersion = nextVersion;
-      saveGeneration.current++;
-      saving.current = false;
-      const stored = readJournalDraftRecord(anonId);
-      setDraft(stored.draft); draftRevision.current = stored.revision; setRecoverableDraft(null);
-      draftSubmission.current = stored.submission;
-      setSaved(false);
-      setDraftStored(stored.storageFailed !== true);
-      createMutation.reset();
-    };
     window.addEventListener("storage", syncClear);
     return () => { saveGeneration.current++; window.removeEventListener("storage", syncClear); };
   }, [anonId, createMutation.reset]);
 
   function updateDraft(patch: Partial<JournalDraft>) {
+    if (syncClear()) return;
     const next = { ...draft, ...patch };
     markRoomVisitStarted("journal"); setRecoverableDraft(null);
     setDraft(next);
@@ -168,8 +192,10 @@ export function JournalView() {
     createMutation.reset();
   }
 
+  const rejection = rejectedSubmission(createMutation.error);
+
   async function handleSave() {
-    if (!body.trim() || body.length > 8000 || title.length > 200 || saving.current) return;
+    if (syncClear() || rejection || !body.trim() || body.length > 8000 || title.length > 200 || saving.current) return;
     saving.current = true;
     const feedbackEpoch = feedback.capture();
     setSaved(false);
@@ -218,6 +244,8 @@ export function JournalView() {
   }
 
   const entries = data ?? [];
+  const loadIssue = accessIssue(error);
+  const saveIssue = accessIssue(createMutation.error);
   return (
     <AppScreen>
       <div className="hint-journal">
@@ -279,7 +307,7 @@ export function JournalView() {
                   ))}
                 </div>
               </fieldset>
-              <button type="submit" disabled={!body.trim() || body.length > 8000 || title.length > 200 || createMutation.isPending}
+              <button type="submit" disabled={!!rejection || !body.trim() || body.length > 8000 || title.length > 200 || createMutation.isPending}
                 className="journal-save" data-testid="button-save-journal">
                 {createMutation.isPending ? t("profile.keeping") : t("journal.keep")}
               </button>
@@ -289,18 +317,20 @@ export function JournalView() {
               {hasDraft && draftStored ? <p style={{ color: GLASS.muted }}>{t("journal.draftSaved")}</p> : null}
               {!draftStored ? <p style={{ color: GLASS.text }}>{t("journal.draftUnavailable")}</p> : null}
             </div>
-            {createMutation.isError ? <p role="alert" className="journal-notice mt-3">{t("journal.saveError")}</p> : null}
+            {createMutation.isError ? <p role="alert" className="journal-notice mt-3">{saveIssue ? <DeviceAccessNotice issue={saveIssue} /> : t(rejection ?? "journal.saveError")}</p> : null}
           </form>
         </GlassPanel>
 
         <section className="mb-6" aria-label={t("journal.past")}>
           <SectionLabel>{t("journal.past")}</SectionLabel>
-          {isError ? (
+          {isError && (!saveIssue || saveIssue !== loadIssue) ? (
             <div className="journal-notice mb-3" role="alert">
-              <p>{t("journal.loadError")}</p>
-              <button type="button" onClick={() => void refetch()} disabled={isFetching} className="journal-retry">
-                <RefreshCw size={14} aria-hidden />{isFetching ? t("journal.loading") : t("journal.retry")}
-              </button>
+              {loadIssue ? <DeviceAccessNotice issue={loadIssue} /> : <>
+                <p>{t("journal.loadError")}</p>
+                <button type="button" onClick={() => void refetch()} disabled={isFetching} className="journal-retry">
+                  <RefreshCw size={14} aria-hidden />{isFetching ? t("journal.loading") : t("journal.retry")}
+                </button>
+              </>}
             </div>
           ) : null}
           {isLoading ? (

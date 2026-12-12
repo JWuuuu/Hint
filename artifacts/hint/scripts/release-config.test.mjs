@@ -15,3 +15,8 @@ test("universal link domain and public app base must agree", () => {
   assert.throws(() => validateReleaseConfig({ ...config, HINT_ASSOCIATED_DOMAIN: "elsewhere.com" }));
   assert.throws(() => validateReleaseConfig({ ...config, VITE_HINT_PUBLIC_URL: "https://mydailyhint.com/app" }));
 });
+test("rejects receipt addresses outside the associated domain and download path", () => {
+  for (const url of ["https://other.org/download", "https://mydailyhint.com/app"]) {
+    assert.throws(() => validateReleaseConfig({ ...config, VITE_HINT_DOWNLOAD_URL: url }));
+  }
+});

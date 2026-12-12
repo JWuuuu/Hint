@@ -1,3 +1,4 @@
+import { accessIssue, DeviceAccessNotice } from "../../components/app/DeviceAccessNotice";
 import { SavedLetters } from "../astrology/components/CelestialReports";
 import { rt } from "../astrology/reportCopy";
 import "../astrology/components/astrology-guide.css";
@@ -36,7 +37,7 @@ import {
   getTarotRoomSurfaceBackground,
 } from "../tarot/logic/roomVisuals";
 import type { SpreadType } from "../hold/chat/types";
-import { getTarotCardImage } from "../tarot/logic/cardImageMap";
+import { getTarotCardImage, readingCardFace } from "../tarot/logic/cardImageMap";
 import { readBirthProfile } from "../../lib/astro/userBirthProfile";
 import type { BirthProfile } from "../../types/astrology";
 import { HISTORY_COPY, HISTORY_LOCALES } from "./historyCopy";
@@ -380,7 +381,7 @@ function ArchiveSection({ title, children, id }: { title: ReactNode; children: R
 export function ReadingsView() {
   const { language, t } = useLanguage();
   const anonId = getAnonId();
-  const { data, isPending, isError, fetchStatus, refetch } = useReadingsHistory(anonId);
+  const { data, isPending, isError, error, fetchStatus, refetch } = useReadingsHistory(anonId);
   const isPaused = fetchStatus === "paused";
   const [activeTab, setActiveTab] = useState<HistoryTab>("all");
   const [localReadings, setLocalReadings] = useState<ReadingSummary[]>(() =>
@@ -484,7 +485,7 @@ export function ReadingsView() {
         backHref="/app"
       />
 
-      <HistoryRecoveryNotice offline={isPaused} error={isError} onRetry={() => void refetch()} />
+      <HistoryRecoveryNotice cause={error} offline={isPaused} error={isError} onRetry={() => void refetch()} />
 
       <HistoryFilters>
         {historyTabs.map((tab) => (
@@ -587,7 +588,7 @@ export function ReadingDetailView() {
     // Keep the raw identifier if an old saved URL contains malformed escaping.
   }
   const anonId = getAnonId();
-  const { data, isPending, isError, fetchStatus, refetch } = useReadingsHistory(anonId);
+  const { data, isPending, isError, error, fetchStatus, refetch } = useReadingsHistory(anonId);
   const tarotReading = getLocalTarotReading(id, anonId);
   const dailyReading = getLocalDailyReading(id, anonId);
   const question = listLocalQuestionHistory(anonId).find((item) => item.id === id);
@@ -642,7 +643,7 @@ export function ReadingDetailView() {
                 <div className="overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none]">
                   <div className={`flex gap-3 ${tarotReading.cards.length <= 3 ? "justify-center" : "justify-start"}`}>
                   {tarotReading.cards.map((card, index) => {
-                    const image = getTarotCardImage(card.cardId, tarotReading.cardArtId ?? "original");
+                    const image = getTarotCardImage(card.cardId, readingCardFace(tarotReading));
                     return (
                       <div key={`${card.cardId}-${index}`} className="hr-drawn-card">
                         <div className="hr-drawn-card-face">
@@ -650,7 +651,7 @@ export function ReadingDetailView() {
                             <img
                               src={image}
                               alt={card.name}
-                              className={`h-full w-full object-cover ${card.orientation === "reversed" ? "rotate-180" : ""}`}
+                              className={`h-full w-full object-contain ${card.orientation === "reversed" ? "rotate-180" : ""}`}
                             />
                           ) : null}
                         </div>
@@ -695,7 +696,7 @@ export function ReadingDetailView() {
           backHref="/app/readings"
           backLabel={t("nav.history")}
         />
-        <HistoryRecoveryNotice offline={fetchStatus === "paused"} error={isError} detail onRetry={() => void refetch()} />
+        <HistoryRecoveryNotice cause={error} offline={fetchStatus === "paused"} error={isError} detail onRetry={() => void refetch()} />
         <ReadingDetailMeta
           spreadType={String(fallbackReading.spreadType)}
           createdAt={fallbackReading.createdAt}
@@ -736,7 +737,7 @@ export function ReadingDetailView() {
   if (isPending || isError || fetchStatus === "paused") {
     return <AppScreen><div className="hr-page hr-detail">
       <ScreenHeader eyebrow={t("nav.history")} title={t("readings.detail")} backHref="/app/readings" backLabel={t("nav.history")} />
-      <HistoryRecoveryNotice offline={fetchStatus === "paused"} error={isError} detail onRetry={() => void refetch()} />
+      <HistoryRecoveryNotice cause={error} offline={fetchStatus === "paused"} error={isError} detail onRetry={() => void refetch()} />
       {!isError && fetchStatus !== "paused" && <p className="hr-loading" role="status">{t("readings.loading")}</p>}
     </div></AppScreen>;
   }
@@ -757,11 +758,13 @@ export function ReadingDetailView() {
   );
 }
 
-function HistoryRecoveryNotice({ offline, error, detail = false, onRetry }: {
-  offline: boolean; error: boolean; detail?: boolean; onRetry: () => void;
+function HistoryRecoveryNotice({ cause, offline, error, detail = false, onRetry }: {
+  cause: unknown; offline: boolean; error: boolean; detail?: boolean; onRetry: () => void;
 }) {
   const { language, t } = useLanguage();
   if (!offline && !error) return null;
+  const issue = accessIssue(cause);
+  if (issue) return <div role="status" className="hr-error"><DeviceAccessNotice issue={issue} /></div>;
   return <div role="status" className="hr-error">
     <p>{offline ? HISTORY_RECOVERY_COPY[language].offline : detail ? HISTORY_RECOVERY_COPY[language].detailError : t("quality.historyError")}</p>
     <button type="button" onClick={onRetry}>{t("quality.retry")}</button>

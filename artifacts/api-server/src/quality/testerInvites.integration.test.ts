@@ -70,6 +70,52 @@ describe.skipIf(!enabled)("private beta tester invites", () => {
     expect(active).toBe(2);
   });
 
+  it("rechecks an expired slot and keeps the code usable after a full invite", async () => {
+    process.env.HINT_TESTER_INVITES_REQUIRED = "1";
+    const { recoverDevice, recoveryHash } = await import("../lib/deviceRecovery");
+    const invite = await createInvite("restore", 1);
+    const original = await (await enroll({ inviteCode: invite.code })).json() as Credential;
+    const digest = () => recoveryHash(crypto.randomUUID().replaceAll("-", ""))!;
+    const previous = digest(), replacement = digest();
+    await database.pool.query(
+      "UPDATE device_sessions SET expires_at=now()-interval '1 hour', recovery_hash=$1 WHERE owner_id=$2",
+      [previous, original.ownerId]);
+    const another = await (await enroll({ inviteCode: invite.code })).json() as Credential;
+    await expect(recoverDevice(previous, replacement)).rejects.toMatchObject({ code: "INVITE_EXHAUSTED" });
+    expect(await sessionStatus(another)).toBe(200);
+    await database.pool.query("UPDATE device_sessions SET revoked_at=now() WHERE owner_id=$1", [another.ownerId]);
+    const restored = await recoverDevice(previous, replacement);
+    expect(restored?.ownerId).toBe(original.ownerId);
+    expect(await recoverDevice(previous, digest())).toBeNull();
+    const moved = await recoverDevice(replacement, digest());
+    expect(moved?.ownerId).toBe(original.ownerId);
+    expect(await sessionStatus(restored!)).toBe(401);
+    expect(await sessionStatus(moved!)).toBe(200);
+  });
+
+  it("gives the last available place to either recovery or enrollment, never both", async () => {
+    process.env.HINT_TESTER_INVITES_REQUIRED = "1";
+    const { recoverDevice, recoveryHash } = await import("../lib/deviceRecovery");
+    const invite = await createInvite("race", 1);
+    expect((await enroll({ inviteCode: invite.code })).status).toBe(201);
+    const previous = recoveryHash(crypto.randomUUID().replaceAll("-", ""))!;
+    const replacement = recoveryHash(crypto.randomUUID().replaceAll("-", ""))!;
+    await database.pool.query(
+      "UPDATE device_sessions SET expires_at=now()-interval '1 hour', recovery_hash=$1 WHERE invite_id=$2",
+      [previous, invite.id]);
+    const [enrollment, recovery] = await Promise.all([
+      enroll({ inviteCode: invite.code }),
+      recoverDevice(previous, replacement).catch(error => {
+        if (error instanceof invites.InviteAccessError && error.code === "INVITE_EXHAUSTED") return null;
+        throw error;
+      }),
+    ]);
+    expect(enrollment.status).toBe(recovery ? 403 : 201);
+    const active = await database.pool.query(
+      "SELECT id FROM device_sessions WHERE invite_id=$1 AND revoked_at IS NULL AND expires_at > now()", [invite.id]);
+    expect(active.rowCount).toBe(1);
+  });
+
   it("ends an invite's sessions when it is revoked, and refuses sessions enrolled without one", async () => {
     process.env.HINT_TESTER_INVITES_REQUIRED = "0";
     const open = await (await enroll({})).json() as Credential;

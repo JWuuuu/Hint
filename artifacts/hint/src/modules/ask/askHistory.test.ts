@@ -42,3 +42,21 @@ it("does not delete older conversations for errors other than a full storage quo
   vi.restoreAllMocks();
   expect(listAskHistory("owner").map(row => row.id)).toEqual(["3", "2", "1"]);
 });
+
+it.each(["read", "ignored write", "invalid data"])("preserves existing Ask history on %s failure", failure => {
+  saveAskConversation(conversation("1"));
+  const key = askHistoryKey("owner");
+  if (failure === "invalid data") localStorage.setItem(key, "[incomplete");
+  const original = localStorage.getItem(key);
+  if (failure === "read") {
+    const read = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, name) {
+      if (name === key) throw Error("unavailable");
+      return read.call(this, name);
+    });
+  }
+  if (failure === "ignored write") vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+  expect(saveAskConversation(conversation("2"))).toBe(false);
+  vi.restoreAllMocks();
+  expect(localStorage.getItem(key)).toBe(original);
+});

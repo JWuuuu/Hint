@@ -68,9 +68,13 @@ jobs:
       - run: pnpm --filter @workspace/db run migrate
       - run: pnpm --filter @workspace/db run migrate
       - run: pnpm --filter @workspace/db run migrate:check
+      - name: Restore an isolated backup and verify reader data
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i -e HINT_ISOLATED_DB=1 "$POSTGRES_CONTAINER" bash -s < lib/db/scripts/check-isolated-restore.sh
       - run: pnpm run typecheck
       - run: pnpm --filter @workspace/hint exec vitest run
-      - run: pnpm --filter @workspace/hint exec node --test scripts/release-config.test.mjs scripts/check-native-assets.test.mjs scripts/ios-build-config.test.mjs
+      - run: cd artifacts/hint && node --test scripts/*.test.mjs
       - run: pnpm --filter @workspace/api-server test
       - run: pnpm run build:api
       - if: ${{ inputs.mobile }}
@@ -79,6 +83,8 @@ jobs:
         run: pnpm run build:web
       - if: ${{ inputs.mobile }}
         run: pnpm --filter @workspace/hint exec node scripts/prepare-universal-links.mjs
+      - if: ${{ inputs.mobile }}
+        run: pnpm --filter @workspace/hint exec node scripts/check-receipt-links.mjs
       - run: pnpm --filter @workspace/hint run check:ios:source
       - name: Record the verified source revision
         run: git rev-parse HEAD > artifacts/hint/dist/verified-source.txt

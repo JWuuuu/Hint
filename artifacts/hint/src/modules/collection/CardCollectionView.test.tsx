@@ -48,3 +48,10 @@ it("keeps collection retry visible until the actual unlock is persisted", async 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "quality.saveRetry" })));
   expect(screen.queryByRole("button", { name: "quality.saveRetry" })).toBeNull();
 });
+
+it.each([true, false])("restores the opened reward only when allowed in history (excluded %s)", async historyExcluded => {
+  mocks.getReceipt.mockResolvedValue({ anonId: "fixture", assignedCardId: "0-fool", dailyKey: "2026-09-09",
+    openedAt: "2026-09-09T23:59:50", historyExcluded });
+  await act(async () => { render(<CardCollectionView />); });
+  expect(mocks.unlock).toHaveBeenCalledTimes(historyExcluded ? 0 : 1);
+});

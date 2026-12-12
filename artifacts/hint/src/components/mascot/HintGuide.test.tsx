@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => state.policy }));
 vi.mock("../../lib/feedback", () => ({ triggerFeedback: vi.fn() }));
 vi.mock("../../../mascot-library/versions/v3.2/src/index", () => ({ createHintScenePlayer: state.createPlayer }));
-vi.mock("../../../mascot-library/versions/v3.2/preview/hint-assets.js", () => ({ assets: { images: { "empty-rest": "data:image/png;base64," } } }));
+vi.mock("../../../mascot-library/versions/v3.2/preview/hint-assets.js", () => ({ assets: { images: { "empty-rest": "/empty.png", "approved-rest": "/rest.png" } } }));
 
 beforeEach(() => {
   state.policy = { reduced: false, pageVisible: true };
@@ -699,4 +699,39 @@ it("shows the portal only during a teleport, at the rim the player reports, and 
   expect(document.querySelector<HTMLElement>(".hint-guide-overlay")!.dataset.portal).toBe("out");
   act(() => onFrame(restFrame()));
   expect(portal.hidden).toBe(true);expect(canvas.style.clipPath).toBe("none");
+});
+
+it("only loads stills in fallback mode and leaves the original UI usable if both fail", async () => {
+  const view = render(<Scene />);
+  await waitFor(() => expect(state.createPlayer).toHaveBeenCalledTimes(1));
+  const { onFrame } = state.createPlayer.mock.calls[0][1];
+  const still = document.querySelector<HTMLImageElement>(".hint-guide-actor img")!;
+  act(() => onFrame({ ...restFrame(), fallback: false }));
+  expect(still.hasAttribute("src")).toBe(false);
+  const frame = { ...restFrame(), letter: "waiting", fallback: true };
+  act(() => onFrame(frame));
+  expect(still.getAttribute("src")).toBe("/rest.png");
+  fireEvent.error(still);
+  act(() => onFrame(frame));
+  expect(still.getAttribute("src")).toBe("/empty.png");
+  fireEvent.error(still);
+  expect(view.getByText("Original invitation")).toBeTruthy();
+});
+
+it.each([{ reduced: true, pageVisible: true }, { reduced: false, pageVisible: false }])("suppresses tap motion with policy %j", async policy => {
+  state.policy = policy;
+  const view = render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  fireEvent.click(view.getByRole("button", { name: "Hint" }));
+  expect(state.player.react).not.toHaveBeenCalled();
+});
+
+it("cancels a long press when the guide stops accepting touches", async () => {
+  const view = render(<HintGuideProvider enabled><HintGuideSlot context={idle} /></HintGuideProvider>);
+  await waitFor(() => expect(state.player.setContext).toHaveBeenCalled());
+  vi.useFakeTimers();
+  fireEvent.pointerDown(view.getByRole("button", { name: "Hint" }));
+  view.rerender(<HintGuideProvider enabled><HintGuideSlot context={idle} interactive={false} /></HintGuideProvider>);
+  vi.advanceTimersByTime(PET_HOLD_MS + 1);
+  expect(state.player.playGesture).not.toHaveBeenCalled();
 });

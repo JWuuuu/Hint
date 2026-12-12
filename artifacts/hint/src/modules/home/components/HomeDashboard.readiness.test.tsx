@@ -51,6 +51,10 @@ it("shows the energy once the card has been turned", async () => {
 it("keeps unavailable copy accurate and restores the theme after reconnect", async () => {
   state.restore.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(receipt(true)); const view = mount();
   await view.findByText("We couldn't connect to Today's Hint. Reconnect to load your card."); expect(theme()).toBe("");
+  expect(view.queryByText("Checking today's signal...")).toBeNull();
+  expect(view.queryByText("Preparing Today’s Hint")).toBeNull();
+  expect(view.queryByText("Preparing")).toBeNull();
+  expect(view.getByRole("button", { name: "Retry" })).toBeTruthy();
   await act(async () => window.dispatchEvent(new Event("online"))); await waitFor(() => expect(theme()).toBe("Hope"));
 });
 it("uses the first Japanese keyword for the compact theme without changing the full card copy", async () => {

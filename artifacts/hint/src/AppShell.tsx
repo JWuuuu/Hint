@@ -1,7 +1,7 @@
 ﻿import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { PointerProvider } from "./modules/hold/atmosphere";
+import { PointerProvider } from "./modules/hold/atmosphere/PointerContext";
 import { AppLaunchIntro } from "./components/app/AppLaunchIntro";
 import type { LaunchIntroVariant } from "./components/app/AppLaunchIntro";
 import "./components/app/readable-text.css";

@@ -1,3 +1,4 @@
+import { startBetaReport } from "./lib/betaReport";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { configureApiClient } from "./lib/api";
@@ -12,6 +13,7 @@ import "./index.css";
 configureMobileRuntime();
 captureTesterInviteFromUrl();
 void initializeLocalIdentity().then(() => {
+  startBetaReport();
   configureApiClient();
   void configureNativeDeepLinks().catch(() => {
     // Routes remain usable manually if the native bridge cannot register a listener.

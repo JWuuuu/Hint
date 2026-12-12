@@ -32,9 +32,14 @@ export function saveProfilePicture(picture: string, owner: string = getAnonId())
 }
 
 /** Back to the constellation. */
-export function clearProfilePicture(owner: string = getAnonId()): void {
-  try { localStorage.removeItem(keyFor(owner)); } catch { /* Nothing kept, nothing to clear. */ }
+export function clearProfilePicture(owner: string = getAnonId()): boolean {
+  const key = keyFor(owner);
+  try {
+    localStorage.removeItem(key);
+    if (localStorage.getItem(key) !== null) return false;
+  } catch { return false; }
   notify();
+  return true;
 }
 
 function subscribe(listener: () => void) {

@@ -10,6 +10,14 @@
       "destination": "https://mydailyhint-api.onrender.com/api/:path*"
     },
     {
+      "source": "/.well-known/apple-app-site-association",
+      "destination": "/apple-app-site-association.json"
+    },
+    {
+      "source": "/download",
+      "destination": "/download.html"
+    },
+    {
       "source": "/:path*",
       "destination": "/index.html"
     }

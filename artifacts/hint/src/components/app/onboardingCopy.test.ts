@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import ts from "typescript";
 import { expect, it } from "vitest";
 import { LANGUAGE_OPTIONS, TRANSLATIONS } from "../../lib/i18n";
+import { onboardingDetails } from "./onboardingDetails";
 import { translateText } from "../../lib/LocalizedText";
 
 function literals(node: ts.Node | undefined): string[] {
@@ -31,7 +32,8 @@ it("onboarding authored copy, including indirect headings, fields and errors, ha
   }
   visit(source);
   // The profile and optional sign-in are the only remaining forms.
-  expect(copy.size).toBeGreaterThanOrEqual(42);
+  const details = Object.keys(onboardingDetails.en) as (keyof typeof onboardingDetails.en)[];
+  expect(copy.size + details.length).toBeGreaterThanOrEqual(47);
   expect([...copy]).toEqual(expect.arrayContaining([
     "Your sky", "What should Hint call you?", "Enter a complete birth date that is not in the future.",
     "Keep your space", "Six-digit code",
@@ -40,6 +42,11 @@ it("onboarding authored copy, including indirect headings, fields and errors, ha
   // These are explicit resource values, not missing-key fallbacks.
   const unchangedSpanish = new Set(["Email", "LEO", "LIBRA"]);
   for (const { code } of LANGUAGE_OPTIONS) {
+    for (const key of details) {
+      const value = onboardingDetails[code][key];
+      expect(value.trim(), key).toBeTruthy();
+      if (code !== "en") expect(value).not.toBe(onboardingDetails.en[key]);
+    }
     for (const key of keys) expect(TRANSLATIONS[code][key], `${code}:${key}`).toBeTruthy();
     for (const english of copy) {
       const value = translateText(english, code);

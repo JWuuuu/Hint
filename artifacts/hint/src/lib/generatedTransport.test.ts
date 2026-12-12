@@ -55,3 +55,11 @@ describe("generated client credential boundary", () => {
     expect(invalid).toHaveBeenCalledWith("test-credential");
   });
 });
+
+it("distinguishes the server's explicit device rejection from an unknown 401", async () => {
+  const invalid = vi.fn();
+  setAuthFailureHandler(invalid);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ code: "DEVICE_SESSION_INVALID" }, { status: 401 })));
+  await expect(customFetch("/api/profile")).rejects.toMatchObject({ status: 401 });
+  expect(invalid).toHaveBeenCalledWith("test-credential", true);
+});

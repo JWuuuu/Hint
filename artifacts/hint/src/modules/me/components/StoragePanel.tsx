@@ -1,8 +1,13 @@
+import { betaReportEnabled } from "../../../lib/betaReport";
+import { BetaReportPanel } from "./BetaReportPanel";
+import { useEffect, useState } from "react";
+import { getDeviceSessionToken, subscribeDeviceSession } from "../../../lib/deviceSession";
+import { DeviceRecovery } from "../../../components/app/DeviceRecovery";
 import { ArrowLeft, ChevronDown, ChevronRight, Lock, UserRound } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "../../../lib/i18n";
 import { useLocalAccount } from "../../../lib/auth";
-import { profileAccessEnabled } from "../../../lib/releaseFeatures";
+import { profileAccessEnabled, recoveryEnabled } from "../../../lib/releaseFeatures";
 import { DeviceConnectionStatus } from "../../../components/app/DeviceConnectionStatus";
 import { LocalProfileSwitcher } from "../../../components/app/LocalProfileSwitcher";
 import { ME_COPY } from "../meCopy";
@@ -25,7 +30,9 @@ export function StoragePanel({ onBack }: { onBack: () => void }) {
     </header>
     <div className="me-device-content me-group">
       <DeviceConnectionStatus />
+      {recoveryEnabled() && <RecoveryOptions />}
       <LocalProfileSwitcher />
+      {betaReportEnabled() && <BetaReportPanel />}
       {profileAccessEnabled() && !account && <details className="me-access">
         <summary className="me-disclosure-summary">
           <span className="me-setting-icon" aria-hidden="true"><UserRound size={18} strokeWidth={1.5} /></span>
@@ -40,4 +47,24 @@ export function StoragePanel({ onBack }: { onBack: () => void }) {
     </div>
     <p className="me-beta-note"><Lock size={13} aria-hidden="true" /><span>{copy.beta}</span></p>
   </section>;
+}
+
+function RecoveryOptions() {
+  const [connected, setConnected] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [moving, setMoving] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const check = () => { void getDeviceSessionToken("restore").then(
+      () => { if (active) setConnected(true); },
+      () => { if (active) setConnected(false); },
+    ); };
+    check();
+    const stop = subscribeDeviceSession(check);
+    return () => { active = false; stop(); };
+  }, []);
+  return <div className="px-4">
+    {(connected || creating) && !moving && <DeviceRecovery transfer={false} onOpen={setCreating} />}
+    {!creating && <DeviceRecovery transfer onOpen={setMoving} />}
+  </div>;
 }

@@ -13,3 +13,20 @@ it("skips damaged rows in the local daily store and keeps the readable ones", as
   vi.resetModules();
   expect((await import("./localDailyReadings")).listLocalDailyReadings()).toEqual([]);
 });
+
+const pull = { cardId: "0-fool", cardName: "The Fool", whisper: "Begin." };
+it("leaves an unreadable daily archive in place", async () => {
+  const store = await import("./localDailyReadings");
+  localStorage.setItem("hint_local_daily_readings", "[invalid");
+  expect(store.saveLocalDailyReading(pull)).toBeNull();
+  expect(localStorage.getItem("hint_local_daily_readings")).toBe("[invalid");
+});
+
+it("keeps another profile's daily archive when rotating old readings", async () => {
+  const store = await import("./localDailyReadings");
+  const rows = Array.from({ length: 2000 }, (_, i) => ({ anonId: "daily-test", id: String(i) }));
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([...rows, { anonId: "other", id: "old" }]));
+  expect(store.saveLocalDailyReading(pull)).toBeTruthy();
+  expect(store.listLocalDailyReadings()).toHaveLength(2000);
+  expect(store.listLocalDailyReadings("other")).toHaveLength(1);
+});

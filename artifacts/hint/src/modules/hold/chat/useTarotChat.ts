@@ -28,6 +28,7 @@ export function useTarotChat(
   const mutation = useSendTarotChatMessage({
     mutation: {
       retry: false,
+      networkMode: "always",
     },
   });
 

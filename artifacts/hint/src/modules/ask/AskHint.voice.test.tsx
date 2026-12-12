@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DeviceSessionError } from "../../lib/deviceSessionCore";
 import { AskHint } from "./AskHint";
 import { listAskHistory } from "./askHistory";
 
@@ -88,4 +89,19 @@ it("keeps a spoken follow-up retryable when the host returns a startup page afte
   expect(send.mock.calls[2][0]).toEqual(send.mock.calls[1][0]);
   expect(saved()).toEqual(["How do I begin?", "Start small.", question, "Choose one task."]);
   expect(box.value).toBe("");
+});
+
+it("offers Connect for an invitation failure without resending or losing the spoken question", async () => {
+  send.mockRejectedValueOnce(new DeviceSessionError("invite"));
+  const connect = vi.fn();
+  window.addEventListener("hint:show-invite", connect, { once: true });
+  render(<AskHint />);
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.open" }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "send spoken question" })));
+  fireEvent.click(screen.getByRole("button", { name: "close voice" }));
+  expect(screen.queryByRole("button", { name: "quality.retry" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect(connect).toHaveBeenCalledOnce();
+  expect(send).toHaveBeenCalledOnce();
+  expect(screen.getByRole("textbox")).toHaveProperty("value", question);
 });

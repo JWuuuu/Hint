@@ -15,5 +15,8 @@ export function validateReleaseConfig(env) {
   if (app.pathname.replace(/\/$/, "").endsWith("/app")) throw new Error("VITE_HINT_PUBLIC_URL must be the hosting base before /app");
   if (!/^[A-Z0-9]{10}$/.test(env.HINT_APPLE_TEAM_ID ?? "")) throw new Error("HINT_APPLE_TEAM_ID must be the 10-character Apple application identifier prefix");
   if (env.HINT_ASSOCIATED_DOMAIN !== app.hostname) throw new Error("HINT_ASSOCIATED_DOMAIN must match VITE_HINT_PUBLIC_URL hostname");
+  if (download.origin !== app.origin || !/^\/(?:[a-zA-Z0-9_-]+\/)*download$/.test(download.pathname)) {
+    throw new Error("Use a /download address on the associated Hint domain");
+  }
   return { api, app, download, teamId: env.HINT_APPLE_TEAM_ID };
 }

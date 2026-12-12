@@ -192,12 +192,13 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
     })();
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [model, attempt, invalid]);
+  const fileName = `hint-${snapshot.kind}.png`;
   async function share() {
     if (!currentImage || !printed || shareAbort.current) return;
     const controller = new AbortController(); shareAbort.current = controller;
     try {
       assertCurrent(); setSaving(false); setError(null); setStatus("busy");
-      const outcome = await shareTarotReceipt(currentImage.blob, `hint-${snapshot.kind}-${snapshot.kind === "daily" ? snapshot.report.date : snapshot.reading.id}.png`, { signal: controller.signal, language });
+      const outcome = await shareTarotReceipt(currentImage.blob, fileName, { signal: controller.signal, language });
       if (controller.signal.aborted || shareAbort.current !== controller) return;
       assertCurrent(); setStatus(outcome === "cancelled" ? "idle" : outcome === "saved" ? "downloaded" : "shared");
     } catch (err) {
@@ -211,7 +212,7 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
     const controller = new AbortController(); shareAbort.current = controller;
     try {
       assertCurrent(); setSaving(true); setError(null); setStatus("busy");
-      const outcome = await saveTarotReceipt(currentImage.blob, `hint-${snapshot.kind}-${snapshot.kind === "daily" ? snapshot.report.date : snapshot.reading.id}.png`, { signal: controller.signal });
+      const outcome = await saveTarotReceipt(currentImage.blob, fileName, { signal: controller.signal });
       if (controller.signal.aborted || shareAbort.current !== controller) return;
       assertCurrent(); setStatus(outcome === "photos" ? "savedPhotos" : "downloaded");
     } catch (err) {

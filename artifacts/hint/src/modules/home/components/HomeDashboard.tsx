@@ -1,3 +1,6 @@
+import { recordBetaEvent } from "../../../lib/betaReport";
+import { getDeviceSessionFailure, subscribeDeviceSession } from "../../../lib/deviceSession";
+import { DEVICE_CONNECTION_COPY } from "../../../components/app/deviceConnectionCopy";
 import { NextLetterTime } from "./NextLetterTime";
 import { DailyReceiptButton } from "../../receipt-printer/ReceiptShareDialog";
 import { LocalizedText, translateText } from "../../../lib/LocalizedText";
@@ -5,7 +8,7 @@ import { useDailyTarotDay } from "../../../lib/useDailyTarotDay";
 import { withDailyCardIdentity } from "../data/dailyCardSync";
 import { watchDailyCard } from "../../../lib/dailyRestore";
 import { getCachedDailyReceipt, subscribeToDailyReceiptFallbacks } from "../../../lib/dailyReceipts";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { motion } from "../../../lib/quietMotion";
 import { useMotionPolicy } from "../../../lib/motionPolicy";
 import { roomClosed } from "../../../lib/releaseFeatures";
@@ -2312,7 +2315,6 @@ const REFERENCE_SCORE_ICONS: Record<DailyScore["key"], LucideIcon> = {
 
 function referenceDailyCardImage(cardId: string) {
   return (
-    getTarotCardImage(cardId, "hint-card-2") ??
     getTarotCardImage(cardId, "hint-classic") ??
     getTarotCardImage(cardId)
   );
@@ -2436,7 +2438,7 @@ function ReferenceFloatingHintCard({
             src={cardImage}
             alt={report.card.cardName}
             loading="eager"
-            className="absolute inset-0 z-[2] h-full w-full object-cover"
+            className="absolute inset-0 z-[2] h-full w-full object-contain"
             fallbackClassName="absolute inset-0 z-[2] h-full w-full rounded-[15px]"
             fallbackLabel={report.card.cardName}
           />
@@ -2984,7 +2986,7 @@ export function ReferenceDailyRevealOverlay({
                     src={cardImage}
                     alt={report.card.cardName}
                     loading="eager"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                     fallbackClassName="h-full w-full rounded-[20px]"
                     fallbackLabel={report.card.cardName}
                   />
@@ -3156,6 +3158,10 @@ function ReferenceHero({
 }) {
   const reading = useMemo(() => referenceDailyCardReading(report), [report]);
   const cardImage = referenceDailyCardImage(report.card.cardId);
+  const failure = useSyncExternalStore(subscribeDeviceSession, getDeviceSessionFailure, () => null);
+  const invite = failure === "invite" || failure === "inviteFull";
+  const connection = DEVICE_CONNECTION_COPY[report.language ?? "en"];
+  const unavailable = !receiptReady && !!onRetry;
   const keyword = report.card.keyword?.split("·")[0]?.trim() || report.card.cardName;
 
   function handleRevealClick() {
@@ -3182,19 +3188,20 @@ function ReferenceHero({
         <div className="hint-home-hero-actions">
           <button
             type="button"
-            disabled={!revealed && (!receiptReady || revealing)}
-            onClick={handleRevealClick}
+            disabled={!revealed && !unavailable && (!receiptReady || revealing)}
+            onClick={unavailable ? onRetry : handleRevealClick}
             aria-busy={!revealed && revealing ? "true" : "false"}
             data-testid={revealed ? "home-reveal-trigger" : "home-reveal-action"} className="hint-pressable hint-home-reveal"
           >
-            {translateText(revealed ? "View card again" : revealing ? "Opening Today’s Hint" : receiptReady ? "Reveal Today’s Hint" : "Preparing Today’s Hint", report.language)}
+            {unavailable ? (invite ? connection.connect : translateText("Retry", report.language))
+              : translateText(revealed ? "View card again" : revealing ? "Opening Today’s Hint" : receiptReady ? "Reveal Today’s Hint" : "Preparing Today’s Hint", report.language)}
             <ArrowRight size={16} strokeWidth={1.4} aria-hidden />
           </button>
           {revealed && <DailyReceiptButton report={report} compact />}
         </div>
-        {statusMessage && <p className="hint-home-sync-status" role="status">{statusMessage}</p>}
+        {statusMessage && <p className="hint-home-sync-status" role="status">{unavailable && invite ? connection[failure] : statusMessage}</p>}
         {revealed && <NextLetterTime day={report.date} className="hint-home-sync-status" />}
-        {onRetry && <button type="button" onClick={onRetry} className="hint-pressable inline-flex min-h-11 items-center px-3 underline">
+        {onRetry && !unavailable && <button type="button" onClick={onRetry} className="hint-pressable inline-flex min-h-11 items-center px-3 underline">
           <LocalizedText text="Retry" />
         </button>}
       </motion.div>
@@ -3212,7 +3219,7 @@ function ReferenceHero({
                 src={cardImage}
                 alt={report.card.cardName}
                 loading="eager"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
                 fallbackClassName="h-full w-full rounded-[15px]"
                 fallbackLabel={report.card.cardName}
               />
@@ -3265,7 +3272,7 @@ function ReferenceEnergyValue({ score, sealed = false }: { score: number; sealed
   );
 }
 
-function ReferenceEnergyPanel({ report, receiptReady, revealed }: { report: DailyReport; receiptReady: boolean; revealed: boolean }) {
+function ReferenceEnergyPanel({ report, receiptReady, revealed, unavailable }: { report: DailyReport; receiptReady: boolean; revealed: boolean; unavailable: boolean }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const scores = report.scores;
   // Today's energy, theme and scores belong to today's card: nothing of them shows until it is turned.
@@ -3286,7 +3293,7 @@ function ReferenceEnergyPanel({ report, receiptReady, revealed }: { report: Dail
         <div className="hint-home-theme">
           <p className="hint-home-eyebrow"><LocalizedText text="Today’s theme" /></p>
           <p className="hint-home-theme-title font-serif" aria-hidden={!receiptReady || sealed || undefined}>{receiptReady && !sealed ? referenceThemeTitle(report) : "\u00a0"}</p>
-          <p className="hint-home-theme-copy font-serif" role={receiptReady ? undefined : "status"}>{!receiptReady ? <LocalizedText text="Checking today's signal..." /> : sealed ? <LocalizedText text="Flip today’s card to see your energy." /> : referenceThemeLine(report)}</p>
+          <p className="hint-home-theme-copy font-serif" role={receiptReady ? undefined : "status"}>{unavailable ? "—" : !receiptReady ? <LocalizedText text="Checking today's signal..." /> : sealed ? <LocalizedText text="Flip today’s card to see your energy." /> : referenceThemeLine(report)}</p>
         </div>
       </div>
       <div className="hint-home-scores">
@@ -3684,6 +3691,7 @@ function ReferenceHomePage({
           today={report.date}
           receipt={dailyReceipt}
           ready={dailyReceiptReady}
+          unavailable={!dailyReceiptReady && !!onRetryReceipt}
           revealing={dailyCardRevealing}
           onReveal={onReveal}
         />
@@ -3699,7 +3707,7 @@ function ReferenceHomePage({
             statusMessage={receiptStatusMessage}
             onRetry={onRetryReceipt}
           />
-          <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} revealed={dailyCardRevealed} />
+          <ReferenceEnergyPanel report={report} receiptReady={dailyReceiptReady} revealed={dailyCardRevealed} unavailable={!dailyReceiptReady && !!onRetryReceipt} />
           <ReferenceSpaces cards={roomShortcuts} />
         </div>
       </div>
@@ -3874,6 +3882,7 @@ export function HomeDashboard() {
           openedReceipt.featureType !== "daily-card" || !openedReceipt.assignedCardId) {
         throw new Error("Daily card opening was not confirmed");
       }
+      if (!alreadyOpened) recordBetaEvent("daily_open");
       setDailyRevealOverlayOpen(true);
       if (openedReceipt.anonId === owner && openedReceipt.dailyKey === day &&
           openedReceipt.featureType === "daily-card" && openedReceipt.openedAt) {
@@ -3888,7 +3897,7 @@ export function HomeDashboard() {
       const openedCard = openedReceipt.assignedCardId
         ? withDailyCardIdentity(report.card, openedReceipt.assignedCardId, language)
         : report.card;
-      saveLocalDailyReading(
+      if (!openedReceipt.historyExcluded) saveLocalDailyReading(
         openedCard,
         openedReceipt.dailyKey ? parseServerDailyKey(openedReceipt.dailyKey) : new Date(),
       );
@@ -3987,7 +3996,14 @@ export function HomeDashboard() {
       receiptStatusMessage={dailyRevealError ? t("home.revealFailed") : dailyReceiptError || dailyReceipt?.displayOnly ? t(dailyReceipt?.openedAt ? "home.savedOffline" : "home.receiptUnavailable") : dailyReceipt?.openedAt && dailyReceipt.syncStatus !== "synced"
         ? t(dailyReceipt.persistence === "memory" ? "quality.cardMemory" : dailyReceipt.syncStatus === "conflict" ? "quality.cardConflict" : "quality.cardPending")
         : undefined}
-      onRetryReceipt={dailyReceiptError ? () => setReceiptAttempt(attempt => attempt + 1) : undefined}
+      onRetryReceipt={dailyReceiptError ? () => {
+        const failure = getDeviceSessionFailure();
+        if (failure === "invite" || failure === "inviteFull") {
+          window.dispatchEvent(new Event("hint:show-invite"));
+          return;
+        }
+        setReceiptAttempt(attempt => attempt + 1);
+      } : undefined}
       dailyRevealOverlayOpen={dailyRevealOverlayOpen}
       dailyRevealFresh={dailyRevealFresh}
       dailyCheckInCredits={dailyCheckInCredits}

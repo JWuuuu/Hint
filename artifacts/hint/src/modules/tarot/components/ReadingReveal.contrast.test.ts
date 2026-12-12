@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { BACKGROUND_STYLES } from "../../hold/useHoldFlow";
+import { ROOM_BACKGROUNDS } from "../logic/roomBackgrounds";
 
 const css = readFileSync(new URL("./reading-reveal.css", import.meta.url), "utf8");
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].map(([, selector, body]) => ({
@@ -17,7 +17,7 @@ function luminance(channels: number[]) {
   return linear[0]! * 0.2126 + linear[1]! * 0.7152 + linear[2]! * 0.0722;
 }
 
-it.each(BACKGROUND_STYLES.flatMap(({ id }) => ["bright", "dark"].map(theme => ({ id, theme }))))(
+it.each(ROOM_BACKGROUNDS.flatMap(({ id }) => ["bright", "dark"].map(theme => ({ id, theme }))))(
   "keeps the $id review button text above 4.5:1 throughout its $theme gradient",
   ({ id, theme }) => {
     const prefix = theme === "dark" ? '[data-hint-theme="dark"] ' : "";
@@ -38,7 +38,7 @@ it.each(BACKGROUND_STYLES.flatMap(({ id }) => ["bright", "dark"].map(theme => ({
 const roomCss = readFileSync(new URL("./tarot-room-theme.css", import.meta.url), "utf8");
 const readingCss = readFileSync(new URL("./tarot-reading-layout.css", import.meta.url), "utf8");
 
-it.each(BACKGROUND_STYLES.flatMap(({ id }) => ["bright", "dark"].map(theme => ({ id, theme }))))(
+it.each(ROOM_BACKGROUNDS.flatMap(({ id }) => ["bright", "dark"].map(theme => ({ id, theme }))))(
   "keeps the room and reading labels legible against every $theme $id color stop",
   ({ id, theme }) => {
     const prefix = theme === "dark" ? '[data-hint-theme="dark"] ' : "";

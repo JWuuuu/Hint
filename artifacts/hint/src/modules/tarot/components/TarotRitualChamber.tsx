@@ -1,3 +1,4 @@
+import { getTarotRoomStarClassName, getTarotRoomSurfaceBackground } from "../logic/roomVisuals";
 import { LocalizedText } from "../../../lib/LocalizedText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -38,7 +39,7 @@ const ENABLE_FULL_DECK_INTRO = true;
 const INITIAL_RITUAL_STAGE: RitualStage = ENABLE_FULL_DECK_INTRO ? "placed" : "washing";
 const INITIAL_WASH_SCORE = ENABLE_FULL_DECK_INTRO ? 0 : 10;
 
-const BACKGROUND_THEMES: Record<TarotRoomSetup["backgroundId"], Pick<WashRitualTheme, "chamberOverlay" | "starClassName" | "tableBackground" | "tableBorderColor" | "tableShadow" | "tableRingColor" | "secondaryRingColor">> = {
+const BACKGROUND_THEMES: Record<"stars" | "dawn" | "sea", Pick<WashRitualTheme, "chamberOverlay" | "starClassName" | "tableBackground" | "tableBorderColor" | "tableShadow" | "tableRingColor" | "secondaryRingColor">> = {
   stars: {
     chamberOverlay:
       "linear-gradient(180deg, rgba(255,237,246,0.12), rgba(12,8,26,0.04) 28%, rgba(220,196,255,0.08) 62%, rgba(4,3,12,0.98) 100%), radial-gradient(ellipse at 50% 36%, rgba(246,187,207,0.24), transparent 30%), radial-gradient(circle at 50% 52%, rgba(26,19,50,0.94), rgba(7,6,18,0.98) 65%, #020106 100%)",
@@ -87,7 +88,14 @@ const DECK_BACKS: Record<TarotRoomSetup["deckStyleId"], WashRitualTheme["cardBac
 };
 
 function getTheme(setup?: TarotRoomSetup | null): WashRitualTheme {
-  const background = BACKGROUND_THEMES[setup?.backgroundId ?? "stars"];
+  const id = setup?.backgroundId ?? "stars";
+  const background = id !== "stars" && id !== "dawn" && id !== "sea"
+    ? {
+        ...BACKGROUND_THEMES[id === "jade" || id === "aurora" ? "sea" : id === "silk" || id === "dunes" ? "dawn" : "stars"],
+        chamberOverlay: getTarotRoomSurfaceBackground(id),
+        starClassName: getTarotRoomStarClassName(id),
+      }
+    : BACKGROUND_THEMES[id];
   const cardBackStyle = DECK_BACKS[setup?.deckStyleId ?? "nocturne"];
   return {
     ...background,
@@ -360,7 +368,7 @@ export function TarotRitualChamber({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 1.1, ease: "easeOut" }}
-      className="absolute inset-0 overflow-hidden text-[#f7ead0]"
+      className="tarot-room-surface absolute inset-0 overflow-hidden text-[#f7ead0]"
     >
       <div className="pointer-events-none absolute inset-0" style={{ background: theme.chamberOverlay }} />
       <div className={`pointer-events-none absolute inset-0 ${theme.starClassName}`} />
@@ -432,6 +440,12 @@ export function TarotRitualChamber({
           cardBackId={theme.cardBackId}
           cardArtId={cardArtId}
           question={setup?.question}
+          roomDesign={setup ? {
+            backgroundId: setup.backgroundId,
+            cardArtId,
+            backStyle: theme.cardBackStyle,
+            cardBackId: setup.cardBackId,
+          } : undefined}
           story={setup?.story}
           focusLabel={setup?.focusLabel}
         />

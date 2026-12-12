@@ -1,3 +1,4 @@
+import { onboardingDetails } from "../app/onboardingDetails";
 import { LocalizedText } from "../../lib/LocalizedText";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, MapPin, Search } from "lucide-react";
@@ -5,7 +6,7 @@ import { getGeoDetails, getTimezoneDetails, type AstroGeoPlace } from "../../lib
 import { useLanguage } from "../../lib/i18n";
 import type { BirthProfile } from "../../types/astrology";
 
-import { validBirthDate, birthDetailsError, optionalBirthNumber } from "../../lib/birthDetails";
+import { validBirthDate, birthDetailsError, optionalBirthNumber, NAME_LIMIT, CITY_LIMIT } from "../../lib/birthDetails";
 
 export type BirthProfileDraft = {
   name: string;
@@ -72,7 +73,7 @@ export function BirthProfileForm({
   description?: string;
   onSubmit: (profile: BirthProfileDraft) => void | Promise<void>;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [draft, setDraft] = useState<BirthProfileDraft>(() => draftFrom(profile));
   const [placeResults, setPlaceResults] = useState<AstroGeoPlace[]>([]);
   const [placeLoading, setPlaceLoading] = useState(false);
@@ -85,7 +86,9 @@ export function BirthProfileForm({
   const validDate = validBirthDate(draft.birthDate);
   const validNumber = (value: string, min: number, max: number) => !value.trim() || Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max;
   const validLocation = validNumber(draft.latitude, -90, 90) && validNumber(draft.longitude, -180, 180) && validNumber(draft.timezoneOffset, -12, 14);
-  const complete = !disabled && draft.name.trim().length > 0 && validDate && validLocation && !birthDetailsError({ ...draft, latitude: optionalBirthNumber(draft.latitude), longitude: optionalBirthNumber(draft.longitude), timezoneOffset: optionalBirthNumber(draft.timezoneOffset) }) && !placeLoading && draft.birthPlace.trim().length > 0;
+  const limitError = draft.name.trim().length > NAME_LIMIT ? onboardingDetails[language].nameLimit
+    : draft.birthPlace.trim().length > CITY_LIMIT ? onboardingDetails[language].cityLimit : "";
+  const complete = !disabled && !limitError && draft.name.trim().length > 0 && validDate && validLocation && !birthDetailsError({ ...draft, latitude: optionalBirthNumber(draft.latitude), longitude: optionalBirthNumber(draft.longitude), timezoneOffset: optionalBirthNumber(draft.timezoneOffset) }) && !placeLoading && draft.birthPlace.trim().length > 0;
   useEffect(() => () => { locationRequest.current++; locationController.current?.abort(); }, []);
 
   useEffect(() => {
@@ -194,7 +197,7 @@ export function BirthProfileForm({
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
         <label>
           <FieldLabel label={t("birthProfile.name")} required />
-          <input required maxLength={200} aria-label={t("birthProfile.name")} className="astro-themed-input h-11 w-full rounded-[8px] border px-3 text-[16px] font-semibold outline-none" style={{ background: ASTRO_INPUT, borderColor: ASTRO_BORDER, color: ASTRO_TEXT }} value={draft.name} onChange={(event) => update("name", event.target.value)} placeholder={t("birthProfile.name")} />
+          <input required maxLength={NAME_LIMIT} aria-label={t("birthProfile.name")} className="astro-themed-input h-11 w-full rounded-[8px] border px-3 text-[16px] font-semibold outline-none" style={{ background: ASTRO_INPUT, borderColor: ASTRO_BORDER, color: ASTRO_TEXT }} value={draft.name} onChange={(event) => update("name", event.target.value)} placeholder={t("birthProfile.name")} />
         </label>
         <label>
           <FieldLabel label={t("birthProfile.birthDate")} required />
@@ -217,7 +220,7 @@ export function BirthProfileForm({
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <label className="flex h-11 items-center gap-2 rounded-[8px] border px-3" style={{ background: ASTRO_INPUT, borderColor: ASTRO_BORDER, color: ASTRO_TEXT }}>
               <MapPin size={14} style={{ color: ASTRO_GOLD_BRIGHT }} />
-              <input aria-label={t("birthProfile.birthPlace")} className="astro-themed-input h-full min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none" style={{ color: ASTRO_TEXT }} value={draft.birthPlace} onChange={(event) => update("birthPlace", event.target.value)} placeholder={t("birthProfile.birthPlace")} />
+              <input maxLength={CITY_LIMIT} aria-label={t("birthProfile.birthPlace")} className="astro-themed-input h-full min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none" style={{ color: ASTRO_TEXT }} value={draft.birthPlace} onChange={(event) => update("birthPlace", event.target.value)} placeholder={t("birthProfile.birthPlace")} />
             </label>
             <button type="button" onClick={searchPlace} disabled={placeLoading || !draft.birthPlace.trim()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border px-3 text-[12px] font-black transition-[opacity] disabled:opacity-50" style={{ background: ASTRO_INPUT, borderColor: ASTRO_BORDER, color: ASTRO_TEXT }}>
               <Search size={13} />
@@ -253,6 +256,7 @@ export function BirthProfileForm({
           <input className="astro-themed-input h-11 rounded-[8px] border px-3 text-[16px] font-semibold outline-none" style={{ background: ASTRO_INPUT, borderColor: ASTRO_BORDER, color: ASTRO_TEXT }} aria-label={t("birthProfile.timezoneOffset")} value={draft.timezoneOffset} onChange={(event) => update("timezoneOffset", event.target.value)} placeholder={t("birthProfile.timezoneOffset")} inputMode="decimal" />
         </div>
       </details>
+      {limitError && <p role="alert" className="mt-3 text-[13px]">{limitError}</p>}
       {saveError ? <p role="alert" className="mt-3 text-[13px]" style={{ color: ASTRO_TEXT }}><LocalizedText text={saveError} /></p> : null}
       <button
         type="submit"

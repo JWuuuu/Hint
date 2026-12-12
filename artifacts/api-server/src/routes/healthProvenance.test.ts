@@ -80,3 +80,11 @@ it("does not bypass authentication for other routes", async () => {
   expect(response.headers.has("x-hint-build")).toBe(false);
   expect(fixture.query).not.toHaveBeenCalled();
 });
+
+it("refuses to report ready when the build contains no migration list", async () => {
+  fixture.expected.mockReturnValue([]);
+  const response = await fetch(origin + "/api/readyz");
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ status: "unavailable" });
+  expect(fixture.query).not.toHaveBeenCalled();
+});

@@ -314,3 +314,25 @@ describe("Tarot receipt sharing", () => {
     expect(click).toHaveBeenCalledOnce();
   });
 });
+
+it.each(["save", "share"])("releases a stalled receipt read before native %s", async action => {
+  setCapacitor(true);
+  const started = Promise.withResolvers<void>();
+  const abort = vi.fn();
+  vi.useFakeTimers();
+  vi.stubGlobal("FileReader", class {
+    abort = abort;
+    readAsDataURL() { started.resolve(); }
+  });
+  try {
+    const operation = action === "save" ? saveTarotReceipt : shareTarotReceipt;
+    const result = operation(new Blob(["receipt"]), "hint.png").catch(error => error);
+    await started.promise;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(abort).toHaveBeenCalledOnce();
+    expect(await result).toBeInstanceOf(Error);
+    expect(nativeMocks.saveImage).not.toHaveBeenCalled();
+    expect(nativeMocks.writeFile).not.toHaveBeenCalled();
+    expect(nativeMocks.share).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});

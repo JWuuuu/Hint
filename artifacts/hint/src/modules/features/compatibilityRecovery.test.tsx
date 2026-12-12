@@ -207,3 +207,51 @@ it("shows calculation progress while preserving saved inputs and disabling invit
   expect((screen.getByRole("button", { name: "Create invite link" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByLabelText("birthProfile.name") as HTMLInputElement).value).toBe("Fixture");
 });
+
+it("never creates a share link from an incomplete response", async () => {
+  mocks.chart = { sunSign: "aries", moonSign: "cancer", risingSign: "leo" };
+  mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ status: "pending" }) });
+  render(<CompatibilityView />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create invite link" })));
+  expect(screen.queryByText(/hint.example\/app\/compatibility\/invite/)).toBeNull();
+  expect(screen.getByText("Could not create invite.")).toBeTruthy();
+});
+
+it.each([{}, { token: "other", status: "pending" }, { token: "fixture", status: "unexpected" },
+  { token: "fixture", status: "completed", resultId: 123 }])("rejects an unusable invitation %j before asking for details", async (payload) => {
+  mocks.token = "fixture";
+  mocks.fetch.mockResolvedValue({ ok: true, json: async () => payload });
+  await act(async () => { render(<CompatibilityView />); });
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(mocks.navigate).not.toHaveBeenCalled();
+  expect(screen.getByText("Invite unavailable")).toBeTruthy();
+});
+
+it("does not label a replacement invitation as already copied", async () => {
+  mocks.chart = { sunSign: "aries", moonSign: "cancer", risingSign: "leo" };
+  mocks.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ token: "first" }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ token: "second" }) });
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  render(<CompatibilityView />);
+  fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Copy" }));
+  await screen.findByText("quality.copied");
+  fireEvent.click(screen.getByRole("button", { name: "Create invite link" }));
+  await screen.findByText("https://hint.example/app/compatibility/invite/second");
+  expect(screen.queryByText("quality.copied")).toBeNull();
+});
+
+it("shows the profile limits before saving a chart", () => {
+  render(<CompatibilityView />);
+  const name = screen.getByLabelText("birthProfile.name");
+  const city = screen.getByLabelText("birthProfile.birthPlace");
+  expect(name).toHaveProperty("maxLength", 120);
+  expect(city).toHaveProperty("maxLength", 200);
+  fireEvent.change(name, { target: { value: "a".repeat(121) } });
+  expect(screen.getByRole("alert").textContent).toContain("120");
+  fireEvent.change(name, { target: { value: "Robin" } });
+  fireEvent.change(city, { target: { value: "a".repeat(201) } });
+  expect(screen.getByRole("alert").textContent).toContain("200");
+  expect(screen.getByRole("button", { name: "Save profile" })).toHaveProperty("disabled", true);
+  expect(mocks.save).not.toHaveBeenCalled();
+});

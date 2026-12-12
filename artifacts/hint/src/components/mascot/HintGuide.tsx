@@ -109,7 +109,9 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
   // React replaces a large slot with its compact counterpart within one commit.
   // Measure the final registration set rather than briefly departing the room.
   const unmount = useCallback((key: symbol) => { slots.current.delete(key);scheduleSync(); }, [scheduleSync]);
-  const react = useCallback(() => { player.current?.react(); }, []);
+  const react = useCallback(() => {
+    if (currentPolicy.current.pageVisible && !currentPolicy.current.reduced) player.current?.react();
+  }, []);
   const pet = useCallback(() => {
     if (!currentPolicy.current.pageVisible || currentPolicy.current.reduced) return;
     if (player.current?.playGesture("shy")) triggerFeedback("soft");
@@ -271,15 +273,32 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
     window.addEventListener("resize", follow);window.addEventListener("scroll", follow, true);
     window.visualViewport?.addEventListener("resize", follow);window.visualViewport?.addEventListener("scroll", follow);
     sync();
+    const still = fallback.current;
     void Promise.all([
       import("../../../mascot-library/versions/v3.2/src/index"),
-      import("../../../mascot-library/versions/v3.2/preview/hint-assets.js"),
+      import.meta.env.MODE === "mobile" ? import("./mobileHintAssets") : import("../../../mascot-library/versions/v3.2/preview/hint-assets.js"),
     ]).then(async ([library, bundle]) => {
       if (disposed) return;
-      if (fallback.current) fallback.current.src = bundle.assets.images["empty-rest"];
+      const images = bundle.assets.images;
+      const failed = new Set<string>();
+      function showStill(preferred: string) {
+        if (!still || disposed) return;
+        const source = [preferred, images["empty-rest"], images["approved-rest"]].find(url => url && !failed.has(url));
+        if (!source) { setUnavailable(true);return; }
+        if (still.getAttribute("src") !== source) still.src = source;
+      }
+      if (still) still.onerror = () => {
+        if (disposed || still.hidden) return;
+        const source = still.getAttribute("src");
+        if (source) failed.add(source);
+        showStill(images["empty-rest"]);
+      };
       const instance = await library.createHintScenePlayer(drawing, {
         assets: bundle.assets, context: { room: "away", phase: "idle" }, pointerTarget: document.body,
         motionPolicy: { reduced: currentPolicy.current.reduced, visible: false },
+        onError(error) {
+          if (!disposed) console.warn("Hint guide switched to a still image", error instanceof Error ? error.message : "Renderer unavailable");
+        },
         onFrame(frame) {
           if (disposed || !actor.current) return;
           const holdAt = currentReview.current?.holdAt;
@@ -328,10 +347,9 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
           actor.current.style.width = `${position.width * bounds.width}px`;actor.current.style.height = `${position.height * bounds.height}px`;
           actor.current.style.transform = `translate3d(${position.x * bounds.width}px,${position.y * bounds.height}px,0)`;
           actor.current.hidden = frame.state.placement === "away" && !frame.state.transitioning;
-          if (fallback.current) {
-            fallback.current.hidden = !frame.fallback;
-            const source = bundle.assets.images[frame.letter === "delivered" ? "empty-rest" : "approved-rest"];
-            if (fallback.current.getAttribute("src") !== source) fallback.current.src = source;
+          if (still) {
+            still.hidden = !frame.fallback;
+            if (frame.fallback) showStill(images[frame.letter === "delivered" ? "empty-rest" : "approved-rest"]);
           }
           if (shadow.current) {
             shadow.current.style.left = `${frame.shadow.x * 100}%`;shadow.current.style.top = `${frame.shadow.y * 100}%`;
@@ -354,6 +372,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
       if (import.meta.env.DEV && currentReview.current?.paused) instance.pause();sync();resumeTracking();
     }).catch(() => { if (!disposed) setUnavailable(true); });
     return () => {
+      if (still) still.onerror = null;
       disposed = true;if (activeNode) delete activeNode.dataset.guideSelected;synchronize.current = () => {};resize.disconnect();window.clearTimeout(holdTimer);stopWatchingVacancy();
       cancelAnimationFrame(frameRequest);motions.clear();window.removeEventListener("hint:room-motion", roomMotion);
       window.removeEventListener("resize", follow);window.removeEventListener("scroll", follow, true);
@@ -401,7 +420,10 @@ export function HintGuideSlot({ context, delivery, priority = 50, className = ""
   useLayoutEffect(() => { if (guide?.enabled) guide.update(key.current, contextRef.current, deliveryRef.current); }, [guide, contextKey, delivery?.key, delivery?.cardBack, delivery?.done, delivery?.target]);
   // A short tap winks. A finger held on her pets her instead, and the tap that ends it is not a wink.
   const press = useRef({ timer: 0, petted: false });
-  useEffect(() => () => window.clearTimeout(press.current.timer), []);
+  useLayoutEffect(() => () => {
+    window.clearTimeout(press.current.timer);
+    press.current.petted = false;
+  }, [guide?.enabled, interactive, context.room]);
   if (!guide?.enabled) return <>{fallback}</>;
   const release = () => window.clearTimeout(press.current.timer);
   return <div ref={node} className={`hint-guide-slot ${className}`} data-hint-guide-slot>

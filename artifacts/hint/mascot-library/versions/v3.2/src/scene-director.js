@@ -1,5 +1,5 @@
 import {clamp,ease,gestures,sampleActivity,sampleGesture,neutralPose,idleBlink,blendPose,samplePaws,blendPaws,pawVelocity,carryMotion} from './motion.js';
-import {applyJourneyReaction,sampleEntrance,WAVE_START,ENTRANCE_END} from './entrance-motion.js';
+import {applyJourneyReaction,sampleEntrance,entranceTiming,WAVE_START,ENTRANCE_END} from './entrance-motion.js';
 import {sampleDailyDelivery,dailyDeliveryDuration} from './daily-delivery-motion.js';
 import {createGestureCoordinator} from './gesture-coordinator.js';
 import {shouldTeleport,sampleTeleport,TELEPORT_OUT,TELEPORT_STEP} from './teleport.js';
@@ -110,10 +110,18 @@ export function createHintSceneDirector(options={}) {
   function beginIntroduction(){
     if(introduced)return;
     introduced=true;entry=false;letter='held';gesture=null;poseTransition=null;
-    introduction={at:clock,offset:context.introduction===false?WAVE_START:0};
+    introduction={at:clock,offset:context.introduction===false?WAVE_START:0,shortFlight:context.shortFlight};
     if(reduced)introduction=null;
   }
-  function introAt(time){return introduction?sampleEntrance(Math.max(0,time-introduction.at)+introduction.offset):null;}
+  function introAt(time){
+    if(!introduction)return null;
+    const elapsed=Math.max(0,time-introduction.at);
+    if(!introduction.shortFlight||introduction.offset)return sampleEntrance(elapsed+introduction.offset);
+    // Shorten only the sky before the peek. The jump, landing and greeting keep their timing.
+    const flight=1.05;
+    const sky=Math.min(elapsed,flight)*entranceTiming.flight/flight;
+    return sampleEntrance(sky+Math.max(0,elapsed-flight));
+  }
   function introActor(time){
     const scene=introAt(time),a=scene.actor,scale=actorTarget.width/.8;
     return {x:actorTarget.x+(a.x-.5)*scale,y:actorTarget.y+(a.y-.505)*scale*aspect*2,width:a.width*scale};

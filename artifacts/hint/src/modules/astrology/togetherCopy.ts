@@ -7,6 +7,7 @@ export const TOGETHER_COPY = {
   create: ["Create invite link", "建立邀请链接", "Crear invitación", "招待リンクを作成", "초대 링크 만들기"],
   creating: ["Creating…", "建立中…", "Creando…", "作成中…", "만드는 중…"],
   inviteError: ["The invitation could not be created. Your details are still here; please retry.", "无法建立邀请。资料仍在，请重试。", "No se pudo crear la invitación. Tus datos siguen aquí; reintenta.", "招待を作成できませんでした。データは残っています。再試行してください。", "초대를 만들지 못했어요. 정보는 남아 있으니 다시 시도해요."],
+  expired: ["This link has expired. Create a new invite link.", "链接已过期，请重新建立邀请链接。", "Este enlace ha caducado. Crea otra invitación.", "リンクの期限が切れました。新しい招待リンクを作成してください。", "링크가 만료됐어요. 새 초대 링크를 만들어 주세요."],
   expires: ["Expires", "有效期限", "Caduca", "有効期限", "만료일"],
   copy: ["Copy link", "复制链接", "Copiar enlace", "リンクをコピー", "링크 복사"],
   copied: ["Link copied", "链接已复制", "Enlace copiado", "コピーしました", "링크를 복사했어요"],

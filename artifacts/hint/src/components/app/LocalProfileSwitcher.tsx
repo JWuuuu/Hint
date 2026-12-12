@@ -3,12 +3,14 @@ import { listLocalProfiles, switchLocalProfile } from "../../lib/identity";
 import { useLanguage } from "../../lib/i18n";
 import { localProfileDestination } from "../../lib/localProfileDestination";
 
-export function LocalProfileSwitcher() {
+export function LocalProfileSwitcher({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
   const { t } = useLanguage();
   const [error, setError] = useState(false);
   const [switching, setSwitching] = useState(false);
   const inFlight = useRef(false);
   const profiles = listLocalProfiles();
+  if (hideWhenEmpty && !profiles.some(profile => !profile.current)) return null;
+
   async function select(id?: string) {
     if (inFlight.current) return;
     inFlight.current = true; setSwitching(true); setError(false);

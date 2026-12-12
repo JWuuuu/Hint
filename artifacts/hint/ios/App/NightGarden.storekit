@@ -1,0 +1,20 @@
+{
+  "identifier" : "705B5B6A",
+  "nonRenewingSubscriptions" : [],
+  "products" : [{
+    "displayPrice" : "1.99",
+    "familyShareable" : false,
+    "internalID" : "9F016FCE",
+    "localizations" : [{
+      "description" : "Add Wisteria and Lotus Pond to your Tarot room.",
+      "displayName" : "Night Garden",
+      "locale" : "en_US"
+    }],
+    "productID" : "com.mydailyhint.app.test.nightgarden",
+    "referenceName" : "Night Garden local test",
+    "type" : "NonConsumable"
+  }],
+  "settings" : { "_locale" : "en_US", "_storefront" : "USA", "_failTransactionsEnabled" : false },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

@@ -110,3 +110,67 @@ it.each([200, 202])("keeps local records until the server confirms deletion, eve
   expect(localStorage.getItem("hint_local_daily_readings")).toBe('[{"anonId":"a"}]');
   expect(localStorage.getItem("hint_text_draft_v1:a:daily:2026-09-10")).toBe("A draft");
 });
+
+it("removes the owner's rows even alongside damaged entries", () => {
+  const key = "hint_local_daily_readings";
+  localStorage.setItem(key, JSON.stringify([null, { anonId: "a" }, { anonId: "b" }]));
+  clearLocalHistory("a");
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([null, { anonId: "b" }]);
+});
+
+it.each(["setItem", "removeItem"] as const)("reports an incomplete clear when storage ignores %s", async method => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ status: 204 }));
+  localStorage.setItem("hint_ask_history_v1:a", "old");
+  vi.spyOn(Storage.prototype, method).mockImplementation(() => {});
+  await expect(deleteHistory("a")).rejects.toThrow();
+});
+
+it("retries only unfinished local cleanup after the server confirmed deletion", async () => {
+  const { clearLetters } = await import("@/modules/astrology/reportStore");
+  vi.mocked(clearLetters).mockRejectedValueOnce(Error("Database busy"));
+  const request = vi.fn().mockResolvedValue({ status: 204 });
+  vi.stubGlobal("fetch", request);
+  const key = "hint_journal_draft_v1:a";
+  localStorage.setItem(key, "old");
+  const failure = await deleteHistory("a").catch(error => error);
+  expect(localStorage.getItem(key)).toBeNull();
+  localStorage.setItem(key, "written after deletion");
+  await failure.retryLocal();
+  expect(request).toHaveBeenCalledOnce();
+  expect(localStorage.getItem(key)).toBe("written after deletion");
+});
+
+it("checks the original profile again before retrying a local clear", async () => {
+  const request = vi.fn().mockResolvedValue({ status: 204 });
+  vi.stubGlobal("fetch", request);
+  const key = "hint_ask_history_v1:a";
+  localStorage.setItem(key, "pending");
+  const remove = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {});
+  const failure = await deleteHistory("a").catch(error => error);
+  remove.mockRestore();
+  localStorage.setItem("hint_anon_id", "b");
+  await expect(failure.retryLocal()).rejects.toMatchObject({ name: "AbortError" });
+  expect(localStorage.getItem(key)).toBe("pending");
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("does not clear fresh readings from a store that already finished before another store failed", async () => {
+  const request = vi.fn().mockResolvedValue({ status: 204 });
+  vi.stubGlobal("fetch", request);
+  const key = "hint_local_daily_readings";
+  localStorage.setItem(key, '[{"anonId":"a","id":"old"}]');
+  sessionStorage.setItem("hint_active_tarot_reading_v1", "old session");
+  const remove = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {});
+  const failure = await deleteHistory("a").catch(error => error);
+  remove.mockRestore();
+  expect(localStorage.getItem(key)).toBe("[]");
+  const version = localStorage.getItem("hint_history_clear_version_v1:a");
+  localStorage.setItem(key, '[{"anonId":"a","id":"new"}]');
+  localStorage.setItem("hint_journal_draft_v1:a", "new draft");
+  await failure.retryLocal();
+  expect(request).toHaveBeenCalledOnce();
+  expect(localStorage.getItem(key)).toContain("new");
+  expect(localStorage.getItem("hint_journal_draft_v1:a")).toBe("new draft");
+  expect(localStorage.getItem("hint_history_clear_version_v1:a")).toBe(version);
+  expect(sessionStorage.getItem("hint_active_tarot_reading_v1")).toBeNull();
+});

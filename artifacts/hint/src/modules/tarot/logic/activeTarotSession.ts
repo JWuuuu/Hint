@@ -21,6 +21,7 @@ export type ActiveTarotRoomDesign = {
 export type ActiveTarotSession = {
   version: 1;
   savedAt: number;
+  tabOnly?: boolean;
   phase:
     | "question"
     | "spreadRecommendation"
@@ -76,6 +77,8 @@ function ownedStorage(storage: StorageLike, context: RecoveryContext): StorageLi
       assertCurrent();
       const value = JSON.stringify({ ...JSON.parse(raw), owner, clearVersion: context.clearVersion });
       storage.setItem(key, value);
+      // Do not retire the session copy until the durable store actually has the draw.
+      if (storage.getItem(key) !== value) throw new Error("Reading was not saved");
       assertCurrent();
     },
     removeItem() {
@@ -108,6 +111,15 @@ function defaultStorages(beginNewReading = false): StorageLike[] {
       if (storage) storages.push(ownedStorage(storage, recoveryContext));
     } catch {
       // A restricted webview may expose one storage and reject the other.
+    }
+  }
+  // A second reading in this tab must never be promoted over another tab's draw.
+  if (storages.length === 2) {
+    try {
+      const local = JSON.parse(storages[1]!.getItem(STORAGE_KEY) ?? "null");
+      if (local?.tabOnly && Date.now() - local.savedAt <= MAX_AGE_MS) return [storages[1]!];
+    } catch {
+      // Unavailable or malformed session storage still permits durable recovery.
     }
   }
   return storages;
@@ -152,7 +164,15 @@ export function saveActiveTarotSession(
   storage?: StorageLike | null,
   now = Date.now(),
 ) {
-  const candidates = storageCandidates(storage);
+  let candidates = storageCandidates(storage);
+  if (session.tabOnly && storage === undefined) {
+    if (!recoveryContext || !candidates.length) return;
+    try {
+      candidates = [ownedStorage(window.sessionStorage, recoveryContext)];
+    } catch {
+      return;
+    }
+  }
   let savedAt = session.savedAt ?? now;
   for (const candidate of candidates) {
     try {
@@ -183,11 +203,12 @@ export function saveActiveTarotSession(
           }
         }
       }
-      return;
+      return value;
     } catch {
       // Fall back to session storage when durable storage is unavailable.
     }
   }
+  return undefined;
 }
 
 function readActiveTarotSession(
@@ -278,8 +299,12 @@ export function updateActiveTarotSessionArchive(
   if (current?.phase !== "reading" || current.question !== reading.question || current.spreadId !== reading.spreadType) return;
   if (current.readingId && current.readingId !== reading.id) return;
   if (current.selectedCards.length !== reading.cards.length ||
-      current.selectedCards.some((card, index) => card.visualId !== reading.cards[index]?.visualId)) return;
-  saveActiveTarotSession(
+      current.selectedCards.some((card, index) => {
+        const archived = reading.cards[index];
+        return !archived || card.visualId !== archived.visualId || card.cardId !== archived.cardId ||
+          card.orientation !== archived.orientation;
+      })) return;
+  return saveActiveTarotSession(
     { ...current, readingId: reading.id, readingCreatedAt: reading.createdAt, savedAt: Date.now() },
     storage,
   );

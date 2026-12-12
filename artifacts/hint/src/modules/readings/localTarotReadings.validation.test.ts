@@ -40,3 +40,19 @@ it("loads valid saved structured and detailed readings without losing their text
   expect(saved[0]!.structuredReading).toEqual(reading);
   expect(saved[0]!.detailedReading).toEqual(detailed);
 });
+
+it("keeps another profile's readings when saving and updating a full archive", async () => {
+  const store = await import("./localTarotReadings");
+  const key = "hint_local_tarot_readings_v1";
+  const rows = Array.from({ length: 80 }, (_, i) => ({ anonId: "owner", id: String(i) }));
+  localStorage.setItem(key, JSON.stringify([...rows, { anonId: "other", id: "older" }]));
+  const result = store.saveLocalTarotReading({ anonId: "owner", id: "new", spreadType: "single", spreadLabel: "Single",
+    shortAnswer: "Hi", questionMeaning: "", cardMeanings: [], cards: [
+      { cardId: "0-fool", name: "The Fool", orientation: "upright", positionLabel: "Now", keywords: [] },
+    ] });
+  expect(result.saved).toBe(true);
+  expect(store.patchLocalTarotReading("new", { shortAnswer: "Updated" }, "owner")).toBeTruthy();
+  const saved = JSON.parse(localStorage.getItem(key)!);
+  expect(saved).toHaveLength(81);
+  expect(saved).toContainEqual({ anonId: "other", id: "older" });
+});

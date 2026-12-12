@@ -5,6 +5,7 @@ import {
   getGetProfileQueryKey, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestIdentityGetter,
 } from "@workspace/api-client-react";
 import { afterEach, expect, it, vi } from "vitest";
+import { setServiceConsent } from "../../lib/serviceConsent";
 import { MeView } from "./MeView";
 import { LanguageProvider } from "../../lib/i18n";
 import { captureIdentityContext, getAnonId } from "../../lib/identity";
@@ -39,6 +40,7 @@ it("keeps real denied profile writes in the editor, then explicitly saves and re
   sessionStorage.setItem("hint.me.letterRevealed", "1");
   const canonicalKey = "hint_birth_profile_v3:" + owner;
   const mirrorKey = "hint_profile_v2_" + owner;
+  setServiceConsent(true);
   setBaseUrl("https://profile.invalid");
   setAuthTokenGetter(() => "synthetic-profile-session");
   setRequestIdentityGetter(captureIdentityContext);
@@ -128,4 +130,21 @@ it("keeps real denied profile writes in the editor, then explicitly saves and re
   render(<QueryClientProvider client={reloaded.client}><LanguageProvider><MeView section="settings" /></LanguageProvider></QueryClientProvider>);
   expect(document.querySelector('[data-testid="button-open-storage"] [data-status="synced"]')).toBeNull();
   expect(document.querySelector('[data-testid="button-open-storage"] [data-status="local"]')).not.toBeNull();
+});
+
+it("keeps profile edits on this device when permission is declined", async () => {
+  localStorage.clear();
+  sessionStorage.clear();
+  localStorage.setItem("hint_anon_id", getAnonId());
+  setServiceConsent(false);
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  mountPage();
+  fireEvent.click(screen.getByTestId("button-edit-profile"));
+  fireEvent.change(screen.getByTestId("input-name"), { target: { value: "Local reader" } });
+  fireEvent.change(screen.getByTestId("input-birthdate"), { target: { value: "2000-02-29" } });
+  fireEvent.click(screen.getByTestId("button-save-profile"));
+  await waitFor(() => expect(screen.queryByTestId("input-name")).toBeNull());
+  expect(readBirthProfile()?.name).toBe("Local reader");
+  expect(request).not.toHaveBeenCalled();
 });

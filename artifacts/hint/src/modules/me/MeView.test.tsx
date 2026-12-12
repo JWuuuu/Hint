@@ -402,3 +402,16 @@ it("labels the motion switch in sentence case", () => {
   render(<MeView section="settings" />);
   expect(screen.getByRole("switch", { name: "Reduce motion" })).toBeTruthy();
 });
+
+it("retries on this device without issuing another server deletion", async () => {
+  const retryLocal = vi.fn(() => new Promise<void>(() => {}));
+  state.deleteHistory.mockRejectedValueOnce(Object.assign(new Error("Local cleanup failed"), { retryLocal }));
+  render(<MeView section="settings" />);
+  fireEvent.click(screen.getByText(ME_COPY.en.clearLabel));
+  fireEvent.click(screen.getByTestId("button-clear-history"));
+  fireEvent.click(screen.getByTestId("button-confirm-clear-history"));
+  expect((await screen.findByRole("alert")).textContent).toContain("cleared on the server");
+  fireEvent.click(screen.getByRole("button", { name: "Retry on this device" }));
+  expect(retryLocal).toHaveBeenCalledOnce();
+  expect(state.deleteHistory).toHaveBeenCalledOnce();
+});

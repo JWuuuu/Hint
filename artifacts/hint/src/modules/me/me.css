@@ -243,7 +243,7 @@
   position: absolute; top: .65rem; left: 1.3rem; width: 2rem; height: 3.15rem; overflow: hidden; display: grid; place-items: center;
   border-radius: .3rem; border: 1px solid var(--me-gilt-strong); background: var(--me-card-back); box-shadow: 0 4px 10px rgba(20, 12, 24, .22);
 }
-.me-mini-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.me-mini-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .me-mini-card[data-reversed] img { transform: rotate(180deg); }
 .me-mini-card svg { width: .8rem; height: .8rem; fill: var(--me-star); }
 .me-letter-fan[data-count="2"] .me-mini-card:nth-child(1) { left: .55rem; transform: rotate(-8deg); }

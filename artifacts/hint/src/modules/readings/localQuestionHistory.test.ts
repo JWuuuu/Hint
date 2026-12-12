@@ -43,3 +43,22 @@ it("still de-duplicates and saves well-formed history", async () => {
   store.saveLocalQuestionHistory({ question: "same question ", focus: "b", spreadType: "three", anonId: "owner" });
   expect(store.listLocalQuestionHistory("owner")).toHaveLength(1);
 });
+
+it("preserves history when a temporary read failure occurs during a save", async () => {
+  const store = await import("./localQuestionHistory");
+  localStorage.setItem(KEY, JSON.stringify([row()]));
+  const read = vi.spyOn(Storage.prototype, "getItem").mockImplementationOnce(() => { throw Error("busy"); });
+  try { store.saveLocalQuestionHistory({ question: "Another question", focus: "", spreadType: "three", anonId: "owner" }); }
+  finally { read.mockRestore(); }
+  expect(store.listLocalQuestionHistory("owner").map(item => item.id)).toContain("q-1");
+});
+
+it("limits saved questions separately for each profile", async () => {
+  const store = await import("./localQuestionHistory");
+  localStorage.setItem(KEY, JSON.stringify([row()]));
+  for (let i = 0; i < 51; i++) {
+    store.saveLocalQuestionHistory({ question: String(i), focus: "", spreadType: "three", anonId: "second" });
+  }
+  expect(store.listLocalQuestionHistory("second")).toHaveLength(50);
+  expect(store.listLocalQuestionHistory("owner")).toHaveLength(1);
+});

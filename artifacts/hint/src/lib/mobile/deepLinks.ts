@@ -1,27 +1,39 @@
+import { recordBetaEvent } from "../betaReport";
 import { isNativeShell } from "./runtime";
-import { parseHintUniversalLink } from "../publicUrls";
+import { parseHintUniversalLink, validatePublicUrl } from "../publicUrls";
 
 export async function configureNativeDeepLinks(): Promise<() => Promise<void>> {
   if (!isNativeShell()) return async () => undefined;
   const { App } = await import("@capacitor/app");
   let active = true;
-  let warmInvitationReceived = false;
+  let warmLinkReceived = false;
+  function destinationFor(url: string) {
+    const base = import.meta.env.VITE_HINT_PUBLIC_URL?.replace(/\/$/, "");
+    // Receipt links return to Today. Only an exact public link can open it.
+    if (base && url === (import.meta.env.VITE_HINT_DOWNLOAD_URL || base + "/download")) {
+      try {
+        if (validatePublicUrl(url).origin === validatePublicUrl(base).origin) return "/app";
+      } catch { return null; }
+    }
+    return parseHintUniversalLink(url);
+  }
   const navigate = ({ url }: { url: string }) => {
-    const route = parseHintUniversalLink(url);
+    const route = destinationFor(url);
     if (!active || !route) return;
+    if (route === "/app") recordBetaEvent("download_open");
     const destination = `${import.meta.env.BASE_URL.replace(/\/$/, "")}${route}`;
-    if (window.location.pathname === destination) return;
+    if (window.location.pathname === destination && !window.location.search && !window.location.hash) return;
     window.history.pushState(null, "", destination);
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
   const listener = await App.addListener("appUrlOpen", event => {
-    if (!active || !parseHintUniversalLink(event.url)) return;
-    warmInvitationReceived = true;
+    if (!active || !destinationFor(event.url)) return;
+    warmLinkReceived = true;
     navigate(event);
   });
   try {
     const launch = await App.getLaunchUrl();
-    if (launch && !warmInvitationReceived) navigate(launch);
+    if (launch && !warmLinkReceived) navigate(launch);
   } catch {
     // Warm links still work if only cold-launch lookup is unavailable.
   }

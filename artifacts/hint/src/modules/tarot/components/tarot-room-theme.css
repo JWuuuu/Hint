@@ -13,6 +13,46 @@
     radial-gradient(ellipse 86% 64% at 8% 0%, #ace2dc, transparent 85%),
     radial-gradient(ellipse 94% 52% at 94% 98%, #b4d4ec, transparent 90%),
     linear-gradient(155deg, #d8f2ed, #eff9f6 44%, #c6e6e4);
+  --tarot-room-moon-surface:
+    radial-gradient(circle at 91% 5%, #ffffff 0 5%, transparent 5.2% 8%, #edf5ff 8.1% 8.3%, transparent 8.5% 13%, #e9f1ff 13.1% 13.3%, transparent 13.5%),
+    radial-gradient(ellipse at 4% 94%, #becfeb, transparent 62%),
+    linear-gradient(164deg, #bacfee, #f9fbff 55%, #dce3f1);
+  --tarot-room-jade-surface:
+    radial-gradient(ellipse 86% 28% at 4% 105%, #b8d7be 0 66%, transparent 67%),
+    radial-gradient(ellipse 100% 37% at 97% 112%, #cce4cb 0 80%, transparent 81%),
+    radial-gradient(ellipse at 25% 2%, #fff4c9, transparent 51%),
+    linear-gradient(163deg, #c5e3c5, #f7faee 56%, #deedda);
+  --tarot-room-silk-surface:
+    radial-gradient(ellipse 115% 64% at -23% 94%, #f8d9df 32%, #ebc1d1 48%, transparent 49%),
+    radial-gradient(ellipse 105% 62% at 113% 0%, #fce2ec 42%, #efc3d4 57%, transparent 58%),
+    linear-gradient(137deg, #f5cdd9, #fff4f5 55%, #eed4e2);
+  --tarot-room-eclipse-surface:
+    radial-gradient(circle at 12% 9%, #cac7c9 0 6%, #fff8da 6.2% 6.5%, transparent 6.7%),
+    radial-gradient(circle at 13% 9%, #f6dfb1, transparent 21%),
+    linear-gradient(147deg, #f8f4ec, #f3f3f5 54%, #d2cfd1);
+  --tarot-room-aurora-surface:
+    radial-gradient(ellipse 95% 54% at 2% -13%, transparent 53%, #ace1d1 62%, transparent 74%),
+    radial-gradient(ellipse 88% 62% at 100% -18%, transparent 51%, #c4c5f3 66%, transparent 80%),
+    radial-gradient(ellipse at 13% 103%, #b1e2df, transparent 47%),
+    linear-gradient(156deg, #d3eafc, #f3f6ff 53%, #d8c8f3);
+  --tarot-room-wisteria-surface:
+    radial-gradient(ellipse 7% 16% at 16% 1%, #cfbee9 48%, transparent 51%),
+    radial-gradient(ellipse 9% 31% at 6% 0%, #cfbee9 58%, transparent 60%),
+    radial-gradient(ellipse 6% 21% at 98% 5%, #cfbee9 60%, transparent 63%),
+    radial-gradient(circle at 78% 13%, #fff5df 0 5%, transparent 5.3%),
+    radial-gradient(ellipse 76% 18% at 83% 103%, #cfbee9 56%, transparent 58%),
+    linear-gradient(168deg, #ebe1ff, #fbf7ff 52%, #ebe1ff);
+  --tarot-room-lotus-surface:
+    radial-gradient(ellipse 7% 8% at 76% 96%, #ffd5df 64%, transparent 66%),
+    radial-gradient(ellipse 12% 4% at 76% 97%, #ffd5df 68%, transparent 71%),
+    radial-gradient(ellipse 27% 5% at 76% 98%, #c3e5d9 56%, transparent 58% 80%, #acd6d9 81% 83%, transparent 85%),
+    radial-gradient(ellipse 37% 7% at 8% 6%, #c3e5d9 36%, transparent 39% 70%, #acd6d9 71% 72%, transparent 75%),
+    linear-gradient(170deg, #c3e5d9, #f4fcfe 38% 63%, #acd6d9);
+  --tarot-room-dunes-surface:
+    radial-gradient(ellipse 105% 39% at -5% 115%, #e9c49b 0 70%, transparent 70.6%),
+    radial-gradient(ellipse 95% 36% at 106% 109%, #efcda8 0 74%, transparent 74.6%),
+    radial-gradient(circle at 76% 12%, #fffcdf 0 4%, transparent 4.2%),
+    linear-gradient(177deg, #ffdfab, #fff7e7 58%, #f5daae);
   --room-ink: #30283f;
   --room-body: #51465e;
   --room-muted: #574961;
@@ -33,6 +73,46 @@
     radial-gradient(ellipse 86% 64% at 8% 0%, #165963, transparent 85%),
     radial-gradient(ellipse 94% 52% at 94% 98%, #183959, transparent 90%),
     linear-gradient(155deg, #103843, #0c202e 44%, #10293d);
+  --tarot-room-moon-surface:
+    radial-gradient(circle at 91% 5%, #424e6b 0 5%, transparent 5.2% 8%, #384969 8.1% 8.3%, transparent 8.5% 13%, #303e5e 13.1% 13.3%, transparent 13.5%),
+    radial-gradient(ellipse at 4% 94%, #364362, transparent 62%),
+    linear-gradient(164deg, #233456, #101927 55%, #1a223b);
+  --tarot-room-jade-surface:
+    radial-gradient(ellipse 86% 28% at 4% 105%, #1d4c3e 0 66%, transparent 67%),
+    radial-gradient(ellipse 100% 37% at 97% 112%, #285044 0 80%, transparent 81%),
+    radial-gradient(ellipse at 25% 2%, #495031, transparent 51%),
+    linear-gradient(163deg, #233b2b, #0c211e 56%, #14352e);
+  --tarot-room-silk-surface:
+    radial-gradient(ellipse 115% 64% at -23% 94%, #432037 32%, #66334e 48%, transparent 49%),
+    radial-gradient(ellipse 105% 62% at 113% 0%, #48223e 42%, #703652 57%, transparent 58%),
+    linear-gradient(137deg, #492335, #261625 55%, #432436);
+  --tarot-room-eclipse-surface:
+    radial-gradient(circle at 12% 9%, #121217 0 6%, #665236 6.2% 6.5%, transparent 6.7%),
+    radial-gradient(circle at 13% 9%, #5b432b, transparent 21%),
+    linear-gradient(147deg, #252322, #111116 54%, #292a31);
+  --tarot-room-aurora-surface:
+    radial-gradient(ellipse 95% 54% at 2% -13%, transparent 53%, #175652 62%, transparent 74%),
+    radial-gradient(ellipse 88% 62% at 100% -18%, transparent 51%, #453973 66%, transparent 80%),
+    radial-gradient(ellipse at 13% 103%, #163e49, transparent 47%),
+    linear-gradient(156deg, #1c3250, #10132c 53%, #322854);
+  --tarot-room-wisteria-surface:
+    radial-gradient(ellipse 7% 16% at 16% 1%, #4b3768 48%, transparent 51%),
+    radial-gradient(ellipse 9% 31% at 6% 0%, #4b3768 58%, transparent 60%),
+    radial-gradient(ellipse 6% 21% at 98% 5%, #4b3768 60%, transparent 63%),
+    radial-gradient(circle at 78% 13%, #5a4155 0 5%, transparent 5.3%),
+    radial-gradient(ellipse 76% 18% at 83% 103%, #4b3768 56%, transparent 58%),
+    linear-gradient(168deg, #292044, #14172e 52%, #292044);
+  --tarot-room-lotus-surface:
+    radial-gradient(ellipse 7% 8% at 76% 96%, #603447 64%, transparent 66%),
+    radial-gradient(ellipse 12% 4% at 76% 97%, #603447 68%, transparent 71%),
+    radial-gradient(ellipse 27% 5% at 76% 98%, #194241 56%, transparent 58% 80%, #24465c 81% 83%, transparent 85%),
+    radial-gradient(ellipse 37% 7% at 8% 6%, #194241 36%, transparent 39% 70%, #24465c 71% 72%, transparent 75%),
+    linear-gradient(170deg, #194241, #121f32 38% 63%, #24465c);
+  --tarot-room-dunes-surface:
+    radial-gradient(ellipse 105% 39% at -5% 115%, #60412d 0 70%, transparent 70.6%),
+    radial-gradient(ellipse 95% 36% at 106% 109%, #533327 0 74%, transparent 74.6%),
+    radial-gradient(circle at 76% 12%, #695023 0 4%, transparent 4.2%),
+    linear-gradient(177deg, #50332b, #251b19 58%, #483425);
   --room-ink: #f9f5fc;
   --room-body: #e6dfef;
   --room-muted: #d6cde3;
@@ -51,6 +131,12 @@
   background-size: 100% 233px;
   opacity: .55;
 }
+.tarot-room-specks-dunes { opacity: 0; }
+.tarot-room-specks-eclipse { opacity: .28; }
+.tarot-room-specks-aurora { opacity: .4; }
+.tarot-room-specks-moon { opacity: .42; }
+.tarot-room-specks-jade { opacity: .14; }
+.tarot-room-specks-silk { opacity: .2; }
 .tarot-room-specks-sea { opacity: .28; }
 .tarot-room-specks-dawn { opacity: .18; }
 

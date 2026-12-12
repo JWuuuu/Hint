@@ -74,3 +74,16 @@ it("knows which requests reach the reading and chart services", () => {
   for (const [method, url] of reaches) expect(sendsToServices(url, method), `${method} ${url}`).toBe(true);
   for (const [method, url] of stays) expect(sendsToServices(url, method), `${method} ${url}`).toBe(false);
 });
+
+it("checks a withdrawal in another tab even if this tab could only remember agreement in memory", async () => {
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error("full"); });
+  setServiceConsent(true);
+  write.mockRestore();
+  setAuthTokenGetter(() => token());
+  const request = sendTarotChatMessage({ message: "A fictional question?" } as never);
+  await vi.waitFor(() => expect(token).toHaveBeenCalled());
+  localStorage.setItem("hint_service_consent_v1", JSON.stringify({ version: 1, granted: false, at: new Date().toISOString() }));
+  releaseToken("fixture");
+  await expect(request).rejects.toBeInstanceOf(ServiceConsentRequiredError);
+  expect(sent).not.toHaveBeenCalled();
+});

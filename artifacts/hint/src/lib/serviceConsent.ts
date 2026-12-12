@@ -1,8 +1,9 @@
+import { profileGeneration } from "./identity";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 /**
  * A person's choice about sharing with the services that write readings
- * (OpenAI) and calculate charts (AstrologyAPI). Hint asks once on a device,
+ * (OpenAI) and calculate charts (AstrologyAPI). Hint asks each local reader,
  * before anything is sent to them, and Profile shows the choice so it can be
  * changed. A withdrawal is recorded, not erased, so the choice is never a guess.
  */
@@ -14,7 +15,11 @@ export const SERVICE_CONSENT_VERSION = 1;
 export type ServiceConsent = { version: number; granted: boolean; at: string };
 
 /** The newest choice when this device could not save it. */
-let unsaved: string | null = null;
+let unsaved: { raw: string; generation: string | null; granted: boolean; stored: string | null } | null = null;
+
+function storedConsent() {
+  try { return window.localStorage.getItem(KEY); } catch { return null; }
+}
 
 function parse(raw: string | null): ServiceConsent | null {
   if (!raw) return null;
@@ -26,8 +31,13 @@ function parse(raw: string | null): ServiceConsent | null {
 }
 
 function snapshot(): string | null {
-  if (unsaved !== null) return unsaved;
-  try { return window.localStorage.getItem(KEY); } catch { return null; }
+  const stored = storedConsent();
+  if (unsaved && unsaved.generation === profileGeneration()) {
+    // A queued request can resume before the other tab's storage event arrives.
+    if (!unsaved.granted || stored === unsaved.stored) return unsaved.raw;
+    unsaved = null;
+  }
+  return stored;
 }
 
 export function readServiceConsent(): ServiceConsent | null {
@@ -42,12 +52,12 @@ export function serviceConsentGranted(): boolean {
 export function setServiceConsent(granted: boolean, now = new Date()): ServiceConsent {
   const consent: ServiceConsent = { version: SERVICE_CONSENT_VERSION, granted, at: now.toISOString() };
   const raw = JSON.stringify(consent);
-  try { window.localStorage.setItem(KEY, raw); unsaved = null; }
-  catch {
-    unsaved = raw;
-    // A withdrawal must outlast a restart. Removing the saved permission needs no space, so a full
-    // device still forgets the earlier yes, and Hint asks again instead of acting on it.
-    if (!granted) try { window.localStorage.removeItem(KEY); } catch { /* nothing saved can be read either */ }
+  try { window.localStorage.setItem(KEY, raw); } catch { /* Verify below even if the write returned normally. */ }
+  const stored = storedConsent();
+  unsaved = stored === raw ? null : { raw, generation: profileGeneration(), granted, stored };
+  if (unsaved && !granted) {
+    // Removal needs no extra quota. On restart, ask again instead of using an older yes.
+    try { window.localStorage.removeItem(KEY); } catch { /* Keep the withdrawal in memory. */ }
   }
   window.dispatchEvent(new Event(CHANGED));
   return consent;
@@ -87,9 +97,14 @@ export function assertServiceRequestAllowed(url: string, method = "GET"): void {
 
 export function subscribeServiceConsent(listener: () => void): () => void {
   const onStorage = (event: StorageEvent) => { if (event.key === null || event.key === KEY) listener(); };
+  window.addEventListener("hint:identity-changed", listener);
   window.addEventListener(CHANGED, listener);
   window.addEventListener("storage", onStorage);
-  return () => { window.removeEventListener(CHANGED, listener); window.removeEventListener("storage", onStorage); };
+  return () => {
+    window.removeEventListener("hint:identity-changed", listener);
+    window.removeEventListener(CHANGED, listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function useServiceConsent() {

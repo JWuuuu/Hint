@@ -10,7 +10,7 @@ mkdirSync(resolve(output, ".well-known"), { recursive: true });
 const base = config.app.pathname.replace(/\/$/, "");
 const path = `${base}/app/compatibility/invite/*`;
 // A shared receipt carries the download address; with Hint installed that link opens the app instead of the page.
-const download = `${base}/download`;
+const download = config.download.pathname;
 writeFileSync(resolve(output, ".well-known/apple-app-site-association"), `${JSON.stringify({
   applinks: { details: [{ appIDs: [`${config.teamId}.com.mydailyhint.app`], components: [{ "/": path }, { "/": download }] }] },
 }, null, 2)}\n`);

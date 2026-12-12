@@ -84,7 +84,7 @@ it("rejects a late image after appearance changes and keeps personal details out
   const currentBlob = await create.mock.results[1].value;
   await act(async () => finish(new Blob(["late image"])));
   fireEvent.click(shareButton());
-  await waitFor(() => expect(sharing.shareTarotReceipt).toHaveBeenCalledWith(currentBlob, expect.any(String), expect.any(Object)));
+  await waitFor(() => expect(sharing.shareTarotReceipt).toHaveBeenCalledWith(currentBlob, "hint-tarot.png", expect.any(Object)));
   view.unmount(); expect(URL.createObjectURL).not.toHaveBeenCalled();
 });
 it.each(["tarot", "daily"] as const)("shows Skip only while %s is printing, including after replay", async kind => {
@@ -219,7 +219,7 @@ it("saves the prepared image once and locks competing actions until Photos confi
   const save = screen.getByRole("button", { name: "Save image" });
   fireEvent.click(save); fireEvent.click(save); fireEvent.click(shareButton());
   expect(sharing.saveTarotReceipt).toHaveBeenCalledOnce();
-  expect(sharing.saveTarotReceipt).toHaveBeenCalledWith(await vi.mocked(sharing.createTarotReceiptBlob).mock.results[0].value, expect.stringMatching(/\.png$/), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  expect(sharing.saveTarotReceipt).toHaveBeenCalledWith(await vi.mocked(sharing.createTarotReceiptBlob).mock.results[0].value, "hint-tarot.png", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   expect(sharing.shareTarotReceipt).not.toHaveBeenCalled();
   expect((screen.getByRole("button", { name: "Print again" }) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.queryByRole("checkbox")).toBeNull();

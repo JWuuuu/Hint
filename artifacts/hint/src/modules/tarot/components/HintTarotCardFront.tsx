@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { RitualCard } from "../logic/createHiddenDeck";
 import { getTarotCardImage, type TarotCardArtId } from "../logic/cardImageMap";
 import { getCardKeywords } from "../logic/createHiddenDeck";
@@ -284,7 +284,8 @@ export function HintTarotCardFront({
   const reversed = card.orientation === "reversed";
   const cardImageUrl = getTarotCardImage(card.cardId, cardArtId);
 
-  if (cardImageUrl) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  if (cardImageUrl && cardImageUrl !== failedImage) {
     return (
       <div
         className="absolute inset-0 overflow-hidden rounded-[12px] border bg-[#090b12] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
@@ -294,6 +295,7 @@ export function HintTarotCardFront({
         }}
       >
         <img
+          key={cardImageUrl}
           src={cardImageUrl}
           alt=""
           aria-hidden="true"
@@ -305,7 +307,7 @@ export function HintTarotCardFront({
               event.currentTarget.src = fallback;
               return;
             }
-            event.currentTarget.style.display = "none";
+            setFailedImage(cardImageUrl);
           }}
         />
         <div
@@ -316,7 +318,7 @@ export function HintTarotCardFront({
           className="pointer-events-none absolute inset-0 rounded-[12px] border"
           style={{
             borderColor: palette.border,
-            boxShadow: "inset 0 0 0 4px rgba(6,8,16,0.64)",
+            boxShadow: "inset 0 0 0 1px rgba(6,8,16,0.32)",
           }}
         />
         {showCaption && (

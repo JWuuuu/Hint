@@ -20,3 +20,22 @@ it.each([["en", "Dreams", "Preview"], ["zh", "梦境", "预览"]])("keeps Dreams
   fireEvent.click(toggle);
   expect(dream()).toBeNull();
 });
+
+it("finds Spanish titles without accents and respects the preview filter", () => {
+  localStorage.setItem("hint-language", "es");
+  render(<LanguageProvider><RoomsLibrary /></LanguageProvider>);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "meditacion" } });
+  expect(screen.queryByText("Meditación")).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(screen.getByText("Meditación")).toBeTruthy();
+});
+
+it("matches extra spaces in a room name without exposing closed rooms", () => {
+  const { container } = render(<LanguageProvider><RoomsLibrary /></LanguageProvider>);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "  animal   TAROT " } });
+  expect(container.querySelector('a[href="/app/animal-tarot"]')).toBeTruthy();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(container.querySelector('a[href="/app/collection"]')).toBeNull();
+  expect(container.querySelector('a[href="/app/personalities"]')).toBeNull();
+});

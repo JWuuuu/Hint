@@ -267,3 +267,36 @@ describe("active tarot session persistence", () => {
     expect(JSON.parse(durable.getItem("hint_active_tarot_reading_v2:recovery-owner")!)).toMatchObject({ owner: "recovery-owner", clearVersion: "deleted-reading" });
   });
 });
+
+describe("interrupted Tarot recovery", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it("keeps seven cards and the partial reveal in this tab until a durable write can be confirmed", () => {
+    const durable = memoryStorage(), fallback = memoryStorage();
+    installDefaultStorages(durable, fallback);
+    const selectedCards = Array.from({ length: 7 }, (_, i) => ({
+      ...selectedCard(), visualId: "v" + i, cardId: "card" + i, revealed: i < 3,
+      orientation: i % 2 ? "upright" as const : "reversed" as const,
+    }));
+    const draw = { ...sessionInput(), spreadId: "seven", phase: "reveal" as const, selectedCards, revealedIds: ["v0", "v1", "v2"] };
+    const failed = vi.spyOn(durable, "setItem").mockImplementation(() => {});
+    saveActiveTarotSession(draw, undefined, 1000);
+    expect(loadActiveTarotSession(undefined, 1100)).toMatchObject(draw);
+    expect(loadActiveTarotSession(undefined, 1200)).toMatchObject(draw);
+    failed.mockRestore();
+    expect(loadActiveTarotSession(undefined, 1300)).toMatchObject(draw);
+    expect(JSON.parse(durable.getItem(ownedKey())!).selectedCards).toEqual(selectedCards);
+    expect(fallback.getItem(ownedKey())).toBe("null");
+  });
+
+  it.each([{ cardId: "different" }, { orientation: "upright" as const }])("does not attach another draw with reused visual IDs %j", change => {
+    const storage = memoryStorage();
+    const session = sessionInput();
+    saveActiveTarotSession(session, storage);
+    updateActiveTarotSessionArchive({
+      id: "wrong", createdAt: new Date().toISOString(), question: session.question, spreadType: session.spreadId,
+      cards: session.selectedCards.map(card => ({ ...card, ...change, positionLabel: "Now", keywords: [] })),
+    }, storage);
+    expect(loadActiveTarotSession(storage)?.readingId).toBeUndefined();
+  });
+});

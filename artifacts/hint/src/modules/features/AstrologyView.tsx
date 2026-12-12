@@ -288,7 +288,12 @@ export function AstrologyView() {
         if (
           data.source !== "astrologyapi" ||
           data.mode !== "live" ||
-          !Array.isArray(data.transits)
+          typeof data.date !== "string" || !data.date.trim() ||
+          !Array.isArray(data.transits) ||
+          !data.transits.every(row => row &&
+            [row.id, row.transitPlanet, row.natalPlanet, row.aspect].every(value => typeof value === "string" && value.trim()) &&
+            [row.startDate, row.peakDate, row.endDate].every(value => value == null || typeof value === "string")
+          )
         )
           throw new Error("Unavailable transits");
         setTransitState({ key: transitKey, data });

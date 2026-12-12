@@ -26,3 +26,8 @@ export function roomClosed(path: string | null | undefined): boolean {
   const room = pathname.replace(/^\/app(?=\/|$)/, "").split("/")[1];
   return (CLOSED_ROOMS as readonly string[]).includes(room ?? "");
 }
+
+// Enable only for an API with the recovery migration and transfer routes.
+export function recoveryEnabled() {
+  return import.meta.env.VITE_HINT_RECOVERY === "1" || import.meta.env.MODE === "development";
+}

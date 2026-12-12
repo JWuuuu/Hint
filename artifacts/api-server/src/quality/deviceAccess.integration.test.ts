@@ -157,4 +157,32 @@ describe.skipIf(!enabled)("isolated installation access boundary", () => {
       expect((await request("/api/device-sessions", undefined, {}, "POST", { "x-forwarded-for": "203.0.113.99" })).status).toBe(429);
     } finally { delete process.env.HINT_ENROLLMENT_PER_IP_HOUR; }
   });
+
+  it("consumes a recovery code once under contention and preserves the journal owner", async () => {
+    if (process.env.DATABASE_URL !== "postgresql://hint_test:isolated-test-only@127.0.0.1:55439/hint_quality") throw new Error("Refusing non-isolated database");
+    const fixture = database.pool;
+    const previous = crypto.randomUUID().replaceAll("-", "");
+    const replacements = [crypto.randomUUID(), crypto.randomUUID()].map(code => code.replaceAll("-", ""));
+    const { issueDeviceSession } = await import("../lib/deviceSession");
+    const oldPhone = await issueDeviceSession();
+    const owner = oldPhone.ownerId;
+    try {
+      const status = (phone: Credential) => request("/api/device-session/recovery", phone);
+      expect(await (await status(oldPhone)).json()).toEqual({ active: false });
+      expect((await request("/api/device-session/recovery", oldPhone, { recoveryCode: previous }, "POST")).status).toBe(204);
+      expect(await (await status(oldPhone)).json()).toEqual({ active: true });
+      await fixture.query("INSERT INTO journal_entries(anon_id,body) VALUES ($1,'transfer fixture')", [owner]);
+      const replies = await Promise.all(replacements.map(replacementCode => request("/api/device-recovery", undefined, { recoveryCode: previous, replacementCode }, "POST")));
+      expect(replies.map(response => response.status).sort()).toEqual([200, 403]);
+      const reader = await replies.find(response => response.ok)!.json() as Credential;
+      expect(reader.ownerId).toBe(owner);
+      expect((await status(oldPhone)).status).toBe(401);
+      expect(await (await status(reader)).json()).toEqual({ active: true });
+      expect((await request("/api/device-session", oldPhone)).status).toBe(401);
+      expect(await (await request("/api/journal?anonId=" + owner, reader)).json()).toMatchObject([{ body: "transfer fixture" }]);
+    } finally {
+      await fixture.query("DELETE FROM journal_entries WHERE anon_id=$1", [owner]);
+      await fixture.query("DELETE FROM device_sessions WHERE owner_id=$1", [owner]);
+    }
+  });
 });

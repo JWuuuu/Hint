@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { RelationshipReading } from "../astrology/components/RelationshipReading";
 import type { BirthProfile as ReportBirthProfile } from "@/types/astrology";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
@@ -33,13 +34,14 @@ type BirthDetails = {
   timezoneOffset?: number;
 };
 
-type InviteSummary = {
-  token: string;
-  status: "pending" | "processing" | "completed" | "expired" | "failed";
-  expiresAt: string;
-  creatorName?: string;
-  resultId?: string | null;
-};
+const inviteId = z.string().regex(/^[A-Za-z0-9_-]+$/);
+const inviteSummary = z.object({
+  token: inviteId,
+  status: z.enum(["pending", "processing", "completed", "expired", "failed"]),
+  creatorName: z.string().nullish(),
+  resultId: inviteId.nullish(),
+});
+type InviteSummary = z.infer<typeof inviteSummary>;
 
 const SIGN_LABELS: Record<ZodiacSign, string> = {
   aries: "Aries",
@@ -259,7 +261,9 @@ function InviteView({ token }: { token: string }) {
       .then(async response => {
         if (!current()) return null;
         if (!response.ok) throw new Error(response.status === 410 ? "This invitation has expired." : response.status === 404 ? "Invite not found." : "Invite service unavailable. Please retry.");
-        return response.json() as Promise<InviteSummary>;
+        const invite = inviteSummary.safeParse(await response.json().catch(() => null));
+        if (!invite.success || invite.data.token !== token) throw new Error("Invite service unavailable. Please retry.");
+        return invite.data;
       }).then(payload => { if (current()) setInvite(payload); })
       .catch(error => { if (current()) { setInvite(null); setError(error.message); } });
     return () => controller.abort();
@@ -296,7 +300,7 @@ function InviteView({ token }: { token: string }) {
       if (!response.ok) throw new Error(response.status === 410 ? "This invitation has expired." : "Calculation could not be completed. Your details are still here; retry.");
       const payload = (await response.json()) as { resultId: string; result: CompatibilityResult };
       if (!current()) return;
-      if (!isReadableResult(payload.result, payload.resultId)) throw new Error("Calculation could not be completed. Your details are still here; retry.");
+      if (!inviteId.safeParse(payload?.resultId).success || !isReadableResult(payload.result, payload.resultId)) throw new Error("Calculation could not be completed. Your details are still here; retry.");
       writeStoredResult(payload.result, context.owner);
       navigate(`/app/compatibility/${payload.resultId}`);
     } catch (submitError) {
@@ -473,8 +477,9 @@ function DefaultCompatibilityView() {
         }),
       });
       if (!response.ok) throw new Error("Could not create invite.");
-      const invite = (await response.json()) as { token: string };
+      const invite = z.object({ token: inviteId, status: z.literal("pending").optional() }).parse(await response.json());
       if (signal.aborted || generation !== createGeneration.current || !context.isCurrent()) return;
+      setCopyStatus("");
       setInviteUrl(publicAppUrl(`/app/compatibility/invite/${encodeURIComponent(invite.token)}`));
     } catch (inviteError) {
       if (!signal.aborted && generation === createGeneration.current && context.isCurrent()) setError("Could not create invite.");
@@ -483,6 +488,7 @@ function DefaultCompatibilityView() {
     }
   }
   async function copyInvite() {
+    if (creating.current) return;
     const generation = createGeneration.current;
     const context = captureRelationshipContext();
     try {
@@ -528,7 +534,7 @@ function DefaultCompatibilityView() {
               <p className="text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: "var(--hint-faint)" }}><LocalizedText text={"Invite link"} /></p>
               <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <code className="min-w-0 flex-1 break-all rounded-[14px] px-3 py-2 text-[13px]" style={{ background: "var(--hint-surface-soft)", color: "var(--hint-text)" }}>{inviteUrl}</code>
-                <button type="button" onClick={() => void copyInvite()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold" style={{ borderColor: "var(--hint-border)", color: "var(--hint-text)" }}>
+                <button type="button" disabled={isCreating} onClick={() => void copyInvite()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-[13px] font-bold" style={{ borderColor: "var(--hint-border)", color: "var(--hint-text)" }}>
                   <Copy size={15} /><LocalizedText text={" Copy "} /></button>
               </div>
               {copyStatus && <p role="status" className="mt-2 text-sm">{copyStatus}</p>}

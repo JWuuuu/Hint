@@ -195,6 +195,26 @@ it("ten fresh phones use ten enrollment attempts, then reuse their credentials",
   expect(fetcher.mock.calls.every(([, init]) => JSON.parse(String((init as RequestInit).body)).inviteCode === "ABCD-EFGH")).toBe(true);
 });
 
+it("honors the enrollment retry time without resending or clearing the code", async () => {
+  vi.useFakeTimers();
+  try {
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 429, headers: { "Retry-After": "17" } }))
+      .mockResolvedValueOnce(Response.json(mobileSession));
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "rateLimited" });
+    vi.advanceTimersByTime(16_999);
+    await expect(session.getDeviceSessionToken()).rejects.toMatchObject({ reason: "rateLimited" });
+    expect(request).toHaveBeenCalledOnce();
+    expect(session.readTesterInvite()).toBe("WXYZ-6789");
+    vi.advanceTimersByTime(1);
+    expect(request).toHaveBeenCalledOnce();
+    expect(await session.getDeviceSessionToken()).toBe(mobileSession.token);
+    expect(request).toHaveBeenCalledTimes(2);
+  } finally { vi.useRealTimers(); }
+});
+
 it("distinguishes an enrollment rate limit from an unreachable server", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })));
   const session = await import("./deviceSession");
@@ -335,5 +355,123 @@ it("waits for the mobile host even when WebKit hides the startup page as a netwo
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await result).toBe(mobileSession.token);
     expect(request.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(1);
+  } finally { vi.useRealTimers(); }
+});
+
+it("does not use a prefilled invite on restore, even when a page requests a session", async () => {
+  const { getDeviceSessionToken, getDeviceSessionFailure, wasInviteRefused } = await import("./deviceSession");
+  const fetcher = vi.fn(async () => Response.json({ token: "x".repeat(64), ownerId: "qa", expiresAt: "2099-01-01" }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(getDeviceSessionToken("restore")).rejects.toMatchObject({ reason: "invite" });
+  expect(getDeviceSessionFailure()).toBe("invite");
+  expect(wasInviteRefused("WXYZ-6789")).toBe(false);
+  expect(fetcher).not.toHaveBeenCalled();
+  await getDeviceSessionToken("connect");
+  await getDeviceSessionToken("restore");
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(getDeviceSessionFailure()).toBeNull();
+});
+
+it("shares a public wake-up while typing with Connect, without spending a tester code", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", "https://hint.test");
+  const request = vi.fn().mockResolvedValueOnce(Response.json({ status: "ready" }))
+    .mockResolvedValueOnce(Response.json({ token: "z".repeat(64), ownerId: "server", expiresAt: "2099-01-01" }));
+  vi.stubGlobal("fetch", request);
+  const session = await import("./deviceSession");
+  session.prepareInviteConnection();
+  session.prepareInviteConnection();
+  expect(request).toHaveBeenCalledOnce();
+  expect(request.mock.calls[0]![0]).toBe("https://hint.test/api/readyz");
+  expect(request.mock.calls[0]![1]).toMatchObject({ method: "GET", credentials: "omit" });
+  expect(request.mock.calls[0]![1].body).toBeUndefined();
+  await session.getDeviceSessionToken();
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request.mock.calls[1]![0]).toBe("https://hint.test/api/device-sessions");
+});
+
+it("leaves the invite unspent when Explore is chosen during a cold start and permits a fresh attempt", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  let ready!: (response: Response) => void;
+  const request = vi.fn().mockImplementationOnce(() => new Promise<Response>(resolve => { ready = resolve; }))
+    .mockResolvedValueOnce(Response.json({ status: "ready" })).mockResolvedValueOnce(Response.json(mobileSession));
+  vi.stubGlobal("fetch", request);
+  const session = await import("./deviceSession");
+  const controller = new AbortController();
+  const first = session.getDeviceSessionToken("connect", controller.signal);
+  await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
+  controller.abort();
+  await expect(first).rejects.toMatchObject({ name: "AbortError" });
+  expect(await session.getDeviceSessionToken()).toBe(mobileSession.token);
+  ready(Response.json({ status: "ready" }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(request.mock.calls.map(([, init]) => init.method)).toEqual(["GET", "GET", "POST"]);
+});
+
+it("clears a spent invite even after returning from another local profile", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(mobileSession)));
+  const { switchLocalProfile } = await import("./identity");
+  const session = await import("./deviceSession");
+  await switchLocalProfile();
+  expect(session.readTesterInvite()).toBeNull();
+  await switchLocalProfile("fixture-owner");
+  expect(session.readTesterInvite()).toBe("WXYZ-6789");
+  await session.getDeviceSessionToken();
+  expect(session.readTesterInvite()).toBeNull();
+  expect(localStorage.getItem("hint_local_profile_index_v1")).not.toContain("WXYZ-6789");
+});
+
+it.each(["headers", "body"])("releases a stalled readiness %s and sends just one enrollment", async phase => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  vi.useFakeTimers();
+  try {
+    const stuck = new Promise<Response>(() => {});
+    const response = Response.json({ status: "ready" });
+    vi.spyOn(response, "json").mockImplementation(() => stuck);
+    const request = vi.fn().mockReturnValueOnce(phase === "headers" ? stuck : Promise.resolve(response))
+      .mockResolvedValueOnce(Response.json({ status: "ready" })).mockResolvedValueOnce(Response.json(mobileSession));
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    const result = session.getDeviceSessionToken();
+    await vi.advanceTimersByTimeAsync(13_001);
+    expect(request.mock.calls.map(([, init]) => init.method)).toEqual(["GET", "GET", "POST"]);
+    expect(await result).toBe(mobileSession.token);
+  } finally { vi.useRealTimers(); }
+});
+
+it("releases the enrollment lock when an issued response stalls without replaying the invite", async () => {
+  vi.useFakeTimers();
+  try {
+    const request = vi.fn().mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce(Response.json(mobileSession));
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    const failure = vi.fn();
+    void session.getDeviceSessionToken().catch(failure);
+    await vi.advanceTimersByTimeAsync(10_001);
+    expect(failure).toHaveBeenCalledWith(expect.objectContaining({ reason: "unavailable" }));
+    expect(request).toHaveBeenCalledOnce();
+    expect(await session.getDeviceSessionToken()).toBe(mobileSession.token);
+  } finally { vi.useRealTimers(); }
+});
+
+it("ends a shared stalled wake-up for returning readers so a later visit can try again", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  vi.useFakeTimers();
+  try {
+    localStorage.setItem("hint_device_session_v1:" + encodeURIComponent(mobileOrigin) + ":fixture-owner", JSON.stringify(mobileSession));
+    const session = await import("./deviceSession");
+    await session.getDeviceSessionToken("restore");
+    const request = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", request);
+    const done = vi.fn();
+    const check = () => session.waitForSavedSession("fixture-owner", () => true);
+    void check().then(done);
+    void check().then(done);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(request).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(done.mock.calls).toEqual([[false], [false]]);
+    request.mockResolvedValueOnce(Response.json({ status: "ready" }));
+    expect(await check()).toBe(true);
   } finally { vi.useRealTimers(); }
 });

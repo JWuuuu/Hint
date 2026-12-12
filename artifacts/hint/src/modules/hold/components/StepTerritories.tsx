@@ -260,7 +260,7 @@ function TarotIntakeArtwork({ spread }: { spread?: SpreadChoice }) {
               aria-hidden="true"
               draggable={false}
               decoding="async"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
               style={{
                 filter: "brightness(1.06) contrast(1.06) saturate(1.05)",
                 imageRendering: "auto",

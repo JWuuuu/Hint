@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { BACKGROUND_STYLES, preferredRoomBackground, type RoomBackgroundId } from "../tarot/logic/roomBackgrounds";
 import { useCreateTarotReading } from "@workspace/api-client-react";
 import type { TarotReading } from "@workspace/api-client-react";
 import { getAnonId } from "../../lib/identity";
@@ -10,7 +11,7 @@ import type {
 import { readingToActive } from "./chat/types";
 import { useLanguage } from "../../lib/i18n";
 import { saveLocalQuestionHistory } from "../readings/localQuestionHistory";
-import { isTarotCardArtId, type TarotCardArtId } from "../tarot/logic/cardImageMap";
+import { classicPreview, preferredCardFace, type TarotCardArtId } from "../tarot/logic/cardImageMap";
 import {
   getDefaultTarotCardBackForStyle,
   isTarotCardBackId,
@@ -26,11 +27,12 @@ export type HoldStep =
   | "chat"
   | "error";
 
+export { BACKGROUND_STYLES, type RoomBackgroundId };
 export type RoomPresetId = "hint" | "dawn" | "rose";
 export type DeckStyleId = "nocturne" | "ivory" | "rose";
 export type CardFaceId = TarotCardArtId;
 export type CardBackId = TarotCardBackId;
-export type RoomBackgroundId = "stars" | "dawn" | "sea";
+
 
 export interface TarotRoomSetup {
   presetId: RoomPresetId;
@@ -306,7 +308,7 @@ export const ROOM_PRESETS: readonly RoomPreset[] = [
       deckStyleId: "ivory",
       cardFaceId: "hint-classic",
       cardBackId: getDefaultTarotCardBackForStyle("ivory"),
-      backgroundId: "dawn",
+      backgroundId: "dunes",
       cardColor: "Ivory with warm gold",
       spreadType: "three",
     },
@@ -350,44 +352,35 @@ export const DECK_STYLES: readonly VisualChoice<DeckStyleId>[] = [
 
 export const CARD_FACE_STYLES: readonly CardFaceChoice[] = [
   {
-    id: "hint-card-2",
-    label: "Hint Card 2",
-    description: "Your updated full 78-card illustrated deck for room previews and readings.",
-    previewCards: ["0-fool", "6-lovers", "19-sun"],
-  },
-  {
     id: "hint-classic",
     label: "Hint Classic",
-    description: "Full illustrated 78-card artwork, stored locally for in-room readings.",
+    description: "Antique ink framed in navy and gold.",
     previewCards: ["0-fool", "2-high-priestess", "19-sun"],
   },
   {
-    id: "original",
-    label: "Original Hint",
-    description: "The earlier Hint deck art for a cleaner, simpler look.",
-    previewCards: ["1-magician", "17-star", "ace-cups"],
-  },
-] as const;
-
-export const BACKGROUND_STYLES: readonly VisualChoice<RoomBackgroundId>[] = [
-  {
-    id: "stars",
-    label: "Star Field",
-    description: "Dark, celestial, focused.",
-    preview: "radial-gradient(circle at 30% 20%, #e4c68a, transparent 12%), linear-gradient(135deg, #080712, #142437)",
+    id: "sunset",
+    label: "Violet Dusk",
+    description: "Soft violet skies and warm sunset light.",
+    previewCards: ["0-fool", "2-high-priestess", "19-sun"],
   },
   {
-    id: "dawn",
-    label: "Soft Dawn",
-    description: "Bright, calm, easier to read.",
-    preview: "linear-gradient(135deg, #fff1d5, #e5f4ef 52%, #eadcf2)",
+    id: "heritage",
+    label: "Heritage",
+    description: "Traditional symbols in bright, clear colors.",
+    previewCards: ["0-fool", "2-high-priestess", "19-sun"],
   },
   {
-    id: "sea",
-    label: "Deep Sea",
-    description: "Moody teal with a dreamier edge.",
-    preview: "linear-gradient(135deg, #051216, #123d46 56%, #2b1737)",
+    id: "ivory-gold",
+    label: "Ivory Gold",
+    description: "Black ink and gold leaf on warm ivory.",
+    previewCards: ["0-fool", "2-high-priestess", "19-sun"],
   },
+  ...(classicPreview ? [{
+    id: "classic-remake" as const,
+    label: "Classic Preview",
+    description: "Restored symbols in navy and gold.",
+    previewCards: ["0-fool", "seven-cups", "19-sun"],
+  }] : []),
 ] as const;
 
 const TAROT_ROOM_SETUP_STORAGE_KEY = "hint.tarotRoomSetup.v1";
@@ -404,16 +397,8 @@ function isDeckStyleId(value: unknown): value is DeckStyleId {
   return DECK_STYLES.some((deck) => deck.id === value);
 }
 
-function isCardFaceId(value: unknown): value is CardFaceId {
-  return isTarotCardArtId(value);
-}
-
 function isCardBackId(value: unknown): value is CardBackId {
   return isTarotCardBackId(value);
-}
-
-function isRoomBackgroundId(value: unknown): value is RoomBackgroundId {
-  return BACKGROUND_STYLES.some((background) => background.id === value);
 }
 
 function isSetupForcedFromUrl() {
@@ -440,11 +425,11 @@ export function loadSavedTarotRoomSetup(): TarotRoomSetup | null {
       ...DEFAULT_TAROT_ROOM_SETUP,
       presetId: isRoomPresetId(parsed.presetId) ? parsed.presetId : DEFAULT_TAROT_ROOM_SETUP.presetId,
       deckStyleId: isDeckStyleId(parsed.deckStyleId) ? parsed.deckStyleId : DEFAULT_TAROT_ROOM_SETUP.deckStyleId,
-      cardFaceId: isCardFaceId(parsed.cardFaceId) ? parsed.cardFaceId : DEFAULT_TAROT_ROOM_SETUP.cardFaceId,
+      cardFaceId: preferredCardFace(parsed.cardFaceId),
       cardBackId: isCardBackId(parsed.cardBackId) ? parsed.cardBackId : getDefaultTarotCardBackForStyle(
         isDeckStyleId(parsed.deckStyleId) ? parsed.deckStyleId : DEFAULT_TAROT_ROOM_SETUP.deckStyleId,
       ),
-      backgroundId: isRoomBackgroundId(parsed.backgroundId) ? parsed.backgroundId : DEFAULT_TAROT_ROOM_SETUP.backgroundId,
+      backgroundId: preferredRoomBackground(parsed.backgroundId),
       cardColor: typeof parsed.cardColor === "string" ? parsed.cardColor : DEFAULT_TAROT_ROOM_SETUP.cardColor,
     };
   } catch {
@@ -458,9 +443,9 @@ export function saveTarotRoomSetupPreference(setup: TarotRoomSetup) {
     ...DEFAULT_TAROT_ROOM_SETUP,
     presetId: setup.presetId,
     deckStyleId: setup.deckStyleId,
-    cardFaceId: setup.cardFaceId,
+    cardFaceId: preferredCardFace(setup.cardFaceId),
     cardBackId: setup.cardBackId,
-    backgroundId: setup.backgroundId,
+    backgroundId: preferredRoomBackground(setup.backgroundId),
     cardColor: setup.cardColor,
     spreadType: setup.spreadType,
   };
@@ -526,6 +511,7 @@ export function useHoldFlow() {
   const mutation = useCreateTarotReading({
     mutation: {
       retry: false,
+      networkMode: "always",
     },
   });
 

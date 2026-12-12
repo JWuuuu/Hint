@@ -31,6 +31,7 @@ export function withoutOnboardingReset(search: string): string {
 /** Persists completion and tells listeners in this tab (storage events only reach other tabs). */
 export function markOnboardingComplete() {
   window.localStorage.setItem(ONBOARDING_COMPLETE_KEY, "1");
+  if (!onboardingIsComplete()) throw new Error("Onboarding completion was not saved");
   window.dispatchEvent(new Event(ONBOARDING_UPDATED_EVENT));
 }
 

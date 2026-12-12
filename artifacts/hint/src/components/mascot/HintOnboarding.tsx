@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "../../lib/i18n";
 import { LocalizedText } from "../../lib/LocalizedText";
+import { onboardingDetails } from "../app/onboardingDetails";
 import { LocalProfileSwitcher } from "../app/LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideFrames } from "./HintGuide";
 import { triggerHaptic } from "../../lib/feedback";
@@ -14,7 +15,7 @@ export function hasMetHint() {
 }
 export function onboardingGuideContext(step: string, keyboardOpen = false, introduction = false): HintSceneContext {
   return { room: step === "welcome" ? "welcome" : "profile", phase: "idle", hasMessages: false,
-    typing: keyboardOpen, keyboardOpen, audioPlaying: false, introduction };
+    typing: keyboardOpen, keyboardOpen, audioPlaying: false, introduction, shortFlight: introduction };
 }
 
 export function HintOnboardingBackdrop() {
@@ -48,7 +49,7 @@ export function HintOnboardingBackdrop() {
 
 const welcomeCopy: Record<string, { hello: string; body: string; skip: string }> = {
   // After the hello, Hint says what Hint is: the daily letter, the cards, the sky, and asking.
-  en: { hello: "Hi, I’m Hint.", body: "Every day I bring you a letter from the universe. Draw a card, read your sky, or just ask me.", skip: "Skip intro" },
+  en: { hello: "Hi, I’m Hint.", body: "Draw a card, explore your sky or ask me a question. A new letter arrives every day.", skip: "Skip intro" },
   zh: { hello: "嗨，我是 Hint。", body: "每天，我为你带来一封来自宇宙的信。抽一张牌，看看你的星空，或者直接问我。", skip: "跳过介绍" },
   es: { hello: "Hola, soy Hint.", body: "Cada día te traigo una carta del universo. Saca una carta, lee tu cielo o simplemente pregúntame.", skip: "Saltar introducción" },
   ja: { hello: "こんにちは、Hintです。", body: "毎日、宇宙からの手紙をお届けします。カードを引いたり、星を読んだり、気軽に聞いてみてください。", skip: "紹介をスキップ" },
@@ -57,12 +58,12 @@ const welcomeCopy: Record<string, { hello: string; body: string; skip: string }>
 
 /** Hint's greeting is this far in before Begin starts to appear. */
 const ACTIONS_AFTER_BUBBLE = 0.9;
-/** Longest the opening may keep Begin back (it normally arrives in about five seconds). */
-const ACTIONS_LATEST_MS = 9000;
+/** Longest the opening may keep Begin back (it normally arrives in about three seconds). */
+const ACTIONS_LATEST_MS = 5000;
 /** Hint peeks out of the logo, jumps free, and the way in arrives. */
 const OPENING_HAPTICS: Record<string, "soft" | "select" | undefined> = { peek: "soft", jump: "select", welcome: "soft" };
 
-export function HintOnboardingWelcome({ onContinue, replayIntro = false, leaving = false }: { onContinue: () => void; replayIntro?: boolean; leaving?: boolean }) {
+export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayIntro = false, leaving = false }: { onContinue: () => void; onSkip?: () => void; replayIntro?: boolean; leaving?: boolean }) {
   const { language } = useLanguage(), copy = welcomeCopy[language] ?? welcomeCopy.en!;
   const root = useRef<HTMLElement>(null);
   const [introduction] = useState(() => replayIntro || !hasMetHint());
@@ -92,15 +93,15 @@ export function HintOnboardingWelcome({ onContinue, replayIntro = false, leaving
   });
   return <section ref={root} className={`hint-guide-welcome${leaving ? " hint-guide-welcome-leaving" : ""}`} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid="hint-guide-welcome"
     data-actions={waiting ? "waiting" : introduction ? "arrived" : undefined}>
-    <header className="hint-guide-welcome-header"><span>Hint</span><button type="button" onClick={onContinue}>{copy.skip}</button></header>
+    <header className="hint-guide-welcome-header"><span>Hint</span><button type="button" onClick={onSkip}>{copy.skip}</button></header>
     <div className="hint-guide-welcome-stage">
       <h1 className="hint-guide-welcome-bubble">{copy.hello}</h1>
       <HintGuideSlot priority={110} context={onboardingGuideContext("welcome", false, introduction)} className="hint-guide-welcome-slot" />
     </div>
     <div className="hint-guide-welcome-actions" inert={waiting || undefined}>
-      <p>{copy.body}</p>
+      <p>{copy.body}<span className="hint-welcome-beta">{onboardingDetails[language].beta}</span></p>
       <button type="button" onClick={onContinue} className="hint-onboarding-primary" data-testid="button-start-onboarding"><LocalizedText text="Begin" /><ArrowRight size={17} /></button>
-      <LocalProfileSwitcher />
+      <LocalProfileSwitcher hideWhenEmpty />
     </div>
   </section>;
 }

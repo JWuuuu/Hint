@@ -1,3 +1,4 @@
+import { getTarotRoomSurfaceBackground } from "../../tarot/logic/roomVisuals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -315,6 +316,7 @@ function ChoiceButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       aria-label={`${label}. ${description}`}
       className="relative flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[14px] border p-1.5 text-center transition-[border-color,background,box-shadow,filter,transform] duration-300 hover:-translate-y-0.5 active:translate-y-0"
       style={{
@@ -369,6 +371,7 @@ function CardFaceButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={selected}
       aria-label={`${label}. ${description}`}
       className="relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-[15px] border p-1.5 text-center transition-[border-color,background,box-shadow,filter,transform] duration-300 hover:-translate-y-0.5 active:translate-y-0"
       style={{
@@ -394,7 +397,7 @@ function CardFaceButton({
               zIndex: index + 1,
             }}
           >
-            <img src={image} alt="" aria-hidden="true" className="h-full w-full object-cover" draggable={false} />
+            <img src={image} alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
           </span>
         ))}
       </span>
@@ -563,7 +566,7 @@ function RoomLivePreview({
                     background: "var(--hint-deck-card-bg)",
                   }}
                 >
-                  <img src={image} alt="" aria-hidden="true" className="h-full w-full object-cover" draggable={false} />
+                  <img src={image} alt="" aria-hidden="true" className="h-full w-full object-contain" draggable={false} />
                 </span>
               ))
             : [0, 1].map((index) => (
@@ -1226,7 +1229,7 @@ export function RoomSetup({ onStart, initialSetup = DEFAULT_TAROT_ROOM_SETUP }: 
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 1.2, ease: "easeOut" }}
-      className="flex h-full w-full max-w-[var(--hint-app-width)] flex-col justify-center px-3 py-2.5 sm:px-4"
+      className="tarot-room-surface flex h-full w-full max-w-[var(--hint-app-width)] flex-col justify-center px-3 py-2.5 sm:px-4"
     >
       <div
         className="hint-liquid-panel relative flex max-h-[calc(100vh-1rem)] flex-col overflow-hidden rounded-[28px] border"
@@ -1300,7 +1303,7 @@ export function RoomSetup({ onStart, initialSetup = DEFAULT_TAROT_ROOM_SETUP }: 
                 cardFaceLabel={t(`tarot.cardFace.${selectedCardFace.id}.label`)}
                 cardPreviewImages={selectedCardPreviewImages}
                 backgroundLabel={t(`tarot.background.${selectedBackground.id}.label`)}
-                backgroundPreview={selectedBackground.preview}
+                backgroundPreview={getTarotRoomSurfaceBackground(selectedBackground.id)}
               />
 
               <SetupSection icon={<Sparkles size={15} />} title={t("tarot.setup.presets")}>
@@ -1378,7 +1381,7 @@ export function RoomSetup({ onStart, initialSetup = DEFAULT_TAROT_ROOM_SETUP }: 
                   )}
 
                   {activeStudioTab === "cards" && (
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                       {CARD_FACE_STYLES.map((cardFace) => (
                       <CardFaceButton
                         key={cardFace.id}
@@ -1400,7 +1403,7 @@ export function RoomSetup({ onStart, initialSetup = DEFAULT_TAROT_ROOM_SETUP }: 
                         key={background.id}
                         label={t(`tarot.background.${background.id}.label`)}
                         description={t(`tarot.background.${background.id}.description`)}
-                        preview={background.preview}
+                        preview={getTarotRoomSurfaceBackground(background.id)}
                         selected={setup.backgroundId === background.id}
                         onClick={() => chooseBackground(background.id)}
                       />

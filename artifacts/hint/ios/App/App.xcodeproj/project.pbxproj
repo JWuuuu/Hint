@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A17A0C102E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17A0C112E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift */; };
+		B27A0C402E7061D100C0D3E1 /* HintRoomStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27A0C412E7061D100C0D3E1 /* HintRoomStorePlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -25,6 +26,7 @@
 
 /* Begin PBXFileReference section */
 		A17A0C112E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintPhotoLibraryPlugin.swift; sourceTree = "<group>"; };
+		B27A0C412E7061D100C0D3E1 /* HintRoomStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintRoomStorePlugin.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -85,6 +87,7 @@
 				A17A0C002E7061D100C0D3E1 /* HintSpeechRecognitionPlugin.swift */,
 				A17A0C022E7061D100C0D3E1 /* HintDeviceCredentialPlugin.swift */,
 				A17A0C112E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift */,
+				B27A0C412E7061D100C0D3E1 /* HintRoomStorePlugin.swift */,
 				A17A0C042E7061D100C0D3E1 /* PrivacyInfo.xcprivacy */,
 				A17A0C062E7061D100C0D3E1 /* Hint.entitlements */,
 				A17A0C082E7061D100C0D3E1 /* InfoPlist.strings */,
@@ -190,6 +193,7 @@
 				A17A0C012E7061D100C0D3E1 /* HintSpeechRecognitionPlugin.swift in Sources */,
 				A17A0C032E7061D100C0D3E1 /* HintDeviceCredentialPlugin.swift in Sources */,
 				A17A0C102E7061D100C0D3E1 /* HintPhotoLibraryPlugin.swift in Sources */,
+				B27A0C402E7061D100C0D3E1 /* HintRoomStorePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

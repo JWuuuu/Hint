@@ -9,6 +9,7 @@ vi.mock("@/lib/deviceSession", () => ({
   getDeviceSessionFailure: () => state.failure,
   subscribeDeviceSession: () => () => undefined,
   readTesterInvite: () => state.stored || null,
+  wasInviteRefused: (code: string) => !!code && code === state.stored,
   saveTesterInvite: (code: string) => { state.saved.push(code); return !state.storageFull; },
   getDeviceSessionToken: async () => { state.connects++; return state.pending ?? "token"; },
 }));

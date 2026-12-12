@@ -109,10 +109,19 @@ async function authoritativeReceipt(featureType: DailyReceiptFeature, options: R
     }
     const server = await response.json() as DailyReceipt;
     if (owner !== getAnonId()) throw new Error("Daily reading owner changed");
-    const timestamp = Date.parse(server.serverTime ?? "");
-    if (!Number.isFinite(timestamp) || !server.id || server.featureType !== featureType || !server.assignedCardId ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(server.dailyKey) || !Number.isFinite(Date.parse(server.expiresAt))) {
+    if (!validTime(server?.serverTime) || typeof server.id !== "string" || !server.id ||
+        server.featureType !== featureType || typeof server.assignedCardId !== "string" || !server.assignedCardId.trim() ||
+        !validTime(server.expiresAt) || (server.openedAt != null && !validTime(server.openedAt)) ||
+        (server.historyExcluded !== undefined && typeof server.historyExcluded !== "boolean") ||
+        (open && !server.openedAt)) {
       throw new Error("Invalid server daily reading");
+    }
+    const timestamp = Date.parse(server.serverTime);
+    const today = new Date(timestamp).toISOString().slice(0, 10);
+    const start = new Date(`${server.dailyKey}T00:00:00Z`);
+    if (server.dailyKey !== (options.dailyKey ?? today) || server.dailyKey > today ||
+        !Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== server.dailyKey) {
+      throw new Error("Unexpected daily reading date");
     }
     if (!serverClock || timestamp >= serverClock.time) serverClock = { time: Math.max(timestamp, serverClock ? serverNow() : timestamp), received: performance.now() };
     const previous = memory.get(receiptKey(owner, featureType, server.dailyKey));
@@ -126,10 +135,16 @@ async function authoritativeReceipt(featureType: DailyReceiptFeature, options: R
 function persist(receipt: DailyReceipt): DailyReceipt {
   const result = { ...receipt };
   const key = receiptKey(result.anonId, result.featureType, result.dailyKey);
+  // A slower response from before a history clear cannot put this receipt back.
+  if (memory.get(key)?.historyExcluded) result.historyExcluded = true;
   try {
     result.persistence = result.syncStatus === "synced" ? "synced" : "local";
-    const rows = readFallbackReceipts().filter(row => receiptKey(row.anonId, row.featureType, row.dailyKey) !== key);
-    localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify([result, ...rows]));
+    const stored = JSON.parse(localStorage.getItem(FALLBACK_STORAGE_KEY) ?? "[]");
+    if (!Array.isArray(stored)) throw new Error("Unreadable daily receipts");
+    const rows = stored.filter(row => !isReceiptRow(row) || receiptKey(row.anonId, row.featureType, row.dailyKey) !== key);
+    const value = JSON.stringify([result, ...rows]);
+    localStorage.setItem(FALLBACK_STORAGE_KEY, value);
+    if (localStorage.getItem(FALLBACK_STORAGE_KEY) !== value) throw new Error("Daily receipt was not saved");
   } catch { result.persistence = result.syncStatus === "synced" ? "synced" : "memory"; }
   memory.set(key, result);
   window.dispatchEvent(new Event(FALLBACK_EVENT));
@@ -144,9 +159,31 @@ function makeFallbackReceipt(featureType: DailyReceiptFeature, options: ReceiptO
     assignedCardId: options.fallbackAssignedCardId ?? null, orientation: featureType === "daily-tarot" ? "upright" : null,
     assignedAt: new Date().toISOString(), expiresAt: expires.toISOString(), source: "local-fallback", syncStatus: "pending" });
 }
+function validTime(time: unknown): time is string {
+  return typeof time === "string" && Number.isFinite(Date.parse(time));
+}
+function matchesReceipt(value: unknown, feature: DailyReceiptFeature, day: string): value is DailyReceipt {
+  const receipt = value as Partial<DailyReceipt> | null;
+  if (receipt?.featureType !== feature || receipt.dailyKey !== day) return false;
+  if (!validTime(receipt.assignedAt) || !validTime(receipt.expiresAt) ||
+      (receipt.openedAt != null && !validTime(receipt.openedAt))) return false;
+  return feature === "energy-score" ? receipt.assignedCardId === null :
+    typeof receipt.assignedCardId === "string" && receipt.assignedCardId.trim().length > 0;
+}
+
 export async function syncDailyReceipt(local: DailyReceipt): Promise<DailyReceipt> {
   if (authoritativeFeatures.has(local.featureType)) return authoritativeReceipt(local.featureType, { anonId: local.anonId, dailyKey: local.dailyKey }, false);
-  if (!local.openedAt) return local;
+  if (!local.openedAt || local.syncStatus === "synced") return local;
+  // Opening, returning to the room and reconnecting can all request the same sync.
+  const key = receiptKey(local.anonId, local.featureType, local.dailyKey);
+  const pending = requests.get(key);
+  if (pending) return pending;
+  const work = sendOpenedReceipt(local).finally(() => requests.delete(key));
+  requests.set(key, work);
+  return work;
+}
+
+async function sendOpenedReceipt(local: DailyReceipt): Promise<DailyReceipt> {
   try {
     const response = await apiFetch(apiUrl("/api/daily-receipts/sync"), {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10000),
@@ -156,6 +193,7 @@ export async function syncDailyReceipt(local: DailyReceipt): Promise<DailyReceip
     if (response.status === 409) return persist({ ...local, syncStatus: "conflict" });
     if (!response.ok) throw new Error("Sync unavailable");
     const server = await response.json() as DailyReceipt;
+    if (!matchesReceipt(server, local.featureType, local.dailyKey) || !server.openedAt) throw new Error("Reveal was not confirmed");
     if (server.assignedCardId !== local.assignedCardId) return persist({ ...local, syncStatus: "conflict" });
     return persist({ ...server, anonId: local.anonId, source: "server", syncStatus: "synced" });
   } catch { return persist({ ...local, syncStatus: local.syncStatus === "conflict" ? "conflict" : "pending" }); }
@@ -171,10 +209,12 @@ export async function getOrCreateDailyReceipt(featureType: DailyReceiptFeature, 
       body: JSON.stringify({ anonId: owner, anonymousDeviceId: owner, featureType, dailyKey: day }),
     });
     if (!response.ok) throw new Error("Unavailable");
-    // A reveal can finish while this assignment request is in flight.
+    const server: unknown = await response.json();
+    if (!matchesReceipt(server, featureType, day)) throw new Error("Invalid daily assignment");
+    // Read the current lock after the last await. Decoding may outlast the reveal.
     const revealed = getCachedDailyReceipt(featureType, { anonId: owner, dailyKey: day });
     if (revealed?.openedAt) return revealed;
-    return persist({ ...await response.json(), anonId: owner, source: "server", syncStatus: "synced" });
+    return persist({ ...server, anonId: owner, source: "server", syncStatus: "synced" });
   } catch { return makeFallbackReceipt(featureType, { ...options, anonId: owner, dailyKey: day }); }
 }
 export async function openDailyReceipt(featureType: DailyReceiptFeature, options: ReceiptOptions = {}): Promise<DailyReceipt> {
@@ -183,11 +223,10 @@ export async function openDailyReceipt(featureType: DailyReceiptFeature, options
   const key = receiptKey(owner, featureType, day);
   const pending = requests.get(key); if (pending) return pending;
   const receipt = makeFallbackReceipt(featureType, { ...options, anonId: owner, dailyKey: day });
+  if (receipt.openedAt) return syncDailyReceipt(receipt);
   // Freeze the displayed identity synchronously, before any network operation.
   const opened = persist({ ...receipt, openedAt: receipt.openedAt ?? new Date().toISOString(), syncStatus: "pending" });
-  const work = syncDailyReceipt(opened).finally(() => requests.delete(key));
-  requests.set(key, work);
-  return work;
+  return syncDailyReceipt(opened);
 }
 export async function syncPendingDailyReceipts() {
   const rows = new Map(readFallbackReceipts().map(row => [receiptKey(row.anonId, row.featureType, row.dailyKey), row]));

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { configureApiClient } from "../../lib/api";
 import { startIdentityCoordination } from "../../lib/identity";
@@ -87,4 +87,65 @@ it.each([
   expect(attempts).toEqual(Array(2).fill({ anonId: "reader", title: page.title, body: page.body, mood: page.mood, ...draft.submission }));
   expect(readJournalDraftRecord("reader").draft.body).toBe("");
   expect(screen.getByText(page.body)).toBeTruthy();
+});
+
+it("drops cached pages on a history clear even when the next request fails", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json([earlier]))
+    .mockImplementation(async () => new Response(null, { status: 503 })));
+  const first = openJournal();
+  await screen.findByText(earlier.body);
+  localStorage.setItem("hint_history_clear_version_v1:reader", "cleared");
+  fireEvent(window, new Event("storage"));
+  expect(screen.queryByText(earlier.body)).toBeNull();
+  first.unmount();
+  openJournal();
+  await screen.findByText(/past pages couldn’t be loaded/);
+  expect(screen.queryByText(earlier.body)).toBeNull();
+});
+
+it("keeps the editor usable offline and does not silently post a page on reconnect", async () => {
+  const request = vi.fn(async (_url: string, _init: RequestInit) => { throw new TypeError("Failed to fetch"); });
+  vi.stubGlobal("fetch", request);
+  onlineManager.setOnline(false);
+  try {
+    openJournal();
+    fireEvent.change(screen.getByTestId("input-journal-body"), { target: { value: "Save me later" } });
+    fireEvent.click(screen.getByTestId("button-save-journal"));
+    await screen.findByText(/couldn’t confirm the save/);
+    await screen.findByText(/past pages couldn’t be loaded/);
+    expect(screen.getByTestId("input-journal-body").matches(":disabled")).toBe(false);
+    expect(readJournalDraftRecord("reader").draft.body).toBe("Save me later");
+    const posts = () => request.mock.calls.filter(([, init]) => init.method === "POST").length;
+    const before = posts();
+    await act(async () => onlineManager.setOnline(true));
+    expect(posts()).toBe(before);
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
+it.each(["HISTORY_CLEARED", "IDEMPOTENCY_CONFLICT"])("keeps writing but stops repeating a rejected journal submission after %s", async code => {
+  const posts: Array<{ clientRequestId: string; body: string }> = [];
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+    if (init.method === "GET") return Response.json([]);
+    const input = JSON.parse(String(init.body));
+    posts.push(input);
+    if (posts.length === 1) return Response.json({ code }, { status: 409 });
+    return Response.json({ ...earlier, body: input.body });
+  }));
+  openJournal();
+  const body = screen.getByTestId("input-journal-body");
+  const save = screen.getByTestId("button-save-journal");
+  fireEvent.change(body, { target: { value: "My first draft" } });
+  fireEvent.click(save);
+  await screen.findByText(/Edit this draft/i);
+  expect(save).toHaveProperty("disabled", true);
+  expect(body).toHaveProperty("value", "My first draft");
+  fireEvent.submit(save.closest("form")!);
+  expect(posts).toHaveLength(1);
+  fireEvent.change(body, { target: { value: "A new version" } });
+  fireEvent.click(save);
+  await screen.findByText(/Page kept/);
+  expect(posts).toHaveLength(2);
+  expect(posts[0]!.clientRequestId).not.toEqual(posts[1]!.clientRequestId);
 });

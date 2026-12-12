@@ -100,11 +100,12 @@ function checkInIdentity() {
 }
 
 export function HomeCheckIn({
-  today, receipt, ready, revealing, onReveal,
+  today, receipt, ready, revealing, onReveal, unavailable = false,
 }: {
   today: string;
   receipt: DailyReceipt | null;
   ready: boolean;
+  unavailable?: boolean;
   revealing: boolean;
   onReveal: () => void | Promise<void>;
 }) {
@@ -142,6 +143,7 @@ export function HomeCheckIn({
   const theme = THEMES[language][progress.cycleDay - 1];
   const Icon = completed ? CalendarCheck2 : CalendarDays;
   const pending = !ready || revealing;
+  const pendingLabel = unavailable ? { en: "Offline", zh: "离线", es: "Sin conexión", ja: "オフライン", ko: "오프라인" }[language] : copy.preparing;
   const caption = `${copy.day(progress.activeDay)} · ${theme}${completed ? ` · +${progress.todayCredits}` : ""}`;
   const revealLabel = `${copy.reveal} +${progress.nextCredits}`;
 
@@ -205,8 +207,8 @@ export function HomeCheckIn({
         </button>
         <button type="button" className="hint-home-checkin-action"
           onClick={completed ? openCalendar : reveal} disabled={!completed && pending}
-          aria-label={completed ? copy.title : `${copy.description} ${revealLabel}`}>
-          <span>{completed ? copy.calendar : pending ? copy.preparing : revealLabel}</span>
+          aria-label={completed ? copy.title : pending ? pendingLabel : `${copy.description} ${revealLabel}`}>
+          <span>{completed ? copy.calendar : pending ? pendingLabel : revealLabel}</span>
           <ChevronRight size={12} strokeWidth={1.6} aria-hidden="true" />
         </button>
       </div>
@@ -266,7 +268,7 @@ export function HomeCheckIn({
               </>
             ) : selectedDay === today ? (
               <button type="button" className="hint-home-checkin-reveal" disabled={pending} onClick={reveal}>
-                {pending ? copy.preparing : revealLabel}<ChevronRight size={14} aria-hidden="true" />
+                {pending ? pendingLabel : revealLabel}<ChevronRight size={14} aria-hidden="true" />
               </button>
             ) : <span>{selectedDay > today ? copy.future : copy.missed}</span>}
           </div>

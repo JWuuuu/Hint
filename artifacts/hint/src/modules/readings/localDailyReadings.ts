@@ -1,3 +1,4 @@
+import { limitProfileHistory } from "./limitProfileHistory";
 import { wasDailyHistoryCleared } from "../../lib/clearHistory";
 import type { ReadingSummary } from "@workspace/api-client-react";
 import { getAnonId, getLocalDateString } from "../../lib/identity";
@@ -19,21 +20,28 @@ export type DailyReadingMemory = {
   createdAt: string;
 };
 
-function readAll(): StoredDailyReading[] {
+function readStoredEntries(): unknown[] | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (raw === null) return [];
     const parsed = JSON.parse(raw);
-    // Keep only rows shaped like a reading; a damaged row must not break History or Today.
-    return Array.isArray(parsed) ? parsed.filter((row) => typeof row === "object" && row !== null && typeof row.id === "string") : [];
-  } catch {
-    return [];
-  }
+    return Array.isArray(parsed) ? parsed : null;
+  } catch { return null; }
 }
 
-function writeAll(readings: StoredDailyReading[]): boolean {
+function isDailyRow(row: unknown): row is StoredDailyReading {
+  return typeof row === "object" && row !== null && "id" in row && typeof row.id === "string";
+}
+
+function readAll(): StoredDailyReading[] {
+  return (readStoredEntries() ?? []).filter(isDailyRow);
+}
+
+function writeAll(readings: unknown[]): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
+    const value = JSON.stringify(readings);
+    localStorage.setItem(STORAGE_KEY, value);
+    if (localStorage.getItem(STORAGE_KEY) !== value) return false;
     window.dispatchEvent(new Event(UPDATED_EVENT));
     return true;
   } catch {
@@ -58,11 +66,13 @@ export function saveLocalDailyReading(pull: DailyPull, createdAt = new Date()): 
     createdAt: createdAt.toISOString(),
   };
 
-  const withoutToday = readAll().filter(
-    (item) => !(item.anonId === anonId && item.id === reading.id),
+  const existing = readStoredEntries();
+  if (!existing) return null;
+  const withoutToday = existing.filter(
+    (item) => !(isDailyRow(item) && item.anonId === anonId && item.id === reading.id),
   );
   if (wasDailyHistoryCleared(anonId, today)) return null;
-  return writeAll([reading, ...withoutToday].slice(0, 2000)) ? reading : null;
+  return writeAll(limitProfileHistory([reading, ...withoutToday], anonId, 2000)) ? reading : null;
 }
 
 export function listLocalDailyReadings(anonId = getAnonId()): StoredDailyReading[] {

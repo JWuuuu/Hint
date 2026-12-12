@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import App from "./App";
+import { configureApiClient } from "./lib/api";
+import { getAnonId, initializeLocalIdentity, startIdentityCoordination } from "./lib/identity";
+import { captureTesterInviteFromUrl } from "./lib/deviceSession";
+import { readBirthProfile } from "./lib/astro/userBirthProfile";
+
+vi.hoisted(() => {
+  vi.stubEnv("VITE_API_BASE_URL", "https://first-run.hint.test");
+  vi.stubEnv("VITE_HINT_GUIDE_V32", "0");
+});
+
+afterEach(() => {
+  cleanup();
+  startIdentityCoordination()();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  localStorage.clear();
+});
+
+async function openApp(path = "/app") {
+  vi.stubEnv("VITE_API_BASE_URL", "https://first-run.hint.test");
+  vi.stubEnv("VITE_HINT_GUIDE_V32", "0");
+  localStorage.setItem("hint_anon_id", getAnonId());
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("scrollTo", () => {});
+  Element.prototype.scrollTo = () => {};
+  Element.prototype.scrollIntoView = () => {};
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: { request: (_name: string, _options: unknown, work: () => unknown) => Promise.resolve().then(work) },
+  });
+  const calls: string[] = [];
+  let openedAt: string | null = null;
+  const fakeServer = vi.fn(async (url: string, init: RequestInit) => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (path === "/api/readyz") return Response.json({ status: "ready" });
+    if (path === "/api/device-sessions") {
+      const body = JSON.parse(String(init.body));
+      if (body.inviteCode !== "TEST-1234") return Response.json({ code: "INVITE_INVALID" }, { status: 403 });
+      return Response.json({ token: "x".repeat(64), ownerId: "test-owner", expiresAt: "2099-01-01" });
+    }
+    if (path === "/api/profile" && init.method === "POST") {
+      return Response.json({ ...JSON.parse(String(init.body)), anonId: "test-owner", createdAt: "2026-01-01" });
+    }
+    if (path === "/api/daily-receipts/get-or-create" || path === "/api/daily-receipts/open") {
+      const now = new Date().toISOString();
+      const day = now.slice(0, 10);
+      if (path.endsWith("/open")) openedAt ??= now;
+      return Response.json({
+        id: "first-card", anonymousDeviceId: "test-owner", userId: "test-owner",
+        featureType: "daily-card", dailyKey: day, assignedCardId: "17-star",
+        orientation: "upright", assignedAt: now, openedAt, source: "server", serverTime: now,
+        expiresAt: new Date(Date.parse(day + "T00:00:00Z") + 86400000).toISOString(),
+      });
+    }
+    return Response.json({}, { status: 503 });
+  });
+  vi.stubGlobal("fetch", fakeServer);
+  history.replaceState({}, "", path + "?tester=TEST-0000");
+  captureTesterInviteFromUrl();
+  const owner = await initializeLocalIdentity();
+  configureApiClient();
+  const view = render(<App />);
+  const click = (id: string) => fireEvent.click(screen.getByTestId(id));
+  const enter = (id: string, value: string) => fireEvent.change(screen.getByTestId(id), { target: { value } });
+
+  click("button-start-onboarding");
+  const connect = await screen.findByTestId("button-tester-connect") as HTMLButtonElement;
+  await waitFor(() => expect(connect.disabled).toBe(false));
+  expect((screen.getByTestId("input-tester-code") as HTMLInputElement).value).toBe("TEST-0000");
+  expect(screen.getByRole("alert").textContent).toBe("");
+  expect(screen.queryByTestId("onboarding-name")).toBeNull();
+  expect(calls).toEqual([]);
+  return { view, calls, enter, click, owner };
+}
+
+it("opens recovery without spending the invite and keeps the code when cancelled", async () => {
+  vi.stubEnv("VITE_HINT_RECOVERY", "1");
+  const { calls } = await openApp();
+  fireEvent.click(screen.getByRole("button", { name: "Move to this phone" }));
+  expect(screen.getByLabelText("Previous recovery code")).toBeTruthy();
+  expect(screen.queryByRole("form")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect((screen.getByTestId("input-tester-code") as HTMLInputElement).value).toBe("TEST-0000");
+  expect(calls).toEqual([]);
+});
+
+it("lets someone explore without spending a prefilled code and reconnect from Today", async () => {
+  const { click, calls } = await openApp();
+  click("button-tester-later");
+  await screen.findByTestId("button-consent-agree");
+  click("button-consent-agree");
+  const connect = await screen.findByRole("button", { name: "Connect" }, { timeout: 4000 });
+  expect(readBirthProfile()).toBeNull();
+  expect(calls).toEqual([]);
+  fireEvent.click(connect);
+  expect(await screen.findByTestId("input-tester-code")).toBeTruthy();
+  expect(calls).toEqual([]);
+});
+
+it.each(["/app/readings", "/app/readings/unknown", "/app/journal", "/app/ask"])(
+  "opens the connection screen from %s without spending the invite or sending a draft", async path => {
+    const { click, calls } = await openApp(path);
+    click("button-tester-later");
+    await screen.findByTestId("button-consent-agree");
+    click("button-consent-agree");
+    if (path === "/app/ask") {
+      const box = await screen.findByRole("textbox");
+      fireEvent.change(box, { target: { value: "Keep my question" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    }
+    if (path === "/app/journal") {
+      const field = await screen.findByTestId("input-journal-body");
+      fireEvent.change(field, { target: { value: "Keep my journal" } });
+      click("button-save-journal");
+      await waitFor(() => expect(field.matches(":disabled")).toBe(false));
+    }
+    const connect = await screen.findByRole("button", { name: "Connect" }, { timeout: 3000 });
+    fireEvent.click(connect);
+    await screen.findByTestId("input-tester-code");
+    expect(calls).toEqual([]);
+    click("button-tester-later");
+    if (path === "/app/ask") await screen.findByDisplayValue("Keep my question");
+    if (path === "/app/journal") await screen.findByDisplayValue("Keep my journal");
+    expect(calls).toEqual([]);
+  },
+);
+
+it("connects, syncs the profile once after permission and opens the first card", async () => {
+  const { click, calls, enter, owner, view } = await openApp();
+  click("button-tester-connect");
+  await screen.findByText(/code didn’t work/);
+  enter("input-tester-code", "TEST-1234");
+  click("button-tester-connect");
+  await screen.findByTestId("onboarding-name");
+  enter("onboarding-name", "Ivy");
+  enter("onboarding-birth-year", "2000");
+  enter("onboarding-birth-month", "02");
+  enter("onboarding-birth-day", "29");
+  click("button-save-onboarding-profile");
+  await screen.findByTestId("service-consent");
+  expect(readBirthProfile()?.name).toBe("Ivy");
+  expect(calls).toEqual(["/api/readyz", "/api/device-sessions", "/api/readyz", "/api/device-sessions"]);
+  click("button-consent-agree");
+  await waitFor(() => expect(calls).toContain("/api/profile"));
+  await waitFor(() => expect(localStorage.getItem("hint_pending_profile_v1:" + owner)).toBeNull());
+  await waitFor(() => expect((screen.getByTestId("home-reveal-action") as HTMLButtonElement).disabled).toBe(false), { timeout: 4000 });
+  click("home-reveal-action");
+  await screen.findByTestId("home-reveal-trigger", {}, { timeout: 4000 });
+  expect(calls.filter(path => path === "/api/daily-receipts/open")).toHaveLength(1);
+  view.unmount();
+  render(<App />);
+  await act(async () => { await Promise.resolve(); });
+  expect(screen.queryByTestId("tester-invite")).toBeNull();
+  expect(calls.filter(path => path === "/api/profile")).toHaveLength(1);
+  expect(calls.filter(path => path === "/api/device-sessions")).toHaveLength(2);
+});
+
+it.each(["about", "contact", "privacy", "terms", "disclaimer"])("opens /%s directly without onboarding or enrollment", async page => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("scrollTo", () => {});
+  history.replaceState({}, "", "/" + page);
+  render(<App />);
+  await waitFor(() => expect(document.querySelector("[data-help-screen]")?.getAttribute("data-help-screen")).toBe(page));
+  expect(screen.queryByTestId("button-start-onboarding")).toBeNull();
+  expect(request).not.toHaveBeenCalled();
+});

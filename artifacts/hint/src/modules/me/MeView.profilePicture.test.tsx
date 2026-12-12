@@ -164,8 +164,29 @@ it("explains a photo that cannot be used, and keeps the constellation", async ()
 
 it("has every new line in all five languages", () => {
   for (const language of ["en", "zh", "es", "ja", "ko"] as const) {
-    for (const key of ["changePicture", "chooseAnother", "useConstellation", "yourPicture", "pictureFailed", "pictureNotSaved"] as const) {
+    for (const key of ["changePicture", "chooseAnother", "useConstellation", "yourPicture", "pictureFailed", "pictureNotSaved", "pictureNotRemoved"] as const) {
       expect(ME_COPY[language][key].length, `${language} ${key}`).toBeGreaterThan(1);
     }
   }
+});
+
+it("reports a photo that the device did not remove and allows a retry", async () => {
+  render(<MeView />);
+  await choose();
+  const remove = Storage.prototype.removeItem;
+  const blocked = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (this: Storage, key) {
+    if (!key.startsWith("hint_profile_picture_v1:")) remove.call(this, key);
+  });
+  async function restore() {
+    fireEvent.keyDown(portrait(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: ME_COPY.en.useConstellation }));
+  }
+  await restore();
+  expect(screen.getByRole("alert").textContent).toBe(ME_COPY.en.pictureNotRemoved);
+  expect(portrait().querySelector("img")?.src).toBe(PHOTO);
+  expect(feedback.at(-1)).toBe("warning");
+  blocked.mockRestore();
+  await restore();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(portrait().querySelector("img")).toBeNull();
 });

@@ -3,19 +3,19 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DailyPull, DailyPullResult } from "@workspace/api-client-react";
 import { DailyPullView } from "./DailyPullView";
-import { readTextDraft, textDraftKey } from "../../lib/textDraft";
+import { readTextDraft, textDraftKey, writeTextDraft } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ failures: [] as Array<() => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ day: "2026-09-10", failures: [] as Array<(error?: unknown) => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
-  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: () => void }) => {
+  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: (error?: unknown) => void }) => {
     state.draws.push(callbacks.onSuccess);
-    state.failures.push(() => callbacks.onError?.());
+    state.failures.push(error => callbacks.onError?.(error));
   } }),
   useUpdateDailyPull: () => ({ mutateAsync: state.update, isPending: false }),
 }));
 vi.mock("../../lib/useReadingDays", () => ({ useReadingDays: () => ({ data: state.days }) }));
 vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }));
-vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => "2026-09-10" }));
+vi.mock("../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => state.day }));
 vi.mock("../../lib/dailyReceipts", () => ({
   getCachedDailyReceipt: () => null,
   getSavedOpenedDailyReceipt: () => null,
@@ -40,6 +40,8 @@ const draftKey = textDraftKey("daily", "note-recovery-fixture", "2026-09-10");
 
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "note-recovery-fixture");
+  state.day = "2026-09-10";
+  state.days = [];
   state.receipt = null; state.offline = false; state.open.mockReset();
   state.failures.length = 0; state.draws.length = 0; state.update.mockReset();
 });
@@ -90,17 +92,17 @@ it("the initial server note still hydrates an untouched note field", async () =>
   expect(state.update).not.toHaveBeenCalled();
 });
 
-it("an earlier date's save and initial response never replace the selected date's note", async () => {
+it("another date's save and initial response never replace the selected date's note", async () => {
   let finish!: (value: DailyPull) => void;
   state.update.mockImplementation(() => new Promise<DailyPull>(resolve => { finish = resolve; }));
   render(<DailyPullView />);
   const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
   fireEvent.change(note, { target: { value: "September tenth note" } }); fireEvent.blur(note);
-  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
-  await act(async () => state.draws[1]!(pull("September eleventh note", "2026-09-11")));
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  await act(async () => state.draws[1]!(pull("September ninth note", "2026-09-09")));
   await act(async () => finish(pull("September tenth note")));
   await act(async () => state.draws[0]!(pull("Old September tenth note")));
-  expect(note.value).toBe("September eleventh note");
+  expect(note.value).toBe("September ninth note");
   expect(readTextDraft(draftKey)).toBeNull();
 });
 
@@ -208,8 +210,8 @@ it("retries once if an offline read fails after reconnect, and ignores the old d
   expect(state.draws).toHaveLength(2);
   await act(async () => state.failures[1]!());
   expect(state.draws).toHaveLength(2);
-  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
-  await act(async () => state.draws[2]!(pull("New date", "2026-09-11")));
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  await act(async () => state.draws[2]!(pull("New date", "2026-09-09")));
   await act(async () => { window.dispatchEvent(new Event("online")); });
   expect(state.draws).toHaveLength(3);
   expect((screen.getByTestId("input-pull-note") as HTMLTextAreaElement).value).toBe("New date");
@@ -264,7 +266,7 @@ it("offers retry on the original date when a save fails on another day", async (
   await act(async () => fail());
   expect(screen.queryByRole("button", { name: /Retry saving/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
-  await act(async () => state.draws[2]!(pull("Old")));
+  await act(async () => state.draws[1]!(pull("Old")));
   expect((screen.getByTestId("input-pull-note") as HTMLTextAreaElement).value).toBe("Keep this");
   const retry = screen.queryByRole("button", { name: /Retry saving/ });
   expect(retry).not.toBeNull();
@@ -312,4 +314,119 @@ it("loads and clears a saved note without revealing yesterday's sealed card", as
   }));
   await waitFor(() => expect(readTextDraft(textDraftKey("daily", "note-recovery-fixture", saved.pullDate))).toBeNull());
   expect(state.open).not.toHaveBeenCalled();
+});
+
+it("does not read or write future notes, including after reconnect", async () => {
+  render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
+  const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
+  expect(note.readOnly).toBe(true);
+  expect(note.hidden).toBe(true);
+  expect(screen.getByText(/when this day begins/)).toBeTruthy();
+  fireEvent.change(note, { target: { value: "Tomorrow" } });
+  fireEvent.blur(note);
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(state.draws).toHaveLength(1);
+  expect(state.update).not.toHaveBeenCalled();
+  expect(readTextDraft(textDraftKey("daily", "note-recovery-fixture", "2026-09-11"))).toBeNull();
+  expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+});
+
+it("preserves a future draft and enables it on its UTC date without opening the card", async () => {
+  const tomorrow = "2026-09-11";
+  const key = textDraftKey("daily", "note-recovery-fixture", tomorrow);
+  writeTextDraft(key, "First day of school");
+  const view = render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: /^Next / }));
+  const note = screen.getByDisplayValue("First day of school") as HTMLTextAreaElement;
+  expect(note.readOnly).toBe(true);
+  expect(note.hidden).toBe(false);
+  fireEvent.blur(note);
+  expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+  expect(state.update).not.toHaveBeenCalled();
+  expect(readTextDraft(key)?.text).toBe("First day of school");
+
+  state.day = tomorrow;
+  view.rerender(<DailyPullView />);
+  await act(async () => state.draws[1]!({ ...pull("", tomorrow), isFlipped: false }));
+  expect(note.readOnly).toBe(false);
+  expect(note.value).toBe("First day of school");
+  state.update.mockResolvedValue({ ...pull("I made a new friend", tomorrow), isFlipped: false });
+  fireEvent.change(note, { target: { value: "I made a new friend" } });
+  fireEvent.blur(note);
+  await waitFor(() => expect(readTextDraft(key)).toBeNull());
+  expect(state.update.mock.calls[0]![0].data.date).toBe(tomorrow);
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it.each([
+  [404, "DAILY_READING_NOT_FOUND"],
+  [409, "DAILY_READING_EXPIRED"],
+] as const)("keeps a past draft readable without offering impossible retries after %s %s", async (status, code) => {
+  const key = textDraftKey("daily", "note-recovery-fixture", "2026-09-09");
+  writeTextDraft(key, "Unsent");
+  render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  await act(async () => state.failures[1]!({ status, data: { code } }));
+  const note = screen.getByDisplayValue("Unsent") as HTMLTextAreaElement;
+  expect(note.readOnly).toBe(true);
+  expect(screen.getByText(/no saved reading or note/)).toBeTruthy();
+  fireEvent.blur(note);
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(state.draws).toHaveLength(2);
+  expect(state.update).not.toHaveBeenCalled();
+  expect(readTextDraft(key)?.text).toBe("Unsent");
+  expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+});
+
+it("keeps a draft when the server rejects a save for a date ahead of its clock", async () => {
+  state.update.mockRejectedValueOnce({ status: 409, data: { code: "DAILY_READING_NOT_AVAILABLE" } });
+  render(<DailyPullView />);
+  const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
+  fireEvent.change(note, { target: { value: "Still here" } });
+  fireEvent.blur(note);
+  expect(await screen.findByText(/when this day begins/)).toBeTruthy();
+  expect(readTextDraft(draftKey)?.text).toBe("Still here");
+  expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+  fireEvent.blur(note);
+  expect(state.update).toHaveBeenCalledTimes(1);
+});
+
+it.each([true, false])("respects the server history exclusion when revisiting an opened card (%s)", async historyExcluded => {
+  state.receipt = {
+    dailyKey: state.day, assignedCardId: "0-fool", openedAt: "2026-09-10T10:05:00Z", historyExcluded,
+  };
+  await act(async () => { render(<DailyPullView />); });
+  const rows = JSON.parse(localStorage.getItem("hint_local_daily_readings") ?? "[]");
+  expect(rows).toHaveLength(historyExcluded ? 0 : 1);
+});
+
+it.each([
+  ["Week", "2026-12-06", "2026-12-07", "2026-11-23", "2026-11-29", "2026-11-30"],
+  ["Month", "2026-12-31", "2027-01-01", "2026-11-01", "2026-11-30", "2026-12-01"],
+  ["Year", "2026-12-31", "2027-01-01", "2025-01-01", "2025-12-31", "2026-01-01"],
+])("keeps a browsed %s selected across rollover and includes both boundary dates once", (period, before, after, first, last, following) => {
+  state.day = before;
+  state.days = [first, first, last, following];
+  const { rerender } = render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: period }));
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  const count = () => screen.getByText("Days read").nextElementSibling?.textContent;
+  expect(count()).toBe("2");
+  state.day = after;
+  rerender(<DailyPullView />);
+  expect(count()).toBe("2");
+  fireEvent.click(screen.getByRole("button", { name: new RegExp("^Next " + period + "$", "i") }));
+  expect(count()).toBe("1");
+});
+
+it("lets the current week advance when no other week was selected", () => {
+  state.day = "2026-12-06";
+  state.days = ["2026-12-07"];
+  const { rerender } = render(<DailyPullView />);
+  fireEvent.click(screen.getByRole("button", { name: "Week" }));
+  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("0");
+  state.day = "2026-12-07";
+  rerender(<DailyPullView />);
+  expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("1");
 });

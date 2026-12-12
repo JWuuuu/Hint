@@ -37,7 +37,7 @@ function RareCardFront({
         src={image}
         alt={card.name}
         loading="eager"
-        className="h-full w-full object-cover"
+        className="h-full w-full object-contain"
         fallbackClassName="h-full w-full rounded-[14px]"
         fallbackLabel="Card"
       />

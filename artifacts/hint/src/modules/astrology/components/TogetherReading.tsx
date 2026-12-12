@@ -20,9 +20,9 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
   const [consent, setConsent] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [calculationError, setCalculationError] = useState<"incomplete" | "unavailable" | null>(null);
-  const [invite, setInvite] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [invite, setInvite] = useState<{ url: string; expiresAt: string; isCurrent: () => boolean } | null>(null);
   const [creating, setCreating] = useState(false);
-  const [inviteError, setInviteError] = useState(false);
+  const [inviteError, setInviteError] = useState<"inviteError" | "expired" | "contextChanged" | null>(null);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [shareError, setShareError] = useState(false);
   const sharing = useRef(false);
@@ -42,14 +42,42 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
   useRelationshipReset(() => {
     invalidateComparison(); setConsent(false);
     inviteGeneration.current++; inviteRequest.current?.abort(); inviteRequest.current = null;
-    setInvite(null); setCreating(false); setInviteError(false); setCopyStatus("idle"); setShareError(false);
+    setInvite(null); setCreating(false); setInviteError(null); setCopyStatus("idle"); setShareError(false);
   });
   useEffect(() => {
     invalidateComparison(); setConsent(false);
     inviteGeneration.current++; inviteRequest.current?.abort(); inviteRequest.current = null;
-    setInvite(null); setCreating(false); setInviteError(false); setCopyStatus("idle"); setShareError(false);
+    setInvite(null); setCreating(false); setInviteError(null); setCopyStatus("idle"); setShareError(false);
     return () => { generation.current++; inviteGeneration.current++; request.current?.abort(); inviteRequest.current?.abort(); };
   }, [profileKey]);
+
+  function canUseInvite() {
+    if (!invite) return false;
+    const current = invite.isCurrent();
+    if (current && Date.parse(invite.expiresAt) > Date.now()) return true;
+    setInvite(null);
+    setInviteError(current ? "expired" : "contextChanged");
+    return false;
+  }
+
+  useEffect(() => {
+    if (!invite) return;
+    let timer: number;
+    const check = () => {
+      window.clearTimeout(timer);
+      if (canUseInvite()) {
+        timer = window.setTimeout(check, Math.min(Date.parse(invite.expiresAt) - Date.now(), 2_147_483_647));
+      }
+    };
+    check();
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [invite]);
 
   async function calculate(draft: BirthProfileDraft) {
     if (!profile || !consent || request.current) return;
@@ -66,7 +94,11 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
     try {
       const result = await getSynastry(user, partner, controller.signal);
       if (controller.signal.aborted || attempt !== generation.current || key !== currentProfileKey.current || !context.isCurrent()) return;
-      if (result.source !== "astrologyapi" || result.mode !== "live" || !Array.isArray(result.aspects)) throw new Error("Unavailable comparison");
+      if (result.source !== "astrologyapi" || result.mode !== "live" ||
+          typeof result.plainEnglish?.main !== "string" || !Array.isArray(result.aspects) ||
+          !result.aspects.every(row => row && [row.from, row.to, row.type, row.meaning].every(value => typeof value === "string"))) {
+        throw new Error("Unavailable comparison");
+      }
       setComparison({ user, partner, result });
     } catch {
       if (!controller.signal.aborted && attempt === generation.current && context.isCurrent()) setCalculationError("unavailable");
@@ -81,7 +113,7 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
     const attempt = ++inviteGeneration.current;
     const key = profileKey;
     const context = captureRelationshipContext();
-    setCreating(true); setInviteError(false); setCopyStatus("idle"); setShareError(false);
+    setInvite(null); setCreating(true); setInviteError(null); setCopyStatus("idle"); setShareError(false);
     try {
       publicAppUrl("/app");
       const response = await apiFetch(apiUrl("/api/compatibility/invite"), {
@@ -94,17 +126,19 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
       if (!response.ok) throw new Error("Invite unavailable");
       const result = await response.json() as { token: string; expiresAt: string };
       if (controller.signal.aborted || attempt !== inviteGeneration.current || key !== currentProfileKey.current || !context.isCurrent()) return;
-      if (!result.token || !Number.isFinite(Date.parse(result.expiresAt))) throw new Error("Invalid invite");
-      setInvite({ url: publicAppUrl(`/app/compatibility/invite/${encodeURIComponent(result.token)}`), expiresAt: result.expiresAt });
+      if (typeof result.token !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(result.token) ||
+          typeof result.expiresAt !== "string" || !Number.isFinite(Date.parse(result.expiresAt))) throw new Error("Invalid invite");
+      if (Date.parse(result.expiresAt) <= Date.now()) { setInviteError("expired"); return; }
+      setInvite({ url: publicAppUrl(`/app/compatibility/invite/${encodeURIComponent(result.token)}`), expiresAt: result.expiresAt, isCurrent: context.isCurrent });
     } catch {
-      if (!controller.signal.aborted && attempt === inviteGeneration.current && context.isCurrent()) setInviteError(true);
+      if (!controller.signal.aborted && attempt === inviteGeneration.current && context.isCurrent()) setInviteError("inviteError");
     } finally {
       if (attempt === inviteGeneration.current) { inviteRequest.current = null; setCreating(false); }
     }
   }
 
   async function copyInvite() {
-    if (!invite || copying.current) return;
+    if (!invite || copying.current || !canUseInvite()) return;
     copying.current = true;
     const attempt = inviteGeneration.current;
     const context = captureRelationshipContext();
@@ -117,7 +151,7 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
   }
 
   async function shareInvite() {
-    if (!invite || sharing.current) return;
+    if (!invite || sharing.current || !canUseInvite()) return;
     if (!navigator.share) { await copyInvite(); return; }
     sharing.current = true; setShareError(false);
     const attempt = inviteGeneration.current;
@@ -139,10 +173,10 @@ export function TogetherReading({ profile }: { profile: BirthProfile | null }) {
       <section className="astro-guide-panel">
         <h2>{tx("invite")}</h2><p>{tx("inviteNote")}</p>
         <button type="button" className="astro-guide-button" disabled={creating} onClick={() => void createInvite()}>{tx(creating ? "creating" : "create")}</button>
-        {inviteError && <p role="alert">{tx("inviteError")}</p>}
+        {inviteError && <p role="alert">{tx(inviteError)}</p>}
         {invite && <div className="mt-4 grid min-w-0 gap-2">
           <code className="break-all text-sm">{invite.url}</code>
-          <p className="astro-guide-note">{tx("expires")} · {new Date(invite.expiresAt).toLocaleDateString(language)}</p>
+          <p className="astro-guide-note">{tx("expires")} · {new Date(invite.expiresAt).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" })}</p>
           <button type="button" className="astro-guide-link" onClick={() => void copyInvite()}>{tx("copy")}</button>
           <button type="button" className="astro-guide-link" onClick={() => void shareInvite()}>{tx("share")}</button>
           {copyStatus !== "idle" && <p role="status">{tx(copyStatus === "copied" ? "copied" : "copyError")}</p>}

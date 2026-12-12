@@ -272,3 +272,16 @@ it("keeps confirmed server success eligible when clearing its local draft fails"
   expect(screen.getByText("journal.draftUnavailable")).toBeTruthy();
   expect(mocks.feedback.mock.calls).toEqual([["success"]]);
 });
+
+it.each(["save", "edit"])("respects a cleared journal before the storage event on %s", action => {
+  render(<JournalView />);
+  const body = screen.getByTestId("input-journal-body") as HTMLTextAreaElement;
+  fireEvent.change(body, { target: { value: "Old entry" } });
+  localStorage.setItem("clear:journal-owner", "another-tab");
+  localStorage.removeItem("hint_journal_draft_v1:journal-owner");
+  if (action === "save") fireEvent.click(screen.getByTestId("button-save-journal"));
+  else fireEvent.change(body, { target: { value: "Old entry!" } });
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(body.value).toBe("");
+  expect(localStorage.getItem("hint_journal_draft_v1:journal-owner")).toBeNull();
+});

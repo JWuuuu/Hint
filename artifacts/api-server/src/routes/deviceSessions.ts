@@ -1,6 +1,7 @@
+import { recoveryHash, recoveryStatus, saveRecoveryCode, recoverDevice } from "../lib/deviceRecovery";
 import { Router } from "express";
 import { pool } from "@workspace/db";
-import { issueDeviceSession, requireDeviceSession } from "../lib/deviceSession";
+import { issueDeviceSession, requireDeviceSession, tokenHash } from "../lib/deviceSession";
 import { claimInvite, InviteAccessError, invitesRequired, normalizeInviteCode } from "../lib/testerInvites";
 import { takeBudget, trustedIpKey, positiveLimit } from "../lib/durableBudget";
 const router = Router();
@@ -38,11 +39,54 @@ router.post("/device-sessions", async (req, res) => {
     throw error;
   } finally { client.release(); }
 });
+router.get("/device-session/recovery", async (req, res) => {
+  const token = req.header("authorization")!.slice("Bearer ".length);
+  const active = await recoveryStatus(req.deviceSession!.id, token);
+  if (active === null) { res.status(401).json({ code: "DEVICE_SESSION_INVALID" }); return; }
+  res.json({ active });
+});
+
+router.post("/device-session/recovery", async (req, res) => {
+  const hash = recoveryHash(req.body?.recoveryCode);
+  if (!hash) { res.status(400).json({ code: "INVALID_RECOVERY_FORMAT" }); return; }
+  const token = req.header("authorization")!.slice("Bearer ".length);
+  if (!await saveRecoveryCode(req.deviceSession!.id, token, hash)) {
+    res.status(401).json({ code: "DEVICE_SESSION_INVALID" }); return;
+  }
+  res.status(204).end();
+});
+
+router.post("/device-recovery", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  await takeBudget([
+    { key: `recovery:ip:${trustedIpKey(req)}`, limit: 8, windowMs: 3600000 },
+    { key: "recovery:global", limit: 200, windowMs: 3600000 },
+  ]);
+  const previous = recoveryHash(req.body?.recoveryCode);
+  const replacement = recoveryHash(req.body?.replacementCode);
+  if (!previous || !replacement || previous === replacement) {
+    res.status(400).json({ code: "INVALID_RECOVERY_FORMAT" }); return;
+  }
+  try {
+    const session = await recoverDevice(previous, replacement);
+    if (!session) { res.status(403).json({ code: "RECOVERY_UNAVAILABLE" }); return; }
+    res.json(session);
+  } catch (error) {
+    if (error instanceof InviteAccessError && error.code === "INVITE_EXHAUSTED") {
+      res.status(409).json({ code: error.code }); return;
+    }
+    throw error;
+  }
+});
 router.get("/device-session", (req, res) => {
   res.json({ ownerId: req.deviceSession!.ownerId, expiresAt: req.deviceSession!.expiresAt.toISOString() });
 });
 router.delete("/device-session", async (req, res) => {
-  await pool.query("UPDATE device_sessions SET revoked_at=now() WHERE id=$1", [req.deviceSession!.id]);
+  // A disconnect queued by the previous phone must not revoke a completed transfer.
+  const token = req.header("authorization")!.slice("Bearer ".length);
+  const result = await pool.query("UPDATE device_sessions SET revoked_at=now() WHERE id=$1 AND token_hash=$2",
+    [req.deviceSession!.id, tokenHash(token)]);
+  if (!result.rowCount) { res.status(401).json({ code: "DEVICE_SESSION_INVALID" }); return; }
   res.status(204).send();
 });
 export default router;

@@ -41,7 +41,11 @@ export function useReadingDays() {
       signal.throwIfAborted();
       const response = await apiFetch(apiUrl(`/api/reading-days?anonId=${encodeURIComponent(owner)}`), { signal });
       if (!response.ok) throw new Error("Reading dates unavailable");
-      return response.json();
+      const dates: unknown = await response.json();
+      if (!Array.isArray(dates) || !dates.every(date => typeof date === "string")) {
+        throw new Error("Reading dates unavailable");
+      }
+      return dates;
     },
     staleTime: 30_000,
     retry: 1,

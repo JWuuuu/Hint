@@ -66,6 +66,7 @@ export interface HintSceneContext {
   room: 'ask' | 'voice' | 'away' | 'welcome' | 'profile' | 'home' | 'tarot' | 'astrology' | 'collection' | 'journal' | 'history' | 'personality' | 'daily' | 'settings';
   resting?: boolean;
   introduction?: boolean;
+  shortFlight?: boolean;
   revealing?: boolean;
   phase: 'idle' | 'waiting' | 'starting' | 'listening' | 'thinking' | 'preparing' | 'speaking' | 'reading' | 'paused' | 'error';
   hasMessages: boolean;

@@ -1,3 +1,4 @@
+import { limitProfileHistory } from "../../modules/readings/limitProfileHistory";
 import { getAnonId, getLocalDateString } from "../../lib/identity";
 import { listLocalDailyReadings } from "../../modules/readings/localDailyReadings";
 import {
@@ -83,7 +84,7 @@ function addSeen(
 }
 
 function dailyCardId(cardName: string): string | undefined {
-  return NAME_TO_ID.get(normalizeName(cardName));
+  return typeof cardName === "string" ? NAME_TO_ID.get(normalizeName(cardName)) : undefined;
 }
 
 function nextLocalMidnight(date = new Date()): Date {
@@ -105,20 +106,18 @@ function pickDailyRewardCardId(anonId: string, dayKey: string): string {
   return rareCards[index]?.cardId ?? RITUAL_TAROT_DECK[0]!.cardId;
 }
 
-function readLocalUnlocks(): LocalCollectionUnlock[] {
+function readCollectionRows<T>(key: string): T[] | null {
   try {
-    const raw = localStorage.getItem(LOCAL_UNLOCKS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+    const rows = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(rows) ? rows : null;
+  } catch { return null; }
 }
 
 function writeLocalUnlocks(unlocks: LocalCollectionUnlock[]): boolean {
   try {
-    localStorage.setItem(LOCAL_UNLOCKS_STORAGE_KEY, JSON.stringify(unlocks));
+    const value = JSON.stringify(unlocks);
+    localStorage.setItem(LOCAL_UNLOCKS_STORAGE_KEY, value);
+    if (localStorage.getItem(LOCAL_UNLOCKS_STORAGE_KEY) !== value) return false;
     window.dispatchEvent(new Event(LOCAL_UNLOCKS_UPDATED_EVENT));
     return true;
   } catch {
@@ -126,21 +125,14 @@ function writeLocalUnlocks(unlocks: LocalCollectionUnlock[]): boolean {
   }
 }
 
-function readDailyRewards(): DailyCollectionReward[] {
+function storeDailyReward(reward: DailyCollectionReward) {
+  const stored = readCollectionRows<DailyCollectionReward>(DAILY_REWARD_STORAGE_KEY);
+  if (!stored) return;
+  const existing = stored.filter(item => item?.anonId !== reward.anonId || item.dayKey !== reward.dayKey);
+  const value = JSON.stringify(limitProfileHistory([reward, ...existing], reward.anonId, 90));
   try {
-    const raw = localStorage.getItem(DAILY_REWARD_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeDailyRewards(rewards: DailyCollectionReward[]) {
-  try {
-    localStorage.setItem(DAILY_REWARD_STORAGE_KEY, JSON.stringify(rewards));
-    window.dispatchEvent(new Event(DAILY_REWARD_UPDATED_EVENT));
+    localStorage.setItem(DAILY_REWARD_STORAGE_KEY, value);
+    if (localStorage.getItem(DAILY_REWARD_STORAGE_KEY) === value) window.dispatchEvent(new Event(DAILY_REWARD_UPDATED_EVENT));
   } catch {
     // The reward can still be shown from component state if persistence fails.
   }
@@ -166,7 +158,7 @@ export function getCardCollectionSummary(anonId = getAnonId()): CardCollectionSu
     addSeen(seen, reading.cardId ?? dailyCardId(reading.cardName), "daily", reading.createdAt);
   }
 
-  for (const unlock of readLocalUnlocks().filter((item) => item.anonId === anonId)) {
+  for (const unlock of (readCollectionRows<LocalCollectionUnlock>(LOCAL_UNLOCKS_STORAGE_KEY) ?? []).filter(item => item?.anonId === anonId)) {
     addSeen(seen, unlock.cardId, unlock.source, unlock.createdAt);
   }
 
@@ -182,7 +174,7 @@ export function getCardCollectionSummary(anonId = getAnonId()): CardCollectionSu
       firstSeenAt: dates[0],
       lastSeenAt: dates[dates.length - 1],
       count: record?.count ?? 0,
-      image: getTarotCardImage(card.cardId, "hint-card-2") ?? getTarotCardImage(card.cardId),
+      image: getTarotCardImage(card.cardId, "hint-classic") ?? getTarotCardImage(card.cardId),
       rare: isRare(card.cardId),
     };
   });
@@ -210,7 +202,9 @@ export function saveLocalCollectionUnlock(
   source: CollectionSource = "reward",
   anonId = getAnonId(),
 ): LocalCollectionUnlock | null {
-  const previous = readLocalUnlocks().find(item => item.anonId === anonId && item.cardId === cardId && item.source === source);
+  const existing = readCollectionRows<LocalCollectionUnlock>(LOCAL_UNLOCKS_STORAGE_KEY);
+  if (!existing) return null;
+  const previous = existing.find(item => item?.anonId === anonId && item.cardId === cardId && item.source === source);
   if (previous) return previous;
   const createdAt = new Date().toISOString();
   const unlock: LocalCollectionUnlock = {
@@ -219,14 +213,11 @@ export function saveLocalCollectionUnlock(
     source,
     createdAt,
   };
-  const existing = readLocalUnlocks().filter(
-    (item) => !(item.anonId === anonId && item.cardId === cardId && item.source === source),
-  );
-  return writeLocalUnlocks([unlock, ...existing].slice(0, 160)) ? unlock : null;
+  return writeLocalUnlocks(limitProfileHistory([unlock, ...existing], anonId, 160)) ? unlock : null;
 }
 
 export function getDailyCollectionReward(anonId = getAnonId(), now = new Date()): DailyCollectionReward {
-  const rewards = readDailyRewards().filter((item) => item.anonId === anonId);
+  const rewards = (readCollectionRows<DailyCollectionReward>(DAILY_REWARD_STORAGE_KEY) ?? []).filter(item => item?.anonId === anonId);
   const timestamp = now.toISOString();
   const nowTime = now.getTime();
   const todayKey = getLocalDateString(now);
@@ -252,7 +243,7 @@ export function getDailyCollectionReward(anonId = getAnonId(), now = new Date())
     expiresAt: nextLocalMidnight(now).toISOString(),
     lastSeenAt: timestamp,
   };
-  writeDailyRewards([reward, ...readDailyRewards().filter((item) => item.anonId !== anonId || item.dayKey !== todayKey)].slice(0, 90));
+  storeDailyReward(reward);
   return reward;
 }
 
@@ -268,7 +259,7 @@ export function openDailyCollectionReward(cardId: string, anonId = getAnonId(), 
     lastSeenAt: timestamp,
   };
 
-  writeDailyRewards([openedReward, ...readDailyRewards().filter((item) => !(item.anonId === anonId && item.dayKey === reward.dayKey))].slice(0, 90));
+  storeDailyReward(openedReward);
   return openedReward;
 }
 

@@ -1,5 +1,6 @@
-import { validBirthDate, birthDetailsError } from "../../lib/birthDetails";
-import { useEffect, useId, useRef, useState } from "react";
+import { onboardingDetails } from "./onboardingDetails";
+import { validBirthDate, birthDetailsError, NAME_LIMIT, CITY_LIMIT } from "../../lib/birthDetails";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import { ACCENT, GLASS } from "../../modules/hold/atmosphere";
 import type { Profile, ProfileInput } from "@workspace/api-client-react";
 import { useLanguage } from "../../lib/i18n";
@@ -86,40 +87,55 @@ export function ProfileForm({
   const dateInput = useRef<HTMLInputElement>(null);
   const timeInput = useRef<HTMLInputElement>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
-  const nameInvalid = !name.trim();
+  const cityInput = useRef<HTMLInputElement>(null);
+  const nameLong = name.trim().length > NAME_LIMIT;
+  const cityLong = birthPlace.trim().length > CITY_LIMIT;
+  const nameInvalid = !name.trim() || nameLong;
   const dateInvalid = !isCompleteBirthDate(birthDate);
   const timeInvalid = !dateInvalid && Boolean(birthDetailsError({ birthDate, birthTime }));
-  useEffect(() => { if (error === "save") errorMessage.current?.focus(); }, [error]);
+  useLayoutEffect(() => { if (error === "save") errorMessage.current?.focus(); }, [error]);
 
-  const canSubmit = name.trim().length > 0 && isCompleteBirthDate(birthDate) && !birthDetailsError({ birthDate, birthTime });
+  const canSubmit = !nameInvalid && !dateInvalid && !timeInvalid && !cityLong;
 
-  function handleSubmit(e: React.FormEvent) {
+  const submitting = useRef(false);
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current || isSaving) return;
     if (!canSubmit) {
       setError("required");
-      (nameInvalid ? nameInput : dateInvalid ? dateInput : timeInput).current?.focus();
+      (nameInvalid ? nameInput : dateInvalid ? dateInput : timeInvalid ? timeInput : cityInput).current?.focus();
       return;
     }
     setError(null);
-    void Promise.resolve(onSubmit({
-      name: name.trim(),
-      birthDate,
-      latitude: birthPlace === initial?.birthPlace ? initial?.latitude : null,
-      longitude: birthPlace === initial?.birthPlace ? initial?.longitude : null,
-      timezone: birthPlace === initial?.birthPlace ? initial?.timezone : null,
-      timezoneOffset: birthPlace === initial?.birthPlace && birthDate === initial?.birthDate ? initial?.timezoneOffset : null,
-      birthTime: birthTime.trim() || undefined,
-      birthPlace: birthPlace.trim() || undefined,
-    })).catch(() => {
+    submitting.current = true;
+    try {
+      await onSubmit({
+        name: name.trim(),
+        birthDate,
+        latitude: birthPlace === initial?.birthPlace ? initial?.latitude : null,
+        longitude: birthPlace === initial?.birthPlace ? initial?.longitude : null,
+        timezone: birthPlace === initial?.birthPlace ? initial?.timezone : null,
+        timezoneOffset: birthPlace === initial?.birthPlace && birthDate === initial?.birthDate ? initial?.timezoneOffset : null,
+        birthTime: birthTime.trim() || undefined,
+        birthPlace: birthPlace.trim() || undefined,
+      });
+    } catch {
       setError("save");
-    });
+    } finally {
+      submitting.current = false;
+    }
   }
+
+  const validationMessage = nameLong ? onboardingDetails[language].nameLimit
+    : !nameInvalid && !dateInvalid && !timeInvalid && cityLong ? onboardingDetails[language].cityLimit
+    : t("profile.requiredError");
 
   return (
     <form aria-busy={Boolean(isSaving)} onSubmit={handleSubmit} className="flex flex-col gap-5">
       <Field label={t("profile.nameLabel")}>
         <input
           type="text"
+          maxLength={NAME_LIMIT}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t("profile.namePlaceholder")}
@@ -170,6 +186,10 @@ export function ProfileForm({
         <Field label={t("profile.placeLabel")} optional optionalText={t("profile.optional")}>
           <input
             type="text"
+            maxLength={CITY_LIMIT}
+            ref={cityInput}
+            aria-invalid={error === "required" && cityLong}
+            aria-describedby={error === "required" && cityLong ? errorId : undefined}
             value={birthPlace}
             onChange={(e) => setBirthPlace(e.target.value)}
             placeholder={t("profile.cityPlaceholder")}
@@ -182,7 +202,7 @@ export function ProfileForm({
 
       {error && (
         <p ref={errorMessage} id={errorId} tabIndex={-1} role="alert" className="font-sans text-[12px] leading-relaxed [overflow-wrap:anywhere]" style={{ color: GLASS.text }}>
-          {error === "required" ? t("profile.requiredError") : translateText("Could not save your birth details. Please try again.", language)}
+          {error === "required" ? validationMessage : translateText("Could not save your birth details. Please try again.", language)}
         </p>
       )}
 

@@ -1,6 +1,8 @@
+import { limitProfileHistory } from "./limitProfileHistory";
+import { roomBackgroundId } from "../tarot/logic/roomBackgrounds";
 import { getAnonId } from "../../lib/identity";
 import { z } from "zod";
-import type { TarotCardArtId } from "../tarot/logic/cardImageMap";
+import { isTarotCardArtId, type TarotCardArtId } from "../tarot/logic/cardImageMap";
 import {
   getDefaultTarotCardBackForStyle,
   isTarotCardBackId,
@@ -99,9 +101,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeCardArtId(value: unknown): TarotCardArtId | undefined {
-  return value === "original" || value === "hint-classic" || value === "hint-card-2"
-    ? value
-    : undefined;
+  return isTarotCardArtId(value) ? value : undefined;
 }
 
 function normalizeRoomDesign(value: unknown, cardArtId?: TarotCardArtId): LocalTarotRoomDesign | undefined {
@@ -110,8 +110,8 @@ function normalizeRoomDesign(value: unknown, cardArtId?: TarotCardArtId): LocalT
     ? value.backStyle
     : "rose";
   return {
-    backgroundId: value.backgroundId === "dawn" || value.backgroundId === "sea" ? value.backgroundId : "stars",
-    cardArtId: normalizeCardArtId(value.cardArtId) ?? cardArtId ?? "hint-classic",
+    backgroundId: roomBackgroundId(value.backgroundId),
+    cardArtId: normalizeCardArtId(value.cardArtId) ?? cardArtId ?? "original",
     cardBackId: isTarotCardBackId(value.cardBackId) ? value.cardBackId : getDefaultTarotCardBackForStyle(backStyle),
     backStyle,
   };
@@ -158,13 +158,18 @@ export function normalizeLocalTarotReading(
         return normalized ? [normalized] : [];
       })
     : [];
-  const parsedReading = parseStructuredTarotReading(value.structuredReading);
-  const structuredReading = parsedReading?.cards.length === cards.length ? parsedReading : null;
-  const parsedDetail = parseStructuredTarotReading(value.detailedReading);
-  const detailedReading = parsedDetail?.cards.length === cards.length && cards.every((card, index) => {
-    const detail = parsedDetail.cards[index]!;
-    return detail.card_name === card.name && detail.position === card.positionLabel && detail.orientation === card.orientation;
-  }) ? parsedDetail : undefined;
+  function interpretationForDraw(input: unknown) {
+    const parsed = parseStructuredTarotReading(input);
+    if (!parsed || parsed.cards.length !== cards.length) return undefined;
+    const matches = cards.every((card, index) => {
+      const item = parsed.cards[index]!;
+      return item.card_name === card.name && item.position === card.positionLabel && item.orientation === card.orientation;
+    });
+    return matches ? parsed : undefined;
+  }
+
+  const structuredReading = interpretationForDraw(value.structuredReading);
+  const detailedReading = interpretationForDraw(value.detailedReading);
   const damagedInterpretation = value.structuredReading != null && !structuredReading;
   const cardArtId = normalizeCardArtId(value.cardArtId);
   const roomDesign = normalizeRoomDesign(value.roomDesign, cardArtId);
@@ -184,11 +189,11 @@ export function normalizeLocalTarotReading(
     createdAt: typeof value.createdAt === "string" && Number.isFinite(Date.parse(value.createdAt))
       ? value.createdAt
       : new Date(0).toISOString(),
-    structuredReading: structuredReading ?? undefined,
+    structuredReading,
     detailedReading,
     detailedContext: typeof value.detailedContext === "string" ? value.detailedContext.slice(0, 600) : undefined,
     detailedFeedback: value.detailedFeedback === "yes" || value.detailedFeedback === "somewhat" || value.detailedFeedback === "no" ? value.detailedFeedback : undefined,
-    cardArtId: cardArtId ?? roomDesign?.cardArtId,
+    cardArtId: roomDesign?.cardArtId ?? cardArtId,
     roomDesign,
     interpretationStatus: damagedInterpretation
       ? "local"
@@ -244,7 +249,9 @@ function readAll(): LocalTarotReading[] {
 
 function writeAll(items: unknown[]): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    const value = JSON.stringify(items);
+    localStorage.setItem(STORAGE_KEY, value);
+    if (localStorage.getItem(STORAGE_KEY) !== value) return false;
     window.dispatchEvent(new Event(UPDATED_EVENT));
     return true;
   } catch {
@@ -281,7 +288,7 @@ export function saveLocalTarotReading(
     question: input.question,
     story: input.story,
     focusLabel: input.focusLabel,
-    cardArtId: input.cardArtId,
+    cardArtId: input.roomDesign?.cardArtId ?? input.cardArtId,
     roomDesign: input.roomDesign,
     structuredReading: input.structuredReading,
     detailedReading: input.detailedReading,
@@ -300,9 +307,9 @@ export function saveLocalTarotReading(
   return {
     reading,
     // Keep unreadable records intact so a later migration can still recover them.
-    saved: existing !== null && writeAll([reading, ...existing.filter((item) =>
+    saved: existing !== null && writeAll(limitProfileHistory([reading, ...existing.filter((item) =>
       !isRecord(item) || item.id !== id || item.anonId !== anonId,
-    )].slice(0, MAX_ITEMS)),
+    )], anonId, MAX_ITEMS)),
   };
 }
 
@@ -330,9 +337,9 @@ export function patchLocalTarotReading(
   const next = normalizeLocalTarotReading({ ...current, ...patch });
   const existing = readStoredEntries();
   if (existing === null) return null;
-  return writeAll([next, ...existing.filter((item) =>
+  return writeAll(limitProfileHistory([next, ...existing.filter((item) =>
     !isRecord(item) || item.id !== id || item.anonId !== anonId,
-  )].slice(0, MAX_ITEMS)) ? next : null;
+  )], anonId, MAX_ITEMS)) ? next : null;
 }
 
 export function listLocalTarotReadings(anonId = getAnonId()): LocalTarotReading[] {

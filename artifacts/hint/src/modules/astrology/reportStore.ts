@@ -145,7 +145,7 @@ export async function saveLetter(
   }
 }
 /** Caller holds the identity lock after the server commits and the clear marker is durable. */
-export async function clearLetters(owner: string): Promise<void> {
+export async function clearLetters(owner: string, keepVersion: string): Promise<void> {
   const db = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -153,11 +153,12 @@ export async function clearLetters(owner: string): Promise<void> {
       const request = tx
         .objectStore(TABLE)
         .index("owner")
-        .openKeyCursor(IDBKeyRange.only(owner));
+        .openCursor(IDBKeyRange.only(owner));
       request.onsuccess = () => {
         const cursor = request.result;
         if (cursor) {
-          tx.objectStore(TABLE).delete(cursor.primaryKey);
+          // New letters can be saved between an interrupted clear and its retry.
+          if (cursor.value.clearVersion !== keepVersion) cursor.delete();
           cursor.continue();
         }
       };

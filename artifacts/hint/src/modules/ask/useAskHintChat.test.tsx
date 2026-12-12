@@ -337,3 +337,28 @@ it("hands the caller Hint's answer when one arrives, and null when none does", a
   await act(async () => { answer = await view.result.current.sendMessage("   "); });
   expect(answer).toBeNull();
 });
+
+it("does not save a reply that arrived before a history-clear notification from another tab", async () => {
+  const pending = Promise.withResolvers<{ message: string }>();
+  send.mockReturnValueOnce(pending.promise);
+  const view = renderHook(() => useAskHintChat());
+  act(() => { void view.result.current.sendMessage("Old question"); });
+  localStorage.setItem("hint_history_clear_version_v1:fixture", "cleared");
+  await act(async () => pending.resolve({ message: "Late reply" }));
+  expect(view.result.current.messages).toEqual([]);
+  expect(localStorage.getItem("hint_ask_history_v1:fixture")).toBeNull();
+  expect(view.result.current.isThinking).toBe(false);
+  view.unmount();
+});
+
+it("keeps an answer visible when updating the browser location fails", async () => {
+  const view = renderHook(() => useAskHintChat());
+  act(() => view.result.current.setDraft("A question"));
+  send.mockResolvedValueOnce({ message: "An answer" });
+  vi.spyOn(window.history, "replaceState").mockImplementation(() => { throw Error("unavailable"); });
+  await act(() => view.result.current.sendMessage("A question"));
+  expect(view.result.current.messages.map(item => item.content)).toEqual(["A question", "An answer"]);
+  expect(view.result.current.error).toBeNull();
+  expect(send).toHaveBeenCalledOnce();
+  view.unmount();
+});

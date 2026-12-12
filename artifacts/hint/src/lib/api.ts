@@ -8,7 +8,7 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "") ?? "";
 
 export function configureApiClient() {
   setBaseUrl(apiBaseUrl || null);
-  setAuthTokenGetter(getDeviceSessionToken);
+  setAuthTokenGetter(() => getDeviceSessionToken("restore"));
   setAuthFailureHandler(invalidateDeviceSession);
   setRequestIdentityGetter(captureIdentityContext);
   setRequestGuard(assertServiceRequestAllowed);
@@ -38,7 +38,7 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   const { signal, dispose, waitFor } = createRequestLifetime(init.signal, identity.signal);
   try {
     signal.throwIfAborted(); identity.assertCurrent();
-    const token = await waitFor(getDeviceSessionToken());
+    const token = await waitFor(getDeviceSessionToken("restore"));
     signal?.throwIfAborted(); identity.assertCurrent();
     const headers = new Headers(init.headers);
     headers.set("Authorization", `Bearer ${token}`);
@@ -46,7 +46,6 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     assertServiceRequestAllowed(target.href, init.method ?? "GET");
     const response = await waitFor(fetch(input, { ...init, signal, headers, credentials: "omit", redirect: "error" }));
     signal?.throwIfAborted(); identity.assertCurrent();
-    if (response.status === 401) invalidateDeviceSession(token);
     // Current direct API callers consume complete JSON or audio bodies. Finish
     // that body under the owner fence so a late body cannot populate new state.
     // WebKit can expose an empty stream for a bodyless network response. The
@@ -54,6 +53,13 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     const bodyless = init.method?.toUpperCase() === "HEAD" || [204, 205, 304].includes(response.status);
     const body = bodyless || response.body === null ? null : await waitFor(response.arrayBuffer());
     signal?.throwIfAborted(); identity.assertCurrent();
+    if (response.status === 401) {
+      let confirmed = false;
+      try { confirmed = !!body && JSON.parse(new TextDecoder().decode(body))?.code === "DEVICE_SESSION_INVALID"; }
+      catch { /* A proxy response must not permanently disconnect the phone. */ }
+      if (confirmed) invalidateDeviceSession(token, true);
+      else invalidateDeviceSession(token);
+    }
     return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
   } finally { dispose(); }
 }

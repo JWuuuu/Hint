@@ -6,7 +6,8 @@ import { setAuthTokenGetter, setRequestIdentityGetter } from "@workspace/api-cli
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearBirthProfile, readBirthProfile, saveBirthProfile } from "./astro/userBirthProfile";
 import { captureIdentityContext, getAnonId } from "./identity";
-import { useProfile } from "./useProfile";
+import { setServiceConsent } from "./serviceConsent";
+import { syncPendingProfile, useProfile } from "./useProfile";
 
 const input = {
   name: "Reader", birthDate: "2000-04-17", birthTime: "09:15", birthPlace: "Taipei",
@@ -35,9 +36,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function setup() {
+function setup(localOnly = false) {
   const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  return renderHook(() => useProfile(), { wrapper }).result;
+  return renderHook(() => useProfile({ localOnly }), { wrapper }).result;
 }
 
 async function emptyProfile() {
@@ -183,4 +184,44 @@ it("does not restore cleared details when a save completes", async () => {
   expect(result.current.storageStatus).toBe("unsaved");
   expect(result.current.profile).toBeNull();
   expect(readBirthProfile()).toBeNull();
+});
+
+it("keeps onboarding local until permission and retries only the pending revision", async () => {
+  const result = setup(true);
+  await act(async () => { await result.current.saveProfile(input); await syncPendingProfile(); });
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(result.current.storageStatus).toBe("local");
+  setServiceConsent(true);
+  fetcher.mockResolvedValueOnce(startup()).mockResolvedValueOnce(Response.json(remote));
+  await act(async () => { await syncPendingProfile(); });
+  expect(result.current.storageStatus).toBe("local");
+  await act(async () => { await Promise.all([syncPendingProfile(), syncPendingProfile()]); });
+  expect(result.current.storageStatus).toBe("synced");
+  await syncPendingProfile();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("never uploads a deleted profile or an unreviewed replacement", async () => {
+  const result = setup(true);
+  await act(async () => { await result.current.saveProfile(input); });
+  setServiceConsent(true);
+  act(clearBirthProfile);
+  await syncPendingProfile();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(result.current.storageStatus).toBe("unsaved");
+});
+
+it.each(["hint_birth_profile_v3:", "hint_pending_profile_v1:"])("keeps onboarding open for retry when the phone ignores a write to %s", async prefix => {
+  const result = setup(true);
+  const write = Storage.prototype.setItem;
+  const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (!key.startsWith(prefix)) write.call(this, key, value);
+  });
+  try {
+    await act(async () => { await expect(result.current.saveProfile(input)).rejects.toThrow(); });
+    expect(fetcher).not.toHaveBeenCalled();
+  } finally { blocked.mockRestore(); }
+  await act(async () => { await result.current.saveProfile(input); });
+  expect(readBirthProfile()).toMatchObject(input);
+  expect(localStorage.getItem("hint_pending_profile_v1:" + getAnonId())).toBe(readBirthProfile()?.updatedAt);
 });

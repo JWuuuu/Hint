@@ -706,6 +706,7 @@ export function TarotHintReadingChat({
   const chatMutation = useSendTarotChatMessage({
     mutation: {
       retry: false,
+      networkMode: "always",
       mutationFn: ({ data }) => requestTarotFollowUp(data, { signal: chatAbortRef.current?.signal }),
     },
   });

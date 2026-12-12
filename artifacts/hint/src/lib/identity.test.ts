@@ -217,3 +217,58 @@ it("snapshots the owner-scoped account instead of an obsolete shared mirror", as
   ]));
   expect(localStorage.getItem(`hint_local_auth_v2:${other}`)).toContain("Other owner label");
 });
+
+it("keeps service permission, connection hints and a pending invite with the selected reader", async () => {
+  localStorage.setItem("hint_anon_id", "first-owner");
+  const { switchLocalProfile } = await import("./identity");
+  const { serviceConsentGranted, readServiceConsent, setServiceConsent } = await import("./serviceConsent");
+  const { readTesterInvite, saveTesterInvite } = await import("./deviceSession");
+  const firstChoice = setServiceConsent(true);
+  saveTesterInvite("FIRST-01");
+  localStorage.setItem("hint_device_connected_v1", "1");
+  const second = await switchLocalProfile();
+  expect(readServiceConsent()).toBeNull();
+  expect(readTesterInvite()).toBeNull();
+  expect(localStorage.getItem("hint_device_connected_v1")).toBeNull();
+  const secondChoice = setServiceConsent(false);
+  saveTesterInvite("OTHER-02");
+  await switchLocalProfile("first-owner");
+  expect(readServiceConsent()).toEqual(firstChoice);
+  expect(readTesterInvite()).toBe("FIRST-01");
+  expect(localStorage.getItem("hint_device_connected_v1")).toBe("1");
+  await switchLocalProfile(second);
+  expect(serviceConsentGranted()).toBe(false);
+  expect(readServiceConsent()).toEqual(secondChoice);
+  expect(readTesterInvite()).toBe("OTHER-02");
+});
+
+it("drops memory-only permissions and unsaved invites when changing profiles", async () => {
+  localStorage.setItem("hint_anon_id", "first-owner");
+  const { switchLocalProfile } = await import("./identity");
+  const { serviceConsentGranted, setServiceConsent } = await import("./serviceConsent");
+  const { readTesterInvite, saveTesterInvite } = await import("./deviceSession");
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error("full"); });
+  setServiceConsent(true);
+  expect(saveTesterInvite("FIRST-01")).toBe(false);
+  expect(serviceConsentGranted()).toBe(true);
+  write.mockRestore();
+  await switchLocalProfile();
+  expect(serviceConsentGranted()).toBe(false);
+  expect(readTesterInvite()).toBeNull();
+});
+
+it("restores the previous sharing choice and invite after a failed switch", async () => {
+  localStorage.setItem("hint_anon_id", "first-owner");
+  const { switchLocalProfile } = await import("./identity");
+  const { readServiceConsent, setServiceConsent } = await import("./serviceConsent");
+  const choice = setServiceConsent(false);
+  localStorage.setItem("hint_tester_invite_v1", "PENDING");
+  const write = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, name, value) {
+    if (name === "hint_anon_id" && value !== "first-owner") throw Error("write failed");
+    write.call(this, name, value);
+  });
+  await expect(switchLocalProfile()).rejects.toThrow("write failed");
+  expect(readServiceConsent()).toEqual(choice);
+  expect(localStorage.getItem("hint_tester_invite_v1")).toBe("PENDING");
+});

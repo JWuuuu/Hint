@@ -2,14 +2,14 @@ import { useState, useSyncExternalStore } from "react";
 import { TESTER_INVITE_COPY } from "./TesterInviteGate";
 import { DEVICE_CONNECTION_COPY } from "./deviceConnectionCopy";
 import { useLanguage } from "@/lib/i18n";
-import { getDeviceSessionFailure, getDeviceSessionToken, readTesterInvite, saveTesterInvite, subscribeDeviceSession } from "@/lib/deviceSession";
+import { getDeviceSessionFailure, getDeviceSessionToken, readTesterInvite, saveTesterInvite, subscribeDeviceSession, wasInviteRefused } from "@/lib/deviceSession";
 
 export function DeviceConnectionStatus() {
   const { language } = useLanguage();
   const failure = useSyncExternalStore(subscribeDeviceSession, getDeviceSessionFailure, () => null);
   const [retrying, setRetrying] = useState(false);
   const [invite, setInvite] = useState(() => readTesterInvite() ?? "");
-  const [checkedInvite, setCheckedInvite] = useState(invite);
+  const [checkedInvite, setCheckedInvite] = useState(() => wasInviteRefused(invite) ? invite : "");
   const [saveFailed, setSaveFailed] = useState(false);
   if (!failure) return null;
   const text = DEVICE_CONNECTION_COPY[language];

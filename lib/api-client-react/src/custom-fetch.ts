@@ -20,7 +20,8 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
-let _authFailureHandler: ((token: string) => void) | null = null;
+type AuthFailureHandler = (token: string, confirmedInvalid?: boolean) => void;
+let _authFailureHandler: AuthFailureHandler | null = null;
 let _requestIdentityGetter: (() => RequestIdentityContext) | null = null;
 let _requestGuard: RequestGuard | null = null;
 
@@ -69,7 +70,7 @@ export function createRequestLifetime(...sources: Array<AbortSignal | null | und
   };
 }
 
-export function setAuthFailureHandler(handler: ((token: string) => void) | null): void {
+export function setAuthFailureHandler(handler: AuthFailureHandler | null): void {
   _authFailureHandler = handler;
 }
 
@@ -445,14 +446,16 @@ export async function customFetch<T = unknown>(
     const response = await waitFor(fetch(input, { ...init, signal, method, headers, redirect: "error", credentials: "omit" }));
     checkCancelled();
 
-    if (response.status === 401) {
-      const bearer = headers.get("authorization");
-      if (bearer?.startsWith("Bearer ")) _authFailureHandler?.(bearer.slice(7));
-    }
-
     if (!response.ok) {
       const errorData = await waitFor(parseErrorBody(response, method));
       checkCancelled();
+      const bearer = headers.get("authorization");
+      if (response.status === 401 && bearer?.startsWith("Bearer ")) {
+        const token = bearer.slice(7);
+        if (errorData && typeof errorData === "object" && "code" in errorData && errorData.code === "DEVICE_SESSION_INVALID") {
+          _authFailureHandler?.(token, true);
+        } else _authFailureHandler?.(token);
+      }
       throw new ApiError(response, errorData, requestInfo);
     }
 

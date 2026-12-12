@@ -53,8 +53,10 @@ export function writeJournalDraftRecord(anonId: string, draft: JournalDraft): { 
   const submission = { clientRequestId: revision, editedAt: new Date().toISOString() };
   const previousStored = readStored(anonId);
   try {
-    if (!draft.title && !draft.body && !draft.mood) localStorage.removeItem(key(anonId));
-    else localStorage.setItem(key(anonId), JSON.stringify({ ...draft, revision, submission }));
+    const value = draft.title || draft.body || draft.mood ? JSON.stringify({ ...draft, revision, submission }) : null;
+    if (value === null) localStorage.removeItem(key(anonId));
+    else localStorage.setItem(key(anonId), value);
+    if (readStored(anonId) !== value) throw new Error("Draft storage was not confirmed");
     unsaved.delete(anonId);
     return { saved: true, revision, submission };
   } catch {

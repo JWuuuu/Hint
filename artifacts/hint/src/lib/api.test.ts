@@ -47,3 +47,10 @@ describe("authenticated API transport", () => {
     expect(auth.invalid).toHaveBeenCalledWith("fixture-token");
   });
 });
+
+it("reports a confirmed device rejection without consuming the caller's JSON", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ code: "DEVICE_SESSION_INVALID" }, { status: 401 })));
+  const response = await apiFetch("/api/device-session/recovery");
+  expect(auth.invalid).toHaveBeenCalledWith("fixture-token", true);
+  expect(await response.json()).toEqual({ code: "DEVICE_SESSION_INVALID" });
+});

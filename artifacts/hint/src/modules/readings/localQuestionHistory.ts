@@ -1,3 +1,4 @@
+import { limitProfileHistory } from "./limitProfileHistory";
 import { getAnonId } from "../../lib/identity";
 import type { SpreadType } from "../hold/chat/types";
 
@@ -46,7 +47,7 @@ function preserveUnreadable(raw: string) {
   }
 }
 
-function readAll(): QuestionHistoryItem[] {
+function readAll(): QuestionHistoryItem[] | null {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
@@ -61,7 +62,8 @@ function readAll(): QuestionHistoryItem[] {
       return item ? [item] : [];
     });
   } catch {
-    if (raw) preserveUnreadable(raw);
+    if (raw === null) return null;
+    preserveUnreadable(raw);
     return [];
   }
 }
@@ -97,7 +99,9 @@ export function saveLocalQuestionHistory(input: {
   };
 
   const lowerQuestion = question.toLowerCase();
-  const withoutDuplicate = readAll().filter(
+  const existing = readAll();
+  if (!existing) return item;
+  const withoutDuplicate = existing.filter(
     (stored) =>
       !(
         stored.anonId === anonId &&
@@ -106,12 +110,12 @@ export function saveLocalQuestionHistory(input: {
       ),
   );
 
-  writeAll([item, ...withoutDuplicate].slice(0, MAX_ITEMS));
+  writeAll(limitProfileHistory([item, ...withoutDuplicate], anonId, MAX_ITEMS));
   return item;
 }
 
 export function listLocalQuestionHistory(anonId = getAnonId()): QuestionHistoryItem[] {
-  return readAll()
+  return (readAll() ?? [])
     .filter((item) => item.anonId === anonId)
     .sort(
       (a, b) =>

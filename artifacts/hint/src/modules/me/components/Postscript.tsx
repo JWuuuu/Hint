@@ -24,6 +24,7 @@ export function LetterClose({ onOpenStorage, onOpenServices, storageStatus }: { 
   const copy = ME_COPY[language];
   const [clearing, setClearing] = useState(false);
   const clearInFlight = useRef(false);
+  const retryLocal = useRef<(() => Promise<void>) | null>(null);
   const [clearError, setClearError] = useState(false);
   // Clearing is asked about inside the page, in the reader's language, before anything is sent.
   const [asking, setAsking] = useState(false);
@@ -42,8 +43,16 @@ export function LetterClose({ onOpenStorage, onOpenServices, storageStatus }: { 
     clearInFlight.current = true;
     setClearing(true);
     setClearError(false);
-    try { await deleteHistory(getAnonId()); window.location.reload(); }
-    catch { setClearError(true); }
+    try {
+      if (retryLocal.current) await retryLocal.current();
+      else await deleteHistory(getAnonId());
+      window.location.reload();
+    } catch (error) {
+      if (error instanceof Error && "retryLocal" in error && typeof error.retryLocal === "function") {
+        retryLocal.current = error.retryLocal as () => Promise<void>;
+      }
+      setClearError(true);
+    }
     finally { clearInFlight.current = false; setClearing(false); setAsking(false); }
   }
 
@@ -76,8 +85,13 @@ export function LetterClose({ onOpenStorage, onOpenServices, storageStatus }: { 
             ? <ConfirmQuestion question={t("quality.clearConfirm")} confirmLabel={clearing ? t("profile.keeping") : t("me.clearHistory")} cancelLabel={words.keepHistory}
                 busy={clearing} confirmTestId="button-confirm-clear-history" onConfirm={() => void clearHistory()}
                 onCancel={() => { returnFocus.current = true; setAsking(false); }} />
-            : <SettingsRow row={{ id: "clear-history", icon: Trash2, label: t("me.clearHistory"), detail: copy.clearDetail, danger: true, onClick: () => { setClearError(false); setAsking(true); } }} />}
-          {clearError && <div role="alert" className="me-error"><p>{t("quality.clearError")}</p><button type="button" onClick={() => void clearHistory()} disabled={clearing}>{t("quality.retry")}</button></div>}
+            : !retryLocal.current && <SettingsRow row={{ id: "clear-history", icon: Trash2, label: t("me.clearHistory"), detail: copy.clearDetail, danger: true, onClick: () => { setClearError(false); setAsking(true); } }} />}
+          {(clearError || retryLocal.current) && <div role="alert" className="me-error">
+            <p>{t(retryLocal.current ? "quality.clearLocalError" : "quality.clearError")}</p>
+            <button type="button" onClick={() => void clearHistory()} disabled={clearing}>
+              {t(retryLocal.current ? "quality.retryLocal" : "quality.retry")}
+            </button>
+          </div>}
         </details>
       </div>
     </section>

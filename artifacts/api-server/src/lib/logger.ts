@@ -11,7 +11,7 @@ export const logger = pino({
     "req.headers.authorization",
     "req.headers.cookie",
     "res.headers['set-cookie']",
-    "token", "tokenHash", "enrollmentCode", "creatorInput", "friendInput", "inputSnapshot",
+    "recoveryCode", "replacementCode", "recoveryHash", "req.body", "token", "tokenHash", "enrollmentCode", "creatorInput", "friendInput", "inputSnapshot",
   ],
   ...(isProduction
     ? {}

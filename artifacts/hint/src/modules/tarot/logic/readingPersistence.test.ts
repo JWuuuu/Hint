@@ -106,6 +106,15 @@ describe("Tarot reading v2 persistence", () => {
     expect(listLocalTarotReadings("anon-1").map((reading) => reading.id)).toEqual(["tarot-old"]);
   });
 
+  it.each(["dawn", "moon", "jade", "silk", "eclipse", "aurora", "dunes", "unknown"])("restores %s from a saved reading", backgroundId => {
+    const reading = { ...legacyReading(), roomDesign: { backgroundId, cardArtId: "ivory-gold", backStyle: "rose" } };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([reading]));
+    expect(getLocalTarotReading("tarot-old", "anon-1")?.roomDesign).toMatchObject({
+      backgroundId: backgroundId === "unknown" ? "stars" : backgroundId,
+      cardArtId: "ivory-gold",
+    });
+  });
+
   it("recovers malformed interpretation metadata without changing the selected card", () => {
     const damaged = {
       ...legacyReading(),
@@ -145,6 +154,12 @@ describe("Tarot reading v2 persistence", () => {
     const parsed = parseStructuredTarotReading(response)!;
     expect(parsed.overall_summary).toBe(response.overall_summary.trim());
     expect(parsed.cards[0]?.meaning).toBe(response.cards[0]!.meaning.trim());
+    for (const mismatch of [{ card_name: "The Sun" }, { orientation: "reversed" as const }, { position: "Past" }]) {
+      const changed = { ...parsed, cards: [{ ...parsed.cards[0]!, ...mismatch }] };
+      const result = normalizeLocalTarotReading({ ...legacyReading(), structuredReading: changed });
+      expect(result.structuredReading).toBeUndefined();
+      expect(result.interpretationStatus).toBe("local");
+    }
     const restored = normalizeLocalTarotReading({ ...legacyReading(), structuredReading: { ...parsed, cards: [...parsed.cards, ...parsed.cards] } });
     expect(restored.structuredReading).toBeUndefined();
     expect(restored.interpretationStatus).toBe("local");
@@ -241,4 +256,13 @@ describe("Tarot reading v2 persistence", () => {
       expect(layout.cardWidth).toBeGreaterThanOrEqual(75);
     },
   );
+});
+
+it("does not report a saved answer when the phone silently drops an archive update", () => {
+  const original = legacyReading();
+  expect(saveLocalTarotReading(original).saved).toBe(true);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {});
+  expect(saveLocalTarotReading({ ...original, id: "another" }).saved).toBe(false);
+  expect(patchLocalTarotReading(original.id, { shortAnswer: "New" }, original.anonId)).toBeNull();
+  expect(getLocalTarotReading(original.id, original.anonId)?.shortAnswer).toBe(original.shortAnswer);
 });
