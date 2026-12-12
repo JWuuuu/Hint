@@ -28,7 +28,7 @@ The 202 focused tests passed across 11 suites. TypeScript, the mobile build, iOS
 ## Findings in the matching jobs
 
 * Today pauses the dock mascot while check-in is open, including offline. The opened letter can continue below the card. The previous date clears the card and the room tiles keep whole words.
-* Daily keeps complete date cells and intact Suggest and Avoid labels. Weekdays replace long relative names at very large sizes. Empty and low-count periods intentionally have no score section.
+* Daily keeps complete date cells and intact Suggest and Avoid labels. Short local weekdays replace the long relative names. VoiceOver still reads the full dates. Empty and low-count periods intentionally have no score section.
 * Opening separates the greeting from the mascot and fits the code and date fields. Voice keeps the mascot clear of the paused label. Receipts separate the header, paper and reading switch, with both Photos recovery actions visible on the SE.
 * The iPad branch has its own review of Pick and room style on the A16 and Pro 13 in both orientations.
 
@@ -36,7 +36,7 @@ The 202 focused tests passed across 11 suites. TypeScript, the mobile build, iOS
 
 * [Ask on SE](qa-sweep/iphone-se/largest/after/light-ask.jpg) has little space above the enlarged composer. [Profile time](qa-sweep/iphone-18-pro-max/largest/after/light-profile-edit.jpg) extends farther right than adjacent fields. The date and time fit the viewport. Check the focused fields and the real keyboard with VoiceOver.
 * [The dock can meet moving text](qa-sweep/iphone-se/largest/after/dark-astrology.jpg) at the bottom of a scrolling page. The corrected check-in dialog has a separate, clear foreground. Check long scrolling, actual focus movement and live text-size changes on the phone.
-* [The dark decorative lucky number](qa-sweep/findings/max/standard/after/dark-daily-signals.jpg) is faint. Its text value is readable below. [The mascot can cross the reading header briefly](qa-sweep/findings/max/standard/after/light-receipt-source.jpg) before settling. This is the source reading, before the receipt opens.
+* [The dark decorative lucky number](qa-sweep/findings/max/standard/after/dark-daily-signals.jpg) is faint. Its text value is readable below. [The mascot can cross the reading header briefly](qa-sweep/findings/max/standard/after/light-receipt-receipt-source.jpg) before settling. This is the source reading, before the receipt opens.
 * [The SE transcript](qa-sweep/findings/se/largest/after/dark-voice-voice-retry.jpg) follows the newest words and can show part of an older line at the top. Check scrolling during real dictation. Also check calls, audio routing, Photos, sharing and day rollover on a signed phone.
 
 Repeat the main paths after integration. These are separate Simulator builds and do not establish an installation on Jack’s phone.
