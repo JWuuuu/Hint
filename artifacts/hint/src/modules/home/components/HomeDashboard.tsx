@@ -3826,7 +3826,7 @@ export function HomeDashboard() {
       setDailyReceiptError(true);
       // An unavailable refresh must not hide a letter already opened on this phone.
       setDailyReceiptReady(previous => previous || Boolean(cached?.openedAt));
-    });
+    }, currentDay);
     return () => {
       stop();
       revealGeneration.current++;
@@ -3912,7 +3912,7 @@ export function HomeDashboard() {
       feedback.deliver("warning", epoch);
       setDailyRevealError(true);
       setDailyRevealOverlayOpen(false);
-      // A retry after midnight restores the new server day; it never selects a local card.
+      // Retry the current phone date without drawing a fallback card.
       void getOrCreateDailyReceipt("daily-card").catch(() => {});
     } finally {
       if (generation === revealGeneration.current) {

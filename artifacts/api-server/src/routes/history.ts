@@ -63,6 +63,7 @@ function serializeReading(row: typeof readingsTable.$inferSelect) {
 const dailyPullRequestSchema = z.object({
   anonId: z.string().min(1).max(200),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  historyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 router.post("/daily-pull", async (req, res) => {
@@ -73,7 +74,7 @@ router.post("/daily-pull", async (req, res) => {
   }
 
   const { date } = parsed.data;
-  const { pull: row } = await dailyTarot({ owner: authenticatedOwner(req), feature: "daily-card", dailyKey: date });
+  const { pull: row } = await dailyTarot({ owner: authenticatedOwner(req), feature: "daily-card", dailyKey: date, historyDate: parsed.data.historyDate });
 
   if (!row) {
     res.status(500).json({ error: "Could not draw a card tonight" });
@@ -88,6 +89,7 @@ router.post("/daily-pull", async (req, res) => {
 const dailyPullUpdateSchema = z.object({
   anonId: z.string().min(1).max(200),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  historyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   isFlipped: z.boolean().optional(),
   note: z.string().max(2000).optional(),
   editedAt: z.string().datetime().optional(),
@@ -106,7 +108,7 @@ router.patch("/daily-pull", async (req, res) => {
     return;
   }
   const { pull: row } = await dailyTarot({ owner: authenticatedOwner(req), feature: "daily-card",
-    dailyKey: date, open: isFlipped === true, note, editedAt });
+    dailyKey: date, historyDate: parsed.data.historyDate, open: isFlipped === true, note, editedAt });
 
   if (!row) {
     res.status(404).json({ error: "No daily pull found" });

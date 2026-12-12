@@ -1004,7 +1004,10 @@ components:
         date:
           type: string
           minLength: 1
-          description: Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.
+          description: Phone date (YYYY-MM-DD) within one calendar day of server UTC. Defaults to UTC for older clients.
+        historyDate:
+          type: string
+          description: Earlier saved letter or note only. Cannot assign or open a card.
 
     DailyPullUpdate:
       type: object
@@ -1017,6 +1020,10 @@ components:
         date:
           type: string
           minLength: 1
+          description: Phone date (YYYY-MM-DD) within one calendar day of server UTC. Defaults to UTC for older clients.
+        historyDate:
+          type: string
+          description: Earlier saved letter or note only. Cannot assign or open a card.
         isFlipped:
           type: boolean
           description: Only true is accepted; a saved reveal cannot be undone.

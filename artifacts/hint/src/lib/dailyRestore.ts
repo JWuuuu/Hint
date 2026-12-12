@@ -26,13 +26,13 @@ export function dailyReadRecovery() {
   };
 }
 
-export function watchDailyCard(onReceipt: (receipt: DailyReceipt) => void, onFailure: () => void) {
+export function watchDailyCard(onReceipt: (receipt: DailyReceipt) => void, onFailure: () => void, dailyKey?: string) {
   const recover = dailyReadRecovery();
   let generation = 0;
   const restore = () => {
     const attempt = ++generation;
     const current = () => attempt === generation;
-    void getOrCreateDailyReceipt("daily-card").then(receipt => {
+    void getOrCreateDailyReceipt("daily-card", { dailyKey }).then(receipt => {
       if (current()) onReceipt(receipt);
     }, error => {
       if (!current()) return;

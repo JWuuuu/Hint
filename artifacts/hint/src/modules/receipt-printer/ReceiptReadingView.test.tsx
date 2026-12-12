@@ -23,9 +23,6 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-// The receipt prints today's scores only for the current daily key, which follows the UTC day. The report is
-// made for that key, as the Today and Daily screens make it, not for the local calendar day: the two differ
-// for part of every day in most time zones.
 const dailyReport = () => getDailyReport({ anonId: getAnonId(), language: "en", date: new Date(`${getDailyTarotDay()}T12:00:00`) });
 const mount = (source: ReceiptSource) => render(<LanguageProvider><MotionPolicyProvider><ReceiptShareDialog source={source} onClose={vi.fn()} /></MotionPolicyProvider></LanguageProvider>);
 const ready = () => waitFor(() => expect((screen.getByText("Share receipt", { selector: "button" }) as HTMLButtonElement).disabled).toBe(false));

@@ -18,6 +18,7 @@ let events: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-11T12:00:00"));
   vi.stubEnv("VITE_API_BASE_URL", origin);
   vi.stubGlobal("navigator", { onLine: true, locks: { request: (_: string, _opts: unknown, work: () => unknown) => work() } });
   vi.stubGlobal("fetch", request.mockReset());

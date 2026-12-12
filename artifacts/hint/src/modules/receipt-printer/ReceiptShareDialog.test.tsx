@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.spyOn(sharing, "shareTarotReceipt").mockResolvedValue("cancelled");
   vi.spyOn(sharing, "saveTarotReceipt").mockResolvedValue("downloaded");
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function source(): ReceiptSource {
   const { reading } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", question: "Private question", shortAnswer: "Private answer", questionMeaning: "Private meaning", cardMeanings: [], cards: [{ ...createHiddenDeck()[0], positionLabel: "Signal", keywords: [] }] });
   return { kind: "tarot", reading };
@@ -321,9 +321,10 @@ it("keeps Daily sharing on its existing immediate printer flow", async () => {
   expect(document.querySelector('.receipt-printer')?.getAttribute('data-variant')).toBe('daily');
   await ready();
 });
-it("retains the current server-day scores during the Chicago evening UTC boundary", async () => {
-  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-15T20:30:00-06:00"));
-  const report = getDailyReport({ anonId: getAnonId(), date: new Date("2026-11-16T12:00:00Z"), language: "en" });
+it("prints the same local date and scores just before midnight", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-03-14T23:58:00"));
+  const report = getDailyReport({ anonId: getAnonId(), date: new Date("2027-03-14T12:00:00"), language: "en" });
   mount({ kind: "daily", report });
   await waitFor(() => expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce());
   const model = vi.mocked(sharing.createTarotReceiptBlob).mock.calls[0][0];

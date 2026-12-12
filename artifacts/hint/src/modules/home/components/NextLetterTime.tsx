@@ -8,12 +8,11 @@ const nextLetter: Record<HintLanguage, string> = {
   ko: "다음 편지",
 };
 
-export function nextLetterTime(day: string, language: HintLanguage, timeZone?: string) {
-  // The letter belongs to a UTC day. Only the display follows the reader's time zone.
-  const reset = new Date(`${day}T00:00:00Z`);
-  reset.setUTCDate(reset.getUTCDate() + 1);
+export function nextLetterTime(day: string, language: HintLanguage) {
+  const reset = new Date(`${day}T12:00:00`);
+  reset.setHours(24, 0, 0, 0);
   const local = new Intl.DateTimeFormat(language, {
-    month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone,
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
   }).format(reset);
   return { dateTime: reset.toISOString(), label: `${nextLetter[language]} · ${local}` };
 }

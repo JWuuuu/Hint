@@ -116,7 +116,7 @@ it("entering Daily and focusing it again never opens today's assigned card", asy
   expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/app");
   expect(screen.queryByText(/Checking today's signal/)).toBeNull();
   expect(screen.queryByText(/A saved daily card/)).toBeNull();
-  expect(screen.getByText(/00:00 UTC/)).toBeTruthy();
+  expect(screen.getByText(/midnight/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /^Next / }));
   expect(screen.queryByText(/still sealed/)).toBeNull();
 });
@@ -310,7 +310,7 @@ it("loads and clears a saved note without revealing yesterday's sealed card", as
   fireEvent.change(note, { target: { value: "" } });
   fireEvent.blur(note);
   await waitFor(() => expect(state.update).toHaveBeenCalledWith({
-    data: expect.objectContaining({ date: saved.pullDate, note: "", anonId: "note-recovery-fixture" }),
+    data: expect.objectContaining({ date: state.day, historyDate: saved.pullDate, note: "", anonId: "note-recovery-fixture" }),
   }));
   await waitFor(() => expect(readTextDraft(textDraftKey("daily", "note-recovery-fixture", saved.pullDate))).toBeNull());
   expect(state.open).not.toHaveBeenCalled();
@@ -322,7 +322,7 @@ it("does not read or write future notes, including after reconnect", async () =>
   const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
   expect(note.readOnly).toBe(true);
   expect(note.hidden).toBe(true);
-  expect(screen.getByText(/when this day begins/)).toBeTruthy();
+  expect(screen.getByText(/from midnight on this date/)).toBeTruthy();
   fireEvent.change(note, { target: { value: "Tomorrow" } });
   fireEvent.blur(note);
   await act(async () => { window.dispatchEvent(new Event("online")); });
@@ -332,7 +332,7 @@ it("does not read or write future notes, including after reconnect", async () =>
   expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
 });
 
-it("preserves a future draft and enables it on its UTC date without opening the card", async () => {
+it("preserves a future draft and enables it on its local date without opening the card", async () => {
   const tomorrow = "2026-09-11";
   const key = textDraftKey("daily", "note-recovery-fixture", tomorrow);
   writeTextDraft(key, "First day of school");
@@ -385,7 +385,7 @@ it("keeps a draft when the server rejects a save for a date ahead of its clock",
   const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
   fireEvent.change(note, { target: { value: "Still here" } });
   fireEvent.blur(note);
-  expect(await screen.findByText(/when this day begins/)).toBeTruthy();
+  expect(await screen.findByText(/from midnight on this date/)).toBeTruthy();
   expect(readTextDraft(draftKey)?.text).toBe("Still here");
   expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
   fireEvent.blur(note);

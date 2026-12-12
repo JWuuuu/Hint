@@ -778,6 +778,10 @@ const pullOptions = {
   mutation: { networkMode: "always", retry: false },
 } as const;
 
+function pullDates(today: string, selected: string) {
+  return selected === today ? { date: today } : { date: today, historyDate: selected };
+}
+
 export function DailyPullView() {
   const drawMutation = useGetOrCreateDailyPull(pullOptions);
   const updateMutation = useUpdateDailyPull(pullOptions);
@@ -824,7 +828,7 @@ export function DailyPullView() {
   const today = useMemo(() => startOfLocalDay(new Date(`${currentDay}T12:00:00`)), [currentDay]);
   const [receiptVersion, setReceiptVersion] = useState(0);
   const [receiptCheck, setReceiptCheck] = useState<{ day: string; state: "sealed" | "opened" | "failed" } | null>(null);
-  // Today follows the server clock. An explicitly browsed date keeps its draft across UTC midnight.
+  // A browsed date keeps its draft across local midnight.
   const selectedOffset = chosenDay ? daysBetween(chosenDay, today) : 0;
   function selectDay(offset: number) {
     setChosenDay(offset === 0 ? null : addLocalDays(today, offset));
@@ -887,7 +891,7 @@ export function DailyPullView() {
       setReceiptCheck({ day: dailyKey, state: receipt.openedAt ? "opened" : "sealed" });
       // Browsing Daily must not spend today's first reveal or claim its check-in.
       if (!receipt.historyExcluded && receipt.openedAt && receipt.assignedCardId) saveLocalDailyReading(getDailyPullById(receipt.assignedCardId, language), new Date(`${receipt.dailyKey}T12:00:00`));
-    }, () => setReceiptCheck({ day: dailyKey, state: "failed" }));
+    }, () => setReceiptCheck({ day: dailyKey, state: "failed" }), dailyKey);
   }, [selectedDateKey, currentDay, period]);
   const activeLabel = formatPeriodButtonLabel(period, activeOffset, selectedDate, t);
   const activeDetail = formatPeriodRange(period, selectedDate);
@@ -1002,7 +1006,7 @@ export function DailyPullView() {
       reconnected = false;
       setRetryNoteRead(null);
       drawMutation.mutate(
-        { data: { anonId: owner, ...(pullDate === currentDay ? {} : { date: pullDate }) } },
+        { data: { anonId: owner, ...pullDates(currentDay, pullDate) } },
         {
           onSuccess: (data) => {
             if (!current || attempt !== generation || activePullDateRef.current !== pullDate) return;
@@ -1077,7 +1081,7 @@ export function DailyPullView() {
     const pending = pendingNotes.has(draftKey);
     const saving = saveDailyNote(draftKey, submitted, async edit => {
       assertCurrentIdentity(owner);
-      const saved = await updateMutation.mutateAsync({ data: { anonId: owner, date: pullDate, note: edit.text, editedAt: edit.editedAt } });
+      const saved = await updateMutation.mutateAsync({ data: { anonId: owner, ...pullDates(currentDay, pullDate), note: edit.text, editedAt: edit.editedAt } });
       assertCurrentIdentity(owner);
       if (saved?.pullDate !== pullDate || saved.note !== edit.text) throw new Error("Note save was not confirmed");
     });

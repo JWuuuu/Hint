@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
 import { getDailyTarotDay, subscribeToDailyReceiptFallbacks } from "./dailyReceipts";
 
-/** Other features keep their local calendar; Daily Tarot follows the server's UTC day. */
+/** Local midnight can be 23 or 25 hours away. Recheck after travel or a clock change. */
 export function useDailyTarotDay() {
   const [day, setDay] = useState(getDailyTarotDay);
   useEffect(() => {
-    const update = () => setDay(getDailyTarotDay());
+    let timer: number;
+    function update() {
+      window.clearTimeout(timer);
+      setDay(getDailyTarotDay());
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(update, Math.min(15_000, Math.max(1, midnight.getTime() - Date.now())));
+    }
+    update();
     const unsubscribe = subscribeToDailyReceiptFallbacks(update);
-    const timer = window.setInterval(update, 15000);
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
-    return () => { unsubscribe(); clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
+    return () => { unsubscribe(); window.clearTimeout(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
   }, []);
   return day;
 }

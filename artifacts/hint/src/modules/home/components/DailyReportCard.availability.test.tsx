@@ -42,10 +42,10 @@ it("shows the next letter only for an opened current card, alongside any offline
   expect(view.queryByText(/Next letter/)).toBeNull();
   view.rerender(page("2026-11-15", true, "Saved on this phone."));
   expect(view.getByRole("status").textContent).toBe("Saved on this phone.");
-  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe("2026-11-16T00:00:00.000Z");
+  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe(new Date("2026-11-16T00:00:00").toISOString());
   view.rerender(page("2026-11-15", true));
   expect(view.queryByRole("status")).toBeNull();
-  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe("2026-11-16T00:00:00.000Z");
+  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe(new Date("2026-11-16T00:00:00").toISOString());
   view.rerender(page("2026-11-14", true));
   expect(view.queryByText(/Next letter/)).toBeNull();
 });

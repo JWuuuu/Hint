@@ -20,17 +20,18 @@ afterEach(() => {
 });
 
 describe("home check-in", () => {
-  it("claims the server's UTC day during a Chicago evening and rejects a stale day after rollover", async () => {
-    vi.setSystemTime(new Date("2026-11-15T20:30:00-06:00"));
+  it("claims one reward per local day across both midnights of March 14 and a clock rollback", async () => {
     const { getDailyTarotDay } = await import("../../../lib/dailyReceipts");
-    const module = await import("./homeCheckIn");
-    expect(getDailyTarotDay()).toBe("2026-11-16");
-    expect(module.claimHomeCheckIn(OWNER, "2026-11-16").awardedCredits).toBe(1);
-    expect(module.claimHomeCheckIn(OWNER, "2026-11-16").awardedCredits).toBe(0);
-    expect(() => module.claimHomeCheckIn(OWNER, "2026-11-15")).toThrow();
-    vi.setSystemTime(new Date("2026-11-17T00:00:00Z"));
-    expect(() => module.claimHomeCheckIn(OWNER, "2026-11-16")).toThrow();
-    expect(module.claimHomeCheckIn(OWNER, "2026-11-17").progress.currentStreak).toBe(2);
+    const { claimHomeCheckIn } = await import("./homeCheckIn");
+    for (const [time, day, credits] of [
+      ["13T23:58", "13", 1], ["14T00:02", "14", 1], ["14T23:58", "14", 0],
+      ["15T00:02", "15", 2], ["14T23:58", "14", 0], ["15T00:02", "15", 0],
+    ] as const) {
+      vi.setSystemTime(new Date("2027-03-" + time + ":00"));
+      expect(getDailyTarotDay()).toBe("2027-03-" + day);
+      expect(claimHomeCheckIn(OWNER, getDailyTarotDay()).awardedCredits).toBe(credits);
+    }
+    expect(() => claimHomeCheckIn(OWNER, "2027-03-14")).toThrow();
   });
 
   it("reports the third-day reward exactly once, including after reopening the app", async () => {
