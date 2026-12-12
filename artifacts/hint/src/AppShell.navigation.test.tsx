@@ -26,7 +26,6 @@ vi.mock("./components/mascot/HintGuide", () => ({
 }));
 vi.mock("./components/mascot/HintOnboarding", () => ({ HintOnboardingBackdrop: () => null, HintOnboardingWelcome: () => null, onboardingGuideContext: () => ({}) }));
 vi.mock("./components/app/LocalProfileSwitcher", () => ({ LocalProfileSwitcher: () => null }));
-vi.mock("./lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("./lib/feedback", () => ({ triggerFeedback: vi.fn() }));
 vi.mock("./lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: true, pageVisible: true }) }));
 vi.mock("./lib/i18n", () => ({ useLanguage: () => ({ language: "en", t: (key: string) => key }) }));

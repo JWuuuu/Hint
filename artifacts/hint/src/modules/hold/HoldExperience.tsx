@@ -11,7 +11,6 @@ import { TarotChatRoom } from "./chat/components/TarotChatRoom";
 import { TarotRitualChamber } from "../tarot/components/TarotRitualChamber";
 import { IVORY, TEXT_HALO } from "./atmosphere";
 import { useLanguage } from "../../lib/i18n";
-import { trackEvent } from "../../lib/analytics";
 
 /* ─── shared helpers ─────────────────────────────────────────── */
 
@@ -191,14 +190,6 @@ export function HoldExperience() {
             reading={pendingReading}
             roomSetup={roomSetup}
             onComplete={() => {
-              if (session) {
-                trackEvent("reading_completed", {
-                  readingId: session.active.readingId,
-                  redrawCount: session.redrawCount,
-                  spreadType: session.spreadType,
-                  territory: session.territory,
-                });
-              }
               advance("chat");
             }}
           />
