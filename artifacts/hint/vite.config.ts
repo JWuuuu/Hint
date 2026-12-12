@@ -1,8 +1,9 @@
-import { defineConfig, type ResolvedConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import fs from "fs";
 import path from "path";
+import { copyMobileTarot } from "./scripts/mobileTarot";
 
 const rawPort = process.env.PORT ?? "5173";
 
@@ -17,7 +18,7 @@ const isTarotE2E = process.env.HINT_TAROT_E2E === "1";
 
 const apiProxyTarget = process.env.API_PROXY_TARGET ?? "http://localhost:5050";
 
-function copyTarotDeckAssets() {
+function copyTarotDeckAssets(): Plugin {
   let publicDir = "";
   let outDir = "";
   let mobile = false;
@@ -25,11 +26,21 @@ function copyTarotDeckAssets() {
 
   return {
     name: "copy-tarot-deck-assets",
-    configResolved(config: ResolvedConfig) {
-      mobile = config.command === "build" && config.mode === "mobile";
+    config(_, { command, mode }) {
+      mobile = command === "build" && mode === "mobile";
+      if (mobile) return { build: { copyPublicDir: false } };
+    },
+    configResolved(config) {
       showClosedRooms = config.env.VITE_HINT_SHOW_CLOSED_ROOMS === "1";
       publicDir = config.publicDir;
       outDir = config.build.outDir;
+    },
+    writeBundle() {
+      if (!mobile) return;
+      if (path.resolve(outDir) === path.resolve(publicDir)) throw new Error("Mobile output must be separate from public.");
+      const tarot = path.resolve(publicDir, "brand/tarot");
+      fs.cpSync(publicDir, outDir, { recursive: true, filter: file => file !== tarot });
+      copyMobileTarot(tarot, path.resolve(import.meta.dirname, "mobile-tarot"), path.resolve(outDir, "brand/tarot"));
     },
     closeBundle() {
       // Static hosting can resolve direct /app child routes with the same built shell.
@@ -49,6 +60,7 @@ function copyTarotDeckAssets() {
         const personalities = path.resolve(outDir, "personalities");
         fs.rmSync(path.join(personalities, "personality-sprite.png"), { force: true });
         if (!showClosedRooms) fs.rmSync(path.join(personalities, "personality-icons-simple.png"), { force: true });
+        return;
       }
       const source = path.resolve(publicDir, "brand/tarot/decks");
       const destination = path.resolve(outDir, "brand/tarot/decks");

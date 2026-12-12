@@ -3,7 +3,8 @@ import { publicAsset } from "../../../lib/publicAsset";
 export type TarotCardBackStyle = "nocturne" | "ivory" | "rose";
 
 const TAROT_CARD_BACK_BASE_PATH = publicAsset("brand/tarot/card-backs");
-const TAROT_CARD_BACK_ASSET_VERSION = "20261209-full-bleed-recrop";
+const mobile = import.meta.env?.MODE === "mobile";
+const TAROT_CARD_BACK_ASSET_VERSION = mobile ? "20261212-webp" : "20261209-full-bleed-recrop";
 
 export const TAROT_CARD_BACK_FILES = [
   "00_Hint_Sky_Deck/01_Sky_Deck_Celestial_Navy_Gold.png",
@@ -114,8 +115,14 @@ export function getDefaultTarotCardBackForStyle(style: TarotCardBackStyle): Taro
   return DEFAULT_CARD_BACK_BY_STYLE[style];
 }
 
+// Saved rooms and zodiac unlocks use the original PNG path as their ID.
+export function mobileCardBackFile(cardBackId: TarotCardBackId) {
+  return cardBackId.replace(/\.png$/, ".webp");
+}
+
 export function getTarotCardBackImage(cardBackId: TarotCardBackId): string {
-  return `${TAROT_CARD_BACK_BASE_PATH}/${cardBackId}?v=${TAROT_CARD_BACK_ASSET_VERSION}`;
+  const file = mobile ? mobileCardBackFile(cardBackId) : cardBackId;
+  return `${TAROT_CARD_BACK_BASE_PATH}/${file}?v=${TAROT_CARD_BACK_ASSET_VERSION}`;
 }
 
 export const TAROT_CARD_BACK_CHOICES: readonly TarotCardBackChoice[] = TAROT_CARD_BACK_FILES.map((relativePath) => ({
