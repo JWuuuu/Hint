@@ -1,10 +1,18 @@
 # Additive quality migrations
 
 Run `pnpm --filter @workspace/db migrate` before the updated server. The runner
-applies numbered `20260909_00` through `20260909_05` files under one session-level
-advisory lock, with a transaction and SHA-256 ledger for each file. Changed applied
-files fail closed. `migrate:check` checks for pending/changed files without changing
-the ledger. Never use schema push against an existing database.
+checks the complete migration ledger under one session-level advisory lock.
+Applied rows must match the first files in filename order, including SHA-256
+digests. An unknown file, a gap or a changed digest stops the run before any
+migration starts. Each remaining file runs in its own transaction.
+`migrate:check` also rejects pending files and never writes the ledger.
+Run `node --test lib/db/scripts/migrate.test.mjs` from the repository root for
+the offline checks. Keep the isolated PostgreSQL rehearsal for actual SQL.
+
+Use the migration bundle that matches the database for recovery or rollback.
+An older runner cannot certify a newer database. Do not remove ledger rows to
+make the check pass. Keep old API versions compatible with additive changes.
+Never use schema push against an existing database.
 
 1. Preserve reveal locks while excluding cleared history.
 2. Add optional profile coordinates and time zones; existing values remain unknown.
