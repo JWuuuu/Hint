@@ -2,15 +2,15 @@
 
 ## Phone install · December 12
 
-**Run `cfc6f5f`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. The log commit after it only changes this file.
+**Run `5f57f53`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. The log commit after it only changes this file.
 
-**Included** · 18 jobs covering the smaller bundle, b1 through b11, the wider iPad layout, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
+**Included** · 19 jobs covering API deadlines and health checks, the smaller bundle, b1 through b11, the wider iPad layout, phone fixes, sharing, Tarot header clearance, restored Soft Dawn with b10 colours, and [direct tester check-ins](tester-check-in.md). No analytics collector.
 
-**Held** · Return and DB await a backend-8 report of 62 PostgreSQL passes with zero skips. The Daily app changes require the matching API before distribution. The collector is deferred because Jack chose option B. Models need the live comparison.
+**Held** · Return and DB await 62 PostgreSQL passes with zero skips. Backend-8 reported all 62 skipped. The Daily app changes require the matching API before distribution. The collector is deferred because Jack chose option B. Models need the live comparison.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,391 app tests, 45 scripts, 289 in-process API tests and 768 matching iOS assets. Device installation, socket suites and PostgreSQL remain unverified. Jack accepted the existing v3.1 mascot checksum failure.
+**Verified** · 2,391 app tests, 45 scripts, 305 in-process API tests and 768 matching iOS assets. Device installation, socket suites and PostgreSQL remain unverified. Jack accepted the existing v3.1 mascot checksum failure.
 
 ---
 
@@ -235,3 +235,11 @@ Jack’s new instruction approved `job/ipad-fit-1212` despite the older hold in 
 The job supplied 136 before and after pairs and 14 interaction captures. All image dimensions paired, the saved geometry checks passed and all 642 iPhone rectangles matched. Reviewed the tablet question and draw screens in the supplied captures. They do not cover the separate Astrology width resolution or a physical installation.
 
 The preview and post-merge runs each passed 2,391 app tests, 45 scripts, the shared build, both type checks, the launch and chunk checks, 289 in-process API tests, eight in-process identity checks and eight offline DB checks. Mobile build, static iOS checks and Capacitor sync matched all 768 files, digest `5cc0ce2c156785284050bae01631d77674a9006fb1a40b45475ce8333acdd678`. The socket suites and 62 PostgreSQL cases remain pending.
+
+### 13:28 · Merged backend-8
+
+Merge `5f57f53` joins `ccc37d3` and `e5bf6d9` under the relaxed rule. The API now reports migration health and bounds provider calls and safe read retries. No UI changes. The local Render configuration selects a paid Starter instance and adds migration verification. Applying it would affect billing. No host changes or deployments were made.
+
+The runner, restore checks and history index test match the corresponding files on the separate db branch. The proxy changes and the db branch itself were not merged. The backend-8 handoff reported 62 PostgreSQL cases discovered and all skipped. It did not run the restore drill. The explicit condition for return and db remains unmet.
+
+Before and after the merge, 2,391 app tests, 45 script tests, the shared build, both type checks, launch, mobile build and deferred import checks passed. The in-process run passed 305 API tests and eight build identity checks including the new health assertions. All 15 offline DB script tests and shell syntax checks passed. The socket suites and 62 PostgreSQL cases are pending. Capacitor iOS sync and asset verification matched the same 768 files and digest as iPad fit.
