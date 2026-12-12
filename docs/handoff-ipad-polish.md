@@ -4,6 +4,8 @@
 
 ## Review
 
+**Private demo score, 6/10 before and 8/10 after.** The old tray took up to 495 pt of height for three slots, the fan ran off both edges and room choices used 11 pt type. The new three-slot tray is 156 pt tall, all fan labels stay visible and the room choices are readable in portrait. The remaining checks are gesture feel on hardware and discoverability of the A16 landscape card-back scroller.
+
 I reviewed all 64 before and after pairs. The three-card tray stays the same size while cards move into place. The nine-slot tray uses less area and gives the lowest labels enough vertical space. The complete visible fan, including the end cards and their numbers, stays inside the wheel in both orientations. Expand, Close and Reveal remain clear.
 
 | Simulator | Orientation | Three-slot tray before (pt) | After (pt) |
