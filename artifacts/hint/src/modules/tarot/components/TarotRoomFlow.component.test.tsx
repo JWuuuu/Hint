@@ -367,6 +367,34 @@ describe("Tarot Room components", () => {
     expect(loadSavedTarotRoomSetup()?.backgroundId).toBe(id);
   });
 
+  it("compares the same card across decks and only saves the chosen artwork", async () => {
+    window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
+    renderWithProviders(<TarotRoomFlow />);
+    fireEvent.click(screen.getByRole("button", { name: /^Front/ }));
+    expect(screen.queryByRole("combobox", { name: "Preview card" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Compare all 78 cards" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Preview card" }), { target: { value: "king-swords" } });
+    const image = () => screen.getByTestId("deck-comparison").querySelector("img")!;
+    expect(image().src).toContain("/hint-classic/cards/Swords14.jpg");
+    for (const id of ["sunset", "ivory-gold", "heritage"]) {
+      const choice = screen.getByTestId("tarot-card-front-" + id);
+      expect(choice.querySelector("img")?.src).toContain("/" + id + "/cards/Swords14.webp");
+      fireEvent.click(choice);
+      expect(image().src).toContain("/" + id + "/cards/Swords14.webp");
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Reversed" }));
+    expect(image().style.transform).toBe("rotate(180deg)");
+    fireEvent.error(image());
+    expect(screen.getByText("Preview unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(image().src).toContain("Swords14.webp");
+    fireEvent.click(screen.getByRole("button", { name: "Next card" }));
+    expect(image().src).toContain("Pentacles01.webp");
+    expect(loadSavedTarotRoomSetup()?.cardFaceId).not.toBe("heritage");
+    fireEvent.click(screen.getByRole("button", { name: "Save room" }));
+    expect(loadSavedTarotRoomSetup()?.cardFaceId).toBe("heritage");
+  });
+
   it("keeps Ivory Gold selected after saving and reopening the room", async () => {
     const openSettings = () => {
       window.history.replaceState({}, "", "/app/tarot?hintPreview=embedded&setup=1");
@@ -404,6 +432,7 @@ describe("Tarot Room components", () => {
     const abandoned = pendingImages.at(-1)!;
     await user.click(screen.getByTestId("tarot-card-front-sunset"));
     const latest = pendingImages.at(-1)!;
+    fireEvent.error(abandoned);
     fireEvent.load(abandoned);
     expect(preview.querySelectorAll("img")).toHaveLength(1);
     expect(preview.querySelector("img")!.src).toBe(original);
@@ -418,6 +447,9 @@ describe("Tarot Room components", () => {
       expect(preview.querySelector("img")!.src).toBe(latest.src);
       expect(preview.querySelector("img")!.style.opacity).toBe("1");
     });
+    await user.click(screen.getByTestId("tarot-card-front-heritage"));
+    fireEvent.error(pendingImages.at(-1)!);
+    expect(screen.queryByTestId("tarot-design-front-preview")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^Room/ }));
     expect(screen.getAllByTestId(/^tarot-room-background-/)).toHaveLength(6);
     for (const id of ["stars", "sea", "silk", "eclipse", "aurora", "dunes"]) {

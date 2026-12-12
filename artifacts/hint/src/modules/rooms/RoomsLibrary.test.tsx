@@ -39,3 +39,30 @@ it("matches extra spaces in a room name without exposing closed rooms", () => {
   expect(container.querySelector('a[href="/app/collection"]')).toBeNull();
   expect(container.querySelector('a[href="/app/personalities"]')).toBeNull();
 });
+
+it("only offers categories with destinations and recovers when previews are turned off", () => {
+  render(<LanguageProvider><RoomsLibrary /></LanguageProvider>);
+  const toggle = screen.getByRole("checkbox");
+  const growth = () => screen.queryByRole("button", { name: "Growth" });
+  expect(growth()).toBeNull();
+  fireEvent.click(toggle);
+  fireEvent.click(growth()!);
+  fireEvent.click(toggle);
+  expect(growth()).toBeNull();
+  expect(document.querySelector('a[href="/app/daily"]')).toBeTruthy();
+});
+
+it("finds a live room by its English name after switching languages and resets preview mode", () => {
+  localStorage.setItem("hint-language", "zh");
+  render(<LanguageProvider><RoomsLibrary /></LanguageProvider>);
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "Animal Tarot" } });
+  expect(document.querySelector('a[href="/app/animal-tarot"]')).toBeTruthy();
+  const toggle = screen.getByRole("checkbox");
+  fireEvent.click(toggle);
+  fireEvent.change(search, { target: { value: "zzzzzzzz" } });
+  fireEvent.click(document.querySelector(".hint-rooms-empty button")!);
+  expect(toggle).toHaveProperty("checked", false);
+  expect(search).toHaveProperty("value", "");
+  expect(document.activeElement).toBe(search);
+});

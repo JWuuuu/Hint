@@ -430,3 +430,66 @@ it("lets the current week advance when no other week was selected", () => {
   rerender(<DailyPullView />);
   expect(screen.getByText("Days read").nextElementSibling?.textContent).toBe("1");
 });
+
+it("marks only saved daily cards, opens a past local card offline and returns to today", async () => {
+  state.days = ["2026-09-01", "2026-09-02T12:00:00Z", "2026-09-12"];
+  localStorage.setItem("hint_local_daily_readings", JSON.stringify([
+    { id: "daily-2026-09-03", anonId: "other", cardId: "19-sun" },
+    { id: "daily-2026-09-04", anonId: "note-recovery-fixture", cardId: "17-star" },
+  ]));
+  render(<DailyPullView />);
+  const trigger = screen.getByTestId("button-calendar-jump");
+  fireEvent.click(trigger);
+  const calendar = screen.getByTestId("daily-calendar-jump-menu");
+  const marked = Array.from(calendar.querySelectorAll("[data-saved-day]"), el => el.getAttribute("data-saved-day"));
+  expect(marked).toEqual(["2026-09-01", "2026-09-04"]);
+  fireEvent.click(calendar.querySelector('[data-saved-day="2026-09-04"]')!);
+  await act(async () => state.failures.at(-1)!({ status: 503 }));
+  expect(screen.getAllByText("The Star").length).toBeGreaterThan(0);
+  expect(document.activeElement).toBe(trigger);
+  fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+  expect(screen.queryByText("The Star")).toBeNull();
+  expect(state.open).not.toHaveBeenCalled();
+});
+
+it("uses distinct weekday labels and restores focus when the calendar is dismissed", () => {
+  document.documentElement.lang = "zh-CN";
+  try {
+    render(<DailyPullView />);
+    const trigger = screen.getByTestId("button-calendar-jump");
+    fireEvent.click(trigger);
+    const menu = screen.getByTestId("daily-calendar-jump-menu");
+    expect(new Set(Array.from(menu.querySelectorAll("[data-weekday]"), el => el.textContent)).size).toBe(7);
+    expect(menu.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.queryByTestId("daily-calendar-jump-menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  } finally { document.documentElement.lang = "en"; }
+});
+
+it("keeps energy task progress on return without checking tomorrow's tasks", () => {
+  const view = render(<DailyPullView />);
+  const task = () => document.querySelector(".hint-report-tasks button")!;
+  fireEvent.click(task());
+  expect(task().getAttribute("aria-pressed")).toBe("true");
+  view.unmount();
+  const reopened = render(<DailyPullView />);
+  expect(task().getAttribute("aria-pressed")).toBe("true");
+  state.day = "2026-09-11";
+  reopened.rerender(<DailyPullView />);
+  expect(task().getAttribute("aria-pressed")).toBe("false");
+});
+
+it("keeps checkmarks visible and explains when progress cannot be saved", () => {
+  render(<DailyPullView />);
+  const original = Storage.prototype.setItem;
+  const storage = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function(this: Storage, key, value) {
+    if (!key.startsWith("hint_daily_tasks")) original.call(this, key, value);
+  });
+  try {
+    const task = document.querySelector(".hint-report-tasks button")!;
+    fireEvent.click(task);
+    expect(task.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/only on this screen/i)).toBeTruthy();
+  } finally { storage.mockRestore(); }
+});

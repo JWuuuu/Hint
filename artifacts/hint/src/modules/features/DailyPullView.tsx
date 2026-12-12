@@ -1,4 +1,5 @@
 import { dailyNoteMessages, dailyNoteRestriction, type NoteRestriction } from "./dailyNoteAvailability";
+import { wasDailyHistoryCleared } from "../../lib/clearHistory";
 import { useReadingDays } from "../../lib/useReadingDays";
 import { countReadingDays } from "../../lib/readingDays";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
@@ -403,33 +404,47 @@ function PeriodSummaryCard({ summary }: { summary: PeriodSummary }) {
   );
 }
 
+const calendarCopy = {
+  en: ["Back to today", "Saved daily card", "This card hasn’t arrived yet."],
+  zh: ["回到今天", "已保存的每日牌", "这一天的牌还未送达。"],
+  es: ["Volver a hoy", "Carta diaria guardada", "Esta carta aún no ha llegado."],
+  ja: ["今日に戻る", "保存済みのデイリーカード", "この日のカードはまだ届いていません。"],
+  ko: ["오늘로 돌아가기", "저장된 오늘의 카드", "이날의 카드는 아직 도착하지 않았어요."],
+} as const;
+
 function calendarCells(cursor: Date): Date[] {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-  const start = addLocalDays(first, -first.getDay());
+  const start = startOfWeek(first);
   return Array.from({ length: 42 }, (_, index) => addLocalDays(start, index));
 }
 
 function weekDayLabels(): string[] {
-  const base = new Date(2026, 5, 14);
+  const base = new Date(2026, 5, 15);
   return Array.from({ length: 7 }, (_, index) =>
-    addLocalDays(base, index).toLocaleDateString(document.documentElement.lang || "en", { weekday: "short" }).slice(0, 2),
+    addLocalDays(base, index).toLocaleDateString(document.documentElement.lang || "en", { weekday: "short" }),
   );
 }
 
 function CalendarJumpMenu({
+  savedDays,
   selectedDate,
   currentPeriod,
   today,
   onSelect,
   onClose,
 }: {
+  savedDays: Set<string>;
   selectedDate: Date;
   currentPeriod: PeriodMode;
   today: Date;
   onSelect: (date: Date, mode: PeriodMode) => void;
   onClose: () => void;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    panel.current?.querySelector<HTMLButtonElement>("[data-selected-date]")?.focus({ preventScroll: true });
+  }, []);
   const [mode, setMode] = useState<PeriodMode>(currentPeriod);
   const [cursor, setCursor] = useState(() => new Date(selectedDate));
   const cells = useMemo(() => calendarCells(cursor), [cursor]);
@@ -458,6 +473,13 @@ function CalendarJumpMenu({
 
   return (
     <div
+      ref={panel}
+      id="daily-calendar"
+      role="dialog"
+      aria-label={t("dailyPull.calendarTitle")}
+      onKeyDown={event => {
+        if (event.key === "Escape") { event.stopPropagation(); onClose(); }
+      }}
       data-testid="daily-calendar-jump-menu"
       className="hint-liquid-panel rounded-[28px] p-2"
       style={{
@@ -469,7 +491,10 @@ function CalendarJumpMenu({
         top: "2.75rem",
         zIndex: 40,
         width: "100%",
-        maxWidth: 340,
+        maxWidth: 360,
+        maxHeight: "min(72dvh, 560px)",
+        overflowY: "auto",
+        overscrollBehavior: "contain",
         borderColor: "color-mix(in srgb, var(--hint-rose) 24%, var(--hint-border))",
       }}
     >
@@ -509,6 +534,7 @@ function CalendarJumpMenu({
             <button
               key={item.key}
               type="button"
+              aria-pressed={selected}
               onClick={() => setMode(item.key)}
               className="min-h-11 min-w-max max-w-full flex-[1_1_5em] rounded-full px-2 font-sans text-[10px] font-black uppercase tracking-[0.08em]"
               style={{
@@ -525,25 +551,32 @@ function CalendarJumpMenu({
 
       {(mode === "day" || mode === "week") && (
         <>
-          <div className="mb-1 grid grid-cols-7 gap-1 px-1">
+          <div className="mb-1 grid grid-cols-7">
             {weekDayLabels().map((day) => (
-              <span key={day} className="text-center font-sans text-[9px] font-black uppercase" style={{ color: GLASS.faint }}>
+              <span key={day} data-weekday className="text-center font-sans text-[11px] font-black uppercase" style={{ color: GLASS.faint }}>
                 {day}
               </span>
             ))}
           </div>
           <div className="grid grid-cols-7">
             {cells.map((date) => {
+              const key = getLocalDateString(date);
+              const saved = savedDays.has(key);
               const inMonth = date.getMonth() === cursor.getMonth();
               const isSelected = sameLocalDay(date, selectedDate);
               const isSameWeek = getLocalDateString(startOfWeek(date)) === selectedWeekKey;
               const selected = mode === "week" ? isSameWeek : isSelected;
               return (
                 <button
-                  key={getLocalDateString(date)}
+                  key={key}
+                  data-selected-date={isSelected || undefined}
+                  data-saved-day={saved ? key : undefined}
+                  aria-current={sameLocalDay(date, today) ? "date" : undefined}
+                  aria-pressed={selected}
+                  aria-describedby={`calendar-day-${key}`}
                   type="button"
                   onClick={() => onSelect(date, mode)}
-                  className="min-h-11 rounded-[13px] font-sans text-[13px] tabular-nums transition active:scale-[0.96]"
+                  className="relative min-h-11 rounded-[13px] font-sans text-[13px] tabular-nums transition active:scale-[0.96]"
                   style={{
                     color: selected ? "var(--hint-special-action-text)" : inMonth ? GLASS.text : GLASS.faint,
                     background: selected
@@ -555,10 +588,19 @@ function CalendarJumpMenu({
                   }}
                 >
                   {date.getDate()}
+                  <span hidden id={`calendar-day-${key}`}>
+                    {date.toLocaleDateString(language, { dateStyle: "full" })}{saved ? ", " + calendarCopy[language][1] : ""}
+                  </span>
+                  {saved && <span aria-hidden className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-current" />}
                 </button>
               );
             })}
           </div>
+          {cells.some(date => savedDays.has(getLocalDateString(date))) && (
+            <p className="mt-2 flex items-center justify-center gap-2 text-xs" style={{ color: GLASS.text }}>
+              <span aria-hidden className="size-1.5 rounded-full bg-current" />{calendarCopy[language][1]}
+            </p>
+          )}
         </>
       )}
 
@@ -570,6 +612,8 @@ function CalendarJumpMenu({
               <button
                 key={date.getMonth()}
                 type="button"
+                data-selected-date={selected || undefined}
+                aria-pressed={selected}
                 onClick={() => onSelect(date, "month")}
                 className="min-h-11 rounded-[16px] px-2 font-serif text-[13px] transition active:scale-[0.96]"
                 style={{
@@ -593,6 +637,8 @@ function CalendarJumpMenu({
               <button
                 key={year}
                 type="button"
+                data-selected-date={selected || undefined}
+                aria-pressed={selected}
                 onClick={() => onSelect(new Date(year, 0, 1), "year")}
                 className="min-h-11 rounded-[16px] px-2 font-serif text-[14px] tabular-nums transition active:scale-[0.96]"
                 style={{
@@ -743,6 +789,11 @@ export function DailyPullView() {
   const [browsedPeriods, setBrowsedPeriods] = useState<BrowsedPeriods>({});
   const [chosenDay, setChosenDay] = useState<Date | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const calendarButton = useRef<HTMLButtonElement>(null);
+  function closeCalendar() {
+    setCalendarOpen(false);
+    calendarButton.current?.focus({ preventScroll: true });
+  }
   const activePullDateRef = useRef("");
   const { language, t } = useLanguage();
   const { profile } = useProfile();
@@ -785,18 +836,31 @@ export function DailyPullView() {
   const noteRestriction = selectedDateKey > currentDay ? "future" : restriction;
   const todayStatus = selectedDateKey === currentDay && receiptCheck?.day === currentDay ? receiptCheck.state : null;
   const receiptError = todayStatus === "failed";
+  const savedDays = useMemo(() => {
+    if (!calendarOpen) return new Set<string>();
+    const owner = getAnonId();
+    // The history API returns bare days for Daily and timestamps for Tarot.
+    const days = serverDays.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day));
+    for (const reading of listLocalDailyReadings(owner)) {
+      if (reading.id.startsWith("daily-") && reading.cardId) days.push(reading.id.slice(6));
+    }
+    return new Set(days.filter(day => day <= currentDay && !wasDailyHistoryCleared(owner, day)));
+  }, [calendarOpen, currentDay, serverDays, historyVersion]);
   const syncedDailyCard = useMemo(
     () => {
       const cached = getCachedDailyReceipt("daily-card", { dailyKey: selectedDateKey }) ?? getSavedOpenedDailyReceipt("daily-card", { dailyKey: selectedDateKey });
       if (selectedDateKey !== currentDay) {
-        if (pull?.pullDate === selectedDateKey && "noteOnly" in pull) return null;
+        if (selectedDateKey > currentDay || cached?.historyExcluded || wasDailyHistoryCleared(getAnonId(), selectedDateKey)) return null;
+        if (pull?.pullDate === selectedDateKey && !pull.isFlipped) return null;
         if (pull?.isFlipped) {
           const serverCard = getSyncedDailyCard(pull, selectedDateKey, language);
           if (serverCard?.cardId === pull.cardId) return serverCard;
         }
-        if (cached?.openedAt && cached.assignedCardId) {
-          const saved = getDailyPullById(cached.assignedCardId, language);
-          return saved.cardId === cached.assignedCardId ? saved : null;
+        const local = listLocalDailyReadings().find(item => item.id === `daily-${selectedDateKey}`);
+        const cardId = cached?.openedAt ? cached.assignedCardId : !cached && !restriction ? local?.cardId : null;
+        if (cardId) {
+          const saved = getDailyPullById(cardId, language);
+          return saved.cardId === cardId ? saved : null;
         }
         return null;
       }
@@ -806,7 +870,7 @@ export function DailyPullView() {
       }
       return pull?.isFlipped ? getSyncedDailyCard(pull, selectedDateKey, language) : null;
     },
-    [language, pull, selectedDateKey, receiptVersion, currentDay, historyVersion],
+    [language, pull, selectedDateKey, receiptVersion, currentDay, historyVersion, restriction],
   );
   useEffect(() => subscribeToDailyReceiptFallbacks(() => setReceiptVersion(value => value + 1)), []);
   useEffect(() => {
@@ -1055,7 +1119,7 @@ export function DailyPullView() {
     } else {
       selectPeriod(nextPeriod, offsetForPeriod(nextPeriod, normalizedDate, today));
     }
-    setCalendarOpen(false);
+    closeCalendar();
   }
 
   return (
@@ -1067,6 +1131,12 @@ export function DailyPullView() {
         <div className="flex items-center gap-3">
           <h1 className="font-serif text-[26px]" style={{ color: GLASS.text }}>{t("dailyPull.title")}</h1>
           <RoomCompanion />
+          {activeOffset !== 0 && (
+            <button type="button" className="ml-auto min-h-11 text-sm font-semibold underline underline-offset-4"
+              style={{ color: GLASS.text }} onClick={() => jumpToDate(today, "day")}>
+              {calendarCopy[language][0]}
+            </button>
+          )}
         </div>
 
         <section className="relative min-w-0">
@@ -1100,6 +1170,9 @@ export function DailyPullView() {
               </div>
               <button
                 type="button"
+                ref={calendarButton}
+                aria-haspopup="dialog"
+                aria-controls={calendarOpen ? "daily-calendar" : undefined}
                 data-testid="button-calendar-jump"
                 onClick={() => setCalendarOpen((open) => !open)}
                 aria-expanded={calendarOpen}
@@ -1203,17 +1276,20 @@ export function DailyPullView() {
           </div>
           {calendarOpen ? (
             <CalendarJumpMenu
+              savedDays={savedDays}
               selectedDate={selectedDate}
               currentPeriod={period}
               today={today}
               onSelect={jumpToDate}
-              onClose={() => setCalendarOpen(false)}
+              onClose={closeCalendar}
             />
           ) : null}
         </section>
 
         {periodSummary ? (
           <PeriodSummaryCard summary={periodSummary} />
+        ) : selectedDateKey > currentDay ? (
+          <p role="status" className="text-center font-serif text-xl" style={{ color: GLASS.text }}>{calendarCopy[language][2]}</p>
         ) : (
           <DailyReportCard
             key={selectedDateKey}

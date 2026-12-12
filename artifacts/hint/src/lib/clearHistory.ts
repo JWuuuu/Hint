@@ -64,7 +64,7 @@ export function clearLocalHistory(owner: string, throughDay = getLocalDateString
           ownedLegacyNatal = record?.profileId === owner && record?.chart?.birthProfile?.id === owner;
         } catch { /* Unclaimed or malformed legacy data must not be guessed or erased. */ }
       }
-      if (key.startsWith(ownerDraft(owner)) || key === `hint_journal_draft_v1:${owner}` ||
+      if (key.startsWith(`hint_daily_tasks_v1:${owner}:`) || key.startsWith(ownerDraft(owner)) || key === `hint_journal_draft_v1:${owner}` ||
         key === `hint_astrology_natal_v3:${owner}` || ownedLegacyNatal ||
         key === `hint_active_tarot_reading_v2:${owner}` ||
         key === `hint_personality_progress_v3:${encodeURIComponent(owner)}` ||
