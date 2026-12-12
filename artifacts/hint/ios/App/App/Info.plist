@@ -27,13 +27,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Hint uses the camera only when you take a new profile picture. The picture stays on this device.</string>
+	<string>Hint uses the camera to take your profile photo. The photo stays on this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hint uses the microphone only while you dictate a question for your private reading.</string>
+	<string>Hint uses the microphone when you ask a question by voice. It may send audio for transcription.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Hint adds the receipt images you choose to save to your photo library.</string>
+	<string>When you choose to save a receipt, Hint adds a copy to Photos.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Hint converts your spoken question into text so you can begin a reading hands-free.</string>
+	<string>Apple’s speech recognition turns your spoken question into text so Hint can respond.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

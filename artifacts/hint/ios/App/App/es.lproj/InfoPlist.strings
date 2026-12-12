@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "Toma una foto de perfil. Se guarda solo en este dispositivo.";
-"NSMicrophoneUsageDescription" = "Usa el micrófono para decir tu pregunta. También puedes escribirla.";
-"NSSpeechRecognitionUsageDescription" = "Convierte tu pregunta hablada en texto para revisarla antes de enviarla.";
-"NSPhotoLibraryAddUsageDescription" = "Guarda las imágenes de recibos que elijas en tu fototeca.";
+"NSCameraUsageDescription" = "Hint usa la cámara para tomar tu foto de perfil. La foto se guarda solo en este dispositivo.";
+"NSMicrophoneUsageDescription" = "Hint usa el micrófono si prefieres hablar en vez de escribir. Puede enviar el audio para transcribirlo.";
+"NSSpeechRecognitionUsageDescription" = "El reconocimiento de voz de Apple convierte tu pregunta en texto para que Hint pueda responderte.";
+"NSPhotoLibraryAddUsageDescription" = "Al tocar «Guardar imagen», Hint guarda una copia de tu recibo en Fotos.";

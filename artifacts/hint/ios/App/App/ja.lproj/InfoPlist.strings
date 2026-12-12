@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "プロフィール写真を撮影します。写真はこの端末にのみ保存されます。";
-"NSMicrophoneUsageDescription" = "マイクで質問を入力します。文字で入力することもできます。";
-"NSSpeechRecognitionUsageDescription" = "話した質問を文字に変換し、送信前に確認できるようにします。";
-"NSPhotoLibraryAddUsageDescription" = "保存するレシート画像を写真ライブラリに追加します。";
+"NSCameraUsageDescription" = "Hintのプロフィール写真を撮るときにカメラを使います。写真はこの端末にのみ保存されます。";
+"NSMicrophoneUsageDescription" = "声で質問するときにマイクを使います。文字起こしのために音声を送信することがあります。";
+"NSSpeechRecognitionUsageDescription" = "Appleの音声認識を使って、話した内容を文字に変換し、Hintへの質問にします。";
+"NSPhotoLibraryAddUsageDescription" = "「画像を保存」をタップすると、Hintのレシートが「写真」に保存されます。";

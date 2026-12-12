@@ -1,4 +1,4 @@
-"NSCameraUsageDescription" = "Take a profile photo. It stays on this device.";
-"NSMicrophoneUsageDescription" = "Use the microphone to speak your question. You can type instead.";
-"NSSpeechRecognitionUsageDescription" = "Turn your spoken question into text so you can review it before sending.";
-"NSPhotoLibraryAddUsageDescription" = "Save the receipt images you choose to your photo library.";
+"NSCameraUsageDescription" = "Hint uses the camera to take your profile photo. The photo stays on this device.";
+"NSMicrophoneUsageDescription" = "Hint uses the microphone when you ask a question by voice. It may send audio for transcription.";
+"NSSpeechRecognitionUsageDescription" = "Apple’s speech recognition turns your spoken question into text so Hint can respond.";
+"NSPhotoLibraryAddUsageDescription" = "When you choose to save a receipt, Hint adds a copy to Photos.";
