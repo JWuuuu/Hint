@@ -24,8 +24,8 @@
 [data-hint-theme="dark"] .hint-guide-welcome-actions p{color:#e4d6ed}
 [data-hint-theme="dark"] .hint-guide-welcome-header button:focus-visible{outline:2px solid #bcb2e2;outline-offset:2px}
 /* The opening plays alone. Begin and the profile list arrive after Hint's greeting, one after the other. */
-.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition-property:opacity,transform;transition-duration:.46s;transition-timing-function:cubic-bezier(.22,.8,.3,1)}
-.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>details{transition-delay:.16s}
+.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition-property:opacity,transform;transition-duration:.22s;transition-timing-function:cubic-bezier(.22,.8,.3,1)}
+.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>details{transition-delay:.08s}
 .hint-guide-welcome[data-actions="waiting"] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){opacity:0;transform:translateY(10px);pointer-events:none;transition:none}
 @media(prefers-reduced-motion:reduce){.hint-guide-welcome[data-actions] .hint-guide-welcome-actions>:is(.hint-onboarding-primary,details){transition:none}}
 /* Until the opening's first frame is drawn, its sky holds the launch screen's night, so the page's own plum never shows in between. */
@@ -75,4 +75,32 @@
 }
 .hint-onboarding:has(.hint-guide-welcome[data-actions="arrived"]) .hint-onboarding-guide-sky {
   visibility: hidden;
+}
+.hint-guide-welcome[data-actions="arrived"] .hint-guide-welcome-header {
+  color: var(--onboarding-label);
+}
+.hint-onboarding-step .hint-onboarding-date-grid > .hint-onboarding-input {
+  min-width: 0;
+}
+.hint-onboarding-step .hint-onboarding-date-grid :is(input, select) {
+  scroll-margin-top: calc(var(--hint-safe-top, 0px) + 110px);
+}
+@media (max-height: 700px) {
+  .hint-onboarding .hint-onboarding-step { padding-top: .75rem; }
+  .hint-onboarding .hint-onboarding-step > fieldset { margin-top: 1.25rem; gap: 1rem; }
+}
+.hint-onboarding .hint-onboarding-icon-button {
+  width: 44px;
+  height: 44px;
+}
+/* Large type needs the full bubble height above Hint's hat. */
+[data-hint-large-text] .hint-guide-welcome-bubble {
+  margin-bottom: 8px;
+}
+[data-hint-large-text] .hint-onboarding-step .hint-birth-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-hint-large-text] .hint-tester-field input {
+  padding-inline: 8px;
+  letter-spacing: normal;
 }

@@ -274,3 +274,26 @@ test('a move along the top edge is a teleport that never rises above the higher 
   assert.ok(centre>.2&&centre<.3,'gliding between the two places');
   advance(low,1);assert.ok(Math.abs(low.sample().actor.x+low.sample().actor.width/2-.3)<1e-9);
 });
+
+test('the short welcome settles into the same slot before three seconds, even with late textures',()=>{
+  for(const elapsed of [0,.6,1.6,2.6]){
+    const director=createHintSceneDirector({context:{room:'welcome',introduction:true,shortFlight:true}});
+    director.setViewport(375,667);director.setAnchor({x:.5,y:.48,width:.78});
+    advance(director,elapsed);
+    if(elapsed===2.6){
+      assert.equal(director.sample().intro.phase,'welcome');
+      assert.equal(director.sample().intro.bubble,1);
+    }
+    director.setContext({room:'welcome',introduction:false,shortFlight:false});
+    advance(director,.25);
+    const frame=director.sample();
+    assert.equal(frame.intro,null);
+    assert.equal(frame.state.transitioning,false);
+    assert.equal(frame.state.letter,'held');
+    assert.ok(Math.abs(frame.actor.width-.78)<1e-7);
+    director.destroy();
+  }
+  const late=createHintSceneDirector({context:{room:'welcome',introduction:false,shortFlight:false}});
+  assert.equal(late.sample().intro,null);
+  late.destroy();
+});

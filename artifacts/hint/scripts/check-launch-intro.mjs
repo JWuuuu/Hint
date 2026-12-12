@@ -27,16 +27,6 @@ const lockedTimings = [
       "--hint-launch-word-start": "2140ms",
     },
   },
-  {
-    selector: ".hint-launch-intro[data-preview=\"true\"]",
-    values: {
-      "--hint-launch-total": "4680ms",
-      "--hint-launch-content-delay": "2180ms",
-      "--hint-launch-mark-start": "2700ms",
-      "--hint-launch-spark-start": "3200ms",
-      "--hint-launch-word-start": "3580ms",
-    },
-  },
 ];
 
 function readBlock(selector) {
@@ -54,6 +44,11 @@ function readCssVar(block, name) {
 }
 
 const failures = [];
+for (const [, duration] of css.matchAll(/--hint-launch-total:\s*([^;]+);/g)) {
+  if (!/^\d+ms$/.test(duration) || parseInt(duration, 10) > 3000) {
+    failures.push(`Launch must finish within 3000ms, got ${duration}`);
+  }
+}
 
 for (const { selector, values } of lockedTimings) {
   const block = readBlock(selector);

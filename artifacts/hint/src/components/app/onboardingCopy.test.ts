@@ -22,7 +22,7 @@ it("onboarding authored copy, including indirect headings, fields and errors, ha
       const value = node.initializer;
       literals(value && ts.isJsxExpression(value) ? value.expression : value).forEach(text => copy.add(text.trim()));
     }
-    if (ts.isPropertyAssignment(node) && ["label", "detail"].includes(node.name.getText(source))) literals(node.initializer).forEach(text => copy.add(text));
+    if (ts.isPropertyAssignment(node) && ["label", "detail", "message"].includes(node.name.getText(source))) literals(node.initializer).forEach(text => copy.add(text));
     if (ts.isCallExpression(node)) {
       const callee = node.expression.getText(source);
       if (["setError", "translateText"].includes(callee)) literals(node.arguments[0]).forEach(text => copy.add(text));

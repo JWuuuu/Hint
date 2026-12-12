@@ -498,3 +498,67 @@ it("does not spend an invitation after switching away and back during startup", 
   expect(request.mock.calls.map(([, init]) => init?.method)).toEqual(["GET", "GET", "POST"]);
   expect(session.readTesterInvite()).toBeNull();
 });
+
+it("keeps wake checks anonymous, remembers a sleeping host and retries without redeeming an invite", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const request = vi.fn()
+    .mockResolvedValueOnce(new Response("<html>Starting</html>", { headers: { "content-type": "text/html" } }))
+    .mockResolvedValueOnce(Response.json({ status: "ready" }))
+    .mockResolvedValueOnce(Response.json(mobileSession));
+  vi.stubGlobal("fetch", request);
+  const session = await import("./deviceSession");
+  const changes: string[] = [];
+  const stop = session.subscribeInviteReadiness(() => changes.push(session.getInviteReadiness()));
+  session.prepareInviteConnection();
+  session.prepareInviteConnection(true);
+  await vi.waitFor(() => expect(session.getInviteReadiness()).toBe("waking"));
+  expect(request).toHaveBeenCalledOnce();
+  session.prepareInviteConnection(true);
+  await vi.waitFor(() => expect(session.getInviteReadiness()).toBe("idle"));
+  stop();
+  expect(changes).toEqual(["checking", "waking", "checking", "idle"]);
+  for (const [url, options] of request.mock.calls) {
+    expect(url).toBe(mobileOrigin + "/api/readyz");
+    expect(options).toMatchObject({ method: "GET", credentials: "omit", referrerPolicy: "no-referrer" });
+    expect(options.body).toBeUndefined();
+    expect(options.headers).toBeUndefined();
+  }
+  expect(session.readTesterInvite()).toBe("WXYZ-6789");
+  expect(await session.getDeviceSessionToken("connect")).toBe(mobileSession.token);
+  expect(request.mock.calls.map(([, options]) => options.method)).toEqual(["GET", "GET", "POST"]);
+});
+
+it("distinguishes offline and a timed-out probe from a startup response", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  vi.useFakeTimers();
+  try {
+    const request = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", request);
+    const session = await import("./deviceSession");
+    Object.assign(navigator, { onLine: false });
+    session.prepareInviteConnection();
+    expect(request).not.toHaveBeenCalled();
+    expect(session.getInviteReadiness()).toBe("unavailable");
+    Object.assign(navigator, { onLine: true });
+    session.prepareInviteConnection(true);
+    await vi.advanceTimersByTimeAsync(5001);
+    expect(session.getInviteReadiness()).toBe("unavailable");
+    expect(session.readTesterInvite()).toBe("WXYZ-6789");
+    expect(request).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
+});
+
+it("stops reporting a wake after Explore interrupts a pending connection", async () => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const request = vi.fn().mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })));
+  vi.stubGlobal("fetch", request);
+  const session = await import("./deviceSession");
+  const attempt = new AbortController();
+  const result = session.getDeviceSessionToken("connect", attempt.signal);
+  await vi.waitFor(() => expect(session.getInviteReadiness()).toBe("waking"));
+  attempt.abort();
+  await expect(result).rejects.toMatchObject({ name: "AbortError" });
+  expect(session.getInviteReadiness()).toBe("idle");
+  expect(request.mock.calls.map(([, options]) => options.method)).toEqual(["GET"]);
+  expect(session.readTesterInvite()).toBe("WXYZ-6789");
+});

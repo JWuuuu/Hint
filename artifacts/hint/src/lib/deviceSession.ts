@@ -143,15 +143,43 @@ function inviteForEnrollment() {
   return inviteCode;
 }
 
-// Start only after the reader focuses the code field. Omit the code, owner
-// and credentials. Reuse a recent successful probe on the same installation.
+// A first launch and a tap on the code field share this public check. It never
+// includes the code, the local owner, credentials or the profile.
+const READINESS_EVENT = "hint:invite-readiness";
+type InviteReadiness = "idle" | "checking" | "waking" | "unavailable";
+let readiness: { owner: string; status: InviteReadiness } | undefined;
+export function getInviteReadiness(): InviteReadiness {
+  return readiness && readiness.owner === getAnonId() ? readiness.status : "idle";
+}
+export function subscribeInviteReadiness(listener: () => void) {
+  window.addEventListener(READINESS_EVENT, listener);
+  return () => window.removeEventListener(READINESS_EVENT, listener);
+}
+function showReadiness(owner: string, status: InviteReadiness) {
+  if (owner !== getAnonId() || status === getInviteReadiness()) return;
+  readiness = { owner, status };
+  window.dispatchEvent(new Event(READINESS_EVENT));
+}
+
 let warmup: { owner: string; started: number; ready: Promise<boolean> } | undefined;
-export function prepareInviteConnection() {
-  if (!base().startsWith("https://") || navigator.onLine === false || Date.now() < enrollmentRetryAt) return;
+export function prepareInviteConnection(retry = false) {
+  if (!base().startsWith("https://") || Date.now() < enrollmentRetryAt) return;
   const owner = getAnonId();
-  if (warmup?.owner === owner && Date.now() - warmup.started < 15000) return;
-  const ready = checkReadiness(5000).then(result => result === "ready", () => false);
+  if (navigator.onLine === false) {
+    showReadiness(owner, "unavailable");
+    return;
+  }
+  if (warmup?.owner === owner && Date.now() - warmup.started < 15_000 &&
+      (!retry || getInviteReadiness() === "checking")) return;
+  const ready = checkReadiness(5000).then(result => {
+    if (warmup?.ready === ready) showReadiness(owner, result === "ready" ? "idle" : result === "retry" ? "waking" : "unavailable");
+    return result === "ready";
+  }, () => {
+    if (warmup?.ready === ready) showReadiness(owner, "unavailable");
+    return false;
+  });
   warmup = { owner, started: Date.now(), ready };
+  showReadiness(owner, "checking");
 }
 
 // A sleeping host can return an HTML startup page for more than a minute.
@@ -160,19 +188,27 @@ async function waitForEnrollmentService(owner: string, signal?: AbortSignal) {
   const invite = inviteForEnrollment();
   const probe = warmup;
   warmup = undefined;
-  if (probe?.owner === owner && Date.now() - probe.started < 15000 && await probe.ready) {
-    assertCurrentIdentity(owner);
-    if (readTesterInvite() !== invite || navigator.onLine === false) throw new DeviceSessionError("unavailable");
-    return;
+  const finish = () => showReadiness(owner, "idle");
+  signal?.addEventListener("abort", finish, { once: true });
+  try {
+    if (probe?.owner === owner && Date.now() - probe.started < 15_000 && await probe.ready) {
+      assertCurrentIdentity(owner);
+      if (readTesterInvite() !== invite || navigator.onLine === false) throw new DeviceSessionError("unavailable");
+      return;
+    }
+    signal?.throwIfAborted();
+    await waitForService(owner, () => !signal?.aborted && readTesterInvite() === invite, signal,
+      () => showReadiness(owner, "waking"));
+  } finally {
+    signal?.removeEventListener("abort", finish);
+    if (!signal?.aborted) finish();
   }
-  signal?.throwIfAborted();
-  await waitForService(owner, () => !signal?.aborted && readTesterInvite() === invite, signal);
 }
 
 function checkReadiness(timeout: number, caller?: AbortSignal) {
   return deviceRequest(timeout, async signal => {
     const response = await fetch(base() + "/api/readyz", {
-      method: "GET", credentials: "omit", redirect: "error", cache: "no-store", signal,
+      method: "GET", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal,
     });
     if (response.status === 429) throw new DeviceSessionError("rateLimited");
     if ([502, 503, 504].includes(response.status) ||
@@ -199,7 +235,7 @@ function waitForRetry(ms: number, signal?: AbortSignal) {
   });
 }
 
-export async function waitForService(owner: string, stillNeeded: () => boolean, caller?: AbortSignal) {
+export async function waitForService(owner: string, stillNeeded: () => boolean, caller?: AbortSignal, onStarting?: () => void) {
   const deadline = Date.now() + 120_000;
   for (const delay of [0, 3, 6, 10, 15, 15, 15, 15, 15, 15, 10]) {
     if (Date.now() + delay * 1000 >= deadline) break;
@@ -210,7 +246,7 @@ export async function waitForService(owner: string, stillNeeded: () => boolean, 
     if (remaining <= 0) break;
     try {
       const result = await checkReadiness(Math.min(10_000, remaining), caller);
-      if (result === "retry") continue;
+      if (result === "retry") { onStarting?.(); continue; }
       if (result === "ready" && stillNeeded()) {
         if (Date.now() >= deadline - 110_000) recordBetaEvent("slow_start");
         return;

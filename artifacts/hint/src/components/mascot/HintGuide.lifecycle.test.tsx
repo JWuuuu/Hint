@@ -51,10 +51,10 @@ it.each(['greeting','reduced motion'])('keeps hidden welcome actions out of focu
 
   if(mode==='reduced motion')act(()=>{media.matches=true;media.dispatchEvent(new Event('change'));});
   else {
-    advance(1200);
+    advance(900);
     expect(welcome.dataset.phase).toBe('peek');
     expect(welcome.dataset.actions).toBe('waiting');
-    advance(2000);
+    advance(1700);
   }
   expect(welcome.dataset.actions).toBe('arrived');
   expect(begin.closest('[inert]')).toBeNull();
@@ -170,4 +170,21 @@ it('holds one closed-eye doze without frames until a touch anywhere wakes her on
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('reveals Begin inside three seconds even if the opening never draws a frame', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const begin = vi.fn();
+    const view = render(<LanguageProvider><MotionPolicyProvider><HintGuideProvider enabled>
+      <HintOnboardingWelcome onContinue={begin} />
+    </HintGuideProvider></MotionPolicyProvider></LanguageProvider>);
+    const button = view.getByTestId('button-start-onboarding');
+    expect(button.closest('[inert]')).not.toBeNull();
+    act(() => vi.advanceTimersByTime(2700));
+    expect(button.closest('[inert]')).toBeNull();
+    fireEvent.click(button);
+    expect(begin).toHaveBeenCalledOnce();
+    view.unmount();
+  } finally { vi.useRealTimers(); }
 });

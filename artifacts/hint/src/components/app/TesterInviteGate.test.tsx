@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   stored: "",
   storageFull: false,
   retryAt: 0,
+  readiness: "idle",
+  probe: vi.fn(),
   connect: (() => Promise.reject(new Error("refused"))) as () => Promise<string>,
   granted: true,
   feedback: [] as string[],
@@ -19,7 +21,9 @@ vi.mock("../../lib/i18n", () => ({ useLanguage: () => ({ language: "en" }) }));
 vi.mock("../../lib/serviceConsent", () => ({ useServiceConsent: () => ({ granted: state.granted }) }));
 vi.mock("../../lib/feedback", () => ({ triggerFeedback: (intent: string) => { state.feedback.push(intent); } }));
 vi.mock("../../lib/deviceSession", () => ({
-  prepareInviteConnection: vi.fn(),
+  prepareInviteConnection: state.probe,
+  getInviteReadiness: () => state.readiness,
+  subscribeInviteReadiness: () => () => {},
   getEnrollmentRetryAt: () => state.retryAt,
   getDeviceSessionFailure: () => state.failure,
   subscribeDeviceSession: (listener: () => void) => { state.listeners.add(listener); return () => state.listeners.delete(listener); },
@@ -36,7 +40,7 @@ const accept = () => { setFailure(null); return Promise.resolve("token"); };
 const mount = () => render(<TesterInviteGate><p>App page</p></TesterInviteGate>);
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-beforeEach(() => { window.localStorage.clear(); state.failure = null; state.saved = []; state.retryAt = 0; state.stored = ""; state.storageFull = false; state.feedback = []; state.granted = true; state.connect = refuse("invite"); });
+beforeEach(() => { window.localStorage.clear(); state.failure = null; state.saved = []; state.retryAt = 0; state.readiness = "idle"; state.probe.mockClear(); state.stored = ""; state.storageFull = false; state.feedback = []; state.granted = true; state.connect = refuse("invite"); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("asks for the tester code as the app opens on a phone the server refuses", async () => {
@@ -279,4 +283,34 @@ it("explains a slow startup and removes the notice when the check finishes", asy
   await act(async () => finish());
   expect(screen.queryByText(/taking longer/)).toBeNull();
   expect(screen.getByRole("alert").textContent).toBe(copy.unavailable);
+});
+
+it("keeps Explore and a separate status check available while the server wakes", async () => {
+  state.readiness = "waking";
+  mount();
+  await settle();
+  expect(screen.getByRole("status").textContent).toBe(copy.waking);
+  fireEvent.change(screen.getByLabelText(copy.label), { target: { value: "ＡＢＣＤ‑２３４５" } });
+  fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
+  expect(state.probe).toHaveBeenCalledWith(true);
+  expect(state.saved).toEqual([]);
+  state.connect = () => new Promise(() => {});
+  fireEvent.click(screen.getByRole("button", { name: copy.connect }));
+  expect(state.saved).toEqual(["ABCD-2345"]);
+  expect(screen.getByRole("status").textContent).toBe(copy.waiting);
+  fireEvent.click(screen.getByRole("button", { name: copy.notNow }));
+  expect(screen.getByText("App page")).toBeTruthy();
+});
+
+it("keeps a failed connection's code for an explicit retry", async () => {
+  mount(); await settle();
+  fireEvent.change(screen.getByLabelText(copy.label), { target: { value: "ABCD-2345" } });
+  state.connect = refuse("unavailable");
+  fireEvent.click(screen.getByRole("button", { name: copy.connect }));
+  await settle();
+  expect(screen.getByLabelText(copy.label)).toHaveProperty("value", "ABCD-2345");
+  state.connect = accept;
+  fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
+  await settle();
+  expect(screen.getByText("App page")).toBeTruthy();
 });

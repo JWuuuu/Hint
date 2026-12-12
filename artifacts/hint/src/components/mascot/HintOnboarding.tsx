@@ -52,23 +52,23 @@ export function HintOnboardingBackdrop() {
   return <canvas ref={canvas} className="hint-onboarding-guide-sky" aria-hidden="true" />;
 }
 
-const welcomeCopy: Record<string, { hello: string; body: string; skip: string }> = {
+const welcomeCopy: Record<string, { hello: string; body: string }> = {
   // After the hello, Hint says what Hint is: the daily letter, the cards, the sky, and asking.
-  en: { hello: "Hi, I’m Hint.", body: "Draw a card, explore your sky or ask me a question. A new letter arrives every day.", skip: "Skip intro" },
-  zh: { hello: "嗨，我是 Hint。", body: "每天，我为你带来一封来自宇宙的信。抽一张牌，看看你的星空，或者直接问我。", skip: "跳过介绍" },
-  es: { hello: "Hola, soy Hint.", body: "Cada día te traigo una carta del universo. Saca una carta, lee tu cielo o simplemente pregúntame.", skip: "Saltar introducción" },
-  ja: { hello: "こんにちは、Hintです。", body: "毎日、宇宙からの手紙をお届けします。カードを引いたり、星を読んだり、気軽に聞いてみてください。", skip: "紹介をスキップ" },
-  ko: { hello: "안녕하세요, Hint예요.", body: "매일 우주에서 온 편지를 전해 드려요. 카드를 뽑고, 별을 읽고, 무엇이든 물어보세요.", skip: "소개 건너뛰기" },
+  en: { hello: "Hi, I’m Hint.", body: "Draw a card, explore your sky or ask me a question. A new letter arrives every day." },
+  zh: { hello: "嗨，我是 Hint。", body: "每天，我为你带来一封来自宇宙的信。抽一张牌，看看你的星空，或者直接问我。" },
+  es: { hello: "Hola, soy Hint.", body: "Cada día te traigo una carta del universo. Saca una carta, lee tu cielo o simplemente pregúntame." },
+  ja: { hello: "こんにちは、Hintです。", body: "毎日、宇宙からの手紙をお届けします。カードを引いたり、星を読んだり、気軽に聞いてみてください。" },
+  ko: { hello: "안녕하세요, Hint예요.", body: "매일 우주에서 온 편지를 전해 드려요. 카드를 뽑고, 별을 읽고, 무엇이든 물어보세요." },
 };
 
 /** Hint's greeting is this far in before Begin starts to appear. */
 const ACTIONS_AFTER_BUBBLE = 0.9;
-/** Longest the opening may keep Begin back (it normally arrives in about three seconds). */
-const ACTIONS_LATEST_MS = 5000;
+// Leave time for the controls to finish fading in before the three-second limit.
+const ACTIONS_LATEST_MS = 2650;
 /** Hint peeks out of the logo, jumps free, and the way in arrives. */
 const OPENING_HAPTICS: Record<string, "soft" | "select" | undefined> = { peek: "soft", jump: "select", welcome: "soft" };
 
-export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayIntro = false, leaving = false }: { onContinue: () => void; onSkip?: () => void; replayIntro?: boolean; leaving?: boolean }) {
+export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayIntro = false, leaving = false, waking = false }: { onContinue: () => void; onSkip?: () => void; replayIntro?: boolean; leaving?: boolean; waking?: boolean }) {
   const { language } = useLanguage(), copy = welcomeCopy[language] ?? welcomeCopy.en!;
   const root = useRef<HTMLElement>(null);
   const [introduction] = useState(() => replayIntro || !hasMetHint());
@@ -99,13 +99,13 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   });
   return <section ref={root} className={`hint-guide-welcome${leaving ? " hint-guide-welcome-leaving" : ""}`} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid="hint-guide-welcome"
     data-actions={waiting ? "waiting" : introduction ? "arrived" : undefined}>
-    <header className="hint-guide-welcome-header"><span aria-hidden="true">Hint</span><button type="button" onClick={onSkip}>{copy.skip}</button></header>
+    <header className="hint-guide-welcome-header"><span aria-hidden="true">Hint</span><button type="button" onClick={onSkip}>{onboardingDetails[language].skip}</button></header>
     <div className="hint-guide-welcome-stage">
       <h1 className="hint-guide-welcome-bubble">{copy.hello}</h1>
-      <HintGuideSlot priority={110} context={onboardingGuideContext("welcome", false, introduction)} className="hint-guide-welcome-slot" />
+      <HintGuideSlot priority={110} context={onboardingGuideContext("welcome", false, waiting)} className="hint-guide-welcome-slot" />
     </div>
     <div className="hint-guide-welcome-actions" inert={waiting || undefined}>
-      <p>{copy.body}<span className="hint-welcome-beta">{onboardingDetails[language].beta}</span></p>
+      <p>{copy.body}<span className="hint-welcome-beta" role="status">{waking ? onboardingDetails[language].waking : onboardingDetails[language].beta}</span></p>
       <button type="button" onClick={onContinue} className="hint-onboarding-primary" data-testid="button-start-onboarding"><LocalizedText text="Begin" /><ArrowRight size={17} /></button>
       <LocalProfileSwitcher hideWhenEmpty />
     </div>

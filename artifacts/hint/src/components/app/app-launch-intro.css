@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  pointer-events: none;
+  pointer-events: auto;
   color: #f4ecd6;
   background: #06060a;
   animation: hint-launch-veil var(--hint-launch-total) cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -54,16 +54,17 @@
   color: #f4ecd6;
 }
 
-.hint-launch-intro[data-preview="true"] {
-  --hint-launch-total: 4680ms;
-  --hint-launch-content-delay: 2180ms;
-  --hint-launch-mark-start: 2700ms;
-  --hint-launch-spark-start: 3200ms;
-  --hint-launch-word-start: 3580ms;
-}
-
-.hint-launch-intro[data-preview="true"][data-leaving="true"] {
-  animation-duration: 480ms;
+.hint-launch-skip {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--hint-safe-top, 0px) + 12px);
+  right: calc(var(--hint-safe-right, 0px) + 12px);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  color: #f5dfec;
+  font-size: 14px;
+  touch-action: manipulation;
 }
 
 .hint-launch-intro[data-leaving="true"] .hint-launch-content {
