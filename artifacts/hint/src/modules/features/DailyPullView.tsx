@@ -38,6 +38,7 @@ import type { DailyCardMemory } from "../../lib/tarot/skyGuidedTarot";
 import { readTextDraft, writeTextDraft, clearTextDraft, textDraftKey, type TextDraft } from "../../lib/textDraft";
 
 const OPTION_WINDOW = [-2, -1, 0, 1, 2] as const;
+const IOS_WEEK = [-3, ...OPTION_WINDOW, 3] as const;
 const PERIODS = [
   { key: "day", labelKey: "dailyPull.period.day" },
   { key: "week", labelKey: "dailyPull.period.week" },
@@ -674,9 +675,16 @@ function DayDateStrip({ options, selectedOffset, onSelect }: {
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
-    const button = selectedButtonRef.current;
-    if (!strip || !button) return;
-    strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+    if (!strip) return;
+    const centerSelection = () => {
+      const button = selectedButtonRef.current;
+      if (button) strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+    };
+    centerSelection();
+    if (document.documentElement.dataset.hintPlatform !== "ios" || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(centerSelection);
+    observer.observe(strip);
+    return () => observer.disconnect();
   }, [selectedOffset]);
 
   return (
@@ -887,7 +895,7 @@ export function DailyPullView() {
   const activeDetail = formatPeriodRange(period, selectedDate);
   const dayOptions = useMemo(
     () =>
-      OPTION_WINDOW.map((relative) => {
+      (document.documentElement.dataset.hintPlatform === "ios" ? IOS_WEEK : OPTION_WINDOW).map((relative) => {
         const offset = selectedOffset + relative;
         const date = addLocalDays(today, offset);
         return {
@@ -1124,10 +1132,11 @@ export function DailyPullView() {
 
   return (
     <AppScreen
+      layout="daily"
       allowHorizontalPan
       contentStyle={{ paddingTop: "max(56px, calc(var(--hint-safe-top) + 16px))" }}
     >
-      <div className="hint-daily-page grid min-w-0 grid-cols-1 gap-6">
+      <div data-period={period} className="hint-daily-page grid min-w-0 grid-cols-1 gap-6">
         <div className="flex items-center gap-3">
           <h1 className="font-serif text-[26px]" style={{ color: GLASS.text }}>{t("dailyPull.title")}</h1>
           <RoomCompanion />
@@ -1139,7 +1148,7 @@ export function DailyPullView() {
           )}
         </div>
 
-        <section className="relative min-w-0">
+        <section className="hint-daily-calendar relative min-w-0">
           <div className="grid min-w-0 grid-cols-1 gap-3">
             <div className="flex items-center gap-3">
               <div
@@ -1302,16 +1311,15 @@ export function DailyPullView() {
           />
         )}
 
-        {period === "day" && !noteRestriction && retryNoteRead && (
-          <p className="font-serif italic text-[15px] leading-[1.6] text-center" style={{ color: GLASS.muted }}>
-            {t("dailyPull.notesUnavailable")}
-            <button type="button" onClick={retryNoteRead} className="min-h-11 px-3 underline">{t("quality.retry")}</button>
-          </p>
-        )}
-
         {period === "day" && (
-          <section className="[&>div:first-child>p]:text-[12px] [&>div:first-child>p]:leading-[1.4]">
+          <section className="hint-daily-notes min-w-0 [&>div:first-child>p]:text-[12px] [&>div:first-child>p]:leading-[1.4]">
             <SectionLabel>{t("dailyPull.noteTitle")}</SectionLabel>
+            {!noteRestriction && retryNoteRead && (
+              <p className="font-serif italic text-[15px] leading-[1.6] text-center" style={{ color: GLASS.muted }}>
+                {t("dailyPull.notesUnavailable")}
+                <button type="button" onClick={retryNoteRead} className="min-h-11 px-3 underline">{t("quality.retry")}</button>
+              </p>
+            )}
             <div>
               {noteRestriction && (
                 <p id="daily-note-availability" role="status" className="mb-2 text-sm" style={{ color: GLASS.muted }}>

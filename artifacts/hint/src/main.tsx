@@ -9,6 +9,7 @@ import { DevicePreview, shouldShowDevicePreview } from "./components/dev/DeviceP
 import { IdentityRecovery } from "./components/app/IdentityRecovery";
 import { captureTesterInviteFromUrl } from "./lib/deviceSession";
 import "./index.css";
+import "./lib/mobile/ios-layout.css";
 
 configureMobileRuntime();
 captureTesterInviteFromUrl();

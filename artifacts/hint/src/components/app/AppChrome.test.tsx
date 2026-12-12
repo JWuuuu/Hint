@@ -62,3 +62,42 @@ it("does not scroll the background when a React descendant focuses inside a port
   act(() => { for (const frame of frames.splice(0)) frame(performance.now()); });
   expect(scroller.scrollTop).toBe(120);
 });
+
+it("keeps the focused field above the iOS keyboard after resize and stops following manual scroll", () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    frames.set(++id, callback);
+    return id;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (frame: number) => frames.delete(frame));
+  const flush = () => {
+    const pending = [...frames.values()];
+    frames.clear();
+    pending.forEach(frame => frame(performance.now()));
+  };
+  document.documentElement.dataset.hintPlatform = "ios";
+  try {
+    render(<AppScreen><textarea aria-label="Note" /></AppScreen>);
+    const field = screen.getByRole("textbox");
+    const scroller = document.querySelector<HTMLElement>(".hint-app-scroll")!;
+    const bounds = vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 768, 900));
+    vi.spyOn(field, "getBoundingClientRect").mockReturnValue(new DOMRect(20, 520, 300, 80));
+    scroller.style.scrollPaddingTop = "20px";
+    scroller.style.scrollPaddingBottom = "120px";
+    act(() => { field.focus(); flush(); });
+    expect(scroller.scrollTop).toBe(0);
+    bounds.mockReturnValue(new DOMRect(0, 0, 768, 560));
+    fireEvent(window, new Event("resize"));
+    flush();
+    expect(scroller.scrollTop).toBe(160);
+    fireEvent(window, new Event("resize"));
+    fireEvent.touchMove(scroller);
+    flush();
+    expect(scroller.scrollTop).toBe(160);
+    act(() => field.blur());
+    fireEvent(window, new Event("resize"));
+    flush();
+    expect(scroller.scrollTop).toBe(160);
+  } finally { delete document.documentElement.dataset.hintPlatform; }
+});

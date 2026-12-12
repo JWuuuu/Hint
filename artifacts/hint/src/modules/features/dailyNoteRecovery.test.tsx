@@ -493,3 +493,35 @@ it("keeps checkmarks visible and explains when progress cannot be saved", () => 
     expect(screen.getByText(/only on this screen/i)).toBeTruthy();
   } finally { storage.mockRestore(); }
 });
+
+it("keeps the selected date centered when the iPad window changes width without resetting the draft", () => {
+  let resize: (() => void) | undefined;
+  const disconnect = vi.fn();
+  document.documentElement.dataset.hintPlatform = "ios";
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(readonly callback: () => void) {}
+    observe(element: Element) {
+      if (element.getAttribute("data-testid") === "daily-date-strip") resize = this.callback;
+    }
+    disconnect = disconnect;
+  });
+  try {
+    const view = render(<DailyPullView />);
+    const strip = screen.getByTestId("daily-date-strip");
+    const selected = strip.querySelector('[aria-pressed="true"]')!;
+    const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
+    fireEvent.change(note, { target: { value: "A thought before rotation" } });
+    expect(strip.querySelectorAll("[data-date]")).toHaveLength(7);
+    Object.defineProperty(strip, "clientWidth", { value: 320 });
+    Object.defineProperties(selected, { offsetWidth: { value: 104 }, offsetLeft: { value: 324 } });
+    resize?.();
+    expect(strip.scrollLeft).toBe(216);
+    expect(note.value).toBe("A thought before rotation");
+    expect(state.update).not.toHaveBeenCalled();
+    view.unmount();
+    expect(disconnect).toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    delete document.documentElement.dataset.hintPlatform;
+  }
+});

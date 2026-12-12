@@ -427,7 +427,7 @@ export function DailyReportCard({
               </p>
             ) : null}
           </div>
-          <Link
+          {!detailed && (<Link
             href="/app/daily"
             className="hidden h-9 shrink-0 items-center gap-1 rounded-full border px-3 font-sans text-[10px] uppercase tracking-[0.16em] lg:inline-flex"
             style={{
@@ -438,7 +438,7 @@ export function DailyReportCard({
           >
             {t("daily.fullReport")}
             <ArrowRight size={13} />
-          </Link>
+          </Link>)}
         </header>
 
         <div className="hint-report-overview grid gap-3 lg:grid-cols-[0.95fr_1.05fr] lg:gap-5">

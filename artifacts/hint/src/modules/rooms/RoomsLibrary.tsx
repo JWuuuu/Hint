@@ -44,7 +44,7 @@ export function RoomsLibrary() {
   }) })).filter((group) => group.modules.length);
   const count = visible.reduce((sum, group) => sum + group.modules.length, 0);
 
-  return <AppScreen>
+  return <AppScreen layout="rooms">
     <ScreenHeader readable title={t("rooms.title")} eyebrow={t("rooms.eyebrow")} subtitle={t("rooms.subtitle")} backHref="/app" />
     <label className="mb-3 flex min-h-12 items-center gap-3 rounded-[16px] border px-4" style={{ background: "var(--hint-input-bg)", borderColor: "var(--hint-border)", color: "var(--hint-text)" }}>
       <Search size={18} aria-hidden className="shrink-0" />
