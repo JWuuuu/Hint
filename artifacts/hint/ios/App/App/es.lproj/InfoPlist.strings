@@ -1,3 +1,4 @@
+"NSCameraUsageDescription" = "Toma una foto de perfil. Se guarda solo en este dispositivo.";
 "NSMicrophoneUsageDescription" = "Usa el micrófono para decir tu pregunta. También puedes escribirla.";
 "NSSpeechRecognitionUsageDescription" = "Convierte tu pregunta hablada en texto para revisarla antes de enviarla.";
 "NSPhotoLibraryAddUsageDescription" = "Guarda las imágenes de recibos que elijas en tu fototeca.";

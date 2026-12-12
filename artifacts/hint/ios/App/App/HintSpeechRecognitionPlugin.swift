@@ -408,6 +408,11 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
 
 @objc(HintBridgeViewController)
 class HintBridgeViewController: CAPBridgeViewController {
+    // Capacitor reads the phone orientation list even in a narrow iPad window.
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .pad ? .all : super.supportedInterfaceOrientations
+    }
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(HintSpeechRecognitionPlugin())
         bridge?.registerPluginInstance(HintDeviceCredentialPlugin())
