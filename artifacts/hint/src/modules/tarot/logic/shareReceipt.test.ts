@@ -201,6 +201,16 @@ describe("Tarot receipt sharing", () => {
     });
   });
 
+  it("recognizes a cancelled iOS bridge response without hiding other share errors", async () => {
+    setCapacitor(true);
+    const image = new Blob(["receipt"]);
+    nativeMocks.share.mockRejectedValueOnce({ message: "Share canceled" });
+    await expect(shareTarotReceipt(image, "hint.png")).resolves.toBe("cancelled");
+    nativeMocks.share.mockRejectedValueOnce({ message: "Error sharing item" });
+    await expect(shareTarotReceipt(image, "hint.png")).rejects.toMatchObject({ message: "Error sharing item" });
+    expect(nativeMocks.deleteFile).toHaveBeenCalledTimes(2);
+  });
+
   it("uses the browser share sheet when file sharing is supported", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     setWebShare(share, () => true);

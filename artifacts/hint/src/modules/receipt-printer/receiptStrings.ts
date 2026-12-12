@@ -19,6 +19,7 @@ const copy = {
   saving: ["Saving image…", "正在保存图片…", "Guardando imagen…", "画像を保存中…", "이미지 저장 중…"],
   savedPhotos: ["Saved to Photos", "已保存到相册", "Guardado en Fotos", "写真に保存しました", "사진에 저장했어요"],
   saveError: ["Could not save this image. Try again.", "图片保存失败，请重试。", "No se pudo guardar la imagen. Inténtalo de nuevo.", "画像を保存できませんでした。再試行してください。", "이미지를 저장하지 못했어요. 다시 시도해 주세요."],
+  openSettings: ["Open Settings", "打开设置", "Abrir Ajustes", "設定を開く", "설정 열기"],
   savePermission: ["Allow Hint to add photos in Settings, then try again.", "请在设置中允许 Hint 添加照片，然后重试。", "Permite que Hint añada fotos en Ajustes y vuelve a intentarlo.", "設定でHintによる写真の追加を許可してから、再試行してください。", "설정에서 Hint의 사진 추가를 허용한 뒤 다시 시도해 주세요."],
   replay: ["Print again", "再次打印", "Volver a imprimir", "もう一度印刷", "다시 인쇄"],
   machineTouch: ["Tap printer", "轻触小票机", "Tocar la impresora", "プリンターをタップ", "프린터 탭하기"],

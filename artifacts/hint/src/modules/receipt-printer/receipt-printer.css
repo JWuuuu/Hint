@@ -623,11 +623,12 @@
 .receipt-share-dialog { isolation: isolate; }
 .receipt-share-dialog[data-hint-theme="bright"] {
   --hint-text: #49323e;
-  --hint-muted: #89717e;
+  --hint-muted: #745c68;
   --hint-border: rgba(176, 110, 136, .17);
-  /* The shell's existing homepage backdrop remains visible behind the printer. */
-  background: transparent;
+  /* Cover the reading immediately, even before the still sky paints. */
+  background: #fcfaf6;
 }
+.receipt-share-dialog > .hint-app-background { z-index: -1; }
 .receipt-share-dialog[data-hint-theme="dark"] {
   --hint-text: #f6eef0;
   --hint-muted: #c5b5c2;
@@ -679,7 +680,11 @@
 .receipt-share-header { display: flex; flex: none; align-items: center; gap: 12px; padding: calc(var(--hint-safe-top) + 12px) 16px 12px; border-bottom: 1px solid var(--hint-border); }
 .receipt-share-header button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
 .receipt-share-header > div { flex: 1; min-width: 0; }
-.receipt-share-body { position: relative; display: flex; flex: 1; min-height: 0; }
+/* Keep the same row through preparation, printing and reading. The paper
+   scrolls below this row, even with a long label or larger text. */
+.receipt-share-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.receipt-share-mode { display: flex; flex: none; justify-content: flex-end; min-height: 56px; padding: 6px 12px; }
+.receipt-share-mode > .receipt-share-skip { position: relative; inset: auto; max-width: 100%; }
 .receipt-share-skip {
   --receipt-skip-fill: #87516a;
   position: absolute;
@@ -717,7 +722,7 @@
 .receipt-share-dialog[data-hint-theme="dark"] .receipt-share-skip { --receipt-skip-fill: #c1a5cf; color: #2b1c33; }
 .receipt-share-header h2 { font-family: var(--app-font-serif); font-size: 26px; line-height: 1.15; }
 .receipt-share-header p { font-size: 13px; line-height: 1.5; color: var(--hint-muted); }
-.receipt-share-scroll { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 52px 12px 28px; overscroll-behavior: contain; }
+.receipt-share-scroll { min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 20px 28px; overscroll-behavior: contain; }
 .receipt-share-footer { flex: none; border-top: 1px solid var(--hint-border); padding: 8px 16px calc(var(--hint-safe-bottom) + 12px); background: var(--hint-surface); }
 .receipt-share-footer p { margin: 0 0 8px; font-size: 12px; text-align: center; }
 .receipt-share-footer > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -733,7 +738,20 @@
 .receipt-share-dialog button:focus-visible { outline: 2px solid var(--hint-text); outline-offset: 3px; }
 .receipt-share-image { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
 .receipt-share-link { display: block; min-height: 44px; padding: 12px; margin: 12px auto 0; text-decoration: underline; }
-.receipt-share-error { padding: 16px; margin: 12px auto; max-width: 380px; font-size: 14px; line-height: 1.5; }
+.receipt-share-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 8px;
+  justify-content: center;
+  padding: 16px 8px;
+  margin: 12px auto;
+  max-width: 380px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.receipt-share-error p { width: 100%; }
+.receipt-share-error button { max-width: 100%; border-color: currentColor; }
 .receipt-printer--share {
   --receipt-case-shadow: rgba(73, 35, 50, .10);
   --receipt-resting-shadow: rgba(83, 48, 58, .15);
@@ -887,8 +905,7 @@
 .receipt-printer--illustrated .receipt-printer__tear-edge,
 .receipt-printer--illustrated .receipt-printer__paper::after { display: none; }
 
-.receipt-share-dialog:has(.daily-receipt-paper, .tarot-receipt-paper) .receipt-share-scroll { padding: 56px 20px 28px; }
-.receipt-share-dialog[data-receipt-kind="tarot"] .receipt-share-scroll { padding: 14px 16px 28px; }
+.receipt-share-dialog[data-receipt-kind="tarot"] .receipt-share-scroll { padding-inline: 16px; }
 .receipt-share-dialog[data-receipt-kind="tarot"] .receipt-share-printer-stage { animation: receipt-stage-enter 360ms ease-out both; }
 .receipt-share-printer-stage:focus { outline: none; }
 .receipt-printer--share[data-variant="tarot"] {

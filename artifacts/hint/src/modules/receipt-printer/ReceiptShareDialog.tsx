@@ -4,6 +4,7 @@ import { getMobilePlatform } from "../../lib/mobile/runtime";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, RotateCcw, Share2 } from "lucide-react";
 import { Dialog, DialogPortal, DialogSurface, DialogTitle, DialogDescription } from "../../components/ui/dialog";
+import { ConstellationBackdrop } from "../../components/app/ConstellationBackdrop";
 import { useLanguage } from "../../lib/i18n";
 import { captureIdentityContext } from "../../lib/identity";
 import { getDailyTarotDay } from "../../lib/dailyReceipts";
@@ -73,6 +74,8 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const [status, setStatus] = useState<"idle" | "busy" | "shared" | "downloaded" | "savedPhotos">("idle");
   const closeRef = useRef(onClose); closeRef.current = onClose;
   const shareAbort = useRef<AbortController | null>(null);
+  const [settingsUnavailable, setSettingsUnavailable] = useState(false);
+  const replayRequested = useRef(false);
   const skipButton = useRef<HTMLButtonElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -126,6 +129,18 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   }
   const printKey = printRun.key;
   const activePrintKey = useRef(printKey); activePrintKey.current = printKey;
+  useLayoutEffect(() => {
+    // From Read letter, the printer is still hidden until this commit. Reset
+    // both scroll positions for large text before returning focus to it.
+    if (!replayRequested.current) return;
+    replayRequested.current = false;
+    const stage = printerStage.current;
+    const viewport = stage?.closest<HTMLElement>(".receipt-share-scroll");
+    const dialog = stage?.closest<HTMLElement>(".receipt-share-dialog");
+    if (dialog) dialog.scrollTop = 0;
+    if (viewport) viewport.scrollTop = 0;
+    stage?.focus({ preventScroll: true });
+  }, [printKey]);
   const printed = printedKey === printKey;
   const currentImage = image?.model === model && image.attempt === attempt ? image : null;
   // A prepared image starts this run automatically; replay reuses the same image.
@@ -218,11 +233,19 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
       setStatus("idle");
     } finally { if (shareAbort.current === controller) shareAbort.current = null; }
   }
+  async function openPhotoSettings() {
+    try {
+      const { photoLibrary } = await import("../../lib/mobile/photoLibrary");
+      await photoLibrary.openSettings();
+    } catch {
+      // The manual Settings instructions and Try again still work.
+      setSettingsUnavailable(true);
+      retryButton.current?.focus({ preventScroll: true });
+    }
+  }
   function replay() {
+    replayRequested.current = true;
     setReading(false);
-    const viewport = printerStage.current?.closest<HTMLElement>(".receipt-share-scroll");
-    if (viewport) viewport.scrollTop = 0;
-    printerStage.current?.focus({ preventScroll: true });
     const nextRun = { ...printRun, key: printRun.key + 1 };
     setPrintedKey(null); setSkippedKey(null); setStatus("idle"); setPrintRun(nextRun);
     if (error === "saveError" || error === "savePermission" || error === "shareError") setError(null);
@@ -239,21 +262,32 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
   const footerMessage = status === "busy" ? text(saving ? "saving" : "sharing") : status === "shared" ? text("shared") : status === "savedPhotos" ? text("savedPhotos") : status === "downloaded" ? text("downloaded") : printed && !currentImage && !error ? text("preparing") : printed && !error ? text("ready") : "";
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogPortal container={portalContainer}>
     <DialogSurface className="receipt-share-dialog" data-hint-theme={theme} data-receipt-kind={snapshot.kind} data-testid="receipt-share-dialog" onCloseAutoFocus={event => { event.preventDefault(); if (opener.current?.isConnected) opener.current.focus({ preventScroll: true }); }}>
-      {theme === "dark" && <ReceiptShareSky />}
+      {theme === "dark" ? <ReceiptShareSky /> : <ConstellationBackdrop paused />}
       <header className="receipt-share-header"><button type="button" onClick={onClose} aria-label={text("close")}><ArrowLeft size={22} /></button><div><DialogTitle>{text("title")}</DialogTitle><DialogDescription>{text(started || error ? "subtitle" : "preparing")}</DialogDescription></div></header>
       <div className="receipt-share-body">
-        {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onPointerDown={event => { if (event.pointerType !== "mouse") skipPrinting(true); }} onClick={() => skipPrinting()}>{text("skipAnimation")}</button>}
-        {canRead && <button type="button" className="receipt-share-skip" aria-expanded={showReading} aria-controls="receipt-share-content" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
+        <div className="receipt-share-mode">
+          {model && started && !printed && <button ref={skipButton} type="button" className="receipt-share-skip" disabled={status === "busy"} onPointerDown={event => { if (event.pointerType !== "mouse") skipPrinting(true); }} onClick={() => skipPrinting()}>{text("skipAnimation")}</button>}
+          {canRead && <button type="button" className="receipt-share-skip" aria-expanded={showReading} aria-controls="receipt-share-content" disabled={status === "busy"} onClick={toggleReading}>{text(showReading ? "showReceipt" : "readLetter")}</button>}
+        </div>
         <div id="receipt-share-content" className="receipt-share-scroll">
           <div ref={printerStage} className="receipt-share-printer-stage" tabIndex={-1} role="group" aria-label={text("title")} style={showReading ? { display: "none" } : undefined}>{model && <ReceiptPrinter key={printKey} theme={theme} started={started} skip={skippedKey === printKey} variant={model.kind === "daily" ? "daily" : "tarot"} onPrintComplete={() => { if (!started || activePrintKey.current !== printKey) return; setPrintedKey(printKey); if (document.activeElement === skipButton.current) printerStage.current?.focus({ preventScroll: true }); }} disabled={status === "busy"}><Paper model={model} /></ReceiptPrinter>}</div>
           {showReading && model && <ReceiptReadingLetter model={model} />}
-          {error && <div className="receipt-share-error" role="alert"><p>{text(error)}</p><button ref={retryButton} type="button" disabled={status === "busy" || ((error === "shareError" || error === "saveError" || error === "savePermission") && (!currentImage || !printed))} onClick={() => { if (error === "shareError") void share(); else if (error === "saveError" || error === "savePermission") void save(); else setAttempt(value => value + 1); }}>{text("tryAgain")}</button></div>}
+          {error && <div className="receipt-share-error" role="alert">
+            <p>{text(error)}</p>
+            {error === "savePermission" && getMobilePlatform() === "ios" && !settingsUnavailable &&
+              <button type="button" onClick={() => void openPhotoSettings()}>{text("openSettings")}</button>}
+            <button ref={retryButton} type="button" disabled={status === "busy" || (error !== "retry" && !canRead)} onClick={() => {
+              if (error === "shareError") void share();
+              else if (error === "retry") setAttempt(value => value + 1);
+              else void save();
+            }}>{text("tryAgain")}</button>
+          </div>}
         </div>
       </div>
       {started && !printed && !error && <p className="sr-only" role="status">{text("printing")}</p>}
       <footer className="receipt-share-footer" inert={!printed} aria-hidden={!printed} style={{ visibility: printed ? "visible" : "hidden" }}>
         {footerMessage && <p role="status">{footerMessage}</p>}
-        <div ref={setActionsRow} data-stacked={actionsStacked ? "true" : undefined}><button type="button" disabled={!started || status === "busy"} onClick={replay}><RotateCcw size={16} aria-hidden="true" />{text("replay")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void save()}><Download size={16} aria-hidden="true" />{text("save")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void share()}><Share2 size={16} aria-hidden="true" />{text("share")}</button></div>
+        <div ref={setActionsRow} data-stacked={actionsStacked ? "true" : undefined}><button type="button" disabled={!printed || status === "busy"} onClick={replay}><RotateCcw size={16} aria-hidden="true" />{text("replay")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void save()}><Download size={16} aria-hidden="true" />{text("save")}</button><button type="button" disabled={!currentImage || !printed || status === "busy"} onClick={() => void share()}><Share2 size={16} aria-hidden="true" />{text("share")}</button></div>
       </footer>
     </DialogSurface>
   </DialogPortal></Dialog>;

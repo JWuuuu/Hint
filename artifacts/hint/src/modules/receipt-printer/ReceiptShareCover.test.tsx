@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "../../lib/i18n";
 import { MotionPolicyProvider } from "../../lib/motionPolicy";
@@ -56,4 +56,29 @@ it("hides only a covered page, and nothing under the cover transitions while cov
   expect(css).toContain('.hint-app-shell-root[data-receipt-share-open="covered"] > :is([data-room-content], [data-app-tabbar]) { visibility: hidden; }');
   expect(css).toContain(".hint-app-shell-root[data-receipt-share-open] > :is([data-room-content], [data-app-tabbar]) *::after { transition-duration: 0s !important; transition-delay: 0s !important; }");
   expect(css).not.toMatch(/:has\(\s*>\s*\.receipt-share-dialog\s*\)[^{]*\{[^}]*visibility/);
+});
+
+it.each(["bright", "dark"])("covers the old reading in %s and keeps Read letter outside the scrolling paper", async theme => {
+  localStorage.setItem("hint-theme", theme);
+  const style = document.createElement("style");
+  style.textContent = readFileSync(join(process.cwd(), "src/modules/receipt-printer/receipt-printer.css"), "utf8");
+  shell.append(style);
+  const room = document.createElement("main");
+  room.setAttribute("data-room-content", "");
+  room.innerHTML = "<header><button>Home</button><h1>Hint</h1></header><p>My question</p>";
+  shell.append(room);
+  const report = getDailyReport({ anonId: getAnonId(), language: "en" });
+  render(<LanguageProvider><MotionPolicyProvider><ReceiptShareDialog source={{ kind: "daily", report }} onClose={vi.fn()} /></MotionPolicyProvider></LanguageProvider>);
+  const dialog = screen.getByRole("dialog", { name: "A letter to keep" });
+  const read = await screen.findByRole("button", { name: "Read letter" });
+  expect(dialog.dataset.hintTheme).toBe(theme);
+  expect(getComputedStyle(room).visibility).toBe("hidden");
+  expect(getComputedStyle(dialog).backgroundColor).toMatch(/^rgb\(/);
+  const content = dialog.querySelector(".receipt-share-scroll")!;
+  expect(read.parentElement?.nextElementSibling).toBe(content);
+  expect(getComputedStyle(read).position).toBe("relative");
+  expect(getComputedStyle(read.parentElement!.parentElement!).flexDirection).toBe("column");
+  fireEvent.click(read);
+  expect(content.contains(screen.getByTestId("receipt-reading-letter"))).toBe(true);
+  expect(content.contains(screen.getByRole("button", { name: "Show receipt" }))).toBe(false);
 });

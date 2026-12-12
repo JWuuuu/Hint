@@ -7,9 +7,23 @@ public class HintPhotoLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HintPhotoLibraryPlugin"
     public let jsName = "HintPhotoLibrary"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestSavePermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise)
     ]
+
+    @objc public func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else {
+                call.reject("Settings unavailable")
+                return
+            }
+            UIApplication.shared.open(url) { opened in
+                if opened { call.resolve() }
+                else { call.reject("Settings unavailable") }
+            }
+        }
+    }
 
     @objc public func requestSavePermission(_ call: CAPPluginCall) {
         // Adding a receipt does not require access to the user's existing photos.
