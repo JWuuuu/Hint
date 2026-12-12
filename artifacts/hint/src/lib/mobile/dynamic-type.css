@@ -190,3 +190,22 @@ html[data-hint-large-text] {
   font-size: var(--hint-control-type);
   line-height: 1.35;
 }
+
+/* These short controls share fixed space with a portrait, card or mic.
+   Preserve the full reading and typed message scale. */
+[data-hint-large-text] .me-page .me-sky-bar [data-space-home] {
+  font-size: var(--hint-compact-type);
+  overflow-wrap: normal;
+}
+[data-hint-large-text] .me-page form input:is([autocomplete="bday"], [type="time"]) {
+  font-size: min(var(--hint-body-type), 9vw) !important;
+  max-width: 100%;
+}
+[data-hint-large-text] .tarot-reading-theme [data-keyboard-bar] textarea::placeholder {
+  font-size: var(--hint-caption-type);
+}
+[data-hint-large-text] .hint-tarot-room .tarot-review p.tarot-room-chip {
+  padding-inline: 0.35rem;
+  font-size: var(--hint-compact-type);
+  letter-spacing: 0.04em;
+}
