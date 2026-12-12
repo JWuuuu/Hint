@@ -415,6 +415,7 @@ class HintBridgeViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(HintSpeechRecognitionPlugin())
+        bridge?.registerPluginInstance(HintFailureReportPlugin())
         bridge?.registerPluginInstance(HintDeviceCredentialPlugin())
         bridge?.registerPluginInstance(HintPhotoLibraryPlugin())
         #if DEBUG
