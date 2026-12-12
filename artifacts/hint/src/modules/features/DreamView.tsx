@@ -5,7 +5,7 @@ import { PenLine } from "lucide-react";
 import { ACCENT, GLASS } from "../hold/atmosphere";
 import { AppScreen, ScreenHeader, GlassPanel, SectionLabel } from "../../components/app/AppChrome";
 import { DreamSigil } from "../home/data/sigils";
-import { PreviewBadge, FeatureFooter } from "./shared";
+import { FeatureFooter } from "./shared";
 import { useLanguage } from "../../lib/i18n";
 
 const FRAGMENTS = [
@@ -45,11 +45,6 @@ export function DreamView() {
         backLabel={t("nav.rooms")}
       />
 
-      <div className="mb-4">
-        <PreviewBadge />
-      </div>
-
-      <p className="mb-4 text-[13px] leading-relaxed" style={{ color: GLASS.muted }}><LocalizedText text={"This is a preview with example dream fragments. You can record a dream in your journal now."} /></p>
       {/* Example dream prompt */}
       <GlassPanel hero className="mb-6">
         <p className="font-serif text-[13px] mb-3" style={{ color: GLASS.muted }}>

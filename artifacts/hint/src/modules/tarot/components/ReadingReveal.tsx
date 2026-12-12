@@ -8,6 +8,7 @@ import { TarotCardVisual } from "./TarotCardVisual";
 import type { WashRitualTheme } from "./CardWashRitual";
 import { getSpreadPositionLabel } from "../logic/spreadLabels";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
+import { getDailyPullById } from "../../home/data/dailyPulls";
 import { useLanguage } from "../../../lib/i18n";
 import "./reading-reveal.css";
 
@@ -63,7 +64,7 @@ export function ReadingReveal({
   onContinue,
   onReveal,
 }: ReadingRevealProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const reduceMotion = useTarotReducedMotion();
   const localizedPositionLabels = t(
     `tarot.spread.${spread.id}.positionLabels`,
@@ -294,7 +295,7 @@ export function ReadingReveal({
                 </p>
                 {revealed && (
                   <p className="max-w-[7rem] text-center font-serif text-[15px] leading-tight text-[var(--room-ink,#332d45)] text-balance [overflow-wrap:anywhere]">
-                    {card.name}
+                    {language === "en" ? card.name : getDailyPullById(card.cardId, language).cardName}
                   </p>
                 )}
               </div>

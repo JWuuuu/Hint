@@ -12,6 +12,7 @@ export function RoomsLibrary() {
 
   const [filter, setFilter] = useState<SectionKey | "all">("all");
   const [query, setQuery] = useState("");
+  const showPreviews = import.meta.env.MODE !== "mobile";
   const [includeUpcoming, setIncludeUpcoming] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => getModulesBySection().map(group => ({
@@ -53,7 +54,7 @@ export function RoomsLibrary() {
     <nav aria-label={t("quality.roomCategories")} className="mb-3 flex flex-wrap gap-2">
       {([{ key: "all", label: t("quality.allRooms") }, ...groups.map(({ section }) => ({ key: section.key, label: t(`section.${section.key}.label`) }))]).map((item) => <button key={item.key} type="button" aria-pressed={filter === item.key} onClick={() => setFilter(item.key as SectionKey | "all")} className="min-h-11 min-w-11 rounded-full border px-3 text-[12px]" style={{ borderColor: filter === item.key ? "var(--hint-aqua)" : "var(--hint-border)", background: filter === item.key ? "var(--hint-surface-strong)" : "var(--hint-surface-soft)", color: "var(--hint-text)" }}>{item.label}</button>)}
     </nav>
-    <label className="mb-4 flex min-h-11 items-center gap-3 text-[13px]" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}><input type="checkbox" checked={includeUpcoming} onChange={(event) => togglePreviews(event.target.checked)} />{t("quality.includePreviews")}</label>
+    {showPreviews && <label className="mb-4 flex min-h-11 items-center gap-3 text-[13px]" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}><input type="checkbox" checked={includeUpcoming} onChange={(event) => togglePreviews(event.target.checked)} />{t("quality.includePreviews")}</label>}
     <p role="status" className="mb-4 text-[12px]" style={{ color: "var(--hint-readable-copy)", textShadow: "var(--hint-readable-shadow)" }}>{t("quality.roomCount").replace("{count}", count.toLocaleString(language))}</p>
     {!count ? <div className="hint-rooms-empty rounded-[20px] border p-5" style={{ borderColor: "var(--hint-border)", color: "var(--hint-text)" }}><h2 className="font-serif text-[24px]">{t("quality.noRooms")}</h2><p className="mt-2 text-[13px]">{t("quality.noRoomsHint")}</p><button type="button" onClick={resetFilters} className="mt-3 min-h-11 underline">{t("quality.resetFilters")}</button></div> : null}
     <div className="grid gap-6">{visible.map(({ section, modules }) => <section key={section.key}>

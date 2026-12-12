@@ -2,7 +2,7 @@ import { recordBetaEvent } from "../../../lib/betaReport";
 import { useRoomStore } from "../logic/useRoomStore";
 import { DeckComparison } from "./DeckComparison";
 import { RoomStorePanel } from "./RoomStorePanel";
-import { LocalizedText } from "../../../lib/LocalizedText";
+import { LocalizedText, translateText } from "../../../lib/LocalizedText";
 import { useRoomVisit } from "../../../components/app/RoomVisitBoundary";
 import { markRoomVisitStarted, roomVisitWasClosed } from "../../../components/app/roomVisits";
 import { HintGuideSlot } from "../../../components/mascot/HintGuide";
@@ -48,7 +48,7 @@ import { Link, useLocation } from "wouter";
 import { triggerHaptic, type FeedbackIntent } from "../../../lib/feedback";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
 import { useMotionPolicy } from "../../../lib/motionPolicy";
-import { useLanguage } from "../../../lib/i18n";
+import { useLanguage, type HintLanguage } from "../../../lib/i18n";
 import {
   BACKGROUND_STYLES,
   CARD_FACE_STYLES,
@@ -606,12 +606,12 @@ function saveRoomDesignPreference(
   });
 }
 
-function compactCardBackLabel(label: string) {
+function compactCardBackLabel(label: string, language: HintLanguage) {
   const words = label.split(/\s+/).filter(Boolean);
   const zodiacWord = words.find((word) => ZODIAC_SIGN_SET.has(word));
   if (zodiacWord) {
-    if (words.includes("Early")) return `${zodiacWord} Early`;
-    return `${zodiacWord} ${words.includes("Minimal") ? "Minimal" : "Classic"}`;
+    const style = words.includes("Early") ? "{sign} Early" : words.includes("Minimal") ? "{sign} Minimal" : "{sign} Classic";
+    return translateText(style, language).replace("{sign}", translateText(zodiacWord, language));
   }
 
   const fillerWords = new Set([
@@ -642,7 +642,7 @@ function compactCardBackLabel(label: string) {
   const coreWords = words.filter((word) => !fillerWords.has(word));
   const compactWords = coreWords.length >= 2 ? coreWords : words;
 
-  return compactWords.slice(0, 2).join(" ");
+  return translateText(compactWords.slice(0, 2).join(" "), language);
 }
 
 function getWashTheme(design: RoomDesign): WashRitualTheme {
@@ -1680,8 +1680,8 @@ function SpreadRecommendationStep({
   const displaySpread = localizeSpreadChoice(spread, t);
   const recommendationMatches = recommendation?.spreadType === spread.id;
   const reason =
-    language === "zh"
-      ? displaySpread.bestFor
+    language !== "en"
+      ? t(`tarot.spreadRecommendation.reason.${spread.id}`)
       : recommendationMatches && recommendation.reason.trim()
         ? recommendation.reason
         : spreadReason(spread, question);
@@ -1884,7 +1884,7 @@ function RoomDesignStudioStep({
   settingsMode?: boolean;
   store: ReturnType<typeof useRoomStore>;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [activePanel, setActivePanel] = useState<DesignPanel>("room");
   const reduceMotion = useTarotReducedMotion();
   const [customizeOpen, setCustomizeOpen] = useState(settingsMode);
@@ -1904,7 +1904,7 @@ function RoomDesignStudioStep({
   const cardBack =
     TAROT_CARD_BACK_CHOICES.find((item) => item.id === design.cardBackId) ??
     TAROT_CARD_BACK_CHOICES[0]!;
-  const cardBackShortLabel = compactCardBackLabel(cardBack.label);
+  const cardBackShortLabel = compactCardBackLabel(cardBack.label, language);
   const previewImages = CARD_FACE_PREVIEW_IDS.map((cardId) =>
     getTarotCardImage(cardId, design.cardArtId),
   ).filter((image): image is string => Boolean(image));
@@ -1932,7 +1932,7 @@ function RoomDesignStudioStep({
     : unlockedCardBackChoices;
   const cardBackHelpText = personalBacks
     ? formatCopy(t("tarot.flow.design.cardBackHelpPersonal"), {
-        sign: personalBacks.sign,
+        sign: translateText(personalBacks.sign, language),
       })
     : t("tarot.flow.design.cardBackHelpGuest");
   const summaryItems = [
@@ -2289,7 +2289,7 @@ function RoomDesignStudioStep({
                                 draggable={false}
                               />
                               <p className="mt-2 [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
-                                {compactCardBackLabel(item.label)}
+                                {compactCardBackLabel(item.label, language)}
                               </p>
                               {locked ? (
                                 <span className="absolute right-2 top-2 inline-flex min-h-7 max-w-[calc(100%-1rem)] items-center gap-1 rounded-full border border-white/60 bg-[var(--room-panel,#fff)]/78 px-2 py-1 [overflow-wrap:anywhere] text-[11px] font-black uppercase tracking-[0.12em] text-[var(--room-body,#7a6074)] shadow-[0_8px_18px_rgba(72,52,82,0.14)]">
@@ -4212,7 +4212,7 @@ export function TarotRoomFlow() {
     readingArchiveRef.current = null;
     hapticPulse([8, 26, 8]);
     const localRecommendation = buildLocalSpreadRecommendation(cleaned);
-    if (language === "zh") {
+    if (language !== "en") {
       localRecommendation.focusLabel = localizedFocusLabel(t, cleaned);
     }
     const localSpread =
@@ -4236,7 +4236,7 @@ export function TarotRoomFlow() {
         cleaned,
         controller.signal,
       );
-      if (language === "zh") {
+      if (language !== "en") {
         apiRecommendation.focusLabel = localizedFocusLabel(t, cleaned);
       }
       if (spreadRecommendationControllerRef.current !== controller) return;

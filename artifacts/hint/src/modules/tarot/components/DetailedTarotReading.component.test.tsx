@@ -19,7 +19,7 @@ it("coalesces rapid taps and cancels a departed detail request without saving la
  vi.stubGlobal("fetch", fetch);
  const onGenerated = vi.fn();
  const view = render(<LanguageProvider><DetailedTarotReading request={{question:"What next?",spreadType:"single",cards:[{cardId:"0-fool",name:"The Fool",orientation:"upright",position:"Signal"}],originalReading:reading}} onGenerated={onGenerated} /></LanguageProvider>);
- const button = screen.getByRole("button",{name:"Explore deeper · Free demo"});
+ const button = screen.getByRole("button",{name:"Read a little further"});
  fireEvent.click(button);
  fireEvent.click(button);
  expect(fetch).toHaveBeenCalledOnce();

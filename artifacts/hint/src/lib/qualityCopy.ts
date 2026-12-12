@@ -3,7 +3,7 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
   "en": {
     "quality.savedLocal": "Saved locally",
     "quality.saveRetry": "Not saved. Retry saving",
-    "quality.saveCollection": "Save to Collection",
+    "quality.saveCollection": "Save card",
     "quality.draftFailed": "Draft is only on this screen. Local storage is unavailable.",
     "quality.retry": "Retry",
     "quality.historyError": "History could not be loaded. Available local records are shown below.",
@@ -16,7 +16,7 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
   "zh": {
     "quality.savedLocal": "已存本机",
     "quality.saveRetry": "尚未保存。重试保存",
-    "quality.saveCollection": "保存到收藏",
+    "quality.saveCollection": "保存这张牌",
     "quality.draftFailed": "草稿仅保留在此画面。本机存储不可用。",
     "quality.retry": "重试",
     "quality.historyError": "无法加载历史。下方显示可用的本机记录。",
@@ -29,7 +29,7 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
   "es": {
     "quality.savedLocal": "Guardado localmente",
     "quality.saveRetry": "No se guardó. Reintentar",
-    "quality.saveCollection": "Guardar en la colección",
+    "quality.saveCollection": "Guardar carta",
     "quality.draftFailed": "El borrador solo está en esta pantalla. El almacenamiento local no está disponible.",
     "quality.retry": "Reintentar",
     "quality.historyError": "No se pudo cargar el historial. Abajo se muestran los registros locales disponibles.",
@@ -42,7 +42,7 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
   "ja": {
     "quality.savedLocal": "この端末に保存済み",
     "quality.saveRetry": "未保存。保存を再試行",
-    "quality.saveCollection": "コレクションに保存",
+    "quality.saveCollection": "カードを保存",
     "quality.draftFailed": "下書きはこの画面にのみ残っています。端末に保存できません。",
     "quality.retry": "再試行",
     "quality.historyError": "履歴を読み込めませんでした。利用可能な端末の記録を表示しています。",
@@ -55,7 +55,7 @@ export const QUALITY_COPY: Record<HintLanguage, Record<string, string>> = {
   "ko": {
     "quality.savedLocal": "이 기기에 저장됨",
     "quality.saveRetry": "저장되지 않았습니다. 다시 저장",
-    "quality.saveCollection": "컬렉션에 저장",
+    "quality.saveCollection": "카드 저장",
     "quality.draftFailed": "초안은 이 화면에만 남아 있습니다. 기기 저장소를 사용할 수 없습니다.",
     "quality.retry": "다시 시도",
     "quality.historyError": "기록을 불러오지 못했습니다. 이용 가능한 기기 기록을 아래에 표시합니다.",
@@ -105,6 +105,18 @@ Object.assign(QUALITY_COPY.ko, {"quality.shareFailed":"이미지를 생성하거
 
 // Release-flow templates include dynamic labels and accessibility text.
 const flowCopy: Array<[string, string, string, string, string, string]> = [
+  ["tarot.flow.chat.local.summary.opening", "There’s room to begin, even if you can’t see the whole path yet.", "前面的路还看不清，也可以先走一步。", "Hay espacio para empezar, aunque aún no veas todo el camino.", "先がまだ見えなくても、一歩を踏み出せそうです。", "아직 길 끝이 보이지 않아도 한 걸음 내디딜 수 있어요."],
+  ["tarot.flow.chat.local.summary.soft_yes", "A quiet yes seems to be taking shape. Give it a little time.", "心里那声轻轻的「好」，可以再听一会儿。", "Parece que empieza a asomar un sí. Dale un poco de tiempo.", "小さな「うん」が聞こえ始めています。もう少し耳を澄ませてみてください。", "마음 한쪽에서 작은 긍정의 목소리가 들려요. 조금 더 귀 기울여 보세요."],
+  ["tarot.flow.chat.local.summary.clear_signal", "One possibility keeps coming back. What feels true about it?", "有个念头总是回来。它说中了你的哪一点？", "Hay una posibilidad que vuelve una y otra vez. ¿Qué parte de ella sientes cierta?", "何度も浮かぶ選択肢がひとつあります。どこに心が動きますか？", "자꾸 떠오르는 선택지가 하나 있어요. 어떤 점이 마음에 와닿나요?"],
+  ["tarot.flow.chat.local.summary.blocked", "You’ve given this a lot of energy. A pause might tell you more than another push.", "你已经为这件事花了很多心力。停一停，也许能看得更清楚。", "Ya has puesto mucha energía en esto. Tal vez una pausa te aclare más que otro intento.", "ここまでずいぶん力を注いできましたね。少し休むと、見えてくるものがありそうです。", "이미 많은 힘을 쏟았어요. 잠시 쉬어 가면 오히려 더 잘 보일지도 몰라요."],
+  ["tarot.flow.chat.local.summary.soft_no", "Something is giving you pause. It’s worth listening to that feeling.", "有些地方让你犹豫。那份迟疑也值得听一听。", "Algo te hace dudar. Merece la pena escuchar esa sensación.", "少し引っかかることがあるようです。その感覚に耳を傾けてみてください。", "마음에 걸리는 게 있어 보여요. 그 느낌에 귀를 기울여 보세요."],
+  ["tarot.flow.chat.local.summary.mixed_signal", "You may be pulled in two directions. There’s time to see what each one means to you.", "心里或许有两个声音。先听听它们各自在意什么。", "Quizá dos caminos te atraigan a la vez. Date tiempo para entender qué significa cada uno para ti.", "ふたつの気持ちの間で揺れているのかもしれません。どちらもゆっくり聞いてみましょう。", "두 마음 사이에서 망설이고 있을지도 몰라요. 각각 무엇을 원하는지 천천히 살펴보세요."],
+  ["tarot.flow.chat.local.guidance.opening", "Try one small step and notice what changes.", "试着迈出一小步，看看会有什么变化。", "Da un paso pequeño y observa qué cambia.", "小さく一歩踏み出して、何が変わるか見てみましょう。", "작은 한 걸음을 내딛고 무엇이 달라지는지 살펴보세요."],
+  ["tarot.flow.chat.local.guidance.soft_yes", "Choose something small you can try without making a promise.", "先试一件不用急着承诺的小事。", "Prueba algo pequeño que aún no te comprometa.", "約束をする前に、気軽に試せることから始めてみてください。", "약속을 하기 전에 가볍게 해 볼 수 있는 일부터 시작해 보세요."],
+  ["tarot.flow.chat.local.guidance.clear_signal", "Write down the one thing you already know.", "写下心里已经确定的一件事。", "Escribe una cosa que ya tengas clara.", "もうわかっていることを、ひとつ書き出してみましょう。", "이미 알고 있는 한 가지를 적어 보세요."],
+  ["tarot.flow.chat.local.guidance.blocked", "Let one thing wait until you’ve had a chance to rest.", "挑一件可以缓一缓的事，等休息好了再说。", "Deja algo para después de descansar.", "ひとつだけ、休んでから取りかかることにしましょう。", "한 가지는 잠시 미뤄 두고 먼저 쉬어 가세요."],
+  ["tarot.flow.chat.local.guidance.soft_no", "Check one assumption before you decide.", "做决定前，先确认一个你一直以为是事实的想法。", "Antes de decidir, comprueba algo que hayas dado por hecho.", "決める前に、当たり前だと思っていたことをひとつ確かめてみましょう。", "결정하기 전에 당연하게 여겼던 것 한 가지를 확인해 보세요."],
+  ["tarot.flow.chat.local.guidance.mixed_signal", "Name the question you’d like answered before you choose.", "想一想，做选择前你最想弄清什么？", "¿Qué pregunta te gustaría resolver antes de elegir?", "選ぶ前に知りたいことを、ひとつ言葉にしてみてください。", "선택하기 전에 꼭 알고 싶은 게 무엇인지 말로 표현해 보세요."],
   ["quality.originalText", "Original saved wording", "原始保存内容", "Texto original guardado", "保存時の原文", "저장된 원문"],
   ["quality.inviteAccepted", "Invitation already accepted", "邀请已被接受", "Invitación ya aceptada", "招待は受諾済みです", "이미 수락된 초대"],
   ["quality.privateResult", "This result is private to the profiles that created and accepted the invitation.", "此结果仅对创建和接受邀请的档案开放。", "Este resultado es privado para los perfiles que crearon y aceptaron la invitación.", "結果は招待を作成・受諾したプロフィールにのみ表示されます。", "이 결과는 초대를 만들고 수락한 프로필만 볼 수 있어요."],

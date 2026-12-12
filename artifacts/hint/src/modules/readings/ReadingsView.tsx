@@ -273,14 +273,14 @@ function buildAstrologyArchive(profile: BirthProfile | null, language: HintLangu
       id: "transits",
       title: "Transit checks",
       label: "Current sky",
-      body: "Check current transits and the calculation date returned by the service.",
+      body: "See where the planets are now and when the chart was calculated.",
       href: "/app/astrology?tab=transits",
     },
     {
       id: "together",
       title: "Together invites",
       label: "Synastry",
-      body: "Open relationship maps and invite another person into the web flow.",
+      body: "Invite someone to explore your two charts together.",
       href: "/app/astrology?tab=together",
     },
     {

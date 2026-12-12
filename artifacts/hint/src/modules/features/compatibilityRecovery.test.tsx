@@ -93,11 +93,11 @@ it("restores only the current owner's immutable result snapshot and ignores unow
   expect(screen.queryByText("Original calculation notes")).toBeNull();
   for (const formulaNote of Object.values(saved.highlights)) expect(screen.queryByText(formulaNote, { exact: true })).toBeNull();
   expect(JSON.parse(localStorage.getItem("hint_compatibility_result_v2:alice:shared")!).highlights).toEqual(saved.highlights);
-  await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Offline"));
+  await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Could not refresh this result. Retry when connected."));
   cleanup(); mocks.owner = "other";
   render(<CompatibilityView />);
   expect(screen.queryByRole("heading", { name: "Saved Alice + Saved Bob" })).toBeNull();
-  await waitFor(() => expect(screen.getByText("Offline")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Could not refresh this result. Retry when connected.")).toBeTruthy());
   expect(localStorage.getItem("hint_compatibility_result_v2:alice:shared")).not.toBeNull();
 });
 it("a damaged local result remains a recoverable result page", async () => {
@@ -254,4 +254,14 @@ it("shows the profile limits before saving a chart", () => {
   expect(screen.getByRole("alert").textContent).toContain("200");
   expect(screen.getByRole("button", { name: "Save profile" })).toHaveProperty("disabled", true);
   expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it.each(["invite", "result"])("keeps native network errors out of the %s page", async page => {
+  if (page === "invite") mocks.token = "pending";
+  else mocks.resultId = "shared";
+  mocks.fetch.mockRejectedValue(new TypeError("Load failed"));
+  render(<CompatibilityView />);
+  const message = page === "invite" ? "Invite service unavailable. Please retry." : "Could not refresh this result. Retry when connected.";
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.queryByText("Load failed")).toBeNull();
 });
