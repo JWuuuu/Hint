@@ -35,13 +35,15 @@ export type HintSpeechOptions = {
   continuous?: boolean;
   /** Keep the microphone open through pauses; the caller decides when to stop. */
   keepListening?: boolean;
+  /** Full-screen conversation can finish a spoken sentence without a tap. */
+  conversation?: boolean;
   signal?: AbortSignal;
   onStart?: () => void;
   onProcessing?: () => void;
   onTranscript: (transcript: string) => void;
   /** Live loudness from 0 (silence) to 1, several times a second while capturing. */
   onLevel?: (level: number) => void;
-  onError: (reason: "unavailable" | "permission" | "micMissing" | "network" | "no-speech" | "failed" | "backend" | "limit") => void;
+  onError: (reason: "unavailable" | "interrupted" | "permission" | "micMissing" | "network" | "no-speech" | "failed" | "backend" | "limit") => void;
   onEnd: () => void;
 };
 
@@ -67,12 +69,12 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
   const { registerPlugin } = await import("@capacitor/core");
   type ListenerHandle = { remove: () => Promise<void> };
   type NativeSpeechPlugin = {
-    available: (options: { language: string }) => Promise<{ available: boolean }>;
+    available: (options: { language: string }) => Promise<{ available: boolean; permissionDenied?: boolean }>;
     requestPermissions: () => Promise<{
       speechRecognition: "granted" | "denied";
       microphone: "granted" | "denied";
     }>;
-    start: (options: { language: string; sessionId: string; keepListening?: boolean }) => Promise<{ matches?: string[] }>;
+    start: (options: { language: string; sessionId: string; keepListening?: boolean; conversation?: boolean }) => Promise<{ matches?: string[] }>;
     stop: (options: { sessionId: string }) => Promise<void>;
     cancel: (options: { sessionId: string }) => Promise<void>;
     addListener: (
@@ -137,7 +139,7 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
   let result: { matches?: string[] };
   try {
     checkCancelled();
-    let availability: { available: boolean };
+    let availability: { available: boolean; permissionDenied?: boolean };
     try {
       availability = await SpeechRecognition.available({ language: options.language });
     } catch (error) {
@@ -146,6 +148,11 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
       throw error;
     }
     checkCancelled();
+    // A denied speech permission must also block the recording fallback.
+    if (availability.permissionDenied) {
+      reportError("permission");
+      throw new Error("Speech recognition permission denied");
+    }
     if (!availability.available) {
       if (canRecordSpeech()) return startRecordedSpeech(options);
       reportError("unavailable");
@@ -171,8 +178,9 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
     const stateHandle = await SpeechRecognition.addListener(
       "listeningState",
       ({ status, sessionId: source }) => {
-        if (source !== sessionId || status !== "stopped") return;
-        finish();
+        if (source !== sessionId || ended || options.signal?.aborted) return;
+        if (status === "interrupted") reportError("interrupted");
+        if (status === "stopped" || status === "interrupted") finish();
       },
     );
     listenerHandles.push(stateHandle);
@@ -205,6 +213,7 @@ async function startNativeSpeech(options: HintSpeechOptions): Promise<HintSpeech
       language: options.language,
       sessionId,
       ...(options.keepListening ? { keepListening: true } : {}),
+      ...(options.conversation ? { conversation: true } : {}),
     });
     checkCancelled();
   } catch (error) {

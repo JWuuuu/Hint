@@ -143,6 +143,35 @@ describe("native Hint speech recognition", () => {
     expect(callbacks.onError).toHaveBeenCalledWith("failed");
   });
 
+  it.each(["microphone", "speechRecognition"])("rechecks %s after denial and starts once when allowed", async permission => {
+    const first = options();
+    native.plugin.requestPermissions.mockResolvedValueOnce({ microphone: "granted", speechRecognition: "granted", [permission]: "denied" });
+    await expect(startHintSpeechRecognition(first)).rejects.toThrow(/permission denied/);
+    expect(first.onError).toHaveBeenCalledExactlyOnceWith("permission");
+    expect(native.plugin.start).not.toHaveBeenCalled();
+    const next = options();
+    const session = await startHintSpeechRecognition(next);
+    expect(native.plugin.requestPermissions).toHaveBeenCalledTimes(2);
+    expect(native.plugin.start).toHaveBeenCalledOnce();
+    expect(next.onStart).toHaveBeenCalledOnce();
+    expect(next.onError).not.toHaveBeenCalled();
+    await session.cancel();
+  });
+
+  it("distinguishes an iOS call interruption from a completed sentence before firing onEnd", async () => {
+    const cb = options();
+    await startHintSpeechRecognition({ ...cb, keepListening: true, conversation: true });
+    expect(native.plugin.start).toHaveBeenCalledWith(expect.objectContaining({ keepListening: true, conversation: true }));
+    native.listeners.get("partialResults")?.({ matches: ["Before the call"] });
+    native.listeners.get("listeningState")?.({ status: "interrupted" });
+    native.listeners.get("partialResults")?.({ matches: ["late words"], isFinal: true });
+    native.listeners.get("listeningState")?.({ status: "stopped" });
+    expect(cb.onTranscript).toHaveBeenCalledExactlyOnceWith("Before the call");
+    expect(cb.onError).toHaveBeenCalledExactlyOnceWith("interrupted");
+    expect(cb.onError).toHaveBeenCalledBefore(cb.onEnd);
+    expect(cb.onEnd).toHaveBeenCalledOnce();
+  });
+
   it("does not start recording after cancellation during the permission prompt", async () => {
     const callbacks = options();
     const controller = new AbortController();
@@ -389,6 +418,18 @@ describe("recorded speech fallback routing", () => {
     expect(recorded.start).toHaveBeenCalledOnce();
     expect(callbacks.onError).not.toHaveBeenCalled();
     expect(callbacks.onEnd).not.toHaveBeenCalled();
+    expect(native.plugin.requestPermissions).not.toHaveBeenCalled();
+  });
+
+  it("never switches to the recording service when iOS says permission was denied", async () => {
+    native.isNativeShell.mockReturnValue(true);
+    recordingPlatform();
+    const unavailable = { available: false, permissionDenied: true };
+    native.plugin.available.mockResolvedValueOnce(unavailable);
+    const cb = options();
+    await expect(startHintSpeechRecognition(cb)).rejects.toThrow(/permission denied/);
+    expect(cb.onError).toHaveBeenCalledExactlyOnceWith("permission");
+    expect(recorded.start).not.toHaveBeenCalled();
     expect(native.plugin.requestPermissions).not.toHaveBeenCalled();
   });
 

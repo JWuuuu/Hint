@@ -52,6 +52,18 @@ describe("native app lifecycle", () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it("distinguishes a real background event from the temporary permission prompt", async () => {
+    mocks.isNativeShell.mockReturnValue(true);
+    const listener = vi.fn();
+    const remove = await addNativeAppStateListener(listener, { backgroundOnly: true });
+    expect(mocks.addListener).toHaveBeenCalledExactlyOnceWith("pause", expect.any(Function));
+    const pause = mocks.addListener.mock.calls[0][1];
+    pause();
+    await remove();
+    pause();
+    expect(listener).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it("can report an already inactive app before any state-change event", async () => {
     mocks.isNativeShell.mockReturnValue(true);
     mocks.getState.mockResolvedValue({ isActive: false });

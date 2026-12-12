@@ -36,6 +36,7 @@ export function useReadingDictation({ draft, onDraft, onComplete, language, t }:
     if (silence.current) clearTimeout(silence.current);
     if (ceiling.current) clearTimeout(ceiling.current);
     turn.current = null;
+    stopping.current = false;
     const activeSession = session.current;
     session.current = null;
     controller.current?.abort();
@@ -47,7 +48,7 @@ export function useReadingDictation({ draft, onDraft, onComplete, language, t }:
   useEffect(() => {
     const onVisibility = () => { if (document.hidden) stop(); };
     document.addEventListener("visibilitychange", onVisibility);
-    const removeNative = addNativeAppStateListener((active) => { if (!active) stop(); }).catch(() => async () => undefined);
+    const removeNative = addNativeAppStateListener((active) => { if (!active) stop(); }, { backgroundOnly: true }).catch(() => async () => undefined);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       void removeNative.then(remove => remove()).catch(() => undefined);
@@ -158,7 +159,6 @@ export function useReadingDictation({ draft, onDraft, onComplete, language, t }:
     if (silence.current) clearTimeout(silence.current);
     try { await session.current.stop(); }
     finally {
-      stopping.current = false;
       // A capture route that ended without saying so still gets its words kept.
       if (controller.current === request) active.finish();
     }
