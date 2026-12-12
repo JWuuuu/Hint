@@ -133,3 +133,9 @@ Post-merge checks passed. 2,343 app tests, 45 scripts, 289 in-process API tests,
 Merge `5152a49` joins `3169b55` and `job/share-1212` at `c4224bb`, matching proposal `c5bf8be6` apart from the log. Resolved ReceiptShareDialog, TarotHintReadingChat and shareReceipt conflicts by keeping b7's deferred printer, the screenshot source and b4's letter terminology. Moved the Daily screenshot registration and test import with DailyReceiptButton. The initial chunk check caught an eager import in ScreenshotPage. Routing that print action through ReceiptLauncher restored the separate printer module. All 77 focused checks passed without changing the assertions.
 
 Post-merge checks passed. 2,363 app tests in 216 files, 45 scripts, both type checks, the shared build, launch and native preflights, 289 in-process API tests, eight in-process build identity checks and eight offline database checks. Mobile build, deferred module checks and iOS sync matched 768 assets, digest `8f1fd40c08e3701595e3140ac1673c201d3a4527f8b1cdb806be616645083a3f`. Socket suites and 62 PostgreSQL tests remain pending. Hardware screenshots and signed link routing remain unverified.
+
+### 11:29 · Merged b9 review notes
+
+Merge `b5b5bc5` joins `70ff2cc` and `a5bec8d`. No conflict. Verified all four bilingual documents, eight relative links, reviewer placeholders and example commands against the local invite script. No invitations were issued and no external actions were taken.
+
+Post-merge checks passed, including 2,363 app tests, 45 scripts, both type checks, the shared build, 289 in-process API tests, eight in-process build identity checks and eight offline DB checks. Mobile build, chunk checks, iOS sync and both preflights passed. All 768 assets matched the same digest as the share merge. Socket checks and 62 PostgreSQL cases are pending.
