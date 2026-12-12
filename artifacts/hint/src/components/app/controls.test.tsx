@@ -110,6 +110,52 @@ function checkPair(ink: number[], surface: number[], minimum: number) {
   expect(ratio, `rgb(${value(ink)}) on rgb(${value(surface)})`).toBeGreaterThanOrEqual(minimum);
 }
 
+it("keeps the previous letter date together on phones at standard size", () => {
+  const { container } = render(<p className="hint-home-card-copy">
+    Your last letter: The Sun, <time dateTime="2026-12-11">Dec 11</time>
+  </p>);
+  const root = document.documentElement;
+  const date = container.querySelector("time")!;
+  expect(getComputedStyle(date).whiteSpace).toBe("nowrap");
+  try {
+    root.dataset.hintLargeText = "true";
+    expect(getComputedStyle(date).whiteSpace).not.toBe("nowrap");
+    delete root.dataset.hintLargeText;
+    root.dataset.hintIpad = "regular";
+    expect(getComputedStyle(date).whiteSpace).not.toBe("nowrap");
+  } finally {
+    delete root.dataset.hintLargeText;
+    delete root.dataset.hintIpad;
+  }
+});
+
+it("uses the compact scale for enlarged Today tile captions without moving the grid", () => {
+  const { container } = render(<div className="hint-home-spaces-grid">
+    <a className="hint-home-space">
+      <span className="hint-home-space-copy">
+        <span className="hint-home-space-title">Tarot Room</span>
+        <span className="hint-home-space-description">Questions &amp; spreads</span>
+      </span>
+    </a>
+  </div>);
+  const root = document.documentElement;
+  const grid = container.querySelector(".hint-home-spaces-grid")!;
+  const copy = container.querySelector(".hint-home-space-copy")!;
+  const columns = getComputedStyle(grid).gridTemplateColumns;
+  const caption = () => getComputedStyle(copy).getPropertyValue("--hint-body-type").trim();
+  const standard = caption();
+  try {
+    root.dataset.hintLargeText = "true";
+    expect(caption()).toBe("var(--hint-compact-type)");
+    expect(getComputedStyle(grid).gridTemplateColumns).toBe(columns);
+    root.dataset.hintIpad = "regular";
+    expect(caption()).toBe(standard);
+  } finally {
+    delete root.dataset.hintLargeText;
+    delete root.dataset.hintIpad;
+  }
+});
+
 it("lets enlarged Today text use the width below an opened card on a phone", () => {
   const { container } = render(<section className="hint-home-hero" data-revealed="true">
     <div className="hint-home-hero-copy">
