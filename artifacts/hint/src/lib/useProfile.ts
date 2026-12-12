@@ -7,7 +7,10 @@ import {
   getGetProfileQueryKey,
 } from "@workspace/api-client-react";
 import type { Profile, ProfileInput } from "@workspace/api-client-react";
-import { readBirthProfile, saveBirthProfileFromAccountProfile, getBirthProfileConflict } from "./astro/userBirthProfile";
+import {
+  readBirthProfile, saveBirthProfileFromAccountProfile, getBirthProfileConflict,
+  pendingProfileKey, syncedProfileKey,
+} from "./astro/userBirthProfile";
 import { birthDetailsError, birthInputFingerprint, NAME_LIMIT, CITY_LIMIT } from "./birthDetails";
 import { captureIdentityContext, getAnonId } from "./identity";
 import { serviceConsentGranted, subscribeServiceConsent } from "./serviceConsent";
@@ -43,27 +46,38 @@ function profileInput(birth: BirthProfile): Omit<ProfileInput, "anonId"> {
 }
 
 type StorageStatus = "synced" | "local" | "unsaved";
-// Settings can mount after the editor closes. Keep the last attempt per owner,
-// including its identity so two identical retries cannot confirm each other.
-const lastSave = new Map<string, { status: StorageStatus; details: string }>();
+// Keep the attempt identity in memory so identical retries cannot confirm each other.
+const lastSave = new Map<string, { details: string }>();
+function syncConfirmation(profile: BirthProfile) {
+  const api = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+  return JSON.stringify({ revision: profile.updatedAt, api });
+}
+
 function savedDetails(profile: Profile | BirthProfile): string {
   return `${profile.name}\u0000${birthInputFingerprint(profile)}`;
 }
 
 function storageStatusFor(anonId: string, current: BirthProfile | null): StorageStatus {
   if (!current) return "unsaved";
-  const last = lastSave.get(anonId);
-  return last && last.details === savedDetails(current) ? last.status : "local";
+  try {
+    if (current.id !== anonId || localStorage.getItem(pendingProfileKey(anonId)) !== null) return "local";
+    return localStorage.getItem(syncedProfileKey(anonId)) === syncConfirmation(current) ? "synced" : "local";
+  } catch { return "local"; }
 }
 
 function recordSave(anonId: string, current: BirthProfile, status: StorageStatus) {
-  const attempt = { status, details: savedDetails(current) };
+  const attempt = { details: savedDetails(current) };
+  if (status === "synced") {
+    // Save only the confirmed local revision and destination. If storage is
+    // full the UI stays conservative without scheduling a duplicate upload.
+    try { localStorage.setItem(syncedProfileKey(anonId), syncConfirmation(current)); }
+    catch { /* The local profile was already saved. */ }
+  }
   lastSave.set(anonId, attempt);
   window.dispatchEvent(new Event("hint.profile.storageStatus"));
   return attempt;
 }
 
-const pendingKey = (owner: string) => `hint_pending_profile_v1:${owner}`;
 const uploading = new Set<string>();
 const editing = new Map<string, ReturnType<typeof recordSave>>();
 
@@ -76,7 +90,7 @@ function clearPending(key: string, revision: string) {
 // Keep only the revision here. The canonical profile remains the sole source of birth data.
 export async function syncPendingProfile() {
   const identity = captureIdentityContext();
-  const key = pendingKey(identity.owner);
+  const key = pendingProfileKey(identity.owner);
   const revision = localStorage.getItem(key);
   if (!revision || !serviceConsentGranted() || uploading.has(key) || editing.has(key)) return;
   const profile = readBirthProfile();
@@ -148,7 +162,7 @@ export function useProfile({ localOnly = false } = {}) {
     const updateStatus = () => setStatus(storageStatusFor(anonId, readBirthProfile()));
     const sync = () => {
       const current = readBirthProfile();
-      if (!current || lastSave.get(anonId)?.details !== savedDetails(current)) lastSave.delete(anonId);
+      lastSave.delete(anonId);
       setStatus(storageStatusFor(anonId, current));
       queryClient.setQueryData(queryKey, current ? { ...current, anonId } : null);
     };
@@ -183,7 +197,7 @@ export function useProfile({ localOnly = false } = {}) {
     queryClient.setQueryData(queryKey, local);
     const attempt = recordSave(anonId, birth, "local");
     // Keep the revision through a failed request or an interrupted app session.
-    const key = pendingKey(anonId);
+    const key = pendingProfileKey(anonId);
     localStorage.setItem(key, birth.updatedAt);
     if (localStorage.getItem(key) !== birth.updatedAt) throw new Error("Profile could not be queued on this device");
     if (localOnly) return local;

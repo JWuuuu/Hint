@@ -6,6 +6,16 @@ export const BIRTH_PROFILE_STORAGE_KEY = "hint.birthProfile"; // Legacy input, r
 const canonicalKey = (owner: string) => `hint_birth_profile_v3:${owner}`;
 const conflictKey = (owner: string) => `hint_birth_conflict_v3:${owner}`;
 const deletedKey = (owner: string) => `hint_birth_deleted_v1:${owner}`;
+export const pendingProfileKey = (owner: string) => `hint_pending_profile_v1:${owner}`;
+export const syncedProfileKey = (owner: string) => `hint_synced_profile_v1:${owner}`;
+
+function clearSyncState(owner: string) {
+  // An edit from the chart editor is not an instruction to upload it,
+  // even if two local writes have the same millisecond timestamp.
+  localStorage.removeItem(pendingProfileKey(owner));
+  localStorage.removeItem(syncedProfileKey(owner));
+}
+
 export type AccountProfileLike = BirthDetails & { anonId?: string; createdAt?: string; updatedAt?: string };
 function parseProfile(value: unknown): BirthProfile | null {
   if (!value || typeof value !== "object") return null;
@@ -81,6 +91,7 @@ export function saveBirthProfile(input: Omit<BirthProfile, "id" | "createdAt" | 
   };
   identity.assertCurrent();
   writeProfileValue(canonicalKey(owner), JSON.stringify(profile));
+  clearSyncState(owner);
   // Explicitly saving a reviewed form resolves the conflict; the original backup remains recoverable.
   const conflict = localStorage.getItem(conflictKey(owner));
   if (conflict) {
@@ -97,6 +108,7 @@ export function saveBirthProfile(input: Omit<BirthProfile, "id" | "createdAt" | 
 export function clearBirthProfile() {
   const identity = captureIdentityContext();
   writeProfileValue(deletedKey(identity.owner), "1");
+  clearSyncState(identity.owner);
   localStorage.removeItem(canonicalKey(identity.owner));
   localStorage.removeItem(`hint_profile_v2_${identity.owner}`);
   identity.assertCurrent();

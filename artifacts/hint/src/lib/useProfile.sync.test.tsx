@@ -254,3 +254,91 @@ it("keeps an interrupted profile edit across remount and retries it once with pe
   expect(localStorage.getItem(key)).toBeNull();
   expect(reopened.current.storageStatus).toBe("synced");
 });
+
+async function reopenOffline() {
+  cleanup();
+  client.clear();
+  vi.resetModules();
+  const { useProfile: useReopenedProfile } = await import("./useProfile");
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return renderHook(() => useReopenedProfile({ localOnly: true }), { wrapper }).result;
+}
+
+it("remembers a confirmed revision on cold start without another request or another copy of the profile", async () => {
+  const result = await emptyProfile();
+  fetcher.mockResolvedValueOnce(Response.json(remote));
+  await act(async () => { await result.current.saveProfile(input); });
+  expect(result.current.storageStatus).toBe("synced");
+  const reopened = await reopenOffline();
+  await waitFor(() => expect(reopened.current.profile).toMatchObject(input));
+  expect(reopened.current.storageStatus).toBe("synced");
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  const saved = localStorage.getItem("hint_synced_profile_v1:" + getAnonId());
+  expect(JSON.parse(saved!)).toEqual({
+    revision: readBirthProfile()?.updatedAt, api: (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, ""),
+  });
+  act(clearBirthProfile);
+  expect(localStorage.getItem("hint_synced_profile_v1:" + getAnonId())).toBeNull();
+  expect(reopened.current.storageStatus).toBe("unsaved");
+});
+
+it("does not carry a sync confirmation to an identical offline edit or a different server", async () => {
+  const result = await emptyProfile();
+  fetcher.mockResolvedValueOnce(Response.json(remote));
+  await act(async () => { await result.current.saveProfile(input); });
+  vi.stubEnv("VITE_API_BASE_URL", "https://other.invalid");
+  try {
+    const reopened = await reopenOffline();
+    expect(reopened.current.storageStatus).toBe("local");
+    await act(async () => { await reopened.current.saveProfile(input); });
+  } finally { vi.unstubAllEnvs(); }
+  const again = await reopenOffline();
+  expect(again.current.storageStatus).toBe("local");
+  expect(localStorage.getItem("hint_synced_profile_v1:" + getAnonId())).toBeNull();
+  act(clearBirthProfile);
+  expect(localStorage.getItem("hint_pending_profile_v1:" + getAnonId())).toBeNull();
+});
+
+it("never uploads an unreviewed replacement saved during the same millisecond", async () => {
+  const result = setup(true);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    await act(async () => { await result.current.saveProfile(input); });
+    fetcher.mockResolvedValueOnce(Response.json(remote));
+    act(() => { saveBirthProfile({ ...input, name: "Not queued" }); });
+    setServiceConsent(true);
+    await act(async () => { await syncPendingProfile(); });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(result.current.storageStatus).toBe("local");
+  } finally { vi.useRealTimers(); }
+});
+
+it("does not retry a successful upload when the phone cannot save its confirmation", async () => {
+  const result = await emptyProfile();
+  setServiceConsent(true);
+  fetcher.mockResolvedValueOnce(Response.json(remote));
+  const write = Storage.prototype.setItem;
+  const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (key.startsWith("hint_synced_profile_v1:")) throw new Error("full");
+    write.call(this, key, value);
+  });
+  try {
+    await act(async () => { await result.current.saveProfile(input); await syncPendingProfile(); });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result.current.storageStatus).toBe("local");
+    expect(readBirthProfile()).toMatchObject(input);
+  } finally { blocked.mockRestore(); }
+});
+
+it("does not show one reader's confirmation for another reader with the same details", async () => {
+  const result = await emptyProfile();
+  fetcher.mockResolvedValueOnce(Response.json(remote));
+  await act(async () => { await result.current.saveProfile(input); });
+  const original = readBirthProfile();
+  cleanup();
+  localStorage.setItem("hint_anon_id", "other");
+  localStorage.setItem("hint_birth_profile_v3:other", JSON.stringify({ ...original, id: "other" }));
+  const reopened = await reopenOffline();
+  expect(reopened.current.storageStatus).toBe("local");
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
