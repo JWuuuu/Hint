@@ -321,13 +321,19 @@ it("keeps Daily sharing on its existing immediate printer flow", async () => {
   expect(document.querySelector('.receipt-printer')?.getAttribute('data-variant')).toBe('daily');
   await ready();
 });
-it("prints the same local date and scores just before midnight", async () => {
+it.each([
+  ["2027-03-13T23:58:00", "March 13, 2027"],
+  ["2027-03-14T00:02:00", "March 14, 2027"],
+  ["2027-03-14T23:58:00", "March 14, 2027"],
+  ["2027-03-15T00:02:00", "March 15, 2027"],
+])("prints the local date and current scores at %s", async (time, expected) => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2027-03-14T23:58:00"));
-  const report = getDailyReport({ anonId: getAnonId(), date: new Date("2027-03-14T12:00:00"), language: "en" });
+  vi.setSystemTime(new Date(time));
+  const report = getDailyReport({ anonId: getAnonId(), language: "en" });
   mount({ kind: "daily", report });
   await waitFor(() => expect(sharing.createTarotReceiptBlob).toHaveBeenCalledOnce());
   const model = vi.mocked(sharing.createTarotReceiptBlob).mock.calls[0][0];
+  expect(model.date).toBe(expected);
   expect(model.daily?.scores.map(score => score.score)).toEqual(report.scores.map(score => score.score));
   expect(model.cards[0].name).toBe(report.card.cardName);
 });
