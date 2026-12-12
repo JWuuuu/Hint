@@ -75,6 +75,49 @@ export function getPickWheelGeometry(
   };
 }
 
+export function pickWheelCardSize(zoomed: boolean) {
+  return zoomed
+    ? { width: PICK_WHEEL_CARD_W_ZOOM, height: PICK_WHEEL_CARD_H_ZOOM, armedScale: 1.035, armedLift: 12 }
+    : { width: PICK_WHEEL_CARD_W, height: PICK_WHEEL_CARD_H, armedScale: 1.055, armedLift: 14 };
+}
+
+// The iPad shows the complete sector from the first slot to the top of
+// the wheel. Allow for the outer number on a lifted card at either end.
+export function fitPadPickFan(
+  wheel: PickWheelGeometry,
+  size: PickWheelStageSize,
+  top: number,
+  zoomed: boolean,
+): PickWheelGeometry | undefined {
+  const inset = 16;
+  const card = pickWheelCardSize(zoomed);
+  const halfWidth = card.width / 2 * card.armedScale;
+  const numberSpace = zoomed ? 32 : 26;
+  const reach = (card.height + numberSpace) * card.armedScale + card.armedLift;
+  const across = -Math.cos(wheel.startAngle);
+  const rise = -Math.sin(wheel.startAngle);
+  const width = size.width - 2 * inset;
+  const height = size.height - top - 2 * inset;
+  // The first card is tilted. Its outer corner sets the left limit,
+  // and its lower corner sets the bottom limit. The last card is upright.
+  const radius = Math.min(
+    wheel.radius,
+    (width - (1 + rise) * halfWidth) / across - reach,
+    (height - halfWidth - reach) / (1 - rise),
+  );
+  // A short floating window may lack room for the sector. Keep the
+  // existing scrolling wheel there instead of stacking cards at one point.
+  if (radius < card.width * 2) return undefined;
+  const fanWidth = (radius + reach) * across + (1 + rise) * halfWidth;
+  const fanHeight = radius * (1 - rise) + reach + halfWidth;
+  return {
+    ...wheel,
+    radius,
+    centerX: size.width - inset - halfWidth - (width - fanWidth) / 2,
+    centerY: top + inset + radius + reach + (height - fanHeight) / 2,
+  };
+}
+
 export function getPickWheelLayout(
   index: number,
   rotation: number,

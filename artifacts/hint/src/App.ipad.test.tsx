@@ -186,7 +186,23 @@ it("fits the wheel to its actual iPad stage, then restores the compact width on 
   const wheel = screen.getByTestId("tarot-pick-stage").querySelector<HTMLElement>("[data-deck-size]")!;
   const circle = wheel.firstElementChild as HTMLElement;
   const center = () => parseFloat(circle.style.left) + parseFloat(circle.style.width) / 2;
-  expect(center()).toBeCloseTo(680);
+  // Leave room at the wheel's right end for the upright card and its lift.
+  expect(center()).toBeGreaterThan(600);
+  expect(center()).toBeLessThan(680 - 42);
+  expect(screen.getByTestId("tarot-pick-tray").dataset.slotCount).toBe("3");
+  const cards = () => Array.from(wheel.querySelectorAll<HTMLButtonElement>("[data-visual-id]"));
+  expect(cards().map(card => card.textContent)).toEqual(Array.from({ length: 19 }, (_, i) => String(i + 1)));
+  for (const edge of [cards()[0]!, cards().at(-1)!]) {
+    fireEvent.click(edge, { detail: 0 });
+    expect(edge.getAttribute("aria-pressed")).toBe("true");
+    expect(wheel.dataset.deckSize).toBe("78");
+  }
+  const seen = new Set<string>();
+  for (let i = 0; i < 8; i++) {
+    for (const card of cards()) seen.add(card.dataset.visualId!);
+    fireEvent.wheel(wheel, { deltaY: 500 });
+  }
+  expect(seen.size).toBe(78);
   regular(false);
   expect(center()).toBeCloseTo(440);
   expect(wheel.dataset.deckSize).toBe("78");
