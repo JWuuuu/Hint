@@ -10,7 +10,7 @@ import { receiptText } from "./receiptStrings";
 import { LUCKY_COLOR_SWATCHES } from "../home/components/LuckyIllustration";
 
 /** Receives the displayed snapshot; never draws a card or regenerates a report. */
-export function buildDailyReceiptModel(report: DailyReport, language: HintLanguage, includeScores = true): TarotReceiptModel {
+export function buildDailyReceiptModel(report: Pick<DailyReport, "card" | "date" | "language" | "overallScore" | "scores" | "lucky">, language: HintLanguage, includeScores = true): TarotReceiptModel {
   if (!RITUAL_TAROT_DECK.some(card => card.cardId === report.card.cardId)) throw new Error("Unknown daily card");
   const card = getDailyPullById(report.card.cardId, language);
   // Print the wording the reader saw. A saved letter can differ from today's card

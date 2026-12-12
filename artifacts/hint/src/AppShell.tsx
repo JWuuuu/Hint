@@ -1,5 +1,5 @@
 ﻿import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { PointerProvider } from "./modules/hold/atmosphere/PointerContext";
 import { AppLaunchIntro } from "./components/app/AppLaunchIntro";
@@ -17,6 +17,7 @@ import {
 import {
   HINT_PREFERENCES_UPDATED_EVENT,
 } from "./lib/preferences";
+import { getMobilePlatform } from "./lib/mobile/runtime";
 import { useLanguage } from "./lib/i18n";
 import { triggerFeedback } from "./lib/feedback";
 import { useMotionPolicy } from "./lib/motionPolicy";
@@ -26,6 +27,8 @@ import dockRest from "../mascot-library/versions/v3.2/assets/empty-rest.png";
 import "./components/app/mascot-dock.css";
 import { useOnboardingOwnsScreen } from "./components/app/onboardingState";
 import { permissionPageOwns, useServiceConsent } from "./lib/serviceConsent";
+
+const ScreenshotHost = lazy(() => import("./modules/screenshot/ScreenshotHost").then(module => ({ default: module.ScreenshotHost })));
 
 /** Full-screen flows own their navigation, so the global bottom nav is hidden there. */
 const NAV_HIDDEN_ROUTES = ["/tarot", "/ask", "/login", "/app/tarot", "/app/ask", "/app/login"];
@@ -216,6 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
         ) : null}
       </RoomTransitions>
+      {getMobilePlatform() === "ios" && <Suspense fallback={null}><ScreenshotHost /></Suspense>}
     </PointerProvider>
   );
 }

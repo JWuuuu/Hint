@@ -12,6 +12,7 @@ vi.mock("@capacitor/app", () => ({
   App: { addListener: mocks.addListener, getLaunchUrl: mocks.getLaunchUrl },
 }));
 
+import { currentResult, receiveResult } from "../../modules/screenshot/resultLink";
 import { configureNativeDeepLinks } from "./deepLinks";
 
 const publicBase = "https://mydailyhint.com/Hint";
@@ -45,8 +46,22 @@ describe("native invitation deep links", () => {
   });
 
   afterEach(() => {
+    receiveResult(null);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it("opens shared cards from cold and warm links without putting the result into navigation history", async () => {
+    const url = publicBase + "/download#cards=v1.2026-02-05.";
+    mocks.getLaunchUrl.mockResolvedValue({ url: url + "daily.19-sun" });
+    const cleanup = await configureNativeDeepLinks();
+    expect(currentResult()?.cards[0].cardId).toBe("19-sun");
+    warmLink(url + "single.~6-lovers");
+    expect(currentResult()?.cards[0]).toEqual({ cardId: "6-lovers", orientation: "reversed" });
+    expect(pushState).not.toHaveBeenCalled();
+    warmLink(publicBase + firstRoute);
+    expect(currentResult()).toBeNull();
+    await cleanup();
   });
 
   it("opens a receipt link on Today on cold and warm launch without repeating it", async () => {

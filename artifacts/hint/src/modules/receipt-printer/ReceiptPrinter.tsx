@@ -5,6 +5,7 @@ import { useLanguage } from "../../lib/i18n";
 import { publicAsset } from "../../lib/publicAsset";
 import { receiptText } from "./receiptStrings";
 import "./receipt-printer.css";
+import hint from "../../../mascot-library/versions/v3.2/assets/empty-rest.png";
 import { ReceiptPaperRoll } from "./ReceiptPaperRoll";
 import { RECEIPT_LEADER_RATIO } from "./dailyReceiptArtwork";
 
@@ -132,6 +133,9 @@ export function ReceiptPrinter({ children, theme = "dark", started = false, skip
       <motion.div className="receipt-printer__machine-layer receipt-printer__machine-layer--front" animate={tapMotion}><div className="receipt-printer__reference-frame">
       <span className="receipt-printer__slot-occluder" aria-hidden />
       <span className="receipt-printer__surface-sheen" aria-hidden />
+      {phase === "printing" && <span className="receipt-printer__hint" aria-hidden="true">
+        <img src={hint} alt="" draggable={false} />
+      </span>}
       <button type="button" className="receipt-printer__print-button" aria-label={receiptText(language, "machineButton")} title={receiptText(language, "machineButton")} disabled={disabled || !invitationReady || phase !== "complete"} onClick={tapMachine}>
         <span className="receipt-printer__button-cap" aria-hidden />
       </button>

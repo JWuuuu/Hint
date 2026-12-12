@@ -51,7 +51,9 @@ export function getHintDownloadUrl() {
 }
 
 export function buildTarotReceiptModel(
-  reading: LocalTarotReading,
+  reading: Pick<LocalTarotReading, "spreadType" | "createdAt" | "interpretationStatus" | "shortAnswer" | "question" | "cardArtId" | "roomDesign"> & {
+    cards: Pick<LocalTarotReading["cards"][number], "cardId" | "orientation">[];
+  },
   includeQuestion: boolean,
   downloadUrl = getHintDownloadUrl(),
   language: HintLanguage = "en",
@@ -90,7 +92,7 @@ export function buildTarotReceiptModel(
   };
 }
 
-type ReceiptOperationOptions = { signal?: AbortSignal; language?: HintLanguage };
+type ReceiptOperationOptions = { signal?: AbortSignal; language?: HintLanguage; url?: string; imageTitle?: string };
 
 function requireActive(signal?: AbortSignal) {
   if (signal?.aborted) throw new DOMException("Receipt cancelled", "AbortError");
@@ -241,7 +243,7 @@ export function isTarotShareCancellation(error: unknown) {
 export async function shareTarotReceipt(
   blob: Blob,
   fileName: string,
-  { signal, language = "en" }: ReceiptOperationOptions = {},
+  { signal, language = "en", url, imageTitle }: ReceiptOperationOptions = {},
 ): Promise<TarotReceiptShareOutcome> {
   requireActive(signal);
   const capacitor = (window as Window & {
@@ -270,10 +272,11 @@ export async function shareTarotReceipt(
       requireActive(signal);
       try {
         await Share.share({
-          title: translateText("My Hint tarot reading", language),
-          text: translateText("A reading from Hint", language),
+          title: imageTitle ?? translateText("My Hint tarot reading", language),
+          ...(imageTitle ? {} : { text: translateText("A reading from Hint", language) }),
+          ...(url ? { url } : {}),
           files: [uri.uri],
-          dialogTitle: translateText("Share your Hint reading", language),
+          dialogTitle: imageTitle ?? translateText("Share your Hint reading", language),
         });
       } catch (error) {
         if (isTarotShareCancellation(error)) return "cancelled" as const;
