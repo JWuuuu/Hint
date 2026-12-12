@@ -47,3 +47,26 @@ Both passed type checks, 39 app script tests, the static iOS checks and a mobile
 * Models changed reading, speech and transcription defaults, including an FFmpeg MP3 conversion. All six offline request pairs matched after excluding the model and reasoning settings. Live model quality, cost, WebSocket connectivity and the host encoder remain unverified. No paid requests were sent.
 * DB adds a disposable PostgreSQL runner and changes proxy trust. The scripts passed shell syntax checks. The one-hop setting requires confirmation on every ingress before use. Neither the PostgreSQL rehearsal nor the restore ran. No database was modified.
 * Analytics offers mutually exclusive alternatives. Collector `f760d5b` sends opt-in snapshots to API logs. Confirm log access, retention and deletion before enabling. Ask `05b38b9` relies on manual follow-up and removes two tracked analytics files. Both diffs were reviewed only. Neither option has approval, and no files were removed.
+
+### 09:07 · Size review and native build check
+
+The proposed merge of `job/size-1212` at `cc78b8d` with `cec69cd` produced tree `e728b35e`. All 2,205 app tests, 39 script tests, 289 in-process API tests, 8 offline migration tests and both type checks passed. The 62 PostgreSQL tests did not run. The normal build identity suite still reported 1 pass and 7 failures under EPERM. All eight passed using in-process HTTP and IPC. Hold the merge.
+
+The size change generates mobile-only assets and preserves saved card-back identifiers. The original source assets are intact. All 629 output image hashes matched the job inventory. The 763 bundled assets matched the mobile output, digest `79b28281bec7ad4fd26409884ae64c2dc005539b3a863db095206b186b45fadf`.
+
+Independent unsigned Xcode builds used the App scheme in temporary copies, with cached Capacitor and Cordova frameworks and locally compiled plugins in place of SwiftPM resolution. The tracked project retains normal SwiftPM wiring. The arm64 builds include device families 1 and 2.
+
+| App target | Bytes in uncompressed app | Interface files verified |
+| --- | ---: | ---: |
+| Current Debug build before package pinning | 271,003,628 | 767 |
+| Current Release build before package pinning | 270,662,208 | 767 |
+| Size proposal in Release | 125,385,765 | 763 |
+
+These results measure unsigned build output. The size proposal is outside the candidate. Device storage and download size are unmeasured.
+
+### 10:10 · Integration checkpoint
+
+* `2f072c3` pins Capacitor 8.5.3 and IONFilesystemLib 1.1.4 from the previous install project. Both revisions matched the locally compiled packages. Mobile configuration, static iOS checks and all 767 assets passed again. Standard Xcode package resolution still stopped at sandbox_apply. The phone was not signed, installed or run.
+* Four handoffs arrived. Models, db and size have no pairwise merge conflicts in Git tree checks. No job has met the all-tests requirement. No job was merged. Both analytics options and return require separate owner approval.
+* Share, phone and return were still at `a099422` without handoff files. Recheck their job tips, review any new commits and test against the current candidate before merging.
+* The remote candidate still did not appear in GitHub branch search. Do not assume that a local snapshot exists on origin. No changes to main or live systems.
