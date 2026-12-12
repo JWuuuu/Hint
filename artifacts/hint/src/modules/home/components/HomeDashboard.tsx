@@ -2,7 +2,7 @@ import { recordBetaEvent } from "../../../lib/betaReport";
 import { getDeviceSessionFailure, subscribeDeviceSession } from "../../../lib/deviceSession";
 import { DEVICE_CONNECTION_COPY } from "../../../components/app/deviceConnectionCopy";
 import { NextLetterTime } from "./NextLetterTime";
-import { DailyReceiptButton } from "../../receipt-printer/ReceiptShareDialog";
+import { DailyReceiptButton } from "../../receipt-printer/DailyReceiptButton";
 import { LocalizedText, translateText } from "../../../lib/LocalizedText";
 import { useDailyTarotDay } from "../../../lib/useDailyTarotDay";
 import { withDailyCardIdentity } from "../data/dailyCardSync";

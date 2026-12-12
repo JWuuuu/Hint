@@ -5,6 +5,8 @@ import { useLanguage } from "../../lib/i18n";
 import { permissionPageOwns, useServiceConsent } from "../../lib/serviceConsent";
 import { SERVICE_CONSENT_COPY } from "../../lib/serviceConsentCopy";
 import "./service-consent.css";
+// Keep both access screens styled before an immediate Skip.
+import "./tester-invite.css";
 
 /**
  * Nothing behind this gate is mounted until the person has agreed to share

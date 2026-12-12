@@ -1,6 +1,6 @@
 import { taskSaveWarning, useDailyTasks } from "./useDailyTasks";
 import { NextLetterTime } from "./NextLetterTime";
-import { DailyReceiptButton } from "../../receipt-printer/ReceiptShareDialog";
+import { DailyReceiptButton } from "../../receipt-printer/DailyReceiptButton";
 import { getCachedDailyReceipt } from "../../../lib/dailyReceipts";
 import { LocalizedText } from "../../../lib/LocalizedText";
 import { useEffect, useMemo, useState, type ReactNode } from "react";

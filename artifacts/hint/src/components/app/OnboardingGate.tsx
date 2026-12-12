@@ -21,6 +21,8 @@ import { LocalProfileSwitcher } from "./LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideGesture, useHintGuideFrames } from "../mascot/HintGuide";
 import { HintOnboardingBackdrop, HintOnboardingWelcome, onboardingGuideContext } from "../mascot/HintOnboarding";
 import { markOnboardingComplete, onboardingIsComplete, useOnboardingResetRequested, withoutOnboardingReset } from "./onboardingState";
+import { afterPaint } from "../../lib/preload";
+import { preloadRoom, testerGate } from "../../product/roomPreload";
 import { profileAccessEnabled } from "../../lib/releaseFeatures";
 
 type OnboardingStep = "welcome" | "profile" | "account";
@@ -108,6 +110,15 @@ export function OnboardingGate({ children, accessStep }: {
   const steps = accountStep ? STEPS : STEPS.filter(item => item !== "account");
 
   const shouldShow = !isStandaloneAuth && !finished && (forceReset || !localAstrologyJourney && !onboardingIsComplete());
+
+  useEffect(() => {
+    if (!shouldShow || leavingWelcome) return;
+    // Warm just the code form during the welcome. Today can wait until the
+    // opening finishes and never mounts or makes requests before consent.
+    if (step === "welcome") return afterPaint(testerGate.warm);
+    if (step !== "profile") return;
+    return afterPaint(() => preloadRoom(pathname === "/" ? "/app" : pathname));
+  }, [shouldShow, step, leavingWelcome, pathname]);
 
   useEffect(() => {
     // A replay requested after an earlier finish in this session starts over.

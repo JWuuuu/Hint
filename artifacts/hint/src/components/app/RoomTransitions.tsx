@@ -39,18 +39,6 @@ export function RoomTransitions({ location, children, ...props }: HTMLAttributes
   const { reduced, pageVisible } = useMotionPolicy();
   const { base } = useRouter();
 
-  useEffect(() => {
-    // Me exposes Tarot setup as a primary preference. Warm its local chunk once
-    // the page has settled so its entrance does not open onto a cold loader.
-    const path = entrancePath(location);
-    if (!pageVisible || !["/", "/app", "/app/profile"].includes(path)) return;
-    const timer = window.setTimeout(() => {
-      preloadRoom("/app/tarot");
-      if (path !== "/app/profile") preloadRoom("/app/astrology");
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [location, pageVisible]);
-
   function warmLink(target: EventTarget | null) {
     if (!pageVisible || !isEntranceOrigin(location) || !(target instanceof Element)) return;
     const destination = navigationTarget(target, base);

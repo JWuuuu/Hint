@@ -15,7 +15,7 @@ vi.mock("../../../components/mascot/useDailyReveal", () => ({ useDailyReveal: ()
 vi.mock("../../../lib/feedback", () => ({ triggerFeedback: () => undefined }));
 vi.mock("../../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: true, pageVisible: true }) }));
 vi.mock("../../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: async () => async () => undefined }));
-vi.mock("../../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => null }));
+vi.mock("../../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => null }));
 vi.mock("../../readings/localDailyReadings", () => ({ listLocalDailyReadings: () => [], listLocalDailyReadingMemory: () => [], saveLocalDailyReading: () => null, subscribeToLocalDailyReadings: () => () => undefined }));
 function receipt(opened = false, day = state.day) { return { id: "fictional", anonId: "reader", dailyKey: day, assignedCardId: "17-star", source: "server", openedAt: opened ? `${day}T12:00:00Z` : null, syncStatus: "synced" }; }
 function deferred() { let resolve!: (v: ReturnType<typeof receipt>) => void; const promise = new Promise<ReturnType<typeof receipt>>(r => { resolve = r; }); return { promise, resolve }; }

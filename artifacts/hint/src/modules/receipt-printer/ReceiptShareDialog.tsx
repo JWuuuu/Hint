@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, RotateCcw, Share2 } from "lucide-react";
 import { Dialog, DialogPortal, DialogSurface, DialogTitle, DialogDescription } from "../../components/ui/dialog";
 import { useLanguage } from "../../lib/i18n";
@@ -16,17 +16,9 @@ import { receiptText } from "./receiptStrings";
 import { actionsNeedStacking } from "./receiptActionLayout";
 import { DailyReceiptPaper } from "./DailyReceiptPaper";
 import { ReceiptShareSky } from "./ReceiptShareSky";
-import { getInitialHintTheme } from "../../components/app/theme";
-import { HINT_PREFERENCES_UPDATED_EVENT } from "../../lib/preferences";
 import { TarotReceiptPaper } from "./TarotReceiptPaper";
 import { ReceiptReadingLetter } from "./ReceiptReadingLetter";
-import { warmReceiptPrinterPictures } from "./receiptPrinterPictures";
-
-function subscribeTheme(listener: () => void) {
-  window.addEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener);
-  window.addEventListener("storage", listener);
-  return () => { window.removeEventListener(HINT_PREFERENCES_UPDATED_EVENT, listener); window.removeEventListener("storage", listener); };
-}
+import { useReceiptTheme } from "./useReceiptTheme";
 
 /** How long after Skip is pressed a tap on the control that replaces it is still that same tap. */
 export const SKIP_TAP_TAIL_MS = 600;
@@ -40,7 +32,7 @@ function Paper({ model }: { model: TarotReceiptModel }) {
 export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource; onClose: () => void }) {
   const { language } = useLanguage();
   useCoverDecorations();
-  const theme = useSyncExternalStore(subscribeTheme, getInitialHintTheme, () => "dark" as const);
+  const theme = useReceiptTheme();
   const text = (key: Parameters<typeof receiptText>[1]) => receiptText(language, key);
   const [snapshot] = useState(() => structuredClone(source));
   const [identity] = useState(captureIdentityContext);
@@ -252,13 +244,4 @@ export function ReceiptShareDialog({ source, onClose }: { source: ReceiptSource;
       </footer>
     </DialogSurface>
   </DialogPortal></Dialog>;
-}
-
-export function DailyReceiptButton({ report, disabled = false, compact = false }: { report: DailyReport; disabled?: boolean; compact?: boolean }) {
-  const { language } = useLanguage();
-  const [source, setSource] = useState<ReceiptSource | null>(null);
-  // Decode the printer's pictures while the button waits to be tapped, so opening the share screen stays light.
-  const theme = useSyncExternalStore(subscribeTheme, getInitialHintTheme, () => "dark" as const);
-  useEffect(() => disabled ? undefined : warmReceiptPrinterPictures(theme), [disabled, theme]);
-  return <><button type="button" className={`receipt-share-trigger${compact ? " receipt-share-trigger--compact" : ""}`} aria-label={compact ? receiptText(language, "share") : undefined} title={compact ? receiptText(language, "share") : undefined} disabled={disabled} onClick={event => { event.currentTarget.focus({ preventScroll: true }); setSource({ kind: "daily", report: structuredClone(report) }); }}><Share2 size={16} aria-hidden="true" />{!compact && receiptText(language, "share")}</button>{source && <ReceiptShareDialog source={source} onClose={() => setSource(null)} />}</>;
 }

@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import fs from "fs";
 import path from "path";
 import { copyMobileTarot } from "./scripts/mobileTarot";
+import { mobileLanguages } from "./scripts/mobileLanguages";
 
 const rawPort = process.env.PORT ?? "5173";
 
@@ -76,7 +77,7 @@ export default defineConfig({
   define: process.env.VITEST ? {} : { __HINT_CLASSIC_PREVIEW__: "false" },
   // Keep the test server's dependency rebuilds separate from the live phone preview.
   cacheDir: isTarotE2E ? path.resolve(import.meta.dirname, "node_modules/.vite-tarot-e2e") : undefined,
-  plugins: [react(), tailwindcss(), copyTarotDeckAssets()],
+  plugins: [react(), tailwindcss(), mobileLanguages(), copyTarotDeckAssets()],
   optimizeDeps: {
     entries: ["index.html"],
   },

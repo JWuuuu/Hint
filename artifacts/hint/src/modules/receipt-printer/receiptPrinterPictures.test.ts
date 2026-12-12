@@ -73,3 +73,10 @@ it("tries a picture again after it failed to decode", async () => {
   vi.advanceTimersByTime(600);
   expect(asked.map(picture => picture.src)).toEqual(["/receipt-printer/hint-printer-lavender-night.png", "/receipt-printer/hint-printer-lavender-night.png"]);
 });
+
+it("skips the optional picture warm-up when the view cannot decode images in advance", () => {
+  vi.stubGlobal("Image", class {});
+  warmReceiptPrinterPictures("dark");
+  expect(() => vi.runAllTimers()).not.toThrow();
+  expect(asked).toEqual([]);
+});

@@ -9,7 +9,6 @@ import { syncPendingProfile } from "../../lib/useProfile";
 import { triggerFeedback } from "../../lib/feedback";
 import { DEVICE_CONNECTION_COPY } from "./deviceConnectionCopy";
 import "./service-consent.css";
-import "./tester-invite.css";
 
 type Copy = { slow: string; connectionTitle: string; continueOffline: string; title: string; body: string; label: string; connect: string; connecting: string; notNow: string; notNowDetail: string; invalid: string; full: string; unavailable: string; rateLimited: string; retryAt: string };
 const rows: [keyof Copy, string, string, string, string, string][] = [

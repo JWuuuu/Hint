@@ -26,7 +26,7 @@ vi.mock("../../lib/dailyReceipts", () => ({
   openDailyReceipt: state.open,
   subscribeToDailyReceiptFallbacks: () => () => {},
 }));
-vi.mock("../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => <button>Keep card</button> }));
+vi.mock("../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => <button>Keep card</button> }));
 vi.mock("../../lib/i18n", async importOriginal => {
   const original = await importOriginal<typeof import("../../lib/i18n")>();
   return { ...original, useLanguage: () => ({ language: "en", t: (key: string) => original.TRANSLATIONS.en[key] ?? key }) };

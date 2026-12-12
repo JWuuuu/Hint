@@ -35,7 +35,7 @@ vi.mock("../../../components/mascot/useDailyDelivery", () => ({ useDailyDelivery
 vi.mock("../../../components/mascot/useDailyReveal", () => ({ useDailyReveal: (options: typeof state.reveal) => {
   state.reveal = options; return { flipped: true, detailsReady: true, rotation: 180, flip: () => options?.onFlip() };
 } }));
-vi.mock("../../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => null }));
+vi.mock("../../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => null }));
 vi.mock("../../readings/localDailyReadings", () => ({
   listLocalDailyReadings: () => [], listLocalDailyReadingMemory: () => [],
   saveLocalDailyReading: () => null, subscribeToLocalDailyReadings: () => () => undefined,

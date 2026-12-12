@@ -7,6 +7,7 @@ import { LocalProfileSwitcher } from "../app/LocalProfileSwitcher";
 import { HintGuideSlot, useHintGuideEnabled, useHintGuideFrames } from "./HintGuide";
 import { triggerHaptic } from "../../lib/feedback";
 import type { HintSceneContext } from "../../../mascot-library/versions/v3.2/src/index";
+import { renderer, textures } from "./guideRenderer";
 import "./hint-onboarding.css";
 
 const MET_KEY = "hint_guide_welcome_seen_v32";
@@ -25,7 +26,10 @@ export function HintOnboardingBackdrop() {
   const recordedWelcome = useRef(false);
   useEffect(() => {
     let disposed = false;
-    void import("../../../mascot-library/versions/v3.2/src/index").then(({ createJourneySky }) => {
+    // The sky and character share the renderer. Start the texture map with
+    // the sky instead of waiting for the slot to register and render again.
+    textures.warm();
+    void renderer.load().then(({ createJourneySky }) => {
       if (!disposed && canvas.current) sky.current = createJourneySky(canvas.current);
     }).catch(() => {});
     return () => { disposed = true;sky.current = null; };

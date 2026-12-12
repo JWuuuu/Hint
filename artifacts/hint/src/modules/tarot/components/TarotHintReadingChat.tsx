@@ -9,7 +9,7 @@ import "./tarot-reading-layout.css";
 import { getTarotRoomSurfaceBackground } from "../logic/roomVisuals";
 import { useReadingDictation } from "../logic/useReadingDictation";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "../../../components/ui/dropdown-menu";
-import { ReceiptShareDialog } from "../../receipt-printer/ReceiptShareDialog";
+import { ReceiptLauncher, useWarmReceipt } from "../../receipt-printer/ReceiptLauncher";
 import { useManagedRoomVisit } from "../../../components/app/RoomVisitBoundary";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
@@ -667,6 +667,7 @@ export function TarotHintReadingChat({
   const receiptFromMenuRef = useRef(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [hasSavedReading, setHasSavedReading] = useState(Boolean(archivedReading));
+  useWarmReceipt(hasSavedReading);
   const [saveFailed, setSaveFailed] = useState(false);
   const [saveNotice, setSaveNotice] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1416,7 +1417,7 @@ export function TarotHintReadingChat({
 
       <AnimatePresence>
         {receiptOpen ? (
-          <ReceiptShareDialog source={{ kind: "tarot", reading: savedReadingRef.current! }} onClose={closeReceipt} />
+          <ReceiptLauncher source={{ kind: "tarot", reading: savedReadingRef.current! }} onClose={closeReceipt} />
         ) : null}
       </AnimatePresence>
     </section>

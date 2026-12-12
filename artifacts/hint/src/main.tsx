@@ -1,6 +1,7 @@
 import { startBetaReport } from "./lib/betaReport";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { LanguageRecovery, prepareLanguage } from "./lib/i18n";
 import { configureApiClient } from "./lib/api";
 import { configureMobileRuntime } from "./lib/mobile/runtime";
 import { configureNativeDeepLinks } from "./lib/mobile/deepLinks";
@@ -13,15 +14,20 @@ import "./lib/mobile/ios-layout.css";
 
 configureMobileRuntime();
 captureTesterInviteFromUrl();
-void initializeLocalIdentity().then(() => {
+const root = createRoot(document.getElementById("root")!);
+void Promise.all([initializeLocalIdentity(), prepareLanguage().catch(() => null)]).then(([, initialLanguage]) => {
+  if (!initialLanguage) {
+    root.render(<LanguageRecovery />);
+    return;
+  }
   startBetaReport();
   configureApiClient();
   void configureNativeDeepLinks().catch(() => {
     // Routes remain usable manually if the native bridge cannot register a listener.
   });
-  createRoot(document.getElementById("root")!).render(
-    shouldShowDevicePreview() ? <DevicePreview /> : <App />,
+  root.render(
+    import.meta.env.MODE !== "mobile" && shouldShowDevicePreview() ? <DevicePreview /> : <App initialLanguage={initialLanguage} />,
   );
 }).catch(() => {
-  createRoot(document.getElementById("root")!).render(<IdentityRecovery />);
+  root.render(<IdentityRecovery />);
 });

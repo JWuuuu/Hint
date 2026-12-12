@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AroundNavHandler } from "wouter";
-import { Dialog, DialogPortal, DialogOverlay, DialogSurface, DialogTitle, DialogDescription } from "../ui/dialog";
-import { useLanguage } from "../../lib/i18n";
-import { useMotionPolicy } from "../../lib/motionPolicy";
 import { canonicalRoom, markRoomVisitClosed } from "./roomVisits";
-import { ROOM_EXIT_COPY } from "./roomExitCopy";
-import "./room-visits.css";
+import { roomPage } from "../../product/roomPage";
+import { RouteLoader } from "../../product/RouteLoader";
+import { preloadable } from "../../lib/preload";
+
+const exit = preloadable(() => import("./RoomExitDialog"));
+const RoomExitDialog = roomPage(exit, module => module.default);
 
 const REQUEST = "hint:room-leave-request";
 type Request = { to: string; proceed: () => void };
@@ -30,18 +31,18 @@ export function useRoomVisit(visit: Visit) {
 }
 
 export function RoomVisitBoundary({ children }: { children: ReactNode }) {
-  const { language } = useLanguage();
-  const { reduced } = useMotionPolicy();
-  const copy = ROOM_EXIT_COPY[language];
+  // Keep the dialog mounted once used so its close animation and focus return run.
+  const [dialogRequested, setDialogRequested] = useState(false);
   const registrations = useRef(new Map<string, Registration>());
   const previous = useRef(canonicalRoom(window.location.pathname));
   const prepared = useRef<string | null>(null);
   const pendingRef = useRef<Pending | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [leftRoom, setLeftRoom] = useState<string | null>(null);
-  const staying = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
   const register = useCallback((visit: Registration) => {
+    // Only a room that can lose progress needs the modal and its focus trap.
+    exit.warm();
     registrations.current.set(visit.room, visit);
     return () => { if (registrations.current.get(visit.room) === visit) registrations.current.delete(visit.room); };
   }, []);
@@ -77,6 +78,7 @@ export function RoomVisitBoundary({ children }: { children: ReactNode }) {
         const next: Pending = { ...event.detail, source, registration, opener: activated ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null) };
         pendingRef.current = next;
         restoreFocus.current = next.opener;
+        setDialogRequested(true);
         setPending(next);
       } else {
         prepared.current = source;
@@ -96,7 +98,7 @@ export function RoomVisitBoundary({ children }: { children: ReactNode }) {
       // the user in an artificial history entry or replaying their navigation.
       pendingRef.current = null;
       setPending(null);
-      if (hasProgress) setLeftRoom(source);
+      if (hasProgress) { setDialogRequested(true); setLeftRoom(source); }
     };
     window.addEventListener(REQUEST, request);
     document.addEventListener("click", rememberActivation, true);
@@ -130,22 +132,9 @@ export function RoomVisitBoundary({ children }: { children: ReactNode }) {
 
   return <VisitContext.Provider value={register}>
     {children}
-    <Dialog open={Boolean(pending || leftRoom)} onOpenChange={open => { if (!open) cancel(); }}>
-      <DialogPortal>
-        <DialogOverlay className="hint-room-exit-overlay" data-reduced={reduced} />
-        <DialogSurface className="hint-room-exit-panel" data-room-exit-dialog data-reduced={reduced}
-          onOpenAutoFocus={event => { event.preventDefault(); staying.current?.focus(); }}
-          onCloseAutoFocus={event => { event.preventDefault(); if (restoreFocus.current?.isConnected) restoreFocus.current.focus(); }}>
-          <span className="hint-room-exit-seal" aria-hidden="true">✦</span>
-          <DialogTitle className="hint-room-exit-title">{pending ? copy.title : copy.leftTitle}</DialogTitle>
-          <DialogDescription className="hint-room-exit-description">{pending ? pending.source === "tarot" ? copy.tarot : copy.other : copy.left}</DialogDescription>
-          <p className="hint-room-exit-kept">{copy.kept}</p>
-          <div className="hint-room-exit-actions">
-            <button ref={staying} type="button" onClick={cancel}>{pending ? copy.stay : copy.okay}</button>
-            {pending && <button type="button" data-primary onClick={leave}>{copy.leave}</button>}
-          </div>
-        </DialogSurface>
-      </DialogPortal>
-    </Dialog>
+    {dialogRequested && <RouteLoader route="room-exit">
+      <RoomExitDialog open={Boolean(pending || leftRoom)} source={pending?.source}
+        cancel={cancel} leave={leave} restoreFocus={restoreFocus} />
+    </RouteLoader>}
   </VisitContext.Provider>;
 }

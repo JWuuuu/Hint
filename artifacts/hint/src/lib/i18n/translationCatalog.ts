@@ -1,39 +1,9 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { QUALITY_COPY } from "../qualityCopy";
+import { DEMO_RELIABILITY_COPY } from "../demoReliabilityCopy";
+import { RELEASE_COPY } from "../releaseCopy";
+import { FLOW_COPY } from "../flowTranslations";
 
-import { QUALITY_COPY } from "./qualityCopy";
-import { DEMO_RELIABILITY_COPY } from "./demoReliabilityCopy";
-import { RELEASE_COPY } from "./releaseCopy";
-import { FLOW_COPY } from "./flowTranslations";
-
-export type HintLanguage = "en" | "zh" | "es" | "ja" | "ko";
-
-const LANGUAGE_STORAGE_KEY = "hint-language";
-
-export const LANGUAGE_OPTIONS: Array<{
-  code: HintLanguage;
-  label: string;
-  shortLabel: string;
-  htmlLang: string;
-}> = [
-  { code: "en", label: "English", shortLabel: "EN", htmlLang: "en" },
-  { code: "zh", label: "简体中文", shortLabel: "中文", htmlLang: "zh-CN" },
-  { code: "es", label: "Español", shortLabel: "ES", htmlLang: "es" },
-  { code: "ja", label: "日本語", shortLabel: "日本語", htmlLang: "ja" },
-  { code: "ko", label: "한국어", shortLabel: "한국어", htmlLang: "ko" },
-];
-
-const KNOWN_LANGUAGE_CODES = new Set<HintLanguage>(
-  LANGUAGE_OPTIONS.map((option) => option.code),
-);
+import type { HintLanguage } from "./index";
 
 const COPY: Record<HintLanguage, Partial<Record<string, string>>> = {
   en: {
@@ -5484,76 +5454,9 @@ const COMPONENT_COPY: Partial<Record<HintLanguage, Partial<Record<string, string
   },
 };
 
-interface LanguageContextValue {
-  language: HintLanguage;
-  languages: typeof LANGUAGE_OPTIONS;
-  setLanguage: (language: HintLanguage) => void;
-  toggleLanguage: () => void;
-  t: (key: string) => string;
-}
-
-const LanguageContext = createContext<LanguageContextValue | null>(null);
-
-export const TRANSLATIONS = Object.fromEntries(LANGUAGE_OPTIONS.map(({ code }) => [code, {
+export const TRANSLATIONS = Object.fromEntries((["en", "zh", "es", "ja", "ko"] as HintLanguage[]).map((code) => [code, {
   ...COPY[code], ...SUPPLEMENTAL_COPY[code], ...TRANSLATION_PATCH[code],
   ...COMPONENT_COPY[code], ...FLOW_COPY[code], ...QUALITY_COPY[code],
   // The current wording for the help pages wins over the older lines above.
   ...RELEASE_COPY[code], ...DEMO_RELIABILITY_COPY[code],
 }])) as Record<HintLanguage, Record<string, string>>;
-
-function getInitialLanguage(): HintLanguage {
-  if (typeof window === "undefined") return "en";
-  try {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return KNOWN_LANGUAGE_CODES.has(stored as HintLanguage) ? (stored as HintLanguage) : "en";
-  } catch { return "en"; }
-}
-
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<HintLanguage>(getInitialLanguage);
-  const previousLanguage = useRef(language);
-
-  useEffect(() => {
-    const option = LANGUAGE_OPTIONS.find((item) => item.code === language) ?? LANGUAGE_OPTIONS[0]!;
-    document.documentElement.lang = option.htmlLang;
-    // A temporary read failure must not replace the saved language with English.
-    if (language === previousLanguage.current) return;
-    previousLanguage.current = language;
-    try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-    } catch {
-      // Local storage can be unavailable in private browsing.
-    }
-  }, [language]);
-
-  const t = useCallback(
-    (key: string) =>
-      TRANSLATIONS[language][key] ??
-      TRANSLATIONS.en[key] ??
-      key,
-    [language],
-  );
-
-  const value = useMemo(
-    () => ({
-      language,
-      languages: LANGUAGE_OPTIONS,
-      setLanguage,
-      toggleLanguage: () =>
-        setLanguage((current) => {
-          const index = LANGUAGE_OPTIONS.findIndex((item) => item.code === current);
-          return LANGUAGE_OPTIONS[(index + 1) % LANGUAGE_OPTIONS.length]!.code;
-        }),
-      t,
-    }),
-    [language, t],
-  );
-
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
-}
-
-export function useLanguage() {
-  const value = useContext(LanguageContext);
-  if (!value) throw new Error("useLanguage must be used inside LanguageProvider");
-  return value;
-}

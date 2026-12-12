@@ -7,7 +7,7 @@ import { DailyReportCard } from "./DailyReportCard";
 
 vi.mock("../../../lib/useDailyTarotDay", () => ({ useDailyTarotDay: () => "2026-11-15" }));
 vi.mock("../../../lib/useProfile", () => ({ useProfile: () => ({ profile: null }) }));
-vi.mock("../../receipt-printer/ReceiptShareDialog", () => ({ DailyReceiptButton: () => <button>Keep card</button> }));
+vi.mock("../../receipt-printer/DailyReceiptButton", () => ({ DailyReceiptButton: () => <button>Keep card</button> }));
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 

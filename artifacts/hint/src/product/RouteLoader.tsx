@@ -1,4 +1,4 @@
-import { Component, Suspense, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useLanguage } from "../lib/i18n";
 
@@ -16,6 +16,18 @@ const HELP_COPY = {
   ja: ["ページを開いています…", "ページを読み込めませんでした。", "再読み込み"],
   ko: ["페이지를 여는 중…", "페이지를 불러올 수 없습니다.", "다시 불러오기"],
 };
+
+function RoomLoading({ label }: { label: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+  // Keep the sky in place. Motion and the guide still need the marker while
+  // the chunk loads, but a fast local import should never flash a status page.
+  if (!slow) return <div data-room-loading aria-hidden="true" />;
+  return <div data-room-loading role="status" className="grid h-full place-items-center px-6 text-center font-serif text-lg" style={{ color: "var(--hint-text)" }}>{label}</div>;
+}
 
 class ChunkBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -45,7 +57,7 @@ export function RouteLoader({ children, route, help = false }: { children: React
     <Link className="mt-4 flex min-h-11 items-center" href="/app">{t("common.home")}</Link>
   </section>;
   return <ChunkBoundary key={route} fallback={error}>
-    <Suspense fallback={<div data-room-loading role="status" className="grid h-full place-items-center px-6 text-center font-serif text-lg" style={{ color: "var(--hint-text)", background: "var(--hint-surface)" }}>{loading}</div>}>
+    <Suspense fallback={<RoomLoading label={loading} />}>
       {children}
     </Suspense>
   </ChunkBoundary>;
