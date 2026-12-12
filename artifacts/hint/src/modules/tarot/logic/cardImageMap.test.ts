@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { RITUAL_TAROT_DECK } from "./createHiddenDeck";
 import { getTarotCardImage, preferredCardFace, readingCardFace } from "./cardImageMap";
@@ -8,15 +10,20 @@ describe("Tarot card artwork", () => {
     expect(preferredCardFace("hint-card-2")).toBe("hint-classic");
     expect(preferredCardFace("unknown")).toBe("hint-classic");
     const urls = new Set<string>();
+    const images = new Set<string>();
     for (const { cardId } of RITUAL_TAROT_DECK) {
       for (const deck of ["hint-classic", "sunset", "heritage", "ivory-gold"] as const) {
         const url = getTarotCardImage(cardId, deck);
         expect(url).toContain("/decks/" + deck + "/cards/");
         urls.add(url!);
+        const path = url!.slice(url!.indexOf("/brand/")).split("?")[0];
+        const bytes = readFileSync(new URL("../../../../public" + path, import.meta.url));
+        images.add(createHash("sha256").update(bytes).digest("hex"));
       }
       expect(getTarotCardImage(cardId, "hint-card-2")).toBe(getTarotCardImage(cardId, "hint-classic"));
     }
     expect(urls.size).toBe(312);
+    expect(images.size).toBe(312);
     for (const id of ["missing", "constructor", "ten-cups-extra"]) {
       expect(getTarotCardImage(id, "sunset")).toBeNull();
     }

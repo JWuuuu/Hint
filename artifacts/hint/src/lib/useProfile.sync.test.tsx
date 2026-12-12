@@ -211,7 +211,7 @@ it("never uploads a deleted profile or an unreviewed replacement", async () => {
   expect(result.current.storageStatus).toBe("unsaved");
 });
 
-it.each(["hint_birth_profile_v3:", "hint_pending_profile_v1:"])("keeps onboarding open for retry when the phone ignores a write to %s", async prefix => {
+it.each(["hint_birth_profile_v3:", "hint_profile_v2_", "hint_pending_profile_v1:"])("keeps onboarding open for retry when the phone ignores a write to %s", async prefix => {
   const result = setup(true);
   const write = Storage.prototype.setItem;
   const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
@@ -224,4 +224,33 @@ it.each(["hint_birth_profile_v3:", "hint_pending_profile_v1:"])("keeps onboardin
   await act(async () => { await result.current.saveProfile(input); });
   expect(readBirthProfile()).toMatchObject(input);
   expect(localStorage.getItem("hint_pending_profile_v1:" + getAnonId())).toBe(readBirthProfile()?.updatedAt);
+});
+
+it("keeps an interrupted profile edit across remount and retries it once with permission", async () => {
+  setServiceConsent(true);
+  const result = await emptyProfile();
+  const pending = Promise.withResolvers<Response>();
+  fetcher.mockReturnValueOnce(pending.promise);
+  let edit!: Promise<unknown>;
+  await act(async () => { edit = result.current.saveProfile(input); });
+  const key = "hint_pending_profile_v1:" + getAnonId();
+  expect(localStorage.getItem(key)).toBe(readBirthProfile()?.updatedAt);
+  await syncPendingProfile();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  await act(async () => { pending.reject(new TypeError("offline")); await edit; });
+  cleanup();
+  client.clear();
+  setServiceConsent(false);
+  const reopened = setup(true);
+  await waitFor(() => expect(reopened.current.profile).toMatchObject(input));
+  await syncPendingProfile();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(reopened.current.storageStatus).toBe("local");
+  setServiceConsent(true);
+  fetcher.mockResolvedValueOnce(Response.json(remote));
+  await act(async () => { await Promise.all([syncPendingProfile(), syncPendingProfile()]); });
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body))).toEqual({ ...input, anonId: getAnonId() });
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(reopened.current.storageStatus).toBe("synced");
 });

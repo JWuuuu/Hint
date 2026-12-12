@@ -1,0 +1,92 @@
+/* Follow the iOS window width so Split View works without remounting a reading. */
+@media (min-width: 600px) {
+  [data-hint-platform="ios"] .hint-app-scroll[data-app-layout="rooms"] {
+    --hint-app-width: 960px;
+  }
+
+  [data-hint-platform="ios"] .hint-app-scroll[data-app-layout="daily"] {
+    --hint-app-width: 680px;
+  }
+
+  [data-hint-platform="ios"] .hint-daily-page button[data-date] {
+    flex-basis: calc((100% - 24px) / 7);
+  }
+
+  [data-hint-platform="ios"] .hint-mascot-dock {
+    max-width: 540px;
+  }
+
+  [data-hint-platform="ios"] .hint-home-content {
+    max-width: 500px;
+  }
+}
+
+@media (min-width: 760px) {
+  [data-hint-platform="ios"] .hint-home-content {
+    --hint-home-section-gap: 16px;
+    max-width: 968px;
+    padding-top: calc(24px + var(--hint-safe-top));
+  }
+
+  [data-hint-platform="ios"] .hint-home-checkin {
+    max-width: 480px;
+    margin: 0 auto 36px;
+  }
+
+  [data-hint-platform="ios"] .hint-home-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 32px clamp(24px, 4vw, 48px);
+  }
+
+  [data-hint-platform="ios"] .hint-home-hero {
+    --hint-home-card-inset: 10px;
+  }
+
+  [data-hint-platform="ios"] .hint-home-sections > .hint-home-energy {
+    margin-block-start: 0;
+  }
+
+  [data-hint-platform="ios"] .hint-home-spaces {
+    grid-column: 1 / -1;
+  }
+
+  [data-hint-platform="ios"] .hint-home-space {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  [data-hint-platform="ios"] .hint-home-space-title { font-size: 19px; }
+  [data-hint-platform="ios"] .hint-home-space-description { font-size: 13px; }
+
+  [data-hint-platform="ios"] .hint-app-scroll[data-app-layout="daily"] {
+    --hint-app-width: 1024px;
+  }
+
+  [data-hint-platform="ios"] .hint-daily-page[data-period="day"] {
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    align-items: start;
+    column-gap: clamp(24px, 4vw, 48px);
+  }
+
+  [data-hint-platform="ios"] .hint-daily-page > :first-child,
+  [data-hint-platform="ios"] .hint-daily-calendar {
+    grid-column: 1 / -1;
+  }
+
+  [data-hint-platform="ios"] .hint-daily-notes textarea {
+    height: clamp(120px, 28dvh, 320px);
+  }
+
+  /* A landscape tablet can be wide while the reading column is still narrow. */
+  [data-hint-platform="ios"] .hint-daily-page .hint-report-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 760px) and (min-height: 620px) {
+  [data-hint-platform="ios"] .hint-daily-notes {
+    position: sticky;
+    top: calc(var(--hint-safe-top) + 16px);
+  }
+}

@@ -1,3 +1,4 @@
+import { taskSaveWarning, useDailyTasks } from "./useDailyTasks";
 import { NextLetterTime } from "./NextLetterTime";
 import { DailyReceiptButton } from "../../receipt-printer/ReceiptShareDialog";
 import { getCachedDailyReceipt } from "../../../lib/dailyReceipts";
@@ -335,9 +336,7 @@ export function DailyReportCard({
   const birthProfileLabel = activeBirthDetails?.birthDate
     ? `${activeBirthDetails.name || "Birth"} sky profile`
     : null;
-  const [checked, setChecked] = useState<boolean[]>(() =>
-    report.tasks.map(() => false),
-  );
+  const { checked, toggle, unsaved } = useDailyTasks(report);
 
   useEffect(() => {
     const syncBirthProfile = () => setBirthProfile(readBirthProfile());
@@ -356,10 +355,6 @@ export function DailyReportCard({
       ),
     [],
   );
-
-  useEffect(() => {
-    setChecked(report.tasks.map(() => false));
-  }, [report.date, report.tasks]);
 
   const cardReady = cardOverride !== null;
 
@@ -432,7 +427,7 @@ export function DailyReportCard({
               </p>
             ) : null}
           </div>
-          <Link
+          {!detailed && (<Link
             href="/app/daily"
             className="hidden h-9 shrink-0 items-center gap-1 rounded-full border px-3 font-sans text-[10px] uppercase tracking-[0.16em] lg:inline-flex"
             style={{
@@ -443,7 +438,7 @@ export function DailyReportCard({
           >
             {t("daily.fullReport")}
             <ArrowRight size={13} />
-          </Link>
+          </Link>)}
         </header>
 
         <div className="hint-report-overview grid gap-3 lg:grid-cols-[0.95fr_1.05fr] lg:gap-5">
@@ -576,17 +571,18 @@ export function DailyReportCard({
               <h3 className="font-serif text-[18px]" style={{ color: "var(--hint-text)" }}>
                 {t("daily.energyTasks")}
               </h3>
+              <span className="ml-auto text-sm tabular-nums" aria-live="polite" style={{ color: "var(--hint-muted)" }}>
+                {checked.filter(Boolean).length} / {report.tasks.length}
+              </span>
             </div>
+            {unsaved && <p role="status" className="mb-2 text-sm">{taskSaveWarning[language]}</p>}
             <div className="grid gap-2">
               {report.tasks.map((task, index) => (
                 <button
                   key={task.text}
                   type="button"
-                  onClick={() =>
-                    setChecked((next) =>
-                      next.map((value, i) => (i === index ? !value : value)),
-                    )
-                  }
+                  aria-pressed={checked[index]}
+                  onClick={() => toggle(index)}
                   className="grid min-h-[48px] grid-cols-[28px_1fr] gap-3 rounded-[18px] p-2 text-left transition active:scale-[0.99]"
                 >
                   <span

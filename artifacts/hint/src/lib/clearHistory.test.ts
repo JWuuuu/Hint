@@ -42,8 +42,8 @@ it("clears only owned history, retaining profile, preferences and reveal locks",
   expect(wasDailyHistoryCleared("a", "2999-01-01")).toBe(false);
 });
 it("clears owned conversations, quiz state and compatibility caches while preserving other profiles", () => {
-  const owned = ["hint_ask_history_v1:a", "hint_ask_active_v1:a", "hint_personality_progress_v3:a", "hint_personality_results_v1:a", "hint_compatibility_result_v2:a:result", "hint_active_tarot_reading_v2:a"];
-  const retained = ["hint_ask_history_v1:b", "hint_personality_progress_v3:b", "hint_personality_results_v1:b", "hint_compatibility_result_v2:b:result", "hint_local_profile_index_v1", "hint_device_session_v1:a", "hint_active_tarot_reading_v2:b"];
+  const owned = ["hint_daily_tasks_v1:a:en", "hint_ask_history_v1:a", "hint_ask_active_v1:a", "hint_personality_progress_v3:a", "hint_personality_results_v1:a", "hint_compatibility_result_v2:a:result", "hint_active_tarot_reading_v2:a"];
+  const retained = ["hint_daily_tasks_v1:b:en", "hint_ask_history_v1:b", "hint_personality_progress_v3:b", "hint_personality_results_v1:b", "hint_compatibility_result_v2:b:result", "hint_local_profile_index_v1", "hint_device_session_v1:a", "hint_active_tarot_reading_v2:b"];
   for (const key of [...owned, ...retained]) localStorage.setItem(key, "fixture");
   clearLocalHistory("a");
   for (const key of owned) expect(localStorage.getItem(key)).toBeNull();

@@ -20,47 +20,66 @@ import { useHintTyping } from "../mascot/useHintTyping";
  * the bottom tab bar, so this wrapper keeps top spacing compact.
  */
 
-export function AppScreen({ children, allowHorizontalPan = false, contentStyle }: {
+export function AppScreen({ children, allowHorizontalPan = false, contentStyle, layout }: {
   children: ReactNode;
   allowHorizontalPan?: boolean;
+  layout?: "daily" | "rooms";
   contentStyle?: CSSProperties;
 }) {
   const [composition, setComposition] = useState("");
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const typing = useHintTyping(composition);
-  const focusFrame = useRef<number | null>(null);
-  const cancelFocusScroll = () => {
-    if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
-    focusFrame.current = null;
-  };
+  const stopFollowing = useRef<() => void>(() => {});
+  const cancelFocusScroll = () => stopFollowing.current();
   useEffect(() => cancelFocusScroll, []);
+
+  function followFocus(scroller: HTMLDivElement, target: HTMLElement) {
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!scroller.isConnected || !scroller.contains(target) || document.activeElement !== target) return;
+        const viewport = scroller.getBoundingClientRect();
+        const control = target.getBoundingClientRect();
+        const style = getComputedStyle(scroller);
+        const top = viewport.top + (parseFloat(style.scrollPaddingTop) || 0);
+        const bottom = viewport.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
+        // Keep the system's caret position if the field cannot fit above the keyboard.
+        if (control.height > bottom - top) return;
+        if (control.top < top) scroller.scrollTop += control.top - top;
+        else if (control.bottom > bottom) scroller.scrollTop += control.bottom - bottom;
+      });
+    };
+    schedule();
+    // The native keyboard finishes resizing the window after the first focus frame.
+    const follow = document.documentElement.dataset.hintPlatform === "ios" &&
+      (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement);
+    if (follow) {
+      window.addEventListener("resize", schedule);
+      window.visualViewport?.addEventListener("resize", schedule);
+    }
+    stopFollowing.current = () => {
+      cancelAnimationFrame(frame);
+      if (follow) {
+        window.removeEventListener("resize", schedule);
+        window.visualViewport?.removeEventListener("resize", schedule);
+      }
+      stopFollowing.current = () => {};
+    };
+  }
+
   return (
     <RoomComposition.Provider value={{ typing, keyboardOpen }}>
     <div
+      data-app-layout={layout}
       className="hint-app-scroll h-full w-full flex flex-col items-center pb-[calc(7.75rem+var(--hint-safe-bottom)+var(--hint-nav-extra-height,0px))] scroll-pt-[calc(1.25rem+var(--hint-safe-top))] scroll-pb-[calc(7.75rem+var(--hint-safe-bottom)+var(--hint-nav-extra-height,0px))]"
       onInput={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setComposition(event.target.value); }}
       onFocusCapture={event => {
         cancelFocusScroll();
         const target = event.target;
         if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) setKeyboardOpen(true);
-        const scroller = event.currentTarget;
-        focusFrame.current = requestAnimationFrame(() => {
-          focusFrame.current = null;
-          if (!scroller.isConnected || !scroller.contains(target) || document.activeElement !== target) return;
-          // WebKit may reveal only a textarea's caret. Keep the whole focused
-          // control inside the same padded scroll area, without moving outer pages.
-          const viewport = scroller.getBoundingClientRect();
-          const control = target.getBoundingClientRect();
-          const style = getComputedStyle(scroller);
-          const top = viewport.top + parseFloat(style.scrollPaddingTop || "0");
-          const bottom = viewport.bottom - parseFloat(style.scrollPaddingBottom || "0");
-          // If a field exceeds the available height, retain the browser's caret
-          // position instead of forcing an impossible whole-control fit.
-          if (control.height > bottom - top) return;
-          if (control.top < top) scroller.scrollTop += control.top - top;
-          else if (control.bottom > bottom) scroller.scrollTop += Math.min(control.bottom - bottom, control.top - top);
-        });
+        followFocus(event.currentTarget, target);
       }}
       onBlurCapture={() => { cancelFocusScroll(); setKeyboardOpen(false); setComposition(""); }}
       onWheelCapture={cancelFocusScroll}

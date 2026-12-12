@@ -73,10 +73,17 @@ if (!deploymentTargets.length || deploymentTargets.some(([, value]) => {
   const [major, minor = 0] = value.split(".").map(Number);
   return major < 16 || (major === 16 && minor < 4);
 })) failures.push("The Tailwind 4 interface requires every app deployment target to be iOS 16.4 or later");
-// Hint is an iPhone app. Declaring iPad support makes iPad screenshots mandatory for the store listing.
-const deviceFamilies = [...read("ios/App/App.xcodeproj/project.pbxproj").matchAll(/TARGETED_DEVICE_FAMILY\s*=\s*"?([\d,]+)"?;/g)];
-if (!deviceFamilies.length || deviceFamilies.some(([, value]) => value !== "1")) {
-  failures.push("Every app build setting must target iPhone only (TARGETED_DEVICE_FAMILY = 1)");
+// Both configurations must ship the same on-device app for iPhone and iPad.
+const deviceFamilies = [...read("ios/App/App.xcodeproj/project.pbxproj").matchAll(/TARGETED_DEVICE_FAMILY\s*=\s*"?([\d, ]+)"?;/g)];
+if (deviceFamilies.length < 2 || deviceFamilies.some(([, value]) => value.replaceAll(" ", "") !== "1,2")) {
+  failures.push("Debug and Release must both target iPhone and iPad (TARGETED_DEVICE_FAMILY = 1,2)");
+}
+if (capacitorConfig.server?.url) failures.push("Hint must start from the local app bundle");
+const orientations = read("ios/App/App/Info.plist").match(/<key>UISupportedInterfaceOrientations~ipad<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1] ?? "";
+for (const mode of ["Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight"]) {
+  if (!orientations.includes(`<string>UIInterfaceOrientation${mode}</string>`)) {
+    failures.push(`Missing iPad orientation: ${mode}`);
+  }
 }
 // Hint uses only the system's HTTPS. Saying so in Info.plist answers the export question on every upload.
 if (!/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(read("ios/App/App/Info.plist"))) {

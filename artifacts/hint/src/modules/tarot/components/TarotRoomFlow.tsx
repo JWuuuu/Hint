@@ -1,5 +1,6 @@
 import { recordBetaEvent } from "../../../lib/betaReport";
 import { useRoomStore } from "../logic/useRoomStore";
+import { DeckComparison } from "./DeckComparison";
 import { RoomStorePanel } from "./RoomStorePanel";
 import { LocalizedText } from "../../../lib/LocalizedText";
 import { useRoomVisit } from "../../../components/app/RoomVisitBoundary";
@@ -1908,16 +1909,17 @@ function RoomDesignStudioStep({
     getTarotCardImage(cardId, design.cardArtId),
   ).filter((image): image is string => Boolean(image));
   const frontPreviewImage = previewImages[1] ?? previewImages[0] ?? null;
-  const [loadedFrontPreviewImage, setLoadedFrontPreviewImage] = useState(frontPreviewImage);
+  const [loadedFrontPreviewImage, setLoadedFrontPreviewImage] = useState<string | null>(frontPreviewImage);
   useEffect(() => {
-    if (!frontPreviewImage) return;
+    if (!frontPreviewImage) { setLoadedFrontPreviewImage(null); return; }
     // Keep the current artwork visible until the replacement is ready to paint.
     let active = true;
     const image = new Image();
     image.onload = () => { if (active) setLoadedFrontPreviewImage(frontPreviewImage); };
+    image.onerror = () => { if (active) setLoadedFrontPreviewImage(null); };
     image.src = frontPreviewImage;
     if (image.complete && image.naturalWidth > 0) setLoadedFrontPreviewImage(frontPreviewImage);
-    return () => { active = false; image.onload = null; };
+    return () => { active = false; image.onload = null; image.onerror = null; };
   }, [frontPreviewImage]);
   const unlockedCardBackChoices = TAROT_CARD_BACK_CHOICES.filter((item) =>
     isUnlockedCardBackForBirth(item, personalBacks),
@@ -2227,53 +2229,10 @@ function RoomDesignStudioStep({
                   ) : null}
 
                   {activePanel === "front" ? (
-                    <section>
-                      <div className="mb-3">
-                        <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[var(--room-muted,#9c7d92)]">
-                          {t("tarot.flow.design.cardFront")}
-                        </p>
-                        <p className="mt-1 text-[12px] font-bold text-[var(--room-body,#6b596c)]">
-                          {t("tarot.flow.design.cardFrontBody")}
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {CARD_FACE_STYLES.map((item) => {
-                          const selected = item.id === design.cardArtId;
-                          const image = getTarotCardImage(item.previewCards[1] ?? "2-high-priestess", item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              data-testid={`tarot-card-front-${item.id}`}
-                              onClick={() => {
-                                hapticTick();
-                                onDesign({ ...design, cardArtId: item.id });
-                              }}
-                              aria-pressed={selected}
-                              className={`rounded-[18px] border p-2 text-left transition active:scale-[0.98] ${
-                                selected
-                                  ? "border-[#d7a85e] bg-[var(--room-panel,#fff)]/78 shadow-[0_12px_28px_rgba(121,82,93,0.14)]"
-                                  : "border-white/54 bg-[var(--room-panel,#fff)]/30"
-                              }`}
-                            >
-                              <span className="flex h-[clamp(70px,12dvh,112px)] items-center justify-center">
-                                {image && (
-                                  <img
-                                    src={image}
-                                    alt=""
-                                    className="max-h-full max-w-full rounded-[5px] shadow-md"
-                                    draggable={false}
-                                  />
-                                )}
-                              </span>
-                              <span className="mt-2 block text-center [overflow-wrap:anywhere] text-[11px] font-black text-[var(--room-ink,#4a4050)]">
-                                {t(`tarot.cardFace.${item.id}.label`)}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </section>
+                    <DeckComparison face={design.cardArtId} onChoose={cardArtId => {
+                      hapticTick();
+                      onDesign({ ...design, cardArtId });
+                    }} />
                   ) : null}
 
                   {activePanel === "back" ? (

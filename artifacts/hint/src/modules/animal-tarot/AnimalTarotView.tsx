@@ -32,7 +32,7 @@ import { getAnonId, getLocalDateString } from "../../lib/identity";
 import {
   getCachedDailyReceipt, subscribeToDailyReceiptFallbacks,
   getOrCreateDailyReceipt,
-  openDailyReceipt,
+  openDailyReceipt, syncDailyReceipt,
   type DailyReceipt,
 } from "../../lib/dailyReceipts";
 import { RITUAL_TAROT_DECK } from "../../modules/tarot/logic/createHiddenDeck";
@@ -56,7 +56,6 @@ type AnimalSpirit = {
 
 type DrawPhase = "loading" | "intro" | "revealing" | "revealed";
 
-const EMBER = "var(--hint-rose, #f0b6cf)";
 
 const ANIMAL_SPIRITS: AnimalSpirit[] = [
   {
@@ -236,6 +235,14 @@ function ReadingBlock({
   );
 }
 
+const animalCopy = {
+  en: ["Think of one question. Your animal and its companion card will give you a prompt to take into your day.", "We couldn’t load today’s animal.", "Finding today’s animal…"],
+  zh: ["想一个问题。今天的动物和它的伙伴牌会给你一个值得思考的提示。", "无法加载今天的动物。", "正在寻找今天的动物…"],
+  es: ["Piensa en una pregunta. Tu animal y su carta te darán una pista para reflexionar hoy.", "No se pudo cargar el animal de hoy.", "Buscando el animal de hoy…"],
+  ja: ["問いを一つ思い浮かべてください。今日の動物とペアのカードが考えるヒントをくれます。", "今日の動物を読み込めませんでした。", "今日の動物を探しています…"],
+  ko: ["질문 하나를 떠올려 보세요. 오늘의 동물과 짝을 이루는 카드가 생각할 거리를 건넵니다.", "오늘의 동물을 불러오지 못했어요.", "오늘의 동물을 찾고 있어요…"],
+} as const;
+
 export function AnimalTarotView() {
   const { reduced, pageVisible } = useMotionPolicy();
   const { t, language } = useLanguage();
@@ -249,7 +256,9 @@ export function AnimalTarotView() {
   const [phase, setPhase] = useState<DrawPhase>("loading");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const [intro, unavailable, finding] = animalCopy[language];
   useRoomVisit({ room: "animal-tarot", hasProgress: phase === "revealing" || phase === "revealed", onLeave: () => {
     drawGeneration.current++;
     if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
@@ -258,30 +267,34 @@ export function AnimalTarotView() {
   useEffect(() => {
     let cancelled = false;
     setPhase("loading");
+    setRetrying(false);
+    setReceipt(null);
+    setSaved(false);
+    setSaveError(false);
     getOrCreateDailyReceipt("animal-tarot", { anonId, dailyKey, fallbackAssignedCardId })
       .then((nextReceipt) => {
         if (cancelled) return;
+        if (!ANIMAL_SPIRITS.some(item => item.id === nextReceipt.assignedCardId)) {
+          setPhase("intro");
+          return;
+        }
         setReceipt(nextReceipt);
         setPhase(nextReceipt.openedAt && !freshEntry ? "revealed" : "intro");
-        setReceiptError(nextReceipt.source === "local-fallback"
-          ? "Server daily lock is unavailable. This draw is locked locally for now and may resync when the backend returns."
-          : null);
       })
       .catch(() => {
         if (cancelled) return;
         setReceipt(null);
         setPhase("intro");
-        setReceiptError("Animal Tarot could not reach the daily lock service. Try again when the backend is available.");
       });
     return () => {
       cancelled = true;
       drawGeneration.current++;
       if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
     };
-  }, [anonId, dailyKey, fallbackAssignedCardId, freshEntry]);
+  }, [anonId, dailyKey, fallbackAssignedCardId, freshEntry, attempt]);
   useEffect(() => subscribeToDailyReceiptFallbacks(() => {
     const cached = getCachedDailyReceipt("animal-tarot", { anonId, dailyKey });
-    if (cached) { setReceipt(cached); if (cached.syncStatus === "synced") setReceiptError(null); }
+    if (cached && ANIMAL_SPIRITS.some(item => item.id === cached.assignedCardId)) setReceipt(cached);
   }), [anonId, dailyKey]);
 
   const rawAnimal = getAnimalById(receipt?.assignedCardId ?? fallbackAssignedCardId);
@@ -308,10 +321,29 @@ export function AnimalTarotView() {
     const generation = ++drawGeneration.current;
     // Persist before showing the card face, including when leaving during the animation.
     const sync = openDailyReceipt("animal-tarot", { anonId, dailyKey, fallbackAssignedCardId: receipt.assignedCardId });
-    setReceipt(getCachedDailyReceipt("animal-tarot", { anonId, dailyKey }));
+    setReceipt(getCachedDailyReceipt("animal-tarot", { anonId, dailyKey }) ?? receipt);
     setSaved(false); setSaveError(false); setPhase("revealing");
     finishReveal(generation, 1280);
-    void sync.then(opened => { if (generation === drawGeneration.current) { setReceipt(opened); if (opened.syncStatus === "synced") setReceiptError(null); } });
+    void sync.then(opened => {
+      if (generation === drawGeneration.current) setReceipt(opened);
+    }).catch(() => {
+      if (generation !== drawGeneration.current) return;
+      const cached = getCachedDailyReceipt("animal-tarot", { anonId, dailyKey });
+      if (cached?.openedAt) { setReceipt(cached); return; }
+      window.clearTimeout(revealTimer.current ?? undefined);
+      setReceipt(null);
+      setPhase("intro");
+    });
+  }
+  async function retrySync() {
+    if (!receipt?.openedAt || retrying) return;
+    const generation = drawGeneration.current;
+    setRetrying(true);
+    try {
+      const result = await syncDailyReceipt(receipt);
+      if (generation === drawGeneration.current) setReceipt(result);
+    } catch { /* Keep the revealed animal and its retry action. */ }
+    finally { if (generation === drawGeneration.current) setRetrying(false); }
   }
   function replayReveal() {
     if (phase === "revealing") return;
@@ -359,28 +391,37 @@ export function AnimalTarotView() {
           </div>
 
           <div>
-            {(receiptError || receipt?.syncStatus === "conflict" || receipt?.syncStatus === "pending") && (
-              <div className="mb-4 rounded-[16px] border px-4 py-3" style={{ borderColor: "rgba(241,166,107,0.34)", background: "rgba(241,166,107,0.08)" }}>
-                <p className="font-sans text-[11px] font-black uppercase tracking-[0.16em]" style={{ color: EMBER }}>
-                  {t(receipt?.persistence === "memory" ? "quality.cardMemory" : "quality.savedLocal")}
-                </p>
-                <p className="mt-1 font-sans text-[12px] leading-relaxed" style={{ color: GLASS.muted }}>
-                  {t(receipt?.syncStatus === "conflict" ? "quality.cardConflict" : receipt?.persistence === "memory" ? "quality.cardMemory" : "quality.cardPending")}
-                </p>
+            {!loading && !receipt && (
+              <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>{unavailable}</span>
+                <button type="button" className="min-h-11 px-2 font-semibold underline" onClick={() => setAttempt(value => value + 1)}>
+                  {t("quality.retry")}
+                </button>
               </div>
             )}
-            <SectionLabel readable>{revealed ? animal.title : t("animalTarot.ritual")}</SectionLabel>
+            {receipt && (receipt.syncStatus === "conflict" || receipt.syncStatus === "pending") && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[16px] border px-4 py-3" style={{ borderColor: GLASS.border }}>
+                <p role="status" className="flex-1 text-sm leading-relaxed" style={{ color: GLASS.text }}>
+                  {t(receipt.syncStatus === "conflict" ? "quality.cardConflict" : receipt.persistence === "memory" ? "quality.cardMemory" : "quality.cardPending")}
+                </p>
+                {revealed && receipt.openedAt && receipt.syncStatus === "pending" && (
+                  <button type="button" className="min-h-11 px-2 text-sm font-semibold underline" disabled={retrying} onClick={retrySync}>
+                    {t("quality.retry")}
+                  </button>
+                )}
+              </div>
+            )}
+            {receipt && <SectionLabel readable>{revealed ? animal.title : t("animalTarot.ritual")}</SectionLabel>}
             {loading && (
               <div className="py-6">
-                <h2 className="font-serif text-[34px] leading-tight" style={{ color: GLASS.text }}><LocalizedText text={" Finding today’s animal. "} /></h2>
-                <p className="mt-4 font-sans text-[14px] leading-relaxed" style={{ color: GLASS.muted }}><LocalizedText text={" Asking the server for today’s locked draw. "} /></p>
+                <h2 className="font-serif text-[34px] leading-tight" style={{ color: GLASS.text }}>{finding}</h2>
               </div>
             )}
 
-            {!loading && !revealed && !revealing && (
+            {receipt && !loading && !revealed && !revealing && (
               <>
                 <h2 className="font-serif text-[32px] leading-tight sm:text-[38px]" style={{ color: GLASS.text }}><LocalizedText text={" Let one animal step forward. "} /></h2>
-                <p className="mt-4 max-w-lg font-sans text-[14px] leading-relaxed" style={{ color: GLASS.muted }}><LocalizedText text={" This is not a childish animal picker. Treat it like an instinct card: one animal, one companion tarot card, one clean message for today. "} /></p>
+                <p className="mt-4 max-w-lg font-sans text-[14px] leading-relaxed" style={{ color: GLASS.muted }}>{intro}</p>
                 <div className="mt-6 grid gap-3 sm:grid-cols-3">
                   {[
                     ["1", t("animalTarot.step.hold")],
@@ -426,13 +467,9 @@ export function AnimalTarotView() {
             )}
 
             <div className="mt-6 flex flex-wrap gap-3">
-              {!loading && !revealing && !revealed && (
+              {receipt && !loading && !revealing && !revealed && (
                 <button type="button" onClick={drawAnimal} className="animal-primary-button hint-tap-sparkle" disabled={!receipt}>
                   <Sparkles size={16} /><LocalizedText text={" Draw animal card "} /></button>
-              )}
-              {loading && (
-                <button type="button" className="animal-primary-button hint-tap-sparkle is-loading" disabled>
-                  <Moon size={16} /><LocalizedText text={" Loading lock "} /></button>
               )}
               {revealing && (
                 <button type="button" className="animal-primary-button hint-tap-sparkle is-loading" disabled>
@@ -444,7 +481,7 @@ export function AnimalTarotView() {
                     {saved ? <Check size={16} /> : <Bookmark size={16} />}
                     {saved ? t("quality.savedLocal") : saveError ? t("quality.saveRetry") : t("quality.saveCollection")}
                   </button>}
-                  <button type="button" onClick={canReplay ? replayReveal : drawAnimal} className={collectionOpen ? "animal-secondary-button hint-tap-sparkle" : "animal-primary-button hint-tap-sparkle"}>
+                  <button type="button" disabled={retrying} onClick={canReplay ? replayReveal : drawAnimal} className={collectionOpen ? "animal-secondary-button hint-tap-sparkle" : "animal-primary-button hint-tap-sparkle"}>
                     <RefreshCcw size={15} /><LocalizedText text={" Replay reveal "} /></button>
                 </>
               )}

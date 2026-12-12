@@ -65,13 +65,20 @@ function recordSave(anonId: string, current: BirthProfile, status: StorageStatus
 
 const pendingKey = (owner: string) => `hint_pending_profile_v1:${owner}`;
 const uploading = new Set<string>();
+const editing = new Map<string, ReturnType<typeof recordSave>>();
+
+function clearPending(key: string, revision: string) {
+  if (localStorage.getItem(key) !== revision) return false;
+  localStorage.removeItem(key);
+  return localStorage.getItem(key) === null;
+}
 
 // Keep only the revision here. The canonical profile remains the sole source of birth data.
 export async function syncPendingProfile() {
   const identity = captureIdentityContext();
   const key = pendingKey(identity.owner);
   const revision = localStorage.getItem(key);
-  if (!revision || !serviceConsentGranted() || uploading.has(key)) return;
+  if (!revision || !serviceConsentGranted() || uploading.has(key) || editing.has(key)) return;
   const profile = readBirthProfile();
   if (!profile || profile.updatedAt !== revision || !canImportProfile(identity.owner)) return;
 
@@ -89,8 +96,7 @@ export async function syncPendingProfile() {
     if (!current || current.updatedAt !== revision || localStorage.getItem(key) !== revision ||
         lastSave.get(identity.owner) !== attempt || savedDetails(current) !== attempt.details ||
         !isRemoteProfile(saved) || savedDetails(saved) !== attempt.details) return;
-    localStorage.removeItem(key);
-    recordSave(identity.owner, current, "synced");
+    if (clearPending(key, revision)) recordSave(identity.owner, current, "synced");
   } finally {
     unsubscribe();
     uploading.delete(key);
@@ -167,24 +173,29 @@ export function useProfile({ localOnly = false } = {}) {
       createdAt: birth.createdAt, updatedAt: birth.updatedAt,
     };
     try {
-      localStorage.setItem(`hint_profile_v2_${anonId}`, JSON.stringify(local));
+      const mirror = `hint_profile_v2_${anonId}`;
+      const value = JSON.stringify(local);
+      localStorage.setItem(mirror, value);
+      if (localStorage.getItem(mirror) !== value) throw new Error();
     } catch {
       throw new Error("Profile could not be saved on this device");
     }
     queryClient.setQueryData(queryKey, local);
     const attempt = recordSave(anonId, birth, "local");
-    if (localOnly) {
-      const key = pendingKey(anonId);
-      localStorage.setItem(key, birth.updatedAt);
-      if (localStorage.getItem(key) !== birth.updatedAt) throw new Error("Profile could not be queued on this device");
-      return local;
-    }
-    localStorage.removeItem(pendingKey(anonId));
+    // Keep the revision through a failed request or an interrupted app session.
+    const key = pendingKey(anonId);
+    localStorage.setItem(key, birth.updatedAt);
+    if (localStorage.getItem(key) !== birth.updatedAt) throw new Error("Profile could not be queued on this device");
+    if (localOnly) return local;
+
+    editing.set(key, attempt);
     let saved: Profile | undefined;
     try {
       saved = await saveMutation.mutateAsync({ data });
     } catch (error) {
       if ((error as { name?: string })?.name === "AbortError") throw error;
+    } finally {
+      if (editing.get(key) === attempt) editing.delete(key);
     }
     identity.assertCurrent();
     const current = readBirthProfile();
@@ -192,7 +203,7 @@ export function useProfile({ localOnly = false } = {}) {
     if (lastSave.get(anonId) !== attempt || current.updatedAt !== birth.updatedAt || savedDetails(current) !== attempt.details) {
       return { ...current, anonId };
     }
-    if (!isRemoteProfile(saved) || savedDetails(saved) !== attempt.details) return local;
+    if (!isRemoteProfile(saved) || savedDetails(saved) !== attempt.details || !clearPending(key, birth.updatedAt)) return local;
 
     const confirmed = { ...local, createdAt: saved.createdAt, updatedAt: saved.updatedAt ?? birth.updatedAt };
     queryClient.setQueryData(queryKey, confirmed);
