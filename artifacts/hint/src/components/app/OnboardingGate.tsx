@@ -1,3 +1,4 @@
+import { ReportScreen } from "../../lib/mobile/failureReport";
 import { validBirthDate, NAME_LIMIT, CITY_LIMIT } from "../../lib/birthDetails";
 import { LocalizedText, translateText } from "../../lib/LocalizedText";
 import { useLanguage } from "../../lib/i18n";
@@ -270,6 +271,7 @@ export function OnboardingGate({ children, accessStep }: {
     <div ref={root} className={`hint-onboarding fixed inset-0 z-[80] overflow-hidden${leavingWelcome ? " hint-guide-form-arrival" : ""}`} data-testid="onboarding-flow"
       onFocusCapture={event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) setKeyboardOpen(true); }}
       onBlurCapture={event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) setKeyboardOpen(false); }}>
+      <ReportScreen name="onboarding" />
       <div className="hint-onboarding-spotlight" aria-hidden />
       <div className="hint-onboarding-stars" aria-hidden>
         {Array.from({ length: 18 }, (_, index) => <i key={index} />)}

@@ -1,3 +1,4 @@
+import { useFailureScreen } from "../../lib/mobile/failureReport";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { PenLine, Sparkles } from "lucide-react";
@@ -18,6 +19,7 @@ export function ServiceConsentGate({ children }: { children: ReactNode }) {
 }
 
 function ServiceConsentScreen({ onAgree, onNotNow }: { onAgree: () => void; onNotNow: () => void }) {
+  useFailureScreen("consent");
   const { language, t } = useLanguage();
   const copy = SERVICE_CONSENT_COPY[language];
   const title = useRef<HTMLHeadingElement>(null);

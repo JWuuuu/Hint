@@ -9,6 +9,7 @@ import { SERVICE_CONSENT_COPY } from "../../../lib/serviceConsentCopy";
 import { ME_COPY } from "../meCopy";
 import { noteHelpOpened, type HelpDestination } from "../helpReturn";
 import { IconTile, SettingsRow } from "./SettingsList";
+import { CopyReportRow } from "../../../components/app/FailureReport";
 import { ConfirmQuestion } from "./ConfirmQuestion";
 
 type StorageStatus = "synced" | "local" | "unsaved";
@@ -105,6 +106,7 @@ export function LetterClose({ onOpenStorage, onOpenServices, storageStatus }: { 
           <span className="me-row-copy"><strong>{link.label}</strong></span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>)}
+        <CopyReportRow />
       </nav>
     </section>
 

@@ -1,3 +1,4 @@
+import { useFailureScreen } from "../../lib/mobile/failureReport";
 import { recordBetaEvent } from "../../lib/betaReport";
 import { DeviceRecovery } from "./DeviceRecovery";
 import { recoveryEnabled } from "../../lib/releaseFeatures";
@@ -100,6 +101,7 @@ export function TesterInviteGate({ children, onExplore, exploring = false }: Acc
 }
 
 function TesterInviteScreen({ checking, failure, onConnected, onNotNow }: { checking: boolean; failure: ReturnType<typeof getDeviceSessionFailure>; onConnected: () => void; onNotNow: () => boolean }) {
+  useFailureScreen("tester");
   const { language } = useLanguage();
   const copy = TESTER_INVITE_COPY[language];
   const connection = DEVICE_CONNECTION_COPY[language];

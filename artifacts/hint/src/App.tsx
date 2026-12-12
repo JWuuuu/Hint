@@ -2,6 +2,7 @@ import { lazy, useState } from "react";
 import { Switch, Route, Link, Router as WouterRouter } from "wouter";
 import { LocalizedText } from "./lib/LocalizedText";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { CrashReportPrompt } from "./components/app/FailureReport";
 import { AppShell } from "./AppShell";
 import { OnboardingGate } from "./components/app/OnboardingGate";
 import { ServiceConsentGate } from "./components/app/ServiceConsentGate";
@@ -92,6 +93,7 @@ function App() {
           </HintGuideProvider>
           </RoomVisitBoundary>
         </WouterRouter>
+        <CrashReportPrompt />
         </MotionPolicyProvider>
       </LanguageProvider>
     </QueryClientProvider>

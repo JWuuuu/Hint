@@ -1,3 +1,4 @@
+import { useFailureScreen } from "../../lib/mobile/failureReport";
 const messages = {
   en: ["Your local profile could not be opened", "Your saved data has been kept. Free device storage if needed, then retry.", "Try again"],
   zh: ["暂时无法打开本机资料", "已保存的数据仍然保留。如有需要，请释放设备储存空间后重试。", "重试"],
@@ -8,6 +9,7 @@ const messages = {
 
 /** Recovery never clears storage or mounts readers over a partial identity. */
 export function IdentityRecovery() {
+  useFailureScreen("recovery");
   let language = "en";
   try { language = localStorage.getItem("hint-language") || "en"; } catch { /* Storage itself may be the unavailable service. */ }
   const [title, detail, retry] = messages[language as keyof typeof messages] ?? messages.en;

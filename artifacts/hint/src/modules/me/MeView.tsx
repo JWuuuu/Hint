@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useFailureScreen } from "../../lib/mobile/failureReport";
 import { ArrowLeft, Settings } from "lucide-react";
 import { Link } from "wouter";
 import type { Profile } from "@workspace/api-client-react";
@@ -93,6 +94,7 @@ export function MeView({ section = "profile" }: { section?: MeSection }) {
   const { granted } = useServiceConsent();
   const { profile, saveProfile, isSaving, storageStatus } = useProfile({ localOnly: !granted });
   const [view, setView] = useState<View>("home");
+  useFailureScreen(view === "home" ? section : view === "edit" ? "editProfile" : view);
   const { language, t } = useLanguage();
   const copy = ME_COPY[language];
   const { reduced, pageVisible } = useMotionPolicy();

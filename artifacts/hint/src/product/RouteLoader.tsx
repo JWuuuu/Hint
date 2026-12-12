@@ -1,4 +1,5 @@
 import { Component, Suspense, useState, type ReactNode } from "react";
+import { failureScreen, recordFailure, ReportScreen } from "../lib/mobile/failureReport";
 import { Link } from "wouter";
 import { useLanguage } from "../lib/i18n";
 
@@ -20,6 +21,7 @@ const HELP_COPY = {
 class ChunkBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { recordFailure("ROOM_ERROR"); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 export function RouteLoader({ children, route, help = false }: { children: ReactNode; route: string; help?: boolean }) {
@@ -44,9 +46,13 @@ export function RouteLoader({ children, route, help = false }: { children: React
     <button className="mt-5 min-h-11 rounded-full border px-5 disabled:opacity-60" disabled={reloading} onClick={() => void reloadRoom()}>{reload}</button>
     <Link className="mt-4 flex min-h-11 items-center" href="/app">{t("common.home")}</Link>
   </section>;
-  return <ChunkBoundary key={route} fallback={error}>
-    <Suspense fallback={<div data-room-loading role="status" className="grid h-full place-items-center px-6 text-center font-serif text-lg" style={{ color: "var(--hint-text)", background: "var(--hint-surface)" }}>{loading}</div>}>
-      {children}
-    </Suspense>
-  </ChunkBoundary>;
+  // Report the destination before the boundary handles a failed first render.
+  return <>
+    <ReportScreen name={failureScreen(route)} />
+    <ChunkBoundary key={route} fallback={error}>
+      <Suspense fallback={<div data-room-loading role="status" className="grid h-full place-items-center px-6 text-center font-serif text-lg" style={{ color: "var(--hint-text)", background: "var(--hint-surface)" }}>{loading}</div>}>
+        {children}
+      </Suspense>
+    </ChunkBoundary>
+  </>;
 }
