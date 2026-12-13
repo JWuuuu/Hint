@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HintGuideProvider, HintGuideSlot, useHintGuideGesture } from './HintGuide';
-import { HintOnboardingWelcome } from './HintOnboarding';
+import { HintOnboardingBackdrop, HintOnboardingWelcome } from './HintOnboarding';
 import { getAnonId } from '../../lib/identity';
 import { LanguageProvider } from '../../lib/i18n';
 import { MotionPolicyProvider } from '../../lib/motionPolicy';
@@ -31,6 +31,39 @@ afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 function Buttons(){const play=useHintGuideGesture();return <><button onClick={()=>play('reassure')}>Failure</button><button onClick={()=>play('celebration')}>Saved</button></>;}
 function Scene(){return <MotionPolicyProvider><HintGuideProvider enabled><HintGuideSlot context={{room:'settings',phase:'idle',hasMessages:false,keyboardOpen:false,typing:false,audioPlaying:false}}/><Buttons/></HintGuideProvider></MotionPolicyProvider>;}
 function advance(ms:number){act(()=>{for(let t=0;t<ms;t+=16){now+=16;const pending=[...raf.values()];raf.clear();pending.forEach(fn=>fn(now));}});}
+
+it.each(['first', 'return', 'replay'])('draws the flight sky only when needed on %s launch', async mode => {
+  if (mode !== 'first') localStorage.setItem('hint_guide_welcome_seen_v32', '1');
+  const noop = () => {};
+  const context = {
+    setTransform: noop, clearRect: noop, fillRect: noop, beginPath: noop,
+    moveTo: noop, lineTo: noop, arc: noop, stroke: noop, fill: noop,
+    createRadialGradient: () => ({ addColorStop: noop }),
+  };
+  const drawing = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  const begin = vi.fn();
+  const view = render(<LanguageProvider><MotionPolicyProvider><HintGuideProvider enabled>
+    <HintOnboardingBackdrop />
+    <HintOnboardingWelcome onContinue={begin} replayIntro={mode === 'replay'} />
+  </HintGuideProvider></MotionPolicyProvider></LanguageProvider>);
+  const welcome = view.getByTestId('hint-guide-welcome');
+  const sky = view.container.querySelector<HTMLCanvasElement>('.hint-onboarding-guide-sky')!;
+  const button = view.getByTestId('button-start-onboarding');
+  if (mode === 'return') expect(button.closest('[inert]')).toBeNull();
+  await waitFor(() => expect(welcome.dataset.phase).toBeDefined());
+  if (mode === 'return') {
+    expect(drawing).not.toHaveBeenCalled();
+  } else {
+    expect(Number(sky.style.opacity)).toBeGreaterThan(0);
+    advance(2600);
+    expect(sky.style.opacity).toBe('0');
+  }
+  expect(localStorage.getItem('hint_guide_welcome_seen_v32')).toBe('1');
+  expect(button.closest('[inert]')).toBeNull();
+  fireEvent.click(button);
+  expect(begin).toHaveBeenCalledOnce();
+});
 
 it.each(['greeting','reduced motion'])('keeps hidden welcome actions out of focus until %s reveals them',async mode=>{
   localStorage.setItem('hint_anon_id',getAnonId());
@@ -181,7 +214,7 @@ it('reveals Begin inside three seconds even if the opening never draws a frame',
     </HintGuideProvider></MotionPolicyProvider></LanguageProvider>);
     const button = view.getByTestId('button-start-onboarding');
     expect(button.closest('[inert]')).not.toBeNull();
-    act(() => vi.advanceTimersByTime(2700));
+    act(() => vi.advanceTimersByTime(2550));
     expect(button.closest('[inert]')).toBeNull();
     fireEvent.click(button);
     expect(begin).toHaveBeenCalledOnce();

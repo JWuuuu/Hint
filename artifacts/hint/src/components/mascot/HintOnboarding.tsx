@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "../../lib/i18n";
 import { useMotionPolicy } from "../../lib/motionPolicy";
@@ -26,23 +26,27 @@ export function HintOnboardingBackdrop() {
   const size = useRef("");
   const recordedWelcome = useRef(false);
   useEffect(() => {
-    let disposed = false;
     // The sky and character share the renderer. Start the texture map with
     // the sky instead of waiting for the slot to register and render again.
     textures.warm();
-    void renderer.load().then(({ createJourneySky }) => {
-      if (!disposed && canvas.current) sky.current = createJourneySky(canvas.current);
-    }).catch(() => {});
-    return () => { disposed = true;sky.current = null; };
+    renderer.warm();
   }, []);
   useHintGuideFrames(frame => {
     if (!canvas.current) return;
     const intro = frame.intro;
-    canvas.current.style.opacity = String(intro ? 1 - intro.skyFade : 0);
-    if (intro && sky.current && intro.skyFade < 1) {
+    // Returning readers have no flight. Only build its 1,600 stars and
+    // allocate a canvas context when the guide actually needs the sky.
+    if (intro && intro.skyFade < 1) {
+      if (!sky.current && !canvas.current.getContext("2d")) return;
+      sky.current ??= renderer.current()?.createJourneySky(canvas.current) ?? null;
+      if (!sky.current) return;
       const bounds = canvas.current.getBoundingClientRect(), dimensions = `${bounds.width}:${bounds.height}`;
       if (dimensions !== size.current) { sky.current.resize(bounds.width, bounds.height);size.current = dimensions; }
-      sky.current.draw(intro.time, intro.skyFade);
+      sky.current.draw(intro.time, intro.skyFade); // Also sets the sky opacity.
+    } else if (sky.current) {
+      canvas.current.style.opacity = "0";
+      sky.current = null;
+      size.current = "";
     }
     if (!recordedWelcome.current && frame.state.context.room === "welcome" && (!intro || intro.phase === "welcome" || intro.phase === "ready")) {
       recordedWelcome.current = true;
@@ -63,8 +67,8 @@ const welcomeCopy: Record<string, { hello: string; body: string }> = {
 
 /** Hint's greeting is this far in before Begin starts to appear. */
 const ACTIONS_AFTER_BUBBLE = 0.9;
-// Leave time for the controls to finish fading in before the three-second limit.
-const ACTIONS_LATEST_MS = 2650;
+// Allow 300 ms for the controls to finish fading in and 150 ms for scheduling.
+const ACTIONS_LATEST_MS = 2550;
 /** Hint peeks out of the logo, jumps free, and the way in arrives. */
 const OPENING_HAPTICS: Record<string, "soft" | "select" | undefined> = { peek: "soft", jump: "select", welcome: "soft" };
 
@@ -78,7 +82,7 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   const lastPhase = useRef<string | null>(null);
   const { reduced } = useMotionPolicy();
   const waiting = introduction && guideEnabled && !arrived && !reduced;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!waiting) return;
     // The opening never holds the way in for good, even if its frames stop arriving.
     const timer = window.setTimeout(() => setArrived(true), ACTIONS_LATEST_MS);
@@ -86,16 +90,20 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   }, [waiting]);
   useHintGuideFrames(frame => {
     if (!root.current || frame.state.context.room !== "welcome") return;
-    root.current.style.setProperty("--hello-opacity", String(frame.intro?.bubble ?? 1));
     const phase = frame.intro?.phase ?? "ready";
-    root.current.dataset.phase = phase;
+    if (!frame.intro && lastPhase.current === "ready") return;
+    const bubble = frame.intro?.bubble ?? 1;
+    root.current.style.setProperty("--hello-opacity", String(bubble));
     if (phase !== lastPhase.current) {
+      root.current.dataset.phase = phase;
       // One touch for each beat of the opening, and only while it is really playing.
       const beat = lastPhase.current !== null && !frame.state.reducedMotion ? OPENING_HAPTICS[phase] : undefined;
       if (beat) triggerHaptic(beat);
       lastPhase.current = phase;
     }
-    if (!frame.intro || phase === "ready" || (phase === "welcome" && frame.intro.bubble >= ACTIONS_AFTER_BUBBLE)) setArrived(true);
+    if (introduction && !arrived && (phase === "ready" || (phase === "welcome" && bubble >= ACTIONS_AFTER_BUBBLE))) {
+      setArrived(true);
+    }
   });
   return <section ref={root} className={`hint-guide-welcome${leaving ? " hint-guide-welcome-leaving" : ""}`} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid="hint-guide-welcome"
     data-actions={waiting ? "waiting" : introduction ? "arrived" : undefined}>

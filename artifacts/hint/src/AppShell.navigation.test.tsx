@@ -7,6 +7,7 @@ import { AppShell } from "./AppShell";
 import { OnboardingGate } from "./components/app/OnboardingGate";
 import { saveLocalAccount } from "./lib/auth";
 import { setServiceConsent } from "./lib/serviceConsent";
+import * as runtime from "./lib/mobile/runtime";
 
 vi.mock("./lib/auth", () => {
   const account = { provider: "email", identifier: "returning@hint.test", email: "returning@hint.test", name: "Fixture" };
@@ -14,6 +15,7 @@ vi.mock("./lib/auth", () => {
 });
 vi.mock("./components/app/ConstellationBackdrop", () => ({ ConstellationBackdrop: () => <canvas data-testid="shared-sky" /> }));
 vi.mock("./components/app/AppLaunchIntro", () => ({ AppLaunchIntro: () => null }));
+vi.mock("./modules/screenshot/ScreenshotHost", () => ({ ScreenshotHost: () => null }));
 vi.mock("./components/app/RoomTransitions", () => ({
   RoomTransitions: ({ children, location: _location, ...props }: HTMLAttributes<HTMLDivElement> & { location: string }) => <div {...props}>{children}</div>,
 }));
@@ -84,7 +86,23 @@ beforeEach(() => {
   // Finishing through a saved account belongs to the sign-in preview.
   vi.stubEnv("VITE_HINT_SHOW_PROFILE_ACCESS", "1");
 });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+it("delays the room sky until iOS onboarding uncovers it and starts no hidden launch timers", async () => {
+  vi.spyOn(runtime, "getMobilePlatform").mockReturnValue("ios");
+  const timers = vi.spyOn(window, "setTimeout");
+  localStorage.removeItem("hint_launch_seen_v2");
+  window.history.replaceState({}, "", "/app");
+  render(<TestApp />);
+  expect(screen.getByTestId("onboarding-flow")).toBeTruthy();
+  expect(screen.queryByTestId("shared-sky")).toBeNull();
+  expect(localStorage.getItem("hint_launch_seen_v2")).toBe("1");
+  expect(timers.mock.calls.map(([, delay]) => delay)).not.toContain(520);
+
+  await completeOnboardingWithSavedAccount();
+  expect(await screen.findByText("Today home")).toBeTruthy();
+  expect(screen.getByTestId("shared-sky")).toBeTruthy();
+});
 
 it("reserves the raised mascot, dock and safe area only while the dock is mounted", () => {
   localStorage.setItem(COMPLETE_KEY, "1");
