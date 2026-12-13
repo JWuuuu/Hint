@@ -611,11 +611,15 @@ describe("Tarot Room components", () => {
     const header = screen.getByTestId("tarot-reading-header");
     const title = within(header).getByRole("heading", { name: "Hint" });
     const slot = header.querySelector("[data-hint-guide-slot]")!;
-    expect(slot.parentElement).toBe(title.parentElement);
-    expect(slot.parentElement?.className).toContain("items-center");
-    expect(slot.parentElement?.className).toContain("gap-2");
-    expect(slot.className).toContain("h-14 w-14");
-    expect(slot.className).not.toMatch(/-m[ytb]-/);
+    const bounds = slot.parentElement!;
+    expect(bounds.parentElement).toBe(title.parentElement);
+    expect(bounds.parentElement?.className).toContain("items-center");
+    expect(bounds.parentElement?.className).toContain("gap-2");
+    expect(bounds.className).toContain("h-14 w-14");
+    expect(bounds.className).toContain("overflow-hidden");
+    expect(bounds.className).toContain("empty:hidden");
+    expect(slot.className).toContain("h-full w-full");
+    expect(bounds.className + slot.className).not.toMatch(/-m[ytb]-/);
     expect(within(header).getByRole("button", { name: "Reading options" })).toBeTruthy();
   });
 

@@ -89,6 +89,27 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
+it("reserves the raised mascot, dock and safe area only while the dock is mounted", () => {
+  localStorage.setItem(COMPLETE_KEY, "1");
+  window.history.replaceState({}, "", "/app/daily");
+  const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.matches(".hint-mascot-nav")) return new DOMRect(0, 848, 440, 108);
+    if (this.matches(".hint-mascot-dock")) return new DOMRect(16, 848, 408, 76);
+    if (this.matches(".hint-dock-bounds")) return new DOMRect(184, 812.3, 72, 72);
+    return new DOMRect();
+  });
+  try {
+    const view = render(<TestApp />);
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--hint-dock-height")).toBe("144px");
+    expect(style.getPropertyValue("--hint-nav-extra-height")).toBe("24px");
+    view.unmount();
+    expect(style.getPropertyValue("--hint-dock-height")).toBe("");
+  } finally {
+    bounds.mockRestore();
+  }
+});
+
 it("shows the app navigation as soon as first-run onboarding finishes, without a reload", async () => {
   window.history.replaceState({}, "", "/app");
   render(<TestApp />);

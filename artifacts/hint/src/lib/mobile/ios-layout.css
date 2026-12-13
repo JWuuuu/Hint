@@ -140,6 +140,24 @@
   }
 }
 
+/* The native time control adds its padding outside the specified width.
+   Keep the time picker and use the same outer box as the date field. */
+[data-hint-platform="ios"] .me-page form input[type="time"] {
+  display: block;
+  box-sizing: border-box;
+  appearance: none;
+  max-width: 100%;
+}
+
+/* Reserve the dock and its raised mascot outside the scrollport. The
+   original top inset, column width and centre composition stay in place. */
+[data-hint-platform="ios"]:not([data-hint-ipad="regular"]):not([data-hint-keyboard="open"])
+  [data-room-content]:has(+ .hint-mascot-nav) :is(.hint-app-scroll[data-app-layout], .hint-home-page) {
+  height: calc(100% - var(--hint-dock-height, 0px));
+  padding-bottom: 2rem;
+  scroll-padding-bottom: 2rem;
+}
+
 /* Safari can size a multiline draft without a write/read/write on each key. */
 @supports (field-sizing: content) {
   [data-hint-platform="ios"] [data-keyboard-bar] textarea {

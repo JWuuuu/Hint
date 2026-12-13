@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, MessageSquareText, Mic, MicOff, Pause, Play, RotateCcw, X } from "lucide-react";
 import { Dialog, DialogSurface, DialogTitle } from "../../../components/ui/dialog";
 import { ConstellationBackdrop } from "../../../components/app/ConstellationBackdrop";
@@ -239,9 +239,40 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const feed = transcriptRef.current;
-    feed?.scrollTo({ top: feed.scrollHeight, behavior: "auto" });
+    if (!showTranscript || !feed) return;
+    feed.scrollTo({ top: feed.scrollHeight, behavior: "auto" });
+
+    // While following the latest words, hide only the cut line. A drag back
+    // into history immediately restores it without changing the scroll range.
+    let clipped: HTMLElement | undefined;
+    function showWholeLines() {
+      if (clipped) clipped.style.clipPath = "";
+      clipped = undefined;
+      if (!feed || feed.scrollTop <= 0 || feed.scrollTop + feed.clientHeight < feed.scrollHeight - 1) return;
+      const edge = feed.getBoundingClientRect().top + feed.clientTop;
+      for (const p of feed.querySelectorAll("p")) {
+        const box = p.getBoundingClientRect();
+        if (box.top >= edge - 1) break;
+        if (box.bottom <= edge) continue;
+        const line = parseFloat(getComputedStyle(p).lineHeight);
+        if (!line || line > feed.clientHeight) break;
+        const cut = Math.ceil((edge - box.top - 1) / line) * line;
+        p.style.clipPath = `inset(${cut}px 0 0)`;
+        clipped = p;
+        break;
+      }
+    }
+    showWholeLines();
+    feed.addEventListener("scroll", showWholeLines);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(showWholeLines);
+    observer?.observe(feed);
+    return () => {
+      feed.removeEventListener("scroll", showWholeLines);
+      observer?.disconnect();
+      if (clipped) clipped.style.clipPath = "";
+    };
   }, [turns, transcript, showTranscript]);
 
   const listening = phase === "listening" || phase === "starting";

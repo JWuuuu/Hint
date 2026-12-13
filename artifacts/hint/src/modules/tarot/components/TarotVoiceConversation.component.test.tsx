@@ -149,6 +149,26 @@ it("lets the user show and hide the transcript without stopping listening", asyn
   expect(callbacks[0].signal?.aborted).toBe(false);
 });
 
+it("shows only whole lines at the live edge and restores the older line when scrolling back", () => {
+  render(<TarotVoiceConversation onSend={vi.fn()} onClose={vi.fn()} playback={playback()} busy={false} />);
+  act(() => callbacks[0].onTranscript("What is one small thing I can do today?"));
+  fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.showTranscript" }));
+  const feed = screen.getByRole("region");
+  const words = screen.getByText("What is one small thing I can do today?");
+  Object.defineProperties(feed, { clientHeight: { value: 186 }, scrollHeight: { value: 331 } });
+  vi.spyOn(feed, "getBoundingClientRect").mockReturnValue(new DOMRect(20, 299, 335, 186));
+  const bounds = vi.spyOn(words, "getBoundingClientRect").mockReturnValue(new DOMRect(33, 197, 309, 280));
+  words.style.lineHeight = "70px";
+  fireEvent.scroll(feed, { target: { scrollTop: 145 } });
+  expect(words.style.clipPath).toBe("inset(140px 0 0)");
+  fireEvent.scroll(feed, { target: { scrollTop: 80 } });
+  expect(words.style.clipPath).toBe("");
+  bounds.mockReturnValue(new DOMRect(33, 159, 309, 280));
+  fireEvent.scroll(feed, { target: { scrollTop: 145 } });
+  expect(words.style.clipPath).toBe("inset(140px 0 0)");
+  expect(words.textContent).toBe("What is one small thing I can do today?");
+});
+
 it("gives a paused draft the space used by instructions and keeps Resume and End available", async () => {
   render(<TarotVoiceConversation onSend={vi.fn()} onClose={vi.fn()} playback={playback()} busy={false} />);
   await act(async () => callbacks[0].onTranscript("When I think about"));

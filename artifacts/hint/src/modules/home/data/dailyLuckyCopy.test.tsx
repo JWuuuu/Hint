@@ -64,6 +64,7 @@ it("localized color and number illustrations preserve the canonical swatch and b
     expect(screen.getByRole("img", { name: color.value })).toBeTruthy();
     view.rerender(<LuckyIllustration item={localizeDailyLuckyItem({ key: "number", label: "number", value: "3 and 4", hint: "rhythm" }, language)} />);
     expect(view.container.querySelector("text")?.textContent).toBe("3/4");
+    expect(view.container.querySelector("text")?.getAttribute("fill")).toContain("--hint-lucky-ink");
     cleanup();
   }
 });

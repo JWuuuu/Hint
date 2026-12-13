@@ -72,7 +72,7 @@ export function AppScreen({ children, allowHorizontalPan = false, contentStyle, 
   return (
     <RoomComposition.Provider value={{ typing, keyboardOpen }}>
     <div
-      data-app-layout={layout}
+      data-app-layout={layout ?? "default"}
       className="hint-app-scroll h-full w-full flex flex-col items-center pb-[calc(7.75rem+var(--hint-safe-bottom)+var(--hint-nav-extra-height,0px))] scroll-pt-[calc(1.25rem+var(--hint-safe-top))] scroll-pb-[calc(7.75rem+var(--hint-safe-bottom)+var(--hint-nav-extra-height,0px))]"
       onInput={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setComposition(event.target.value); }}
       onFocusCapture={event => {

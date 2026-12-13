@@ -223,21 +223,27 @@ function AppNavigationChrome({ location, theme }: { location: string; theme: Hin
   const dockRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const dock = dockRef.current;
-    if (!dock) return;
+    const nav = dock?.parentElement;
+    if (!dock || !nav) return;
+    const perch = dock.querySelector(".hint-dock-bounds");
     const root = document.documentElement;
     const update = () => {
-      // The dock sizes intrinsically around labels; only vertical clearance
-      // needs measurement. Center content keeps its existing scroll model.
-      const clearance = `${Math.max(0, Math.ceil(dock.getBoundingClientRect().height) - 52)}px`;
-      root.style.setProperty("--hint-nav-extra-height", clearance);
+      const box = dock.getBoundingClientRect();
+      const top = Math.min(box.top, perch?.getBoundingClientRect().top ?? box.top);
+      const height = Math.ceil(nav.getBoundingClientRect().bottom - top);
+      root.style.setProperty("--hint-dock-height", `${height}px`);
+      root.style.setProperty("--hint-nav-extra-height", `${Math.max(0, Math.ceil(box.height) - 52)}px`);
     };
     let frame = 0;
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
     const observer = new ResizeObserver(schedule);
     observer.observe(dock);
+    observer.observe(nav, { box: "border-box" });
+    if (perch) observer.observe(perch);
     update();
     return () => {
       cancelAnimationFrame(frame); observer.disconnect();
+      root.style.removeProperty("--hint-dock-height");
       root.style.removeProperty("--hint-nav-extra-height");
     };
   }, []);

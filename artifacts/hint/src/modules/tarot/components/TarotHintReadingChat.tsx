@@ -1101,12 +1101,15 @@ export function TarotHintReadingChat({
           <Home size={16} strokeWidth={1.6} aria-hidden="true" /><span>{t("common.home")}</span>
         </button>
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-          <HintGuideSlot priority={55} className="h-14 w-14 shrink-0" context={{
-            ...askGuideContext({ messageCount: messages.length, thinking: chatMutation.isPending || readingStatus === "loading",
-              lastRole: messages.at(-1)?.role, typing: typing && !voiceActive, keyboardOpen: composerFocused,
-              playbackStatus: playback.status, error: dictation.notice }),
-            room: "tarot", ...(voiceActive ? { phase: dictation.status === "listening" ? "listening" : "preparing" } : {}),
-          }} />
+          {/* The guide layer follows clipping ancestors during her entrance. */}
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden empty:hidden">
+            <HintGuideSlot priority={55} className="h-full w-full" context={{
+              ...askGuideContext({ messageCount: messages.length, thinking: chatMutation.isPending || readingStatus === "loading",
+                lastRole: messages.at(-1)?.role, typing: typing && !voiceActive, keyboardOpen: composerFocused,
+                playbackStatus: playback.status, error: dictation.notice }),
+              room: "tarot", ...(voiceActive ? { phase: dictation.status === "listening" ? "listening" : "preparing" } : {}),
+            }} />
+          </div>
           <h1 className="truncate font-serif text-[22px] text-[var(--reading-ink)]">Hint</h1>
         </div>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>

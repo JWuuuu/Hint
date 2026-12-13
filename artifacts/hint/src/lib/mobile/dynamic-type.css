@@ -204,6 +204,12 @@ html[data-hint-large-text] {
 [data-hint-large-text] .tarot-reading-theme [data-keyboard-bar] textarea::placeholder {
   font-size: var(--hint-caption-type);
 }
+/* iOS sizes an empty composer to its placeholder. Keep the full body size
+   for a draft, including the first character entered by dictation. */
+[data-hint-large-text] .hint-ask [data-keyboard-bar] textarea.hint-chat-input:placeholder-shown {
+  font-size: max(16px, var(--hint-caption-type)) !important;
+  min-height: 44px;
+}
 [data-hint-large-text] .hint-tarot-room .tarot-review p.tarot-room-chip {
   padding-inline: 0.35rem;
   font-size: var(--hint-compact-type);

@@ -298,7 +298,7 @@ function LuckyNumber({ value, size }: { value: string; size: number }) {
         fontFamily="Fraunces, Georgia, serif"
         fontSize="34"
         fontWeight="600"
-        fill={iconInk}
+        fill={ink}
       >
         {first}/{second}
       </text>
