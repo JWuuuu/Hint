@@ -1,0 +1,11 @@
+E6A11211FEEA1B3E13130001 = {isa=PBXFileReference; lastKnownFileType=sourcecode.swift; path=Tests.swift; sourceTree=SOURCE_ROOT;};
+E6A11211FEEA1B3E13130002 = {isa=PBXFileReference; explicitFileType=wrapper.cfbundle; path=LaunchTests.xctest; sourceTree=BUILT_PRODUCTS_DIR;};
+E6A11211FEEA1B3E13130003 = {isa=PBXBuildFile; fileRef=E6A11211FEEA1B3E13130001;};
+E6A11211FEEA1B3E13130004 = {isa=PBXSourcesBuildPhase; buildActionMask=2147483647; files=(E6A11211FEEA1B3E13130003,); runOnlyForDeploymentPostprocessing=0;};
+E6A11211FEEA1B3E13130005 = {isa=PBXFrameworksBuildPhase;buildActionMask=2147483647;files=();runOnlyForDeploymentPostprocessing=0;};
+E6A11211FEEA1B3E13130006 = {isa=PBXNativeTarget;buildConfigurationList=E6A11211FEEA1B3E13130007;buildPhases=(E6A11211FEEA1B3E13130004,E6A11211FEEA1B3E13130005,);buildRules=();dependencies=(E6A11211FEEA1B3E13130010,);name=LaunchTests;productName=LaunchTests;productReference=E6A11211FEEA1B3E13130002;productType="com.apple.product-type.bundle.ui-testing";};
+E6A11211FEEA1B3E13130007 = {isa=XCConfigurationList;buildConfigurations=(E6A11211FEEA1B3E13130008,E6A11211FEEA1B3E13130009,);defaultConfigurationIsVisible=0;defaultConfigurationName=Release;};
+E6A11211FEEA1B3E13130008 = {isa=XCBuildConfiguration;buildSettings={GENERATE_INFOPLIST_FILE=YES; CODE_SIGN_STYLE=Automatic; IPHONEOS_DEPLOYMENT_TARGET=16.4; PRODUCT_BUNDLE_IDENTIFIER=com.mydailyhint.lt1213.launchtests; PRODUCT_NAME="$(TARGET_NAME)"; SDKROOT=iphoneos; SUPPORTED_PLATFORMS=iphonesimulator; SWIFT_VERSION=5.0; TARGETED_DEVICE_FAMILY="1,2"; TEST_TARGET_NAME=App;};name=Debug;};
+E6A11211FEEA1B3E13130009 = {isa=XCBuildConfiguration;buildSettings={GENERATE_INFOPLIST_FILE=YES; CODE_SIGN_STYLE=Automatic; IPHONEOS_DEPLOYMENT_TARGET=16.4; PRODUCT_BUNDLE_IDENTIFIER=com.mydailyhint.lt1213.launchtests; PRODUCT_NAME="$(TARGET_NAME)"; SDKROOT=iphoneos; SUPPORTED_PLATFORMS=iphonesimulator; SWIFT_VERSION=5.0; TARGETED_DEVICE_FAMILY="1,2"; TEST_TARGET_NAME=App;};name=Release;};
+E6A11211FEEA1B3E13130010 = {isa=PBXTargetDependency;target=504EC3031FED79650016851F;targetProxy=E6A11211FEEA1B3E13130011;};
+E6A11211FEEA1B3E13130011 = {isa=PBXContainerItemProxy;containerPortal=504EC2FC1FED79650016851F;proxyType=1;remoteGlobalIDString=504EC3031FED79650016851F;remoteInfo=App;};
