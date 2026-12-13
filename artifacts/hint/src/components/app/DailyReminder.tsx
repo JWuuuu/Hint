@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogDescription, DialogOverlay, DialogPortal, DialogSurface, DialogTitle } from "../ui/dialog";
 import { useLanguage, type HintLanguage } from "../../lib/i18n";
-import { subscribeToDailyReceiptFallbacks } from "../../lib/dailyReceipts";
-import { useDailyTarotDay } from "../../lib/useDailyTarotDay";
-import { addNativeAppStateListener } from "../../lib/mobile/appLifecycle";
+import { onReturn } from "./ReminderSync";
 import {
-  changeReminder, openReminderSettings, readReminder, refreshReminders, reminderPermission,
+  changeReminder, openReminderSettings, readReminder, reminderPermission,
 } from "../../lib/mobile/dailyReminder";
 import "./daily-reminder.css";
 
@@ -41,31 +39,6 @@ export const reminderCopy: Record<HintLanguage, Copy> = {
     denied: "Hint 알림이 꺼져 있어요.", settings: "설정 열기", error: "알림을 변경하지 못했어요. 다시 시도해 주세요.",
   },
 };
-
-function onReturn(refresh: () => void) {
-  const visible = () => { if (!document.hidden) refresh(); };
-  const stop = addNativeAppStateListener(active => { if (active) refresh(); }).catch(() => null);
-  document.addEventListener("visibilitychange", visible);
-  window.addEventListener("hint:identity-changed", refresh);
-  return () => {
-    document.removeEventListener("visibilitychange", visible);
-    window.removeEventListener("hint:identity-changed", refresh);
-    void stop.then(remove => remove?.());
-  };
-}
-
-export function ReminderSync() {
-  const day = useDailyTarotDay();
-  const { language } = useLanguage();
-  useEffect(() => {
-    const refresh = () => { void refreshReminders(language).catch(() => {}); };
-    refresh();
-    const stop = onReturn(refresh);
-    const unsubscribe = subscribeToDailyReceiptFallbacks(refresh);
-    return () => { stop(); unsubscribe(); };
-  }, [day, language]);
-  return null;
-}
 
 export function useReminderAccess() {
   const [permission, setPermission] = useState<"prompt" | "denied" | "granted">();

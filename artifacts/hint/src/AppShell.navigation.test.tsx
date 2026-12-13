@@ -12,9 +12,6 @@ vi.mock("./lib/auth", () => {
   const account = { provider: "email", identifier: "returning@hint.test", email: "returning@hint.test", name: "Fixture" };
   return { useLocalAccount: () => account, saveLocalAccount: vi.fn() };
 });
-vi.mock("./modules/hold/atmosphere/PointerContext", () => ({
-  PointerProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
 vi.mock("./components/app/ConstellationBackdrop", () => ({ ConstellationBackdrop: () => <canvas data-testid="shared-sky" /> }));
 vi.mock("./components/app/AppLaunchIntro", () => ({ AppLaunchIntro: () => null }));
 vi.mock("./components/app/RoomTransitions", () => ({

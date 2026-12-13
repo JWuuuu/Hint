@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DailyReminderSheet, ReminderSync, reminderCopy } from "./DailyReminder";
+import { ReminderSync } from "./ReminderSync";
+import { DailyReminderSheet, reminderCopy } from "./DailyReminder";
 import { readReminder } from "../../lib/mobile/dailyReminder";
 import type { HintLanguage } from "../../lib/i18n";
 

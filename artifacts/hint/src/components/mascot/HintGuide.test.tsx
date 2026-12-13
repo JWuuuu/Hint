@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => state.policy }));
 vi.mock("../../lib/feedback", () => ({ triggerFeedback: vi.fn() }));
 vi.mock("../../../mascot-library/versions/v3.2/src/index", () => ({ createHintScenePlayer: state.createPlayer }));
-vi.mock("../../../mascot-library/versions/v3.2/preview/hint-assets.js", () => ({ assets: { images: { "empty-rest": "/empty.png", "approved-rest": "/rest.png" } } }));
+vi.mock("../../../mascot-library/versions/v3.2/preview/hint-assets.js", () => ({ assets: { images: { "empty-rest": "/empty.png", "approved-rest": "/rest.png", "expression-body": "/body.png" } } }));
 
 beforeEach(() => {
   state.policy = { reduced: false, pageVisible: true };
@@ -763,7 +763,8 @@ it("shows the portal only during a teleport, at the rim the player reports, and 
 it("only loads stills in fallback mode and leaves the original UI usable if both fail", async () => {
   const view = render(<Scene />);
   await waitFor(() => expect(state.createPlayer).toHaveBeenCalledTimes(1));
-  const { onFrame } = state.createPlayer.mock.calls[0][1];
+  const { onFrame, assets } = state.createPlayer.mock.calls[0][1];
+  expect(assets.images).toEqual({ "expression-body": "/body.png" });
   const still = document.querySelector<HTMLImageElement>(".hint-guide-actor img")!;
   act(() => onFrame({ ...restFrame(), fallback: false }));
   expect(still.hasAttribute("src")).toBe(false);

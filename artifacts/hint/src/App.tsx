@@ -1,10 +1,10 @@
-import { ReminderSync } from "./components/app/DailyReminder";
-import { reminderAvailable } from "./lib/mobile/dailyReminder";
-import { lazy, useState } from "react";
+import { getMobilePlatform } from "./lib/mobile/runtime";
+import { afterPaint } from "./lib/preload";
+import { lazy, useEffect, useState } from "react";
 import { Switch, Route, Link, Router as WouterRouter } from "wouter";
 import { LocalizedText } from "./lib/LocalizedText";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { CrashReportPrompt } from "./components/app/FailureReport";
+import { CrashReportPrompt } from "./components/app/CrashReportPrompt";
 import { AppShell } from "./AppShell";
 import { OnboardingGate } from "./components/app/OnboardingGate";
 import { ServiceConsentGate } from "./components/app/ServiceConsentGate";
@@ -15,7 +15,7 @@ import { DownloadLanding } from "./components/app/DownloadLanding";
 import { LanguageProvider, type HintLanguage } from "./lib/i18n";
 import { RouteLoader } from "./product/RouteLoader";
 import { LEGACY_PRODUCT_ROUTES, LegacyProductRedirect, ProductRouter } from "./product/ProductRouter";
-import { MotionPolicyProvider } from "./lib/motionPolicy";
+import { MotionPolicyProvider, useMotionPolicy } from "./lib/motionPolicy";
 import { RoomVisitBoundary, guardRoomNavigation } from "./components/app/RoomVisitBoundary";
 import { HintGuideProvider } from "./components/mascot/HintGuide";
 
@@ -62,12 +62,26 @@ function ProductRouteBoundary() {
   );
 }
 
+function AppReminders() {
+  const { pageVisible } = useMotionPolicy();
+  const [reminders, setReminders] = useState<typeof import("./components/app/ReminderSync")>();
+  useEffect(() => {
+    if (reminders || !pageVisible) return;
+    // Sync the current owner and date after the first paint, even on a background launch.
+    return afterPaint(() => {
+      void import("./components/app/ReminderSync").then(setReminders)
+        .catch(() => { /* Try again when Hint returns to the foreground. */ });
+    });
+  }, [reminders, pageVisible]);
+  return reminders ? <reminders.ReminderSync /> : null;
+}
+
 function App({ initialLanguage }: { initialLanguage?: HintLanguage }) {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider initialLanguage={initialLanguage}>
-        {reminderAvailable() && <ReminderSync />}
         <MotionPolicyProvider>
+        {getMobilePlatform() === "ios" && <AppReminders />}
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")} aroundNav={guardRoomNavigation}>
           <RoomVisitBoundary>
           <HintGuideProvider>

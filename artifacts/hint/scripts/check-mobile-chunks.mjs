@@ -34,6 +34,15 @@ const entry = script("/index.html");
 const renderer = script("/mascot-library/versions/v3.2/src/index.js");
 const textures = script("/components/mascot/mobileHintAssets.ts");
 const tester = script("/components/app/TesterInviteGate.tsx");
+const crashDialog = script("/components/app/FailureReport.tsx");
+// Rollup can emit a module shared by two dynamic imports without a facade.
+function containingScript(suffix) {
+  const chunk = scripts.find(file => file.moduleIds.some(id => id.endsWith(suffix)));
+  assert.ok(chunk, `Missing mobile module for ${suffix}`);
+  return chunk.fileName;
+}
+const reminders = containingScript("/components/app/ReminderSync.tsx");
+const screenshots = containingScript("/modules/screenshot/ScreenshotHost.tsx");
 const rooms = {
   today: script("/home/components/HomeDashboard.tsx"),
   daily: script("/features/DailyPullView.tsx"),
@@ -47,7 +56,7 @@ const printer = script("/receipt-printer/ReceiptShareDialog.tsx");
 const languages = ["en", "zh", "es", "ja", "ko"];
 const locales = languages.map(code => script("hint-language-" + code));
 
-for (const deferred of [...locales, renderer, textures, tester, printer, ...Object.values(rooms)]) {
+for (const deferred of [...locales, renderer, textures, tester, printer, crashDialog, reminders, screenshots, ...Object.values(rooms)]) {
   assert.ok(!dependencies(entry).has(deferred), `Eager import from launch: ${deferred}`);
 }
 for (const room of Object.values(rooms)) {
@@ -56,22 +65,27 @@ for (const room of Object.values(rooms)) {
 assert.ok(!dependencies(rooms.tarot).has(rooms.astrology));
 assert.ok(!dependencies(rooms.astrology).has(rooms.tarot));
 
-// Count the welcome through its first haptic and the idle tester-code preload.
+// Include the iOS screenshot listener, first haptic and idle reminder and tester imports.
 // Count shared dependencies only once. No room has been entered yet.
-const welcome = [entry, renderer, textures, tester,
+const welcome = [entry, renderer, textures, tester, reminders, screenshots,
   script("@capacitor/app/dist/esm/index.js"), script("@capacitor/haptics/dist/esm/index.js")];
 const startup = {};
 for (const [index, code] of languages.entries()) {
   const locale = locales[index];
   const files = dependencies(...welcome, locale);
   assert.deepEqual(locales.filter(name => files.has(name)), [locale]);
-  for (const screen of [printer, ...Object.values(rooms)]) assert.ok(!files.has(screen), screen);
+  for (const screen of [printer, crashDialog, ...Object.values(rooms)]) assert.ok(!files.has(screen), screen);
+  for (const name of files) {
+    const modules = Object.keys(chunks.get(name).modules);
+    assert.ok(!modules.some(id => id.endsWith("/components/ui/dialog.tsx")), "Welcome loaded the dialog controls");
+    assert.ok(!modules.some(id => id.endsWith("/hold/atmosphere/PointerContext.tsx")), "Welcome loaded the unused room light tracker");
+  }
   const { default: pack } = await import(pathToFileURL(path(locale)).href);
   assert.ok(pack.messages["nav.today"] && pack.literals["Begin"], `Incomplete ${code} pack`);
   if (code !== "en") assert.ok(pack.aliases instanceof Map);
   startup[code] = bytes(files);
 }
-const sizes = { entry, renderer, textures, tester, ...rooms, printer };
+const sizes = { entry, renderer, textures, tester, reminders, screenshots, crashDialog, ...rooms, printer };
 console.log(JSON.stringify({
   chunkBytes: Object.fromEntries(Object.entries(sizes).map(([key, file]) => [key, bytes([file])])),
   welcomeScriptBytes: startup,

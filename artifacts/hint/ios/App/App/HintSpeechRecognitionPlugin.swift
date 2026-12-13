@@ -16,7 +16,8 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise)
     ]
 
-    private let audioEngine = AVAudioEngine()
+    // Registration, interruptions and cancellation must not start an audio engine.
+    private var audioEngine: AVAudioEngine?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var tapInstalled = false
@@ -164,6 +165,8 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
             try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
             try session.setActive(true, options: .notifyOthersOnDeactivation)
 
+            let audioEngine = self.audioEngine ?? AVAudioEngine()
+            self.audioEngine = audioEngine
             let inputNode = audioEngine.inputNode
             let format = inputNode.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
@@ -216,7 +219,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
                 if !heard.isEmpty { self.segmentTranscript = heard }
                 let taskEnded = result?.isFinal == true || error != nil
                 let carriesOn = taskEnded && self.keepListening && !stopRequested
-                    && self.audioEngine.isRunning && recognizer.isAvailable && self.allowsTaskRestart()
+                    && self.audioEngine?.isRunning == true && recognizer.isAvailable && self.allowsTaskRestart()
                 // A call can end the audio engine before iOS delivers the interruption.
                 // Only an intentional Stop may finalize a kept-open turn.
                 let interrupted = taskEnded && self.keepListening && !stopRequested && !carriesOn
@@ -340,7 +343,7 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let self,
                   self.isCurrentSpeechCommand(command),
-                  self.audioEngine.isRunning || self.recognitionTask != nil else {
+                  self.audioEngine?.isRunning == true || self.recognitionTask != nil else {
                 return
             }
             self.stopRecognition(notify: true, interrupted: true)
@@ -365,10 +368,10 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func stopAudioInput() {
-        if audioEngine.isRunning {
+        if let audioEngine, audioEngine.isRunning {
             audioEngine.stop()
         }
-        if tapInstalled {
+        if tapInstalled, let audioEngine {
             audioEngine.inputNode.removeTap(onBus: 0)
             tapInstalled = false
         }

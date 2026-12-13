@@ -7,7 +7,7 @@ import { configureMobileRuntime } from "./lib/mobile/runtime";
 import { configureNativeDeepLinks } from "./lib/mobile/deepLinks";
 import { initializeLocalIdentity } from "./lib/identity";
 import { DevicePreview, shouldShowDevicePreview } from "./components/dev/DevicePreview";
-import { CrashReportPrompt } from "./components/app/FailureReport";
+import { CrashReportPrompt } from "./components/app/CrashReportPrompt";
 import { recordFailure, startFailureReport } from "./lib/mobile/failureReport";
 import { IdentityRecovery } from "./components/app/IdentityRecovery";
 import { captureTesterInviteFromUrl } from "./lib/deviceSession";
