@@ -1,8 +1,8 @@
 # Hint integration log · December 12–13, 2026
 
-## Phone install · December 13
+## Private demo · December 13
 
-**Run `76356659`** on `candidate/hint-iphone-2026-12-11` for the private demo. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open with **App** and **iPhone** selected. Xcode built and signed the device app. Press Run to update over the installed `1d16fa70`. The integration log commit after this build changes documentation only.
+**Run `76356659` in Simulator** on `candidate/hint-iphone-2026-12-11`. Use the [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj), scheme **App**, with **iPhone 18 Pro Simulator**. Use Jack’s physical iPhone only if he asks. The verified commit `e8cce605` differs from this build only in the integration log.
 
 **Included** · 28 merged jobs. [Backend-2](handoff-backend-2.md) adds device and IP limits, proxy support and recovery from provider outages. [Return](handoff-return.md) adds local-date Daily letters, optional iOS reminders and the five-language midnight correction. The iPad work, QA sweep and [six iPhone fixes](ui-check-1213/README.md) remain included.
 
@@ -12,7 +12,7 @@
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
 
-**Verified** · 2,484 app tests, 46 scripts, both type checks, 365 in-process API tests, mobile and API production builds, and 768 matching iOS assets. Xcode built for Simulator and iPhone. Jack’s separate verification covered backend-2. The merged version still needs a real-socket run and 65 PostgreSQL tests, including one new return case. The prior v3.1 mascot waiver is unchanged.
+**Verified** · Jack reported a full backend pass on `e8cce605`. All 65 PostgreSQL tests, backup and restore, 365 real-socket API tests, eight production artifact checks and the production build passed. No PostgreSQL or socket checks remain pending. Local checks passed 2,484 app tests, 46 scripts, both type checks, 365 in-process API tests, the mobile build and 768 matching iOS assets. The prior v3.1 mascot waiver is unchanged.
 
 ---
 
@@ -361,3 +361,15 @@ The staged merge and the committed version each passed 2,484 app tests in 219 fi
 Capacitor synced the project. At 14:54 Xcode built the original App scheme for iPhone 18 Pro Simulator and the selected iPhone. The device app has a development signature and embedded provisioning profile. Warnings concerned optional coercion, an unused value, a pragma and skipped App Intents metadata. Separate unsigned arm64 Debug and Release builds used cached dependencies. All four products include the reminder plugin, support iPhone and iPad, and match all 768 bundled files with SHA-256 `21d1c97a114ac4d0db4d004e8d0e09b86c3e82c71ca2bf5ab34290de86f70a41`. Daily receipt code is in the main bundle.
 
 Jack reported `1d16fa70` installed. Used Build only and left the running iPhone session intact. The new build has not been launched on the phone. Until the matching API is live, avoid editing historical Daily notes and keep this build private.
+
+### 15:00 · Simulator launch
+
+Xcode launched `76356659` on iPhone 18 Pro Simulator running iOS 27.2. Today and Daily opened through Explore first. The simulator had no tester invite, so live readings were not verified. Jack’s phone was left untouched.
+
+### 15:06 · Final backend verification passed
+
+Jack reported that `scripts/backend-verify.sh` returned **PASS** on a copy of the merged `hint-recovery` candidate at `e8cce605` in the Linux workspace on his Mac. The run used PostgreSQL 18.7, Node 24.23.0 and pnpm 11.5.0.
+
+All 65/65 PostgreSQL integration tests passed, including the new return case that checks both route names and both ends of the UTC window share one Daily letter. The backup and restore drill passed and the temporary cluster was removed. The full API suite passed 365 tests with real sockets. All eight production artifact checks and the production build passed.
+
+This run clears the PostgreSQL, restore and real-socket waits for the merged candidate. No push, deployment or application of `render.yaml` took place.
