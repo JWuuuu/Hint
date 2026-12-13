@@ -301,3 +301,21 @@ The preview and the merged app passed 2,445 tests, 45 script checks, both type c
 Merge `b6b882ae` joins `8d50131b` and [`e5d9dc19`](handoff-receipt-8.md). Verified 56 comparison pairs across the two phones, both themes and text sizes. In the final SE large-text view both Photos recovery buttons are visible. The receipt artwork is unchanged. The handoff notes a brief mascot crossing during the source reading entrance. Real Photos access and the system share sheet remain phone checks.
 
 The preview and the merged app passed 2,451 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `f9347f073220cc67ed6e78923c2f20b68830eec2deb025b8acf3ccaa94c428f6`.
+
+### December 12 at 14:55 · Merged iPad polish
+
+Merge `056669a2` joins `c102934d` and [`92a7ea4b`](handoff-ipad-polish.md). Checked 64 paired views across both iPads, both orientations and both themes. All 760 visible card rectangles and 760 number labels fit inside their wheel and screen. The smaller tray, complete visible fan and larger portrait labels leave the phone wheel unchanged.
+
+The preview passed. After the merge, 2,461 app tests, 45 script tests, both type checks, the mobile build and 769 matching iOS assets passed. One in-process API case timed out during verification. The QA rehearsal also timed out on one case. Both are documented below.
+
+## December 13 · Recovery and final checks
+
+### Astrology deadline tests
+
+Both failures came from `artifacts/api-server/src/modules/astrology/astrologyRecovery.test.ts`. The iPad run failed “bounds connected geo stalled body to 15 seconds including the actual socket”. The QA rehearsal failed “bounds connected geo stalled headers to 15 seconds including the actual socket”. Both logged a single call and a bounded fallback. Their elapsed times were 41,902 ms and 32,940 ms respectively.
+
+The test slept for 15.5 seconds under a 20-second runner timeout. When the timers ran late the runner could fail even after the expected fallback. The logs do not establish the cause of the scheduling delay. Three isolated runs per case passed using the in-process transport. Body took 15,018, 15,008 and 15,010 ms. Headers took 15,015, 15,008 and 15,011 ms.
+
+Commit `52e09cba` changes only the test file. It advances the provider timer to 14,999 ms, checks that the request is still open, then advances one millisecond and verifies closure and fallback before cleanup. The HTTP fixture still handles I/O asynchronously. All 15 tests passed on three consecutive runs. In a separate copy, deadlines one millisecond early and late both failed and the real deadline passed.
+
+The corrected iPad candidate passed 2,461 app tests, 45 scripts, both type checks, the shared and mobile builds, launch checks, 305 in-process API tests, eight identity checks and 15 offline DB checks. All 769 iOS assets matched after sync. Real listeners and 62 PostgreSQL cases remain pending. The separate backend verification log ends in FAIL.
