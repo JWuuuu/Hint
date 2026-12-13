@@ -1,0 +1,47 @@
+--- a/artifacts/hint/src/lib/demoReliabilityCopy.ts
++++ b/artifacts/hint/src/lib/demoReliabilityCopy.ts
+@@ -4,7 +4,7 @@
+   en: {
+     "dailyPull.sealed": "Today’s card is still sealed.",
+     "dailyPull.goToToday": "Go to Today",
+-    "dailyPull.reflection": "These symbolic scores and suggestions are for reflection. A new card arrives at 00:00 UTC.",
++    "dailyPull.reflection": "These symbolic scores and suggestions are for reflection. A new card arrives at local midnight.",
+     "dailyPull.symbolicScore": "symbolic score",
+     "dailyPull.symbolicSignals": "{count} symbolic signals",
+     "dailyPull.noLetters": "No letters opened in this period.",
+@@ -22,7 +22,7 @@
+   zh: {
+     "dailyPull.sealed": "今天的牌还没翻开。",
+     "dailyPull.goToToday": "前往「今天」",
+-    "dailyPull.reflection": "分数和建议仅供反思。每天 UTC 00:00 更新一张牌。",
++    "dailyPull.reflection": "分数和建议仅供反思。每天当地时间零点更新一张牌。",
+     "dailyPull.symbolicScore": "象征性分数",
+     "dailyPull.symbolicSignals": "{count} 个象征性信号",
+     "dailyPull.noLetters": "这段时间还没有拆开的信。",
+@@ -40,7 +40,7 @@
+   es: {
+     "dailyPull.sealed": "Tu carta de hoy sigue cerrada.",
+     "dailyPull.goToToday": "Ir a Hoy",
+-    "dailyPull.reflection": "Las puntuaciones simbólicas y los consejos invitan a reflexionar. Cada día llega una carta a las 00:00 UTC.",
++    "dailyPull.reflection": "Las puntuaciones simbólicas y los consejos invitan a reflexionar. Cada día llega una carta a medianoche, hora local.",
+     "dailyPull.symbolicScore": "puntuación simbólica",
+     "dailyPull.symbolicSignals": "{count} señales simbólicas",
+     "dailyPull.noLetters": "No abriste ninguna carta en este período.",
+@@ -58,7 +58,7 @@
+   ja: {
+     "dailyPull.sealed": "今日のカードはまだ開いていません。",
+     "dailyPull.goToToday": "「今日」へ",
+-    "dailyPull.reflection": "スコアとアドバイスは振り返りのための目安です。毎日 00:00 UTC に新しいカードが届きます。",
++    "dailyPull.reflection": "スコアとアドバイスは振り返りのための目安です。毎日、現地時間の午前0時に新しいカードが届きます。",
+     "dailyPull.symbolicScore": "象徴的なスコア",
+     "dailyPull.symbolicSignals": "{count}つの象徴的なサイン",
+     "dailyPull.noLetters": "この期間に開いた手紙はありません。",
+@@ -76,7 +76,7 @@
+   ko: {
+     "dailyPull.sealed": "오늘의 카드는 아직 열지 않았어요.",
+     "dailyPull.goToToday": "오늘로 이동",
+-    "dailyPull.reflection": "상징적인 점수와 조언을 돌아보는 데 활용하세요. 매일 00:00 UTC에 새 카드가 도착해요.",
++    "dailyPull.reflection": "상징적인 점수와 조언을 돌아보는 데 활용하세요. 매일 현지 시간 자정에 새 카드가 도착해요.",
+     "dailyPull.symbolicScore": "상징적인 점수",
+     "dailyPull.symbolicSignals": "상징적인 신호 {count}가지",
+     "dailyPull.noLetters": "이 기간에 열어 본 편지가 없어요.",

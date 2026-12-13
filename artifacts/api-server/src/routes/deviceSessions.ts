@@ -1,10 +1,31 @@
 import { recoveryHash, recoveryStatus, saveRecoveryCode, recoverDevice } from "../lib/deviceRecovery";
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { pool } from "@workspace/db";
 import { issueDeviceSession, requireDeviceSession, tokenHash } from "../lib/deviceSession";
 import { claimInvite, InviteAccessError, invitesRequired, normalizeInviteCode } from "../lib/testerInvites";
 import { takeBudget, trustedIpKey, positiveLimit } from "../lib/durableBudget";
 const router = Router();
+const hour = 60 * 60 * 1000;
+
+function connectionBudget(req: Request, action: "enrollment" | "recovery") {
+  const ip = trustedIpKey(req);
+  const enrollment = action === "enrollment";
+  const prefix = enrollment ? "HINT_ENROLLMENT" : "HINT_RECOVERY";
+  const id: unknown = req.body?.installationId;
+  // Anonymous installation IDs only group attempts. Never use them to claim an owner.
+  // Older clients lack this field, so group retries by code or, if malformed, by network.
+  const code = enrollment ? normalizeInviteCode(req.body?.inviteCode) : recoveryHash(req.body?.recoveryCode);
+  const key = typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+    ? `installation:${id.toLowerCase()}`
+    : code ? `legacy:${code}` : `network:${ip}`;
+  const device = tokenHash(`${action}:${key}`);
+  return takeBudget([
+    { key: `${action}:ip:${ip}`, limit: positiveLimit(`${prefix}_PER_IP_HOUR`, enrollment ? 60 : 48), windowMs: hour },
+    { key: `${action}:device:${device}`, limit: positiveLimit(`${prefix}_PER_DEVICE_HOUR`, enrollment ? 10 : 8), windowMs: hour },
+    { key: `${action}:global`, limit: positiveLimit(enrollment ? "HINT_ENROLLMENT_GLOBAL_DAY" : "HINT_RECOVERY_GLOBAL_HOUR", 1000), windowMs: enrollment ? 24 * hour : hour },
+  ]);
+}
+
 router.use("/device-session", requireDeviceSession, async (req, _res, next) => {
   await takeBudget([{ key: `session-control:${req.deviceSession!.ownerId}`, limit: 60, windowMs: 60000 }]);
   next();
@@ -14,10 +35,7 @@ router.post("/device-sessions", async (req, res) => {
   if (process.env.HINT_DEVICE_ENROLLMENT_CLOSED === "1") {
     res.status(503).json({ error: "New beta connections are temporarily closed. Local features remain available.", code: "DEVICE_ENROLLMENT_CLOSED" }); return;
   }
-  await takeBudget([
-    { key: `enrollment:ip:${trustedIpKey(req)}`, limit: positiveLimit("HINT_ENROLLMENT_PER_IP_HOUR", 10), windowMs: 3600000 },
-    { key: "enrollment:global", limit: positiveLimit("HINT_ENROLLMENT_GLOBAL_DAY", 200), windowMs: 86400000 },
-  ]);
+  await connectionBudget(req, "enrollment");
   const inviteCode: unknown = req.body?.inviteCode;
   // Without the requirement, a valid code is still recorded so those sessions
   // keep working once invites become required; other codes are ignored.
@@ -58,10 +76,7 @@ router.post("/device-session/recovery", async (req, res) => {
 
 router.post("/device-recovery", async (req, res) => {
   res.set("Cache-Control", "no-store");
-  await takeBudget([
-    { key: `recovery:ip:${trustedIpKey(req)}`, limit: 8, windowMs: 3600000 },
-    { key: "recovery:global", limit: 200, windowMs: 3600000 },
-  ]);
+  await connectionBudget(req, "recovery");
   const previous = recoveryHash(req.body?.recoveryCode);
   const replacement = recoveryHash(req.body?.replacementCode);
   if (!previous || !replacement || previous === replacement) {

@@ -1,3 +1,4 @@
+import { openaiCircuit } from "../lib/providerCircuit";
 import express from "express";
 import type { Server } from "node:http";
 import { APIError } from "openai";
@@ -21,7 +22,8 @@ beforeAll(async () => {
   url = `http://127.0.0.1:${address.port}`;
 });
 afterAll(async () => { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); });
-beforeEach(() => { provider.key = "test-only"; provider.budget.mockClear(); provider.log.mockClear(); provider.transcribe.mockReset().mockResolvedValue({ text: " A real phrase. " }); });
+beforeEach(() => {
+  openaiCircuit.reset(); provider.key = "test-only"; provider.budget.mockClear(); provider.log.mockClear(); provider.transcribe.mockReset().mockResolvedValue({ text: " A real phrase. " }); });
 const post = (type = "audio/webm;codecs=opus", body: NonNullable<Parameters<typeof fetch>[1]>["body"] = "audio bytes", language = "en") => fetch(`${url}/speech/transcription?language=${language}`, { method: "POST", headers: { "Content-Type": type }, body });
 it("accepts bounded audio through the JSON middleware and returns only the transcript", async () => {
   const response = await post(); expect(response.status).toBe(200);

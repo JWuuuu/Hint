@@ -19,8 +19,9 @@ const rawPort =
 
 const port = Number(rawPort);
 
-if (Number.isNaN(port) || port <= 0) {
-  throw new Error(`Invalid PORT value: "${rawPort}"`);
+if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+  logger.error("Invalid API port");
+  process.exit(1);
 }
 
 const server = app.listen(port, (err) => {

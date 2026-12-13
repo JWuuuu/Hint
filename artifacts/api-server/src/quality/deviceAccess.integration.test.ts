@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Server } from "node:http";
 const enabled = process.env.HINT_ISOLATED_DB === "1";
 type Credential = { token: string; ownerId: string; expiresAt: string };
@@ -190,6 +190,45 @@ describe.skipIf(!enabled)("isolated installation access boundary", () => {
     } finally {
       await fixture.query("DELETE FROM journal_entries WHERE anon_id=$1", [owner]);
       await fixture.query("DELETE FROM device_sessions WHERE owner_id=$1", [owner]);
+    }
+  });
+
+  it.each([
+    ["enrollment", "/api/device-sessions", "HINT_ENROLLMENT_GLOBAL_DAY", 403],
+    ["recovery", "/api/device-recovery", "HINT_RECOVERY_GLOBAL_HOUR", 400],
+  ] as const)("applies %s limits across devices, shared networks and concurrent callers", async (action, path, ceiling, refused) => {
+    const app = (await import("../app")).default;
+    const originalTrust = app.get("trust proxy");
+    const prefix = "HINT_" + action.toUpperCase();
+    const clear = () => database.pool.query("DELETE FROM request_budgets WHERE bucket_key LIKE $1", [action + ":%"]);
+    const attempt = async (installationId: string, network: number) => {
+      const response = await request(path, undefined, { installationId }, "POST", { "x-forwarded-for": "198.51.100." + network });
+      if (response.status === 429) expect(Number(response.headers.get("retry-after"))).toBeGreaterThan(0);
+      return response.status;
+    };
+    try {
+      await clear();
+      app.set("trust proxy", 1);
+      vi.stubEnv("HINT_TESTER_INVITES_REQUIRED", "1");
+      vi.stubEnv(prefix + "_PER_DEVICE_HOUR", "1");
+      vi.stubEnv(prefix + "_PER_IP_HOUR", "2");
+      vi.stubEnv(ceiling, "3");
+      // Even a malformed attempt must be charged before a code can be checked.
+      const phone = crypto.randomUUID();
+      expect(await attempt(phone, 1)).toBe(refused);
+      expect(await attempt(phone, 2)).toBe(429);
+      expect(await attempt(crypto.randomUUID(), 1)).toBe(refused);
+      expect(await attempt(crypto.randomUUID(), 1)).toBe(429);
+      const race = await Promise.all([2, 3, 4, 5].map(ip => attempt(crypto.randomUUID(), ip)));
+      expect(race.sort()).toEqual([refused, 429, 429, 429]);
+      const counts = await database.pool.query(
+        `SELECT split_part(bucket_key, ':', 2) AS scope, sum(used)::int AS used
+         FROM request_budgets WHERE bucket_key LIKE $1 GROUP BY scope ORDER BY scope`, [action + ":%"]);
+      expect(counts.rows).toEqual(["device", "global", "ip"].map(scope => ({ scope, used: 3 })));
+    } finally {
+      app.set("trust proxy", originalTrust);
+      vi.unstubAllEnvs();
+      await clear();
     }
   });
 });

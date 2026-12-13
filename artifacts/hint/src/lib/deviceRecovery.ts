@@ -2,7 +2,7 @@ import { combineRequestSignals } from "@workspace/api-client-react";
 import { deviceRequest } from "./deviceRequest";
 import { apiFetch, apiUrl } from "./api";
 import { captureIdentityContext, getAnonId, restoreLocalProfile } from "./identity";
-import { checkRecoveryStorage, storeRecoveredSession, waitForService } from "./deviceSession";
+import { budgetInstallationId, checkRecoveryStorage, storeRecoveredSession, waitForService } from "./deviceSession";
 import { parseSession } from "./deviceSessionCore";
 
 export function newRecoveryCode() {
@@ -75,6 +75,7 @@ export async function recoverReader(oldCode: string, nextCode: string, waiting?:
       await deviceRequest(5000, checkRecoveryStorage);
       if (!stillNeeded()) throw new RecoveryError("unavailable");
       context.assertCurrent();
+      const installationId = budgetInstallationId();
       interrupted = hasInterruptedTransfer();
       localStorage.setItem(marker, "1");
       if (localStorage.getItem(marker) !== "1") throw new RecoveryError("storage");
@@ -84,7 +85,7 @@ export async function recoverReader(oldCode: string, nextCode: string, waiting?:
         const response = await fetch(url, {
           method: "POST", credentials: "omit", redirect: "error", cache: "no-store",
           headers: { "Content-Type": "application/json" }, signal,
-          body: JSON.stringify({ recoveryCode, replacementCode }),
+          body: JSON.stringify({ recoveryCode, replacementCode, installationId }),
         });
         if (response.status === 429) throw new RecoveryError("wait");
         if (response.status === 403 || response.status === 400) throw new RecoveryError("invalid");

@@ -34,9 +34,9 @@ it.each(["birth chart", "location", "NASA"])("passes request cancellation throug
     if (kind === "location") return getGeoDetailsProxy("T11 cancellation location");
     return getNasaApodProxy("2026-10-30");
   });
-  // Both existing adapter fallbacks and thrown failures must settle after abort.
   const settled = Promise.allSettled([work]);
-  await began; controller.abort(); await settled;
+  await began; controller.abort();
+  expect((await settled)[0]).toMatchObject({ status: "rejected", reason: { name: "AbortError" } });
   expect(signals.length).toBeGreaterThan(0); expect(signals.every(signal => signal.aborted)).toBe(true);
   expect(inFlight).toBe(0); expect(providerSignal()).toBeUndefined();
 });
@@ -51,7 +51,7 @@ it("passes cancellation through astrology's OpenAI interpretation adapter", asyn
   const work = withProviderSignal(controller, () => getAstroInterpretationProxy({ kind: "transit", data: { test: "cancel" } }));
   const signal = await began;
   expect(signal.aborted).toBe(false);
-  controller.abort(); await work;
+  controller.abort(); await expect(work).rejects.toMatchObject({ name: "AbortError" });
   expect(signal.aborted).toBe(true);
   expect(signal.reason).toBe(controller.signal.reason);
 });

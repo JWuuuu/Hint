@@ -1,3 +1,4 @@
+import { ProviderUnavailable } from "../../lib/providerCircuit";
 import crypto from "node:crypto";
 import { and, eq, lt, or, sql } from "drizzle-orm";
 import { db, compatibilityInvitesTable as invites, deviceSessionsTable, historyClearsTable } from "@workspace/db";
@@ -65,6 +66,7 @@ export async function completeCompatibilityInvite(token: string, friend: BirthPr
     return { status: 200, resultId: result.id, result };
   } catch (error) {
     await db.update(invites).set({ status: "failed", leaseUntil: null }).where(and(eq(invites.id, claimed.id), eq(invites.jobId, jobId), eq(invites.status, "processing")));
+    if (error instanceof ProviderUnavailable) throw error;
     throw error instanceof InviteError ? error : new InviteError(503, "Compatibility calculation is unavailable. Please retry.");
   } finally { clearInterval(heartbeat); }
 }

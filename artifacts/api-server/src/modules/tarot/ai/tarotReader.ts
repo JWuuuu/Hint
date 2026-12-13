@@ -33,25 +33,17 @@ export async function generateTarotReading(params: {
     ],
   }, { signal: params.signal });
 
-  const fullText = response.choices[0]?.message?.content ?? "";
+  const choice = response.choices[0];
+  const fullText = choice?.message.content ?? "";
+  if (choice?.finish_reason !== "stop" || choice.message.refusal || !fullText.trim()) {
+    throw new Error("Tarot reading did not complete");
+  }
 
-  // Extract the QUOTE line from the response
-  const quoteMatch = fullText.match(/\nQUOTE:\s*(.+)/);
-  const emotionalQuote = quoteMatch
-    ? quoteMatch[1].trim().replace(/^["']|["']$/g, "")
-    : extractFallbackQuote(fullText);
-
-  // Remove the QUOTE line from the interpretation
-  const interpretation = fullText.replace(/\nQUOTE:.*$/s, "").trim();
-
+  // The final line is the saved history summary. Don't create it from a
+  // fragment of the letter if the provider omitted either part.
+  const parts = fullText.trim().match(/^([\s\S]+)\r?\nQUOTE:[ \t]*([^\r\n]+)$/);
+  const interpretation = parts?.[1].trim();
+  const emotionalQuote = parts?.[2].trim().replace(/^["']|["']$/g, "").trim();
+  if (!interpretation || !emotionalQuote) throw new Error("Tarot reading was incomplete");
   return { interpretation, emotionalQuote };
-}
-
-/**
- * Fallback: extract the last complete sentence as the emotional quote.
- */
-function extractFallbackQuote(text: string): string {
-  const sentences = text.match(/[^.!?]+[.!?]/g) ?? [];
-  const last = sentences[sentences.length - 1]?.trim();
-  return last ?? text.slice(0, 100).trim();
 }

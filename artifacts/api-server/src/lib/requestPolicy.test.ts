@@ -1,8 +1,10 @@
+import { nasaCircuit } from "./providerCircuit";
 import { afterEach, expect, it, vi } from "vitest";
 import { getNasaApodProxy } from "../modules/astrology/astroProxyService";
 import { retryRead } from "./requestPolicy";
 
 afterEach(() => {
+  nasaCircuit.reset();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -29,7 +31,10 @@ it.each([[400, null], [401, null], [429, null], [503, "90"]] as const)(
     if (retryAfter) headers.set("Retry-After", retryAfter);
     const read = vi.fn().mockResolvedValue(new Response("Unavailable", { status, headers }));
     vi.stubGlobal("fetch", read);
-    expect(await getNasaApodProxy("2026-10-13")).toMatchObject({ mode: "fallback", imageUrl: null });
+    await expect(getNasaApodProxy("2026-10-13")).rejects.toMatchObject({
+      name: "ProviderUnavailable", provider: "nasa", status: status === 429 ? 429 : 502,
+      retryAfter: retryAfter ? 90 : status === 429 ? 15 : 2,
+    });
     expect(read).toHaveBeenCalledOnce();
   },
 );

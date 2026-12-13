@@ -80,7 +80,9 @@ it("sends a saved tester invite, reports invite failures and connects after a ne
   session.saveTesterInvite("WXYZ-2345");
   expect(await session.getDeviceSessionToken()).toBe("x".repeat(64));
   expect(session.getDeviceSessionFailure()).toBeNull();
-  expect(bodies).toEqual([{ inviteCode: "WXYZ-6789" }, { inviteCode: "ABCD-EFGH" }, { inviteCode: "WXYZ-2345" }]);
+  const installationId = session.budgetInstallationId();
+  expect(installationId).not.toBe("fixture-owner");
+  expect(bodies).toEqual(["WXYZ-6789", "ABCD-EFGH", "WXYZ-2345"].map(inviteCode => ({ inviteCode, installationId })));
 });
 
 it("saves a tester link's invite and removes it from the address bar", async () => {
@@ -192,7 +194,9 @@ it("ten fresh phones use ten enrollment attempts, then reuse their credentials",
     await session.getDeviceSessionToken();
   }
   expect(fetcher).toHaveBeenCalledTimes(10);
-  expect(fetcher.mock.calls.every(([, init]) => JSON.parse(String((init as RequestInit).body)).inviteCode === "ABCD-EFGH")).toBe(true);
+  const attempts = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+  expect(attempts.every(body => body.inviteCode === "ABCD-EFGH")).toBe(true);
+  expect(new Set(attempts.map(body => body.installationId)).size).toBe(10);
 });
 
 it("honors the enrollment retry time without resending or clearing the code", async () => {
@@ -238,7 +242,7 @@ it("never enrolls with an older invite if a replacement could not be written", a
   expect(session.saveTesterInvite("NEW-CODE")).toBe(true);
   await session.getDeviceSessionToken();
   expect(fetcher).toHaveBeenCalledOnce();
-  expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual({ inviteCode: "NEW-CODE" });
+  expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual({ inviteCode: "NEW-CODE", installationId: session.budgetInstallationId() });
 });
 
 it("continues using the existing credential even if an invite link cannot be saved", async () => {
@@ -561,4 +565,20 @@ it("stops reporting a wake after Explore interrupts a pending connection", async
   expect(session.getInviteReadiness()).toBe("idle");
   expect(request.mock.calls.map(([, options]) => options.method)).toEqual(["GET"]);
   expect(session.readTesterInvite()).toBe("WXYZ-6789");
+});
+
+it("shares the hourly installation quota across profiles and launches, then rotates it", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-12T13:00:00Z"));
+    const { budgetInstallationId } = await import("./deviceSession");
+    const id = budgetInstallationId();
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    await (await import("./identity")).switchLocalProfile();
+    vi.resetModules();
+    const reopened = await import("./deviceSession");
+    expect(reopened.budgetInstallationId()).toBe(id);
+    vi.setSystemTime(new Date("2026-12-12T14:00:00Z"));
+    expect(reopened.budgetInstallationId()).not.toBe(id);
+  } finally { vi.useRealTimers(); }
 });

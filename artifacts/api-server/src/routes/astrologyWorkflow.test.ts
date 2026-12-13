@@ -108,14 +108,15 @@ it("rejects invalid natal input inside the real budget wrapper without calling a
   expect(storage.release).toHaveBeenCalledExactlyOnceWith("workflow-1");
 });
 
-it("returns a safe natal fallback after provider failure and performs an explicit successful retry", async () => {
+it("returns a safe retryable error after provider failure and performs an explicit successful retry", async () => {
   providerFetch.mockImplementationOnce(async () => new Response("private upstream failure marker", { status: 502 }));
   const body = { profile: { ...profile, id: "natal-failure-retry" } };
   const failed = await post("/api/astro/natal", body);
-  expect(failed.status).toBe(200);
-  const fallback = await failed.json();
-  expect(fallback).toMatchObject({ source: "fallback", mode: "fallback", cached: false });
-  expect(JSON.stringify(fallback)).not.toMatch(/private upstream failure marker|synthetic-workflow-key/);
+  expect(failed.status).toBe(502);
+  expect(failed.headers.get("retry-after")).toBe("2");
+  const failure = await failed.json();
+  expect(failure).toMatchObject({ code: "PROVIDER_UNAVAILABLE", retryable: true });
+  expect(JSON.stringify(failure)).not.toMatch(/private upstream failure marker|synthetic-workflow-key/);
   await released();
   expect(storage.release).toHaveBeenCalledExactlyOnceWith("workflow-1");
 

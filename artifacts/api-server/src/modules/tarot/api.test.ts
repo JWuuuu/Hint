@@ -1,9 +1,10 @@
+import { openaiCircuit } from "../../lib/providerCircuit";
 import express from "express";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import router from "../../routes/tarot.js";
 import { deck } from "./data/deck.js";
-import { structuredTarotReadingSchema } from "./ai/structuredTarotReader.js";
+import { errorHandler } from "../../lib/errorHandler";
 
 const ai = vi.hoisted(() => ({ reading: vi.fn(), chat: vi.fn(), narrative: vi.fn(), admit: vi.fn() }));
 vi.mock("@workspace/db", () => ({ db: {}, readingsTable: {} }));
@@ -25,6 +26,7 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use(router);
+  app.use(errorHandler);
   server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
@@ -32,7 +34,8 @@ beforeAll(async () => {
   url = `http://127.0.0.1:${address.port}`;
 });
 afterAll(async () => { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); });
-beforeEach(() => { ai.reading.mockReset(); ai.chat.mockReset(); ai.narrative.mockReset(); ai.admit.mockReset().mockResolvedValue(true); });
+beforeEach(() => {
+  openaiCircuit.reset(); ai.reading.mockReset(); ai.chat.mockReset(); ai.narrative.mockReset(); ai.admit.mockReset().mockResolvedValue(true); });
 
 describe("Tarot HTTP response provenance", () => {
   it.each([
@@ -83,15 +86,14 @@ describe("Tarot HTTP response provenance", () => {
     const response = await post("/tarot/structured-reading", readingInput);
     expect(await response.json()).toMatchObject({ source: "api", overall_summary: "Provider answer" });
   });
-  it("marks a server fallback as local while keeping the selected cards", async () => {
+  it("keeps a failed reading retryable without returning a substitute letter", async () => {
     ai.reading.mockRejectedValue(new Error("Provider unavailable"));
     const response = await post("/tarot/structured-reading", readingInput);
-    expect(response.status).toBe(200);
-    const raw = await response.json();
-    expect(raw).toMatchObject({ source: "local" });
-    const body = structuredTarotReadingSchema.parse(raw);
-    expect(body.cards.map((card) => card.card_name)).toEqual(cards.map((card) => card.name));
-    expect(body.overall_summary).not.toContain(readingInput.question);
+    expect(response.status).toBe(502);
+    const body = await response.json();
+    expect(body).toMatchObject({ code: "PROVIDER_UNAVAILABLE", retryable: true });
+    expect(body).not.toHaveProperty("cards");
+    expect(JSON.stringify(body)).not.toContain(readingInput.question);
   });
   it("requires the original cards for detail and reports provider failure without a fake upgrade", async () => {
     const originalReading = {
@@ -103,16 +105,16 @@ describe("Tarot HTTP response provenance", () => {
     ai.reading.mockRejectedValue(new Error("Provider unavailable"));
     const additionalContext = "I have fifteen minutes after work.";
     const response = await post("/tarot/structured-reading", { ...readingInput, depth: "detailed", originalReading, additionalContext });
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(502);
     expect(await response.json()).not.toHaveProperty("source", "local");
     expect(ai.reading).toHaveBeenCalledWith(expect.objectContaining({ depth: "detailed", originalReading, additionalContext }));
     expect((await post("/tarot/structured-reading", { ...readingInput, depth: "detailed", originalReading, additionalContext: "a".repeat(601) })).status).toBe(400);
     const changed = { ...originalReading, cards: [...originalReading.cards].reverse() };
     expect((await post("/tarot/structured-reading", { ...readingInput, depth: "detailed", originalReading: changed })).status).toBe(400);
   });
-  it("keeps quota fallback chat distinguishable from a provider reply", async () => {
-    ai.chat.mockRejectedValueOnce(new Error("429 quota"));
-    expect(await (await post("/tarot/chat", chatInput)).json()).toMatchObject({ source: "local" });
+  it("keeps failed chat distinguishable from a provider reply", async () => {
+    ai.chat.mockRejectedValueOnce(new Error("Offline"));
+    expect(await (await post("/tarot/chat", chatInput)).json()).toMatchObject({ code: "PROVIDER_UNAVAILABLE", retryable: true });
     ai.chat.mockResolvedValueOnce("A complete provider reply.");
     expect(await (await post("/tarot/chat", chatInput)).json()).toMatchObject({ source: "api", message: "A complete provider reply." });
   });

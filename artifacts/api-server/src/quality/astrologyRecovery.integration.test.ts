@@ -97,7 +97,7 @@ describe.skipIf(!enabled)("astrology recovery with real isolated durable leases"
     await released(); expect(await charges()).toBe(2); expect(providerFetch).toHaveBeenCalledTimes(3);
   }, 25_000);
 
-  it("returns a connected caller's timeout fallback, then charges explicit retry and cache hit once each", async () => {
+  it("returns a connected caller's retryable timeout, then charges explicit retry and cache hit once each", async () => {
     const started = deferred<AbortSignal>();
     providerFetch.mockImplementationOnce((input, init) => {
       expect(new URL(String(input)).origin).toBe("https://astrology.invalid");
@@ -109,8 +109,8 @@ describe.skipIf(!enabled)("astrology recovery with real isolated durable leases"
     const request = post("/astro/geo-details", body);
     const signal = await started.promise;
     const response = await request;
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ source: "fallback", mode: "fallback", cached: false });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ code: "PROVIDER_UNAVAILABLE", retryable: true });
     expect(signal.reason.name).toBe("TimeoutError"); await released();
     expect(await charges()).toBe(1); expect(providerFetch).toHaveBeenCalledTimes(1);
     providerFetch.mockResolvedValueOnce(new Response(JSON.stringify({ geonames: [{ name: "Fixture", latitude: 1, longitude: 2 }] })));

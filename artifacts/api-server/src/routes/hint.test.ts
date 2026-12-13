@@ -1,3 +1,4 @@
+import { openaiCircuit } from "../lib/providerCircuit";
 import express from "express";
 import type { Server } from "node:http";
 import { APIConnectionTimeoutError, APIError } from "openai";
@@ -30,10 +31,11 @@ beforeAll(async () => {
 });
 afterAll(async () => { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); });
 beforeEach(() => {
+  openaiCircuit.reset();
   charges = 0; vi.clearAllMocks();
   mock.take.mockReset().mockImplementation(async () => `lease-${++charges}`);
   mock.release.mockReset().mockResolvedValue(undefined);
-  mock.create.mockReset().mockResolvedValue({ choices: [{ message: { content: "  A calm reply.  " } }] });
+  mock.create.mockReset().mockResolvedValue({ choices: [{ finish_reason: "stop", message: { content: "  A calm reply.  " } }] });
 });
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -67,15 +69,21 @@ it("keeps only the newest whole turns that fit the history character budget", as
   expect(history.length).toBe(Math.floor(AMBIENT_HISTORY_MAX_CHARS / 3_900));
 });
 
-it("flags the quota fallback as local so clients do not save it as Hint's answer", async () => {
+it("keeps quota errors retryable and rejects the next call without spending another budget", async () => {
   mock.create.mockRejectedValueOnce(new APIError(429, { code: "insufficient_quota" }, "You exceeded your current quota", new Headers()));
   const response = await post({ messages: [], followUp: "Is anyone there?" });
-  expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({ source: "local", message: expect.any(String) });
+  expect(response.status).toBe(429);
+  expect(response.headers.get("retry-after")).toBe("15");
+  expect(await response.json()).toMatchObject({ code: "PROVIDER_UNAVAILABLE", retryable: true, retryAfter: 15 });
+  const blocked = await post({ messages: [], followUp: "Retry" });
+  expect(blocked.status).toBe(503);
+  expect(await blocked.json()).not.toHaveProperty("message");
+  expect(mock.take).toHaveBeenCalledOnce();
+  expect(mock.create).toHaveBeenCalledOnce();
 });
 
 it("returns a retryable error instead of a canned answer when the model replies with nothing", async () => {
-  mock.create.mockResolvedValueOnce({ choices: [{ message: { content: "   " } }] });
+  mock.create.mockResolvedValueOnce({ choices: [{ finish_reason: "stop", message: { content: "   " } }] });
   const response = await post({ messages: [], followUp: "Hello?" });
   expect(response.status).toBe(502);
   expect(await response.json()).toMatchObject({ code: "PROVIDER_UNAVAILABLE" });
