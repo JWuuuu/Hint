@@ -3,7 +3,8 @@ import { requestTimeout, retryRead } from "../../lib/requestPolicy";
 import { withProviderDeadline } from "../../lib/providerCancellation";
 import crypto from "node:crypto";
 import { compareChartPositions, SYNASTRY_POLICY } from "./synastryGeometry.js";
-import { getOpenAIClient, openaiApiKey, openaiModel } from "../../lib/openaiConfig.js";
+import { createChatCompletion } from "../../lib/chatCompletion.js";
+import { openaiApiKey } from "../../lib/openaiConfig.js";
 import { calculateBirthChart, getAstrologyStatus, type BirthProfileInput, type NormalizedBirthChart } from "./astrologyApiClient.js";
 
 type CacheEntry<T> = {
@@ -712,8 +713,7 @@ export async function getAstroInterpretationProxy(input: { kind: InterpretationK
   if (!openaiApiKey) return localInterpretation(input.kind);
 
   const text = await openaiRequest(requestTimeout.provider, async signal => {
-    const response = await getOpenAIClient().chat.completions.create({
-      model: openaiModel,
+    const response = await createChatCompletion({
       temperature: 0.25,
       max_completion_tokens: input.kind === "reportPreview" ? 120 : 180,
       messages: [

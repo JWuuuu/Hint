@@ -1,12 +1,12 @@
 import { Router, raw, type Request, type RequestHandler } from "express";
 import { toFile } from "openai";
+import { withOpenAIModel } from "../lib/openaiModels.js";
+import { synthesizeSpeech } from "../lib/synthesizeSpeech.js";
 import { openaiCircuit, openaiRequest } from "../lib/providerCircuit.js";
 import { requestTimeout } from "../lib/requestPolicy.js";
 import * as z from "zod";
 import {
   getOpenAIClient,
-  openaiTtsModel,
-  openaiTtsVoice,
   openaiApiKey,
   openaiTranscriptionModel,
 } from "../lib/openaiConfig.js";
@@ -43,11 +43,18 @@ const transcription: RequestHandler[] = [raw({ type: req => supportedAudio(audio
   const signal = aiRequestSignal(req);
   const prompt = language === "zh" && !traditionalChineseTag.test(tag) ? simplifiedChinesePrompt : undefined;
   try {
-    const result = await openaiRequest(requestTimeout.provider, async signal => getOpenAIClient().audio.transcriptions.create({
-      model: openaiTranscriptionModel,
-      file: await toFile(req.body, `voice.${audioTypes[mime]}`, { type: mime }),
-      language, response_format: "json", ...(prompt ? { prompt } : {}),
-    }, { signal }));
+    const result = await openaiRequest(requestTimeout.provider, async signal => {
+      const file = await toFile(req.body, `voice.${audioTypes[mime]}`, { type: mime });
+      return withOpenAIModel("transcription", openaiTranscriptionModel, signal, model =>
+        getOpenAIClient().audio.transcriptions.create({
+          model, file,
+          ...(model === "gpt-transcribe" || model.startsWith("gpt-transcribe-")
+            ? { languages: [language] }
+            : { language }),
+          response_format: "json", ...(prompt ? { prompt } : {}),
+        }, { signal }),
+      );
+    });
     // Returned as recognised. Text that matches the prompt is never removed: a person can say those words.
     if (!signal.aborted && !res.destroyed) res.set("Cache-Control", "no-store").json({ text: result.text.trim() });
   } catch (error) {
@@ -71,22 +78,17 @@ router.post("/speech", withAiLease(async (req, res) => {
     return;
   }
 
+  if (!openaiApiKey) {
+    res.status(503).json({ error: "Speech is not configured.", code: "SPEECH_UNAVAILABLE" });
+    return;
+  }
   openaiCircuit.check();
   if (!await consumeAiBudget(req, res, { feature: "speech", dailyLimit: 10 })) {
     return;
   }
 
   const audio = await openaiRequest(requestTimeout.provider, async signal => {
-    const speech = await getOpenAIClient().audio.speech.create({
-      model: openaiTtsModel,
-      voice: openaiTtsVoice,
-      input: parsed.data.text,
-      instructions:
-        "Speak in a calm, intimate, grounded tone. Keep the delivery warm and unhurried.",
-      response_format: "mp3",
-    }, { signal });
-
-    const bytes = Buffer.from(await speech.arrayBuffer());
+    const bytes = await synthesizeSpeech(parsed.data.text, signal);
     if (!bytes.length) throw new Error("No speech returned");
     return bytes;
   });

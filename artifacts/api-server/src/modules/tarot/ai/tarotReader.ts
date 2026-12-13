@@ -3,10 +3,7 @@
  */
 
 import type { DrawnCard } from "../logic/drawCards.js";
-import {
-  getOpenAIClient,
-  openaiModel,
-} from "../../../lib/openaiConfig.js";
+import { createChatCompletion } from "../../../lib/chatCompletion.js";
 import { HINT_SYSTEM_PROMPT, buildReadingPrompt } from "./tarotPrompt.js";
 
 export interface TarotInterpretation {
@@ -24,8 +21,7 @@ export async function generateTarotReading(params: {
 }): Promise<TarotInterpretation> {
   const userPrompt = buildReadingPrompt(params);
 
-  const response = await getOpenAIClient().chat.completions.create({
-    model: openaiModel,
+  const response = await createChatCompletion({
     max_completion_tokens: 1024,
     messages: [
       { role: "system", content: HINT_SYSTEM_PROMPT },

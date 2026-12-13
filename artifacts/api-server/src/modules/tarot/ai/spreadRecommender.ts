@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { getOpenAIClient, openaiModel } from "../../../lib/openaiConfig.js";
+import { createChatCompletion } from "../../../lib/chatCompletion.js";
 import { spreads } from "../data/spreads.js";
 import { HINT_SYSTEM_PROMPT } from "./tarotPrompt.js";
 
@@ -142,8 +142,7 @@ Rules:
 }
 
 export async function generateSpreadRecommendation(question: string, signal?: AbortSignal): Promise<SpreadRecommendation> {
-  const response = await getOpenAIClient().chat.completions.create({
-    model: openaiModel,
+  const response = await createChatCompletion({
     max_completion_tokens: 220,
     response_format: { type: "json_object" },
     messages: [
