@@ -171,6 +171,39 @@ it('explains beta access on a new device without offering an empty profile list'
   expect(begin).not.toHaveBeenCalled();
 });
 
+it('remembers Skip intro across a restart from the tester form before the first greeting', async ({ onTestFinished }) => {
+  const { default: App } = await import('../../App');
+  vi.stubGlobal('scrollTo', vi.fn());
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  const previous = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTo');
+  Element.prototype.scrollTo = vi.fn();
+  onTestFinished(() => {
+    if (previous) Object.defineProperty(Element.prototype, 'scrollTo', previous);
+    else Reflect.deleteProperty(Element.prototype, 'scrollTo');
+    history.replaceState(null, '', '/');
+  });
+  history.replaceState(null, '', '/app');
+  localStorage.setItem('hint_anon_id', getAnonId());
+  const first = render(<App />);
+  expect(first.getByTestId('button-start-onboarding').closest('[inert]')).not.toBeNull();
+  fireEvent.click(first.getByRole('button', {name: 'Skip intro'}));
+  await first.findByTestId('input-tester-code');
+  advance(3100);
+  first.unmount();
+  const returning = render(<App />);
+  expect(returning.getByTestId('button-start-onboarding').closest('[inert]')).toBeNull();
+  expect(localStorage.getItem('hint_onboarding_complete_v3')).toBeNull();
+});
+
+it('still skips when the greeting cannot be saved', () => {
+  const skip = vi.fn();
+  const view = render(<LanguageProvider><HintOnboardingWelcome onContinue={vi.fn()} onSkip={skip} /></LanguageProvider>);
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException(); });
+  fireEvent.click(view.getByRole('button', {name: 'Skip intro'}));
+  expect(skip).toHaveBeenCalledOnce();
+});
+
 it('holds one closed-eye doze without frames until a touch anywhere wakes her once', async () => {
   const view = render(<Scene />);
   const layer = await view.findByTestId('hint-guide-layer');

@@ -15,6 +15,9 @@ const MET_KEY = "hint_guide_welcome_seen_v32";
 export function hasMetHint() {
   try { return localStorage.getItem(MET_KEY) === "1"; } catch { return false; }
 }
+function rememberGreeting() {
+  try { localStorage.setItem(MET_KEY, "1"); } catch { /* A blocked write must not prevent Skip. */ }
+}
 export function onboardingGuideContext(step: string, keyboardOpen = false, introduction = false): HintSceneContext {
   return { room: step === "welcome" ? "welcome" : "profile", phase: "idle", hasMessages: false,
     typing: keyboardOpen, keyboardOpen, audioPlaying: false, introduction, shortFlight: introduction };
@@ -50,7 +53,7 @@ export function HintOnboardingBackdrop() {
     }
     if (!recordedWelcome.current && frame.state.context.room === "welcome" && (!intro || intro.phase === "welcome" || intro.phase === "ready")) {
       recordedWelcome.current = true;
-      try { localStorage.setItem(MET_KEY, "1"); } catch { /* The introduction remains usable without storage. */ }
+      rememberGreeting();
     }
   });
   return <canvas ref={canvas} className="hint-onboarding-guide-sky" aria-hidden="true" />;
@@ -82,6 +85,11 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   const lastPhase = useRef<string | null>(null);
   const { reduced } = useMotionPolicy();
   const waiting = introduction && guideEnabled && !arrived && !reduced;
+  function skipIntro() {
+    // The tester form replaces the flight before its greeting frame can run.
+    rememberGreeting();
+    onSkip();
+  }
   useLayoutEffect(() => {
     if (!waiting) return;
     // The opening never holds the way in for good, even if its frames stop arriving.
@@ -107,7 +115,7 @@ export function HintOnboardingWelcome({ onContinue, onSkip = onContinue, replayI
   });
   return <section ref={root} className={`hint-guide-welcome${leaving ? " hint-guide-welcome-leaving" : ""}`} inert={leaving || undefined} aria-hidden={leaving || undefined} data-testid="hint-guide-welcome"
     data-actions={waiting ? "waiting" : introduction ? "arrived" : undefined}>
-    <header className="hint-guide-welcome-header"><span aria-hidden="true">Hint</span><button type="button" onClick={onSkip}>{onboardingDetails[language].skip}</button></header>
+    <header className="hint-guide-welcome-header"><span aria-hidden="true">Hint</span><button type="button" onClick={skipIntro}>{onboardingDetails[language].skip}</button></header>
     <div className="hint-guide-welcome-stage">
       <h1 className="hint-guide-welcome-bubble">{copy.hello}</h1>
       <HintGuideSlot priority={110} context={onboardingGuideContext("welcome", false, waiting)} className="hint-guide-welcome-slot" />
