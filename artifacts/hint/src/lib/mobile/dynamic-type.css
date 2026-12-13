@@ -104,16 +104,38 @@ html[data-hint-large-text] {
 [data-hint-large-text] .hint-daily-notes textarea { min-height: 4.5em; }
 [data-hint-large-text] .me-heading.me-sky-bar h1 { max-width: 50%; }
 [data-hint-large-text] .hr-page .hr-filter { flex-shrink: 0; }
+/* The featured letter normally gets a single line. Keep the enlarged
+   summary inside its own link even when the route styles load last. */
+[data-hint-large-text] .hr-page .hr-entry[data-featured] .hr-entry-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 /* A long prompt or answer must not inherit a fixed line height from a utility. */
 [data-hint-large-text] :is(.hint-ask, .tarot-reading-theme, .hint-tarot-room) :is(p, h3) {
   line-height: 1.4;
 }
 [data-hint-large-text] :is(.hint-ask, .tarot-reading-theme) :is(header, footer) :is(button, p, h1, h2),
-[data-hint-large-text] .hint-tarot-room :is([data-ritual-stage], [data-pick-stage]) :is(p, button),
-[data-hint-large-text] .hint-tarot-room [data-tarot-navigation] :is(a, button) {
+[data-hint-large-text] .hint-tarot-room :is([data-ritual-stage], [data-pick-stage]) :is(p, button) {
   font-size: var(--hint-caption-type);
   line-height: 1.3;
+}
+/* Keep the back arrow, Home and room settings on a single row. */
+[data-hint-large-text] .hint-tarot-room [data-tarot-navigation] :is(a, button) {
+  font-size: var(--hint-compact-type);
+  overflow-wrap: normal;
+}
+[data-hint-large-text] .hint-tarot-room .tarot-room-home { flex-shrink: 0; }
+[data-hint-large-text] .hint-tarot-room .tarot-spread-preview-heading {
+  flex-wrap: wrap;
+}
+[data-hint-large-text] .hint-tarot-room .tarot-spread-match { flex-basis: 10em; }
+[data-hint-large-text] .hint-tarot-room .tarot-spread-preview-heading p {
+  font-size: var(--hint-caption-type);
+}
+/* Leave room for the thumbnail and a full word at the current text size. */
+[data-hint-large-text] .tarot-question-scroll .tarot-suggestions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(7 * var(--hint-caption-type) + 56px)), 1fr));
 }
 [data-hint-large-text] .hint-tarot-room [data-pick-stage] h1 {
   font-size: min(var(--hint-heading-type), 9vw);
@@ -167,4 +189,23 @@ html[data-hint-large-text] {
   flex: none;
   font-size: var(--hint-control-type);
   line-height: 1.35;
+}
+
+/* These short controls share fixed space with a portrait, card or mic.
+   Preserve the full reading and typed message scale. */
+[data-hint-large-text] .me-page .me-sky-bar [data-space-home] {
+  font-size: var(--hint-compact-type);
+  overflow-wrap: normal;
+}
+[data-hint-large-text] .me-page form input:is([autocomplete="bday"], [type="time"]) {
+  font-size: min(var(--hint-body-type), 9vw) !important;
+  max-width: 100%;
+}
+[data-hint-large-text] .tarot-reading-theme [data-keyboard-bar] textarea::placeholder {
+  font-size: var(--hint-caption-type);
+}
+[data-hint-large-text] .hint-tarot-room .tarot-review p.tarot-room-chip {
+  padding-inline: 0.35rem;
+  font-size: var(--hint-compact-type);
+  letter-spacing: 0.04em;
 }

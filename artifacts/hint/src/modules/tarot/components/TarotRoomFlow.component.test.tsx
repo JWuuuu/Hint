@@ -1412,6 +1412,28 @@ describe("Tarot Room components", () => {
     expect(records[0].structuredReading.cards).toHaveLength(1);
   });
 
+  it("keeps long drafts in a separate row below the suggestions when the iOS keyboard opens", () => {
+    const styles = readFileSync(resolve(__dirname, "../../../lib/mobile/ios-layout.css"), "utf8");
+    renderWithProviders(<div data-hint-platform="ios" data-hint-keyboard="open">
+      <style>{styles}</style>
+      <TarotRoomFlow />
+    </div>);
+    const field = screen.getByPlaceholderText("Type your question...");
+    const bar = field.closest('[data-keyboard-bar="question"]')!;
+    const scroll = document.querySelector(".tarot-question-scroll")!;
+    expect(scroll.parentElement!.nextElementSibling).toBe(bar);
+    for (const value of ["A short question?", "A longer question. ".repeat(14), "x".repeat(1001)]) {
+      fireEvent.change(field, { target: { value } });
+      const style = getComputedStyle(bar);
+      expect(style.position).toBe("relative");
+      expect(style.gridRow).toBe("3");
+      expect(style.overflowY).toBe("auto");
+      expect(style.marginBottom).toBe("var(--hint-keyboard-inset)");
+      expect(getComputedStyle(scroll).bottom).not.toContain("keyboard-inset");
+      expect(bar.querySelector("#tarot-question-length") !== null).toBe(value.length > 1000);
+    }
+  });
+
   it("grows the question box with a long question up to five lines, then scrolls", () => {
     const realStyle = window.getComputedStyle.bind(window);
     vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) =>
