@@ -1,18 +1,16 @@
-# Hint integration log · December 12, 2026
+# Hint integration log · December 12–13, 2026
 
-## Phone install · December 12
+## Phone install · December 13
 
-**Run `ebbfff71`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
+**Run `1d16fa70`** on `candidate/hint-iphone-2026-12-11`. Later commits contain only screenshots and documentation. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open in Xcode with **App** and **iPhone** selected. The device build succeeded. Press Run to install over the existing app. No installation, push or deployment was performed.
 
-**Included** · 26 jobs. This round added Daily, Today, Opening, Voice, Receipt, QA sweep, iPad polish. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
+**Included** · 26 jobs, including iPad fit and polish, Today, Daily, Opening, Voice, Receipt and QA sweep. This round also fixed the astrology deadline tests and six iPhone layout and contrast issues. [84 before and after pairs](ui-check-1213/README.md) cover both phones, themes and text sizes.
 
-**Screenshots** · Reviewed Simulator evidence is linked in all seven handoffs.
+**Held** · Jack’s local backend run still needs to pass. Then integrate backend-2 first, followed by return with `return-local-midnight.patch`. DB still needs PostgreSQL and restore evidence. Models await the live comparison. The collector stays out under option B.
 
-**Held** · Return and DB require 62 PostgreSQL passes with zero skips. Backend-8 skipped all 62. Return needs a matching API before distribution. Models await the live comparison. The collector is deferred under option B.
+**Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
 
-**Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
-
-**Verified** · 2,462 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
+**Verified** · 2,464 app tests, 45 scripts, both type checks, mobile build, 305 in-process API tests and 769 matching iOS assets. The original Xcode project built for Simulator and the selected iPhone. Real API listeners, 62 PostgreSQL tests, restore, installation and on-device behavior remain pending. The previously waived v3.1 mascot check is unchanged.
 
 ---
 
@@ -218,12 +216,12 @@ Checked the project’s sibling Hint checkouts for merged history, uncommitted f
 
 | Group | Folders | Reason |
 | --- | --- | --- |
-| Safe to retire when idle | `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` | Each tip is in the candidate. Local refs and reflog objects are available in recovery. No stashes or outstanding edits. |
+| Safe to retire when idle | `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` | Each tip is in the candidate. Local refs and reflog objects are available in recovery. No stashes or outstanding edits. |
 | Safe to retire as linked worktrees when idle | `hint-b1-ios-texts`, `hint-b2-touch-contrast`, `hint-b3-accessibility`, `hint-b4-history`, `hint-b5-settings-copy`, `hint-b6-failure-report`, `hint-b7-script-split`, `hint-b11-ipad-layout` | Fully merged and clean. Local extras are dependencies, builds, diagnostic logs, caches or identical mobile settings. |
-| Keep for operation | `hint-recovery`, `~/Projects/Hint`, `hint-continuation` | Active candidate, its shared Git object store, and dependencies linked from other copies. |
+| Keep for operation | `hint-recovery`, `~/Projects/Hint`, `hint-candidate`, `hint-continuation` | Candidate, shared Git object store and dependency paths. A December 13 recheck found 53 links in this checkout that still include `hint-candidate/../hint-continuation`. |
 | Keep for this round | `hint-today-8`, `hint-daily-8`, `hint-voice-8`, `hint-opening-8`, `hint-receipt-8`, `hint-qa-sweep`, `hint-backend-8` | Keep native fixtures, comparison evidence and PostgreSQL verification files. |
 | Keep for comparison | `hint-ipad-fit` | Merged. Preserve its local baseline backup and capture inputs. |
-| Keep for held work | `hint-return`, `hint-analytics`, `hint-models`, `hint-db` | Unmerged work. The analytics checkout is on the collector branch. |
+| Keep for held work | `hint-backend-2`, `hint-return`, `hint-analytics`, `hint-models`, `hint-db` | Unmerged work. The analytics checkout is on the collector branch. |
 | Keep local changes or exports | `hint-daily-access`, `hint-product-experience-1212`, `hint-commercial-1212`, `hint-readability` | Uncommitted changes, patch exports, notes or local output remain. |
 | Review local material first | `hint-b8-mascot-idle`, `hint-b9-review-notes`, `hint-b10-tarot-room-colors`, `hint-size`, `hint-phone`, `hint-share`, `hint-overlap`, `hint-softdawn`, `hint-release-check` | Local settings differ or extra evidence, comparison files and test projects exist outside Git. Soft Dawn’s handoff links to local captures. |
 
@@ -325,3 +323,21 @@ The corrected iPad candidate passed 2,461 app tests, 45 scripts, both type check
 Merge `ebbfff71` joins `d93eb3c8` and [`1684ace3`](handoff-qa-sweep.md). Confirmed 310 primary pairs and 38 comparisons for related branches. The question composer now sits below the suggestions. An earlier preview found competing names on the same suggestion grid in TarotRoomFlow.tsx. The final QA commit aligned its markup and large-text selector with the candidate’s tarot-suggestions class. The merge preserved both layouts, the Daily calendar styles, the Pick geometry and the Astrology width. Check the keyboard, dock while scrolling and live text resizing on a phone.
 
 The preview and the merged app passed 2,462 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `c1427b58493c0844499bd46389aec01126494b858c0bff61e2c730de446ecc66`.
+
+### 13:25 · iPhone candidate and Simulator review
+
+Commit `1d16fa70` addresses the [six findings](handoff-qa-sweep.md) after `ebbfff71`. The empty Ask placeholder takes less space at larger sizes. The time field matches the date width. The scroll area ends above the measured dock, safe area and mascot. Daily uses the existing themed ink for the decorative number. The guide is clipped to her reading slot during entry. The transcript shows whole lines at the live edge and restores older text on manual scroll.
+
+Sprint had already committed the final SE standard light and dark Today captures in `24236cf3`. A new message to Sprint could not be delivered through the chat connector. Repeated both settings independently in Simulator with Dec 12 in the sample letter. The date stayed together, with unchanged card and button positions. The reference Daily number and Astrology controls stayed in place in both themes at both sizes.
+
+Commit `c75920c3` contains [168 Simulator captures](ui-check-1213/README.md), 42 pairs per phone. A mid-run UIKit size override did not change the measured body type, so those enlarged captures were excluded. Separate launches verified the app type scale for 17 and 53 pt. The fixtures used sample data and scripted speech, with a separate debug identifier. No browser or live service was used.
+
+The focused run passed 153 tests. The full run passed 2,464 app tests in 216 files, 45 scripts, both type checks, shared and mobile builds, chunk, launch and static iOS checks, 305 in-process API tests, eight identity tests and 15 offline DB tests. The CLI sandbox blocked Swift package manifest resolution. The isolated arm64 Debug and Release builds with cached dependencies succeeded for device families 1 and 2.
+
+The original Xcode project initially reported five missing package products. Xcode said the packages were already open in another workspace. The dependency links led into a different checkout. Kept the old links, copied the same local dependencies into this checkout, compared all five plugin trees byte for byte and closed the idle temporary Hint-Current project window. Capacitor then generated the tracked Swift manifest without a path rewrite. No other worktree was edited.
+
+Xcode built the actual `hint-recovery` App scheme for iPhone 18 Pro Simulator and then for the connected iPhone at 13:23. Nonblocking warnings concerned optional coercion in AppPlugin, an unused value in LegacyFilesystemImplementation and a pragma in HintCrashMarker. Both Debug products and the cached builds matched all 769 bundled assets, SHA-256 `f0b1bf1e0d91b81daddc4e24cd66908ef835674b19b9ef909dad4841b5a8437b`.
+
+The device product is signed with the existing development team. Its profile lists the selected iPhone and signer and matches the bundle identifier. The separate shell trust check returned `CSSMERR_TP_NOT_TRUSTED` for both the product and the system codesign utility. The executable page hashes and detached signature matched independently. OpenSSL could check the chain to the system Apple root only without evaluating its Apple-specific critical extensions. This does not establish device trust. The app has not been installed or launched on the phone.
+
+The available `backend-verify-1212.log` is an older failed run at `b245eb9f`. PostgreSQL 18 tools were missing, restore was pending and local socket binding returned EPERM. This is not evidence of a passing run on `85739112`. No backend-2 or return merge was made. The midnight patch remains in the backend-2 checkout.
