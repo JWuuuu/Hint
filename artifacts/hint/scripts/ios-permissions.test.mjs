@@ -52,7 +52,7 @@ test("only the reviewed local reminder prompt can request alerts and sound", () 
   assert.match(checkEdit("ios/App/App/HintPhotoLibraryPlugin.swift", text => text + request), /permission review.*requestAuthorization/);
 });
 
-test("the release preflight rejects an empty Korean receipt prompt", t => {
+function releaseFixture(t) {
   // Copy just the preflight inputs. Never change the checkout under test.
   const fixture = mkdtempSync(join(tmpdir(), "hint-ios-permissions-"));
   t.after(() => rmSync(fixture, { recursive: true, force: true }));
@@ -72,6 +72,26 @@ test("the release preflight rejects an empty Korean receipt prompt", t => {
   const run = () => spawnSync(process.execPath, ["scripts/check-ios-release.mjs", "--static"], { cwd: fixture, encoding: "utf8" });
   const valid = run();
   assert.equal(valid.status, 0, valid.stderr);
+  return { run, fixture, project, copy };
+}
+
+test("the release preflight keeps the launch screen but blocks a second Main controller", t => {
+  const { run, fixture } = releaseFixture(t);
+  for (const key of ["UIMainStoryboardFile", "UISceneStoryboardFile"]) {
+    const automatic = read(info).replace("<dict>", `<dict><key>${key}</key><string>Main</string>`);
+    writeFileSync(join(fixture, info), automatic);
+    const duplicate = run();
+    assert.equal(duplicate.status, 1);
+    assert.match(duplicate.stderr, /Remove automatic Main storyboard loading/);
+  }
+  writeFileSync(join(fixture, info), read(info).replace("LaunchScreen", "Main"));
+  const missing = run();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Keep LaunchScreen/);
+});
+
+test("the release preflight rejects an empty Korean receipt prompt", t => {
+  const { run, fixture, project, copy } = releaseFixture(t);
   const ko = "ios/App/App/ko.lproj/InfoPlist.strings";
   writeFileSync(join(fixture, ko), read(ko).replace(/"NSPhotoLibraryAddUsageDescription".*;/, '"NSPhotoLibraryAddUsageDescription" = "  ";'));
   const blank = run();

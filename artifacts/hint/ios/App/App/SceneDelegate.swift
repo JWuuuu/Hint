@@ -1,15 +1,19 @@
 import UIKit
 import Capacitor
 
-// iOS 27 will not launch an app built with its SDK unless it uses the scene life cycle.
-// UIKit creates this scene's window from Main.storyboard (UISceneStoryboardFile in
-// Info.plist). Its first screen is HintBridgeViewController, so Hint's native plugins
-// register exactly as before; this class only hands scene events to Capacitor.
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+        // A reconnect, or a launch without a prepared controller, still
+        // gets the same storyboard and all of the native plugins.
+        let delegate = UIApplication.shared.delegate as? AppDelegate
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = delegate?.takeInitialController() ?? AppDelegate.makeController()
+        self.window = window
+        window.makeKeyAndVisible()
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

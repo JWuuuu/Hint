@@ -4,11 +4,28 @@ import Capacitor
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
-    var window: UIWindow?
+    private var initialController: UIViewController?
 
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    override init() {
+        super.init()
+        // UIKit still reports background here on a normal cold launch.
+        // Avoid accessing local data while the device is locked.
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        // Let WebKit start its process while UIKit connects the first scene.
+        // Only the scene creates a window and presents this controller.
+        let controller = Self.makeController()
+        initialController = controller
+        controller.loadViewIfNeeded()
+    }
+
+    static func makeController() -> UIViewController {
         HintFailureReportPlugin.start()
-        return true
+        return UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController() ?? HintBridgeViewController()
+    }
+
+    func takeInitialController() -> UIViewController? {
+        defer { initialController = nil }
+        return initialController
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
