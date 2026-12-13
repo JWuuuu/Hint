@@ -2,17 +2,17 @@
 
 ## Phone install · December 12
 
-**Run `b6b882ae`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
+**Run `ebbfff71`** in `hint-recovery` on `candidate/hint-iphone-2026-12-11`. Open [App.xcodeproj](../artifacts/hint/ios/App/App.xcodeproj), select **App** and your iPhone, then press Run. Later log commits change only this file.
 
-**Included** · 24 jobs. This round added Daily, Today, Opening, Voice, Receipt. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
+**Included** · 26 jobs. This round added Daily, Today, Opening, Voice, Receipt, QA sweep, iPad polish. Earlier work includes iPad fit, API timeouts and health checks, size, b1 through b11, phone fixes, sharing, Tarot header clearance, Soft Dawn with b10 colours and [direct tester check-ins](tester-check-in.md).
 
-**Waiting for integration** · QA sweep, iPad polish.
+**Screenshots** · Reviewed Simulator evidence is linked in all seven handoffs.
 
 **Held** · Return and DB require 62 PostgreSQL passes with zero skips. Backend-8 skipped all 62. Return needs a matching API before distribution. Models await the live comparison. The collector is deferred under option B.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-candidate`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-recovery` and `~/Projects/Hint`. All checkouts were kept.
 
-**Verified** · 2,451 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
+**Verified** · 2,462 app tests, 45 scripts, both type checks, 305 in-process API tests and 769 matching iOS assets. Device installation and listener suites remain unverified. Jack will run PostgreSQL separately. The accepted v3.1 mascot check failure remains. The backup push remains on hold.
 
 ---
 
@@ -319,3 +319,9 @@ The test slept for 15.5 seconds under a 20-second runner timeout. When the timer
 Commit `52e09cba` changes only the test file. It advances the provider timer to 14,999 ms, checks that the request is still open, then advances one millisecond and verifies closure and fallback before cleanup. The HTTP fixture still handles I/O asynchronously. All 15 tests passed on three consecutive runs. In a separate copy, deadlines one millisecond early and late both failed and the real deadline passed.
 
 The corrected iPad candidate passed 2,461 app tests, 45 scripts, both type checks, the shared and mobile builds, launch checks, 305 in-process API tests, eight identity checks and 15 offline DB checks. All 769 iOS assets matched after sync. Real listeners and 62 PostgreSQL cases remain pending. The separate backend verification log ends in FAIL.
+
+### 12:58 · Merged qa-sweep
+
+Merge `ebbfff71` joins `d93eb3c8` and [`1684ace3`](handoff-qa-sweep.md). Confirmed 310 primary pairs and 38 comparisons for related branches. The question composer now sits below the suggestions. An earlier preview found competing names on the same suggestion grid in TarotRoomFlow.tsx. The final QA commit aligned its markup and large-text selector with the candidate’s tarot-suggestions class. The merge preserved both layouts, the Daily calendar styles, the Pick geometry and the Astrology width. Check the keyboard, dock while scrolling and live text resizing on a phone.
+
+The preview and the merged app passed 2,462 tests, 45 script checks, both type checks, shared and mobile builds, launch and import checks, 305 in-process API tests, 8 identity checks and 15 offline DB script checks. Capacitor synced the Xcode project. The native configuration and package paths passed. All 769 bundled files matched SHA-256 `c1427b58493c0844499bd46389aec01126494b858c0bff61e2c730de446ecc66`.
