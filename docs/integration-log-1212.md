@@ -2,15 +2,17 @@
 
 ## Phone install · December 13
 
-**Run `1d16fa70`** on `candidate/hint-iphone-2026-12-11`. Later commits contain only screenshots and documentation. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open in Xcode with **App** and **iPhone** selected. The device build succeeded. Press Run to install over the existing app. No installation, push or deployment was performed.
+**Run `76356659`** on `candidate/hint-iphone-2026-12-11` for the private demo. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open with **App** and **iPhone** selected. Xcode built and signed the device app. Press Run to update over the installed `1d16fa70`. The integration log commit after this build changes documentation only.
 
-**Included** · 26 jobs, including iPad fit and polish, Today, Daily, Opening, Voice, Receipt and QA sweep. This round also fixed the astrology deadline tests and six iPhone layout and contrast issues. [84 before and after pairs](ui-check-1213/README.md) cover both phones, themes and text sizes.
+**Included** · 28 merged jobs. [Backend-2](handoff-backend-2.md) adds device and IP limits, proxy support and recovery from provider outages. [Return](handoff-return.md) adds local-date Daily letters, optional iOS reminders and the five-language midnight correction. The iPad work, QA sweep and [six iPhone fixes](ui-check-1213/README.md) remain included.
 
-**Held** · Jack’s local backend run still needs to pass. Then integrate backend-2 first, followed by return with `return-local-midnight.patch`. DB still needs PostgreSQL and restore evidence. Models await the live comparison. The collector stays out under option B.
+**Before sharing** · Use the matching API before distributing this build or editing older Daily notes. An older server may ignore `historyDate` and change today’s note. No push or deploy. `render.yaml` is unchanged.
+
+**Held** · Models await the OpenAI key and live comparison. The collector stays out under option B. The DB proxy fix is already in backend-2. No second DB merge is needed for that fix.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
 
-**Verified** · 2,464 app tests, 45 scripts, both type checks, mobile build, 305 in-process API tests and 769 matching iOS assets. The original Xcode project built for Simulator and the selected iPhone. Real API listeners, 62 PostgreSQL tests, restore, installation and on-device behavior remain pending. The previously waived v3.1 mascot check is unchanged.
+**Verified** · 2,484 app tests, 46 scripts, both type checks, 365 in-process API tests, mobile and API production builds, and 768 matching iOS assets. Xcode built for Simulator and iPhone. Jack’s separate verification covered backend-2. The merged version still needs a real-socket run and 65 PostgreSQL tests, including one new return case. The prior v3.1 mascot waiver is unchanged.
 
 ---
 
@@ -341,3 +343,21 @@ Xcode built the actual `hint-recovery` App scheme for iPhone 18 Pro Simulator an
 The device product is signed with the existing development team. Its profile lists the selected iPhone and signer and matches the bundle identifier. The separate shell trust check returned `CSSMERR_TP_NOT_TRUSTED` for both the product and the system codesign utility. The executable page hashes and detached signature matched independently. OpenSSL could check the chain to the system Apple root only without evaluating its Apple-specific critical extensions. This does not establish device trust. The app has not been installed or launched on the phone.
 
 The available `backend-verify-1212.log` is an older failed run at `b245eb9f`. PostgreSQL 18 tools were missing, restore was pending and local socket binding returned EPERM. This is not evidence of a passing run on `85739112`. No backend-2 or return merge was made. The midnight patch remains in the backend-2 checkout.
+
+### 14:50 · Merged backend-2
+
+Merge `6417d72f` joins `b74b3096` and [`85739112`](handoff-backend-2.md). Jack approved the passing Linux run on a copy of hint-backend-2 on his Mac, using PostgreSQL 18.7, Node 24.23.0 and pnpm 11.5.0. He reported 64/64 PostgreSQL tests, a successful backup and restore drill, temporary cluster removal, 351 real-socket API tests, eight production artifact checks and a successful production build. Reported log SHA-256 `3726e95e394c2dcd8b1ad294a3ade780a2ccde7073f956b87b9a0c9e031608ac`. The older local log described above covers a different run. The passing log was not independently rehashed here.
+
+The proxy changes in `b00e9f33` and DB commit `a4cd6540` have the same patch ID. Kept the server code once, omitted the configuration change and verified `render.yaml` against `b74b3096`. In the astrology test, kept the 14,999/15,000 ms boundary and socket cleanup while checking the new provider error. In the device tests, retained both anonymous wake coverage and the hourly recovery limit.
+
+The merge tree passed 2,466 app tests, 45 scripts, both type checks, the mobile build, 351 in-process API tests, eight artifact checks, the production API build, six verifier tests and 15 offline DB checks. The local API run skipped 64 PostgreSQL tests. After Capacitor sync, 769 iOS assets matched.
+
+### 14:53 · Merged return and rebuilt for iPhone
+
+Merge `76356659` joins `6417d72f` and [`eacd0a19`](handoff-return.md). Applied [return-local-midnight.patch](return-local-midnight.patch) to the candidate’s demoReliabilityCopy.ts and verified it in reverse. Only the five midnight strings changed in that file. Combined the Daily restore and Home dashboard changes so retries keep the requested local date and still reject a response for a previous account. Daily Pull supplies the same date explicitly. Added a retry across midnight to the restore tests. The Today, Daily and Astrology centre layouts were left in place.
+
+The staged merge and the committed version each passed 2,484 app tests in 219 files, 46 script checks, both type checks, shared build, mobile production build, chunk limits, launch, iOS configuration and package checks, 365 in-process API tests, eight artifact checks, production API build, six verifier tests and 15 offline DB checks. The seven focused suites passed 73 tests each in America/Chicago, Asia/Taipei and Pacific/Kiritimati. The merged API skipped 65 PostgreSQL cases. Return adds a case for a single letter shared across route names and both ends of the UTC window. Jack’s earlier 64-case run predates it. Real sockets and PostgreSQL were not rerun here.
+
+Capacitor synced the project. At 14:54 Xcode built the original App scheme for iPhone 18 Pro Simulator and the selected iPhone. The device app has a development signature and embedded provisioning profile. Warnings concerned optional coercion, an unused value, a pragma and skipped App Intents metadata. Separate unsigned arm64 Debug and Release builds used cached dependencies. All four products include the reminder plugin, support iPhone and iPad, and match all 768 bundled files with SHA-256 `21d1c97a114ac4d0db4d004e8d0e09b86c3e82c71ca2bf5ab34290de86f70a41`. Daily receipt code is in the main bundle.
+
+Jack reported `1d16fa70` installed. Used Build only and left the running iPhone session intact. The new build has not been launched on the phone. Until the matching API is live, avoid editing historical Daily notes and keep this build private.
