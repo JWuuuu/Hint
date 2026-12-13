@@ -20,3 +20,12 @@
 /* The list of other help pages keeps its own night backing in the dark theme,
    so a passing star never sits behind a row's label. Same ink as Your space. */
 [data-hint-theme="dark"] .hint-help-more-list { background: rgba(46, 37, 60, .9) !important; }
+
+/* These pages use the shared shell, outside the Profile type rules. */
+[data-hint-large-text] .hint-help-screen {
+  overflow-wrap: anywhere;
+  & h1 { font-size: var(--hint-heading-type); line-height: 1.2; }
+  & :is(p, li) { font-size: var(--hint-body-type); line-height: 1.4; }
+  & :is(a, header p, .hint-help-more p) { font-size: var(--hint-control-type); line-height: 1.35; letter-spacing: normal; }
+  & li > span:last-child { min-width: 0; }
+}

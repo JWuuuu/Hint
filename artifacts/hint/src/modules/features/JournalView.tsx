@@ -247,7 +247,7 @@ export function JournalView() {
   const loadIssue = accessIssue(error);
   const saveIssue = accessIssue(createMutation.error);
   return (
-    <AppScreen>
+    <AppScreen layout="journal">
       <div className="hint-journal">
         <ScreenHeader
           eyebrow={t("journal.eyebrow")}

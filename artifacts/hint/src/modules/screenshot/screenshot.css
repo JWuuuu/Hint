@@ -131,3 +131,28 @@
 @media (max-width: 360px) {
   .hint-shot-actions button { flex-direction: column; gap: 6px; text-align: center; padding: 10px; }
 }
+
+/* Scale the surrounding controls independently of the exported image. */
+[data-hint-ipad="regular"] .hint-shot-content {
+  width: min(100%, 48rem);
+  & .hint-shot-preview img { max-height: 55dvh; object-fit: contain; }
+  & .hint-shot-actions button { min-height: 4rem; font-size: 1.125rem; }
+  & :is(small, .hint-shot-note) { font-size: 1rem; }
+}
+[data-hint-large-text] .hint-shot {
+  & header h2 { font-size: min(var(--hint-heading-type), 8vw); }
+  & .hint-shot-actions button, & .hint-shot-link { font-size: var(--hint-control-type); }
+  & .hint-shot-actions small, & .hint-shot-link small, & .hint-shot-note, & [role="status"] {
+    font-size: var(--hint-caption-type);
+  }
+}
+@media (max-width: 680px) {
+  [data-hint-large-text] .hint-shot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-hint-large-text] .hint-shot-preview {
+    min-height: 0;
+    max-height: 30dvh;
+  }
+  [data-hint-large-text] .hint-shot-preview img { height: 30dvh; object-fit: contain; }
+}

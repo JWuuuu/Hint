@@ -23,7 +23,7 @@ import { useHintTyping } from "../mascot/useHintTyping";
 export function AppScreen({ children, allowHorizontalPan = false, contentStyle, layout }: {
   children: ReactNode;
   allowHorizontalPan?: boolean;
-  layout?: "daily" | "rooms";
+  layout?: "daily" | "rooms" | "journal" | "dream";
   contentStyle?: CSSProperties;
 }) {
   const [composition, setComposition] = useState("");
