@@ -48,6 +48,18 @@ html[data-hint-ipad="regular"] {
   & .hint-tester .hint-consent-actions { margin-top: 0; }
   & .hint-tester form { justify-content: center; }
 
+  /* Continue the same sky into wide margins. This layer is behind the rooms,
+     so it never changes their width, safe area or scroll position. */
+  & .hint-sky-shell:has(.hint-home-page, [data-app-layout="daily"], .astro-guide,
+      .ipad-history, .ipad-preferences, .hint-help-screen, .hint-ask) .hint-app-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(22% 80% at 0 25%, color-mix(in srgb, var(--hint-rose) 13%, transparent), transparent),
+      radial-gradient(22% 80% at 100% 75%, color-mix(in srgb, var(--hint-lavender) 15%, transparent), transparent);
+  }
+
   /* Today keeps the check-in, letter, energy and room links in their original order. */
   & .hint-home-content {
     --hint-home-section-gap: 22px;
@@ -81,17 +93,34 @@ html[data-hint-ipad="regular"] {
   & .hint-daily-notes textarea { height: clamp(120px, 24dvh, 300px); }
 
   /* The invitation, message rail and keyboard bar share the same outer edges. */
+  & .hint-ask { background: color-mix(in srgb, var(--hint-surface-soft) 42%, transparent); }
   & .hint-ask > div {
-    max-width: none;
-    background: color-mix(in srgb, var(--hint-surface-soft) 42%, transparent);
+    max-width: 72rem;
     padding-inline: calc(var(--pad-inset) - 20px);
   }
+  & .hint-ask > div:has(details) { max-width: 64rem; }
+  & .hint-ask > div > :has(> details) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .5rem 2rem;
+    font-size: max(1rem, var(--hint-control-type, 0px));
+  }
+  & .hint-ask details { flex: 1; min-width: min(100%, 16rem); }
+  & .hint-ask details[open] { flex-basis: 100%; }
+  & .hint-ask [role="region"]:has(.ask-invitation) {
+    display: flex;
+    flex-direction: column;
+  }
+  & .ask-invitation h1 + p { font-size: max(1.0625rem, var(--hint-body-type, 0px)); }
+  & .ask-starters button { min-height: 68px; font-size: max(1rem, var(--hint-control-type, 0px)); }
   & .hint-ask header .hint-guide-slot { width: 84px; height: 84px; }
   & .hint-ask [role="region"] { padding-block: 1rem; }
-  & .ask-invitation { max-width: none; }
+  & .ask-invitation { max-width: 43rem; margin-block: auto; flex: none; }
   & .ask-starters { gap: 14px; }
-  & .ask-starters button { min-height: 64px; }
+
   @media (orientation: landscape) and (min-width: 960px) {
+    & .ask-invitation { max-width: none; }
     & .ask-invitation > div {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -102,8 +131,37 @@ html[data-hint-ipad="regular"] {
     & .ask-starters { grid-area: 1 / 2 / 5 / 3; justify-content: center; margin-top: 0; }
   }
   & .hint-app-scroll:has(.astro-guide) { --hint-app-width: 42rem; }
-  & .hint-app-scroll:has(.hr-page, .me-page) { --hint-app-width: 100%; }
-  & .hint-app-scroll:has(.me-page) > div { padding-inline: var(--pad-inset); }
+  & .hint-app-scroll:has(.hr-page) { --hint-app-width: 100%; }
+  & .hint-app-scroll:has(.me-page, .hint-help-screen) { --hint-app-width: 76rem; }
+  & .hint-app-scroll:has(.me-page, .hint-help-screen) > div { padding-inline: var(--pad-inset); }
+
+  /* Keep related help in reach beside the article. Contact uses the shared
+     screen directly. The other four articles have a reading wrapper. */
+  @media (min-width: 720px) {
+    & :is(.hint-legal-reading, .hint-help-screen[data-help-screen="contact"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(14rem, 30vw, 22rem);
+      grid-template-rows: repeat(3, auto);
+      column-gap: var(--pad-gutter);
+      align-items: start;
+    }
+    & .hint-help-more {
+      grid-area: 1 / 2 / -1;
+      position: sticky;
+      top: calc(var(--hint-safe-top) + 1.25rem);
+      margin-top: 0;
+      overflow-wrap: anywhere;
+    }
+    & .hint-help-more-list a {
+      min-height: 62px;
+      font-size: max(1rem, var(--hint-control-type, 0px));
+    }
+    & .hint-help-screen :is(li, p) {
+      font-size: max(1rem, var(--hint-body-type, 0px));
+      line-height: 1.6;
+    }
+    & .hint-help-screen .hint-card-lift { padding: clamp(20px, 2vw, 30px); }
+  }
   & .receipt-share-footer > div, & .receipt-share-header, & .receipt-reading {
     width: 100%;
     max-width: 46rem;
@@ -418,8 +476,9 @@ html[data-hint-ipad="regular"] {
     height: 100%;
     margin-inline: auto;
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: clamp(8px, 2vw, 28px);
+    max-width: 80rem;
+    grid-template-columns: clamp(17rem, 37vw, 28rem) minmax(0, 1fr);
+    gap: clamp(16px, 2.75vw, 40px);
     padding-inline: var(--pad-inset);
   }
   & .ipad-history > .hint-app-scroll { --hint-app-width: 100%; min-width: 0; }
@@ -437,19 +496,32 @@ html[data-hint-ipad="regular"] {
     background: var(--hint-surface-soft);
   }
   & .ipad-letter .hint-app-scroll {
-    --hint-app-width: 40rem;
+    --hint-app-width: 46rem;
     padding-block: 0 1.25rem;
     scroll-padding-block: 1rem;
   }
   & .ipad-letter .hint-app-scroll > div { padding: clamp(18px, 3vw, 36px); }
-  & .ipad-letter .hr-detail { margin-inline: auto; max-width: 36rem; }
+  & .ipad-letter .hr-detail { margin-inline: auto; max-width: 41rem; }
+  & .ipad-letter :is(.hr-detail-meta dd, .hr-detail-text, .hr-meanings p) {
+    font-size: max(1rem, var(--hint-body-type, 0px));
+  }
   & .ipad-history > .hint-app-scroll > div { padding-inline: 0; }
-  & .ipad-history .hr-filter { flex: none; }
-  & .ipad-history:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+  & .ipad-history .hr-filters { flex-wrap: wrap; }
+  & .ipad-history .hr-filter { max-width: 100%; }
+  & .ipad-history:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 66rem;
+  }
+  & .ipad-history > :only-child .hr-shortcuts,
+  & .ipad-history > :only-child .hr-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  }
+  & .ipad-history > :only-child .hr-list > :only-child { grid-column: 1 / -1; }
 
   & .me-page:has(.ipad-preferences) {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: clamp(15rem, 33vw, 24rem) minmax(0, 1fr);
     gap: var(--pad-gutter);
     align-items: start;
   }
@@ -461,7 +533,33 @@ html[data-hint-ipad="regular"] {
   & .ipad-preferences [aria-current] { border-radius: 16px; }
   & .ipad-profile { isolation: isolate; overflow: clip; }
   & .ipad-profile .me-medallion { width: 9.25rem; }
-  & .ipad-profile .me-sky { max-width: 28rem; margin-inline: auto; }
+  & .ipad-profile .me-sky { max-width: 34rem; margin-inline: auto; }
+  & .ipad-profile .me-sky-place-copy > span,
+  & .me-page:has(.ipad-preferences) .me-row-copy > span, & .me-settings-page .me-setting-label > span > span {
+    font-size: max(.9375rem, var(--hint-caption-type, 0px));
+  }
+  & .me-page:has(.ipad-preferences) .me-row-copy strong, & .me-settings-page .me-setting-label strong {
+    font-size: max(1.0625rem, var(--hint-control-type, 0px));
+  }
+  & .me-page:has(.ipad-preferences) .me-form {
+    container-type: inline-size;
+    padding: clamp(18px, 2.4vw, 32px);
+  }
+  & .me-edit-page .me-heading > p:last-child { max-width: 46ch; font-size: max(1rem, var(--hint-body-type, 0px)); }
+  & .me-form form label > span { font-size: max(.8125rem, var(--hint-caption-type, 0px)); }
+  @container (min-width: 30rem) {
+    & .ipad-preferences + .me-edit-page .me-form form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+    }
+    & .ipad-preferences + .me-edit-page .me-form form > :not(label) { grid-column: 1 / -1; }
+    & .ipad-preferences + .me-edit-page .me-form form > div { gap: 1.25rem; align-items: end; }
+    & .ipad-preferences + .me-edit-page .me-form form > div:last-child {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+    }
+  }
   & .ipad-preferences + section { position: sticky; top: calc(1.25rem + var(--hint-safe-top)); }
   & .ipad-preferences + section:not(.ipad-profile) { max-height: calc(100dvh - var(--pad-foot) - var(--hint-safe-top) - 2rem); overflow-y: auto; }
 
