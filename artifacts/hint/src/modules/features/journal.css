@@ -103,3 +103,32 @@
 [data-hint-theme="dark"] .hint-journal .journal-body {
   text-shadow: 0 0 2px var(--hint-night), 0 0 2px var(--hint-night), 0 0 2px var(--hint-night);
 }
+
+/* Keep the writing area and saved pages in reading order on narrow windows. */
+@media (min-width: 720px) {
+  [data-hint-ipad="regular"] [data-app-layout="journal"] {
+    --hint-app-width: 72rem;
+  }
+  [data-hint-ipad="regular"] .hint-journal {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--pad-gutter);
+    align-items: start;
+    padding-inline: 1rem;
+  }
+  [data-hint-ipad="regular"] .hint-journal > :is(header, .journal-notice) { grid-column: 1 / -1; }
+  [data-hint-ipad="regular"] .hint-journal .journal-body { min-height: clamp(180px, 22dvh, 300px); }
+  [data-hint-ipad="regular"] .hint-journal :is(.journal-label, .journal-mood, .journal-notice, .journal-save) {
+    font-size: 1rem;
+  }
+}
+
+[data-hint-large-text] .hint-journal {
+  & .journal-input, & article :is(h2, p) { font-size: var(--hint-body-type); line-height: 1.4; }
+  & :is(.journal-label, .journal-mood, .journal-save, .journal-notice, .journal-prompt p:last-child) {
+    font-size: var(--hint-control-type);
+    line-height: 1.35;
+  }
+  & .journal-mood { max-width: 100%; overflow-wrap: anywhere; }
+  & .journal-input::placeholder { font-size: var(--hint-caption-type); }
+}

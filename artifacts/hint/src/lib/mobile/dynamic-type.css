@@ -215,3 +215,20 @@ html[data-hint-large-text] {
   font-size: var(--hint-compact-type);
   letter-spacing: 0.04em;
 }
+
+/* A four-line placeholder can consume half the SE before the first keystroke.
+   Preserve full body size for the reader's question and their saved answer. */
+[data-hint-large-text] .hint-tarot-room {
+  & [data-keyboard-bar="question"] textarea:placeholder-shown {
+    font-size: max(16px, var(--hint-caption-type)) !important;
+    min-height: max(44px, calc(2lh + 1.5rem));
+  }
+  & .tarot-question-content > p:first-child, & .tarot-suggestions-heading > p {
+    font-size: var(--hint-compact-type);
+    letter-spacing: .12em;
+  }
+  & .tarot-question-content > h1 + p, & .tarot-reveal-title > p {
+    font-size: var(--hint-control-type);
+    line-height: 1.35;
+  }
+}

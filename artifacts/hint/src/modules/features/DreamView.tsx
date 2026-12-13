@@ -35,7 +35,7 @@ export function DreamView() {
   const [, navigate] = useLocation();
 
   return (
-    <AppScreen>
+    <AppScreen layout="dream">
       <ScreenHeader
         eyebrow={t("dream.eyebrow")}
         title={t("dream.title")}

@@ -34,3 +34,31 @@
 [data-hint-theme="dark"] .hint-personality-result p[style*="--hint-muted"] {
   color: rgb(from var(--hint-muted) r g b / 1) !important;
 }
+
+/* The light card has very little separation from the pale gold label. */
+[data-hint-platform="ios"][data-hint-theme="bright"] [data-app-layout="dream"] {
+  --hint-faint: var(--hint-muted);
+  & .hint-dream-journal-link { color: var(--hint-text) !important; }
+}
+
+@media (min-width: 720px) {
+  [data-hint-ipad="regular"] [data-app-layout="dream"] {
+    --hint-app-width: 68rem;
+    & > div {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--pad-gutter);
+      align-items: start;
+      padding-inline: var(--pad-inset);
+    }
+    & header { grid-column: 1 / -1; }
+    & section { grid-area: 2 / 2 / 4 / 3; }
+    & :is(p, a, .cursor-text span) { font-size: 1rem; }
+    & section span { font-size: .8125rem; letter-spacing: .08em; }
+  }
+}
+
+[data-hint-large-text] [data-app-layout="dream"] {
+  & :is(p, a, .cursor-text span) { font-size: var(--hint-control-type); letter-spacing: normal; }
+  & section span { font-size: var(--hint-compact-type); letter-spacing: normal; }
+}
