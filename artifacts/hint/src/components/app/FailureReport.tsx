@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Copy } from "lucide-react";
 import { useLanguage, type HintLanguage } from "../../lib/i18n";
-import { copyFailureReport, hasFailureReport, takePreviousCrash } from "../../lib/mobile/failureReport";
+import { copyFailureReport, hasFailureReport } from "../../lib/mobile/failureReport";
 import { Dialog, DialogPortal, DialogOverlay, DialogSurface, DialogTitle, DialogDescription } from "../ui/dialog";
 import "./room-visits.css";
 
@@ -74,17 +74,9 @@ export function CopyReportRow() {
   </div>;
 }
 
-export function CrashReportPrompt() {
-  const [open, setOpen] = useState(false);
-  const check = useRef<Promise<boolean> | null>(null);
+export function CrashReportDialog() {
+  const [open, setOpen] = useState(true);
   const { copy, copyReport, status, busy, copied } = useReportCopy();
-  useEffect(() => {
-    let active = true;
-    check.current ??= takePreviousCrash();
-    void check.current.then(crashed => { if (active && crashed) setOpen(true); });
-    return () => { active = false; };
-  }, []);
-
   if (!open) return null;
   return <Dialog open onOpenChange={setOpen}>
     <DialogPortal>

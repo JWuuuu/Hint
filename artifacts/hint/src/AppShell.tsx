@@ -1,7 +1,6 @@
 ﻿import type { ReactNode } from "react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { PointerProvider } from "./modules/hold/atmosphere/PointerContext";
 import { AppLaunchIntro } from "./components/app/AppLaunchIntro";
 import type { LaunchIntroVariant } from "./components/app/AppLaunchIntro";
 import "./components/app/readable-text.css";
@@ -168,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [location]);
 
   return (
-    <PointerProvider>
+    <>
       <RoomTransitions
         location={location}
         data-hint-theme={theme}
@@ -214,7 +213,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
       </RoomTransitions>
       {getMobilePlatform() === "ios" && <Suspense fallback={null}><ScreenshotHost /></Suspense>}
-    </PointerProvider>
+    </>
   );
 }
 

@@ -2,9 +2,13 @@ import { expect, it, vi } from "vitest";
 import { assets as preview } from "../../../mascot-library/versions/v3.2/preview/hint-assets.js";
 import { assets } from "./mobileHintAssets";
 
-it("ships a local PNG for every guide texture and preserves the animation geometry", () => {
-  expect(Object.keys(assets.images).sort()).toEqual(Object.keys(preview.images).sort());
-  for (const url of Object.values(assets.images)) expect(url).toMatch(/\.png(?:\?|$)/);
+it("keeps the guide geometry and textures without the preview-only cards", () => {
+  const required = Object.keys(preview.images).filter(name => !name.startsWith("daily-card-"));
+  expect(Object.keys(assets.images).sort()).toEqual(required.sort());
+  for (const [name, url] of Object.entries(assets.images)) {
+    const ext = ["letter-detail", "expression-body", "approved-rest"].includes(name) ? ".webp" : ".png";
+    expect(url.split("?")[0]).toMatch(name + ext);
+  }
   expect(assets).toEqual({ ...preview, images: assets.images });
 });
 

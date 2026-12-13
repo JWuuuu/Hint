@@ -2,6 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import App from "./App";
+import * as runtime from "./lib/mobile/runtime";
+import * as preload from "./lib/preload";
+import * as reminders from "./components/app/ReminderSync";
 import { TESTER_INVITE_COPY } from "./components/app/TesterInviteGate";
 import { LANGUAGE_OPTIONS } from "./lib/i18n";
 import { translateText } from "./lib/LocalizedText";
@@ -17,6 +20,7 @@ vi.hoisted(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   startIdentityCoordination()();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -84,6 +88,26 @@ async function openApp(path = "/app") {
   expect(calls).toEqual([]);
   return { view, calls, enter, click, owner };
 }
+
+it("keeps the iOS welcome usable and postpones reminders until a visible paint", async () => {
+  vi.spyOn(runtime, "getMobilePlatform").mockReturnValue("ios");
+  const sync = vi.spyOn(reminders, "ReminderSync").mockReturnValue(null);
+  const jobs = new Set<() => void>();
+  vi.spyOn(preload, "afterPaint").mockImplementation(work => {
+    jobs.add(work);
+    return () => jobs.delete(work);
+  });
+  const state = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  const { calls } = await openApp();
+  expect(sync).not.toHaveBeenCalled();
+  state.mockReturnValue("visible");
+  fireEvent(document, new Event("visibilitychange"));
+  expect(sync).not.toHaveBeenCalled();
+  await act(async () => { for (const work of jobs) work(); });
+  await waitFor(() => expect(sync).toHaveBeenCalledOnce());
+  expect(screen.getByTestId("button-tester-connect")).toBeTruthy();
+  expect(calls).toEqual([]);
+});
 
 it.each(LANGUAGE_OPTIONS)("names the opening and tester controls in $code, including an invalid code", async ({ code, htmlLang }) => {
   localStorage.setItem("hint-language", code);

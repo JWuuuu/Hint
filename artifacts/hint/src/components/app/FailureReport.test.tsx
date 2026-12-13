@@ -10,7 +10,7 @@ import { startIdentityCoordination } from "../../lib/identity";
 import { failureScreen, startFailureReport } from "../../lib/mobile/failureReport";
 import { LetterClose } from "../../modules/me/components/Postscript";
 import { RouteLoader } from "../../product/RouteLoader";
-import { CrashReportPrompt } from "./FailureReport";
+import { CrashReportPrompt } from "./CrashReportPrompt";
 
 const native = vi.hoisted(() => ({
   takeCrash: vi.fn(async () => ({ crashed: false })),

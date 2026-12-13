@@ -314,11 +314,12 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
     const still = fallback.current;
     void Promise.all([renderer.load(), textures.load()]).then(async ([library, bundle]) => {
       if (disposed) return;
-      const images = bundle.assets.images;
+      // Stills are for the fallback image. Uploading them to WebGL delays the first frame.
+      const { "empty-rest": emptyRest, "approved-rest": approvedRest, ...sceneImages } = bundle.assets.images;
       const failed = new Set<string>();
       function showStill(preferred: string) {
         if (!still || disposed) return;
-        const source = [preferred, images["empty-rest"], images["approved-rest"]].find(url => url && !failed.has(url));
+        const source = [preferred, emptyRest, approvedRest].find(url => url && !failed.has(url));
         if (!source) { setUnavailable(true);return; }
         if (still.getAttribute("src") !== source) still.src = source;
       }
@@ -326,10 +327,10 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
         if (disposed || still.hidden) return;
         const source = still.getAttribute("src");
         if (source) failed.add(source);
-        showStill(images["empty-rest"]);
+        showStill(emptyRest);
       };
       const instance = await library.createHintScenePlayer(drawing, {
-        assets: bundle.assets, context: { room: "away", phase: "idle" }, pointerTarget: document.body,
+        assets: { ...bundle.assets, images: sceneImages }, context: { room: "away", phase: "idle" }, pointerTarget: document.body,
         motionPolicy: { reduced: currentPolicy.current.reduced, visible: false },
         onError(error) {
           if (!disposed) console.warn("Hint guide switched to a still image", error instanceof Error ? error.message : "Renderer unavailable");
@@ -384,7 +385,7 @@ export function HintGuideProvider({ children, enabled: enabledOverride, review }
           actor.current.hidden = frame.state.placement === "away" && !frame.state.transitioning;
           if (still) {
             still.hidden = !frame.fallback;
-            if (frame.fallback) showStill(images[frame.letter === "delivered" ? "empty-rest" : "approved-rest"]);
+            if (frame.fallback) showStill(frame.letter === "delivered" ? emptyRest : approvedRest);
           }
           if (shadow.current) {
             shadow.current.style.left = `${frame.shadow.x * 100}%`;shadow.current.style.top = `${frame.shadow.y * 100}%`;
