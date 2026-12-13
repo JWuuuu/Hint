@@ -1,3 +1,5 @@
+import { ReminderSync } from "./components/app/DailyReminder";
+import { reminderAvailable } from "./lib/mobile/dailyReminder";
 import { lazy, useState } from "react";
 import { Switch, Route, Link, Router as WouterRouter } from "wouter";
 import { LocalizedText } from "./lib/LocalizedText";
@@ -64,6 +66,7 @@ function App({ initialLanguage }: { initialLanguage?: HintLanguage }) {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider initialLanguage={initialLanguage}>
+        {reminderAvailable() && <ReminderSync />}
         <MotionPolicyProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")} aroundNav={guardRoomNavigation}>
           <RoomVisitBoundary>

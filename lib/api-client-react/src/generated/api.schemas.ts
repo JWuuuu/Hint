@@ -288,17 +288,24 @@ export interface DailyPullRequest {
   /** @minLength 1 */
   anonId: string;
   /**
-     * Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.
+     * Phone date (YYYY-MM-DD) within one calendar day of server UTC. Defaults to UTC for older clients.
      * @minLength 1
      */
   date?: string;
+  /** Earlier saved letter or note only. Cannot assign or open a card. */
+  historyDate?: string;
 }
 
 export interface DailyPullUpdate {
   /** @minLength 1 */
   anonId: string;
-  /** @minLength 1 */
+  /**
+     * Phone date (YYYY-MM-DD) within one calendar day of server UTC. Defaults to UTC for older clients.
+     * @minLength 1
+     */
   date?: string;
+  /** Earlier saved letter or note only. Cannot assign or open a card. */
+  historyDate?: string;
   /** Only true is accepted; a saved reveal cannot be undone. */
   isFlipped?: boolean;
   note?: string;

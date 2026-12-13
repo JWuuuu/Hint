@@ -5,8 +5,12 @@ import receipts from "./dailyReceipts";
 
 const fixture = vi.hoisted(() => ({
   assigned: true,
-  receipt: { id: "receipt", assignedCardId: "0-fool", openedAt: null as Date | null, historyExcluded: false },
-  pulls: [] as { note: string | null; createdAt: Date; isFlipped: boolean }[],
+  receipt: {
+    id: "receipt", anonymousDeviceId: "owner", featureType: "daily-card", dailyKey: "2026-12-11",
+    assignedCardId: "0-fool", orientation: "upright", openedAt: null as Date | null, historyExcluded: false,
+    assignedAt: new Date("2026-12-11T12:00:00Z"), expiresAt: new Date("2026-12-13T00:00:00Z"),
+  },
+  pulls: [] as { cardId: string; note: string | null; createdAt: Date; isFlipped: boolean }[],
   clears: [] as { throughDay: string; clearedAt: Date }[],
 }));
 
@@ -24,6 +28,12 @@ vi.mock("@workspace/db", () => {
       returning: () => [Object.assign(table === dailyReceiptsTable ? fixture.receipt : fixture.pulls[0]!, patch)],
     }) }) }),
     insert: (table: object) => ({ values: (row: typeof fixture.pulls[number]) => ({
+      onConflictDoNothing: () => {
+        expect(table).toBe(dailyReceiptsTable);
+        expect(fixture.assigned).toBe(false);
+        Object.assign(fixture.receipt, row);
+        fixture.assigned = true;
+      },
       onConflictDoUpdate: ({ set }: { set: object }) => ({ returning: () => {
         expect(table).toBe(dailyPullsTable);
         if (!fixture.pulls.length) fixture.pulls.push({ ...row, createdAt: new Date() });
@@ -44,6 +54,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(before));
   fixture.pulls.length = fixture.clears.length = 0;
   fixture.assigned = true;
+  fixture.receipt.assignedCardId = "0-fool";
   fixture.receipt.openedAt = null;
   fixture.receipt.historyExcluded = false;
 });
@@ -51,8 +62,10 @@ afterEach(() => { vi.useRealTimers(); });
 
 function request(method: string, body: object = {}, url = "/daily-pull") {
   const router = url === "/daily-pull" ? history : receipts;
+  const today = new Date().toISOString().slice(0, 10);
+  const requested = today === date ? { date } : { date: today, historyDate: date };
   const req = { method, url, deviceSession: { ownerId: "owner", id: "test", expiresAt: new Date() },
-    body: { anonId: "owner", featureType: "daily-card", date, dailyKey: date, ...body } } as Request;
+    body: { anonId: "owner", featureType: "daily-card", ...requested, dailyKey: date, ...body } } as Request;
   return new Promise<{ status: number; data: unknown }>((resolve, reject) => {
     let status = 200;
     const res = { status(code: number) { status = code; return this; },
@@ -89,15 +102,35 @@ it("accepts a retry at midnight when the original save response was lost", async
   expect(fixture.receipt.openedAt).toBeNull();
 });
 
-it("keeps reveal, receipt and sync requests expired even with an existing note", async () => {
+it.each(["2026-12-10T23:58:00Z", "2026-12-12T00:02:00Z"])(
+  "shares the same open across both names and routes for an adjacent local date at %s", async clock => {
+    vi.setSystemTime(new Date(clock));
+    const current = { date, historyDate: undefined };
+    expect(await request("POST", current)).toMatchObject({ status: 200, data: { pullDate: date, isFlipped: false } });
+    const opened = await request("PATCH", { featureType: "daily-tarot" }, "/daily-receipts/open");
+    const data = { id: "receipt", dailyKey: date, assignedCardId: "0-fool", openedAt: new Date(clock).toISOString() };
+    expect(opened).toMatchObject({ status: 200, data });
+    vi.advanceTimersByTime(1000);
+    expect(await request("PATCH", {}, "/daily-receipts/open")).toMatchObject({ status: 200, data });
+    expect(await request("POST", {}, "/daily-receipts/get-or-create")).toMatchObject({ status: 200, data });
+    expect(await request("POST", current)).toMatchObject({ status: 200, data: { pullDate: date, isFlipped: true, cardId: "0-fool" } });
+    expect(fixture.pulls).toHaveLength(1);
+  },
+);
+
+it("blocks an archived reveal and refuses active days outside the UTC window even with a note", async () => {
   await request("PATCH", { note: "Saved" });
   vi.setSystemTime(new Date(midnight));
+  expect(await request("PATCH", { isFlipped: true, note: "Overwrite" })).toMatchObject({
+    status: 409, data: { code: "DAILY_READING_NOT_AVAILABLE" },
+  });
+  vi.setSystemTime(new Date("2026-12-13T00:00:00Z"));
   for (const response of [
-    await request("PATCH", { isFlipped: true, note: "Overwrite" }),
+    await request("PATCH", { date, historyDate: undefined, isFlipped: true, note: "Overwrite" }),
     await request("POST", {}, "/daily-receipts/get-or-create"),
     await request("PATCH", {}, "/daily-receipts/open"),
     await request("POST", { assignedCardId: "0-fool", openedAt: before }, "/daily-receipts/sync"),
-  ]) expect(response).toMatchObject({ status: 409, data: { code: "DAILY_READING_EXPIRED" } });
+  ]) expect(response).toMatchObject({ status: 409, data: { code: "DAILY_READING_NOT_AVAILABLE" } });
   expect(fixture.receipt.openedAt).toBeNull();
   expect(fixture.pulls).toMatchObject([{ isFlipped: false, note: "Saved" }]);
 });
@@ -141,4 +174,14 @@ it("preserves a past opened reading", async () => {
   expect(opened).toMatchObject({ status: 200, data: { cardId: "0-fool", isFlipped: true, note: "Saved" } });
   vi.setSystemTime(new Date(midnight));
   expect(await request("POST")).toEqual(opened);
+});
+
+it("restores an older flipped pull without a receipt instead of drawing another card", async () => {
+  fixture.assigned = false;
+  fixture.pulls.push({ cardId: "17-star", note: "A note", isFlipped: true, createdAt: new Date(before) });
+  vi.setSystemTime(new Date(midnight));
+  const data = { dailyKey: date, assignedCardId: "17-star", openedAt: before };
+  expect(await request("POST", {}, "/daily-receipts/get-or-create")).toMatchObject({ status: 200, data });
+  expect(await request("PATCH", {}, "/daily-receipts/open")).toMatchObject({ status: 200, data });
+  expect(fixture.pulls).toMatchObject([{ cardId: "17-star", isFlipped: true, note: "A note" }]);
 });

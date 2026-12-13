@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-const identity = vi.hoisted(() => ({ owner: "receipt-test" }));
+const identity = vi.hoisted(() => ({ owner: "receipt-test", day: "2026-09-09" }));
 vi.mock("./api", () => ({ apiUrl: (path: string) => path, apiFetch: (...args: Parameters<typeof fetch>) => fetch(...args) }));
-vi.mock("./identity", () => ({ getAnonId: () => identity.owner, getLocalDateString: () => "2026-09-09" }));
+vi.mock("./identity", () => ({ getAnonId: () => identity.owner, getLocalDateString: () => identity.day }));
 let events: ReturnType<typeof vi.spyOn>;
-beforeEach(() => { localStorage.clear(); vi.resetModules(); identity.owner = "receipt-test"; events = vi.spyOn(window, "addEventListener"); });
+beforeEach(() => { localStorage.clear(); vi.resetModules(); identity.owner = "receipt-test"; identity.day = "2026-09-09"; events = vi.spyOn(window, "addEventListener"); });
 afterEach(() => {
   for (const [event, listener] of events.mock.calls) if (event === "online") window.removeEventListener(event, listener);
   vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals();
@@ -26,7 +26,7 @@ it("ignores forged synced storage and restores the server assignment after reloa
   expect(receipts.getCachedDailyReceipt("daily-card", { dailyKey: "2026-09-09" })).toBeNull();
   const first = await receipts.getOrCreateDailyReceipt("daily-card", { fallbackAssignedCardId: "18-moon" });
   expect(first.assignedCardId).toBe("3-empress");
-  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ featureType: "daily-card" });
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ featureType: "daily-card", dailyKey: "2026-09-09" });
   vi.resetModules(); receipts = await import("./dailyReceipts");
   expect((await receipts.getOrCreateDailyReceipt("daily-card")).id).toBe(first.id);
   expect(fetcher).toHaveBeenCalledTimes(2);
@@ -91,18 +91,29 @@ it("a late unopened response cannot undo a completed server reveal", async () =>
   expect(receipts.getCachedDailyReceipt("daily-card")?.openedAt).toBe("2026-09-09T12:00:01.000Z");
 });
 
-it("ignores a changed device clock and rolls over using server time at UTC midnight", async () => {
-  vi.useFakeTimers({ toFake: ["Date", "performance"] }); vi.setSystemTime(new Date("2099-01-01T12:00:00Z"));
-  const fetcher = vi.fn().mockResolvedValue(ok(assigned({ serverTime: "2026-09-09T23:59:59.000Z" }))); vi.stubGlobal("fetch", fetcher);
+it("sends the local date, restores an opened day after a clock rollback, and rejects stale taps", async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce(ok(assigned({ openedAt: "2026-09-09T23:58:00Z" })))
+    .mockResolvedValueOnce(ok(assigned({ id: "tomorrow", dailyKey: "2026-09-10" })))
+    .mockResolvedValueOnce(ok(assigned()));
+  vi.stubGlobal("fetch", fetcher);
   const receipts = await import("./dailyReceipts");
-  await receipts.getOrCreateDailyReceipt("daily-card");
-  expect(receipts.getDailyTarotDay()).toBe("2026-09-09");
-  vi.setSystemTime(new Date("2000-01-01T12:00:00Z"));
-  expect(receipts.getDailyTarotDay()).toBe("2026-09-09");
-  vi.advanceTimersByTime(1000);
-  expect(receipts.getDailyTarotDay()).toBe("2026-09-10");
-  expect(receipts.getCachedDailyReceipt("daily-card")).toBeNull();
-  expect(JSON.parse(fetcher.mock.calls[0][1].body)).not.toHaveProperty("dailyKey");
+  const first = await receipts.openDailyReceipt("daily-card");
+  identity.day = "2026-09-10";
+  await expect(receipts.openDailyReceipt("daily-card", { dailyKey: first.dailyKey })).rejects.toThrow("date changed");
+  expect((await receipts.getOrCreateDailyReceipt("daily-card")).id).toBe("tomorrow");
+  identity.day = "2026-09-09";
+  expect(receipts.getCachedDailyReceipt("daily-card")).toEqual(first);
+  expect((await receipts.getOrCreateDailyReceipt("daily-card")).openedAt).toEqual(first.openedAt);
+  expect(fetcher.mock.calls.map(([, opts]) => JSON.parse(opts.body).dailyKey)).toEqual(["2026-09-09", "2026-09-10", "2026-09-09"]);
+});
+
+it("keeps the first confirmed letter if a refresh would replace it", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(ok(assigned({ openedAt: "2026-09-09T12:00:01Z" })))
+    .mockResolvedValueOnce(ok(assigned({ id: "replacement", assignedCardId: "17-star" }))));
+  const receipts = await import("./dailyReceipts");
+  const first = await receipts.openDailyReceipt("daily-card");
+  await expect(receipts.getOrCreateDailyReceipt("daily-card")).rejects.toThrow("changed");
+  expect(receipts.getCachedDailyReceipt("daily-card")).toEqual(first);
 });
 
 it("does not replay forged storage into the authoritative sync endpoint", async () => {
@@ -145,7 +156,7 @@ it("does not deduplicate a new-day request behind a slow previous-day response",
   const receipts = await import("./dailyReceipts");
   await receipts.getOrCreateDailyReceipt("daily-card");
   const old = receipts.getOrCreateDailyReceipt("daily-card");
-  vi.advanceTimersByTime(1000);
+  identity.day = "2026-09-10";
   expect((await receipts.getOrCreateDailyReceipt("daily-card")).id).toBe("next-day");
   finish(ok(assigned({ serverTime: "2026-09-09T23:59:59.000Z" })));
   await old;
@@ -171,7 +182,7 @@ it.each(["daily-card", "daily-tarot"] as const)("reconnect recovers %s when the 
   expect(fetcher).toHaveBeenCalledTimes(2);
   expect(receipts.getCachedDailyReceipt(feature)?.openedAt).toBeNull();
   expect(fetcher.mock.calls.every(([url, options]) => String(url).endsWith("/get-or-create") &&
-    JSON.stringify(JSON.parse(options.body)) === JSON.stringify({ featureType: feature }))).toBe(true);
+    JSON.stringify(JSON.parse(options.body)) === JSON.stringify({ featureType: feature, dailyKey: identity.day }))).toBe(true);
 });
 
 it("bounds recovery to one fresh read when the connection remains unavailable", async () => {

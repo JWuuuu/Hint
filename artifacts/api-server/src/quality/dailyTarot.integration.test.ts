@@ -65,7 +65,7 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
     expect(opened.every(row => row.id === receipts[0].id)).toBe(true);
     expect((await database.pool.query("SELECT * FROM daily_receipts WHERE anonymous_device_id=$1", [credential.ownerId])).rows).toHaveLength(1);
     const pulls = (await database.pool.query("SELECT * FROM daily_pulls WHERE anon_id=$1", [credential.ownerId])).rows;
-    expect(pulls).toHaveLength(featureType === "daily-card" ? 1 : 0);
+    expect(pulls).toHaveLength(1);
     if (pulls[0]) expect(pulls[0]).toMatchObject({ card_id: receipts[0].assignedCardId, is_flipped: true });
   });
 
@@ -89,7 +89,7 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
 
   it("does not mint arbitrary past/future records or accept an unissued offline result", async () => {
     const credential = await issue();
-    for (const [day, status] of [["2000-01-01", 404], ["2099-01-01", 409], ["2026-02-30", 400]] as const) {
+    for (const [day, status] of [["2000-01-01", 409], ["2099-01-01", 409], ["2026-02-30", 400]] as const) {
       expect((await get(credential, { dailyKey: day })).status).toBe(status);
       expect((await open(credential, { dailyKey: day })).status).toBe(status);
       expect((await request("/api/daily-pull", credential, { date: day })).status).toBe(status);
@@ -110,7 +110,24 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
     expect(retried).toMatchObject({ id: restored.id, assignedCardId: restored.assignedCardId, openedAt: restored.openedAt });
   });
 
-  it("restores old opened readings, rejects expired unopened cards, and creates only the new UTC day", async () => {
+  it("shares a single letter across route names and both ends of the UTC window", async () => {
+    const credential = await issue();
+    const now = new Date();
+    for (const offset of [-1, 1, 0, -1]) {
+      const day = new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
+      const [first, second, pull] = await Promise.all([
+        open(credential, { dailyKey: day }), open(credential, { dailyKey: day, featureType: "daily-tarot" }),
+        request("/api/daily-pull", credential, { date: day, isFlipped: true }, "PATCH"),
+      ]);
+      const letter = await first.json() as Receipt;
+      expect(letter.openedAt).toBeTruthy();
+      expect(await second.json()).toMatchObject({ id: letter.id, assignedCardId: letter.assignedCardId, openedAt: letter.openedAt });
+      expect(await pull.json()).toMatchObject({ pullDate: day, cardId: letter.assignedCardId, isFlipped: true });
+    }
+    expect((await database.pool.query("SELECT * FROM daily_receipts WHERE anonymous_device_id=$1", [credential.ownerId])).rows).toHaveLength(3);
+  });
+
+  it("restores opened dates after rollback and rejects a reveal outside the window", async () => {
     const credential = await issue();
     const first = await service.dailyTarot({ owner: credential.ownerId, feature: "daily-card", open: true, clock: () => new Date("2026-11-01T23:59:59.999Z") });
     const next = await service.dailyTarot({ owner: credential.ownerId, feature: "daily-card", clock: () => new Date("2026-11-02T00:00:00Z") });
@@ -119,7 +136,7 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
     const restored = await service.dailyTarot({ owner: credential.ownerId, feature: "daily-card", dailyKey: first.receipt.dailyKey, open: true, clock: () => new Date("2026-11-02T12:00:00Z") });
     expect(restored.receipt.id).toBe(first.receipt.id);
     expect(restored.receipt.openedAt).toEqual(first.receipt.openedAt);
-    await expect(service.dailyTarot({ owner: credential.ownerId, feature: "daily-card", dailyKey: next.receipt.dailyKey, open: true, clock: () => new Date("2026-11-03T00:00:00Z") })).rejects.toMatchObject({ code: "DAILY_READING_EXPIRED" });
+    await expect(service.dailyTarot({ owner: credential.ownerId, feature: "daily-card", dailyKey: next.receipt.dailyKey, open: true, clock: () => new Date("2026-11-04T00:00:00Z") })).rejects.toMatchObject({ code: "DAILY_READING_NOT_AVAILABLE" });
   });
 
   it("keeps a sealed note private to its owner across midnight and respects history deletion", async () => {
@@ -127,13 +144,13 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
     const date = "2001-02-03";
     const saved = await service.dailyTarot({ owner: owner.ownerId, feature: "daily-card", dailyKey: date,
       note: "Saved", clock: () => new Date(date + "T23:59:59.999Z") });
-    const read = () => request("/api/daily-pull", owner, { date });
-    const edit = (note: string) => request("/api/daily-pull", owner, { date, note, editedAt: new Date().toISOString() }, "PATCH");
+    const read = () => request("/api/daily-pull", owner, { historyDate: date });
+    const edit = (note: string) => request("/api/daily-pull", owner, { historyDate: date, note, editedAt: new Date().toISOString() }, "PATCH");
     const expected = { anonId: owner.ownerId, pullDate: date, createdAt: saved.pull!.createdAt.toISOString(),
       noteOnly: true, isFlipped: false, note: "Saved" };
     expect(await (await read()).json()).toEqual(expected);
-    expect((await request("/api/daily-pull", other, { date, anonId: owner.ownerId })).status).toBe(404);
-    expect((await request("/api/daily-pull", other, { date, anonId: owner.ownerId, note: "Forged" }, "PATCH")).status).toBe(404);
+    expect((await request("/api/daily-pull", other, { historyDate: date, anonId: owner.ownerId })).status).toBe(404);
+    expect((await request("/api/daily-pull", other, { historyDate: date, anonId: owner.ownerId, note: "Forged" }, "PATCH")).status).toBe(404);
     expect((await get(owner, { dailyKey: date })).status).toBe(409);
     expect((await open(owner, { dailyKey: date })).status).toBe(409);
     // A second note on the same date must survive the first owner's edits and deletion.
@@ -149,7 +166,7 @@ describe.skipIf(!enabled)("Daily Tarot security on isolated PostgreSQL", () => {
     expect((await read()).status).toBe(409);
     expect((await edit("Restore")).status).toBe(409);
     expect((await database.pool.query("SELECT * FROM daily_pulls WHERE anon_id=$1", [owner.ownerId])).rows).toHaveLength(0);
-    const preserved = await request("/api/daily-pull", other, { date });
+    const preserved = await request("/api/daily-pull", other, { historyDate: date });
     expect(await preserved.json()).toMatchObject({ anonId: other.ownerId, noteOnly: true, note: "Other note" });
   });
 

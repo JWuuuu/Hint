@@ -7,9 +7,10 @@ import { DailyPullView } from "./DailyPullView";
 import { getDailyReport } from "../home/data/dailyReport";
 import { readTextDraft, textDraftKey, writeTextDraft } from "../../lib/textDraft";
 
-const state = vi.hoisted(() => ({ day: "2026-09-10", failures: [] as Array<(error?: unknown) => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
+const state = vi.hoisted(() => ({ day: "2026-09-10", read: vi.fn(), failures: [] as Array<(error?: unknown) => void>, draws: [] as Array<(pull: DailyPullResult) => void>, update: vi.fn(), receipt: null as Record<string, unknown> | null, offline: false, open: vi.fn(), days: [] as string[] }));
 vi.mock("@workspace/api-client-react", () => ({
-  useGetOrCreateDailyPull: () => ({ mutate: (_: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: (error?: unknown) => void }) => {
+  useGetOrCreateDailyPull: () => ({ mutate: (request: unknown, callbacks: { onSuccess: (pull: DailyPullResult) => void; onError: (error?: unknown) => void }) => {
+    state.read(request);
     state.draws.push(callbacks.onSuccess);
     state.failures.push(error => callbacks.onError?.(error));
   } }),
@@ -43,6 +44,7 @@ const draftKey = textDraftKey("daily", "note-recovery-fixture", "2026-09-10");
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear(); localStorage.setItem("hint_anon_id", "note-recovery-fixture");
   state.day = "2026-09-10";
+  state.read.mockReset();
   state.days = [];
   state.receipt = null; state.offline = false; state.open.mockReset();
   state.failures.length = 0; state.draws.length = 0; state.update.mockReset();
@@ -118,7 +120,7 @@ it("entering Daily and focusing it again never opens today's assigned card", asy
   expect(screen.getByRole("link", { name: "Go to Today" }).getAttribute("href")).toBe("/app");
   expect(screen.queryByText(/Checking today's signal/)).toBeNull();
   expect(screen.queryByText(/A saved daily card/)).toBeNull();
-  expect(screen.getByText(/00:00 UTC/)).toBeTruthy();
+  expect(screen.getByText(/midnight/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /^Next / }));
   expect(screen.queryByText(/still sealed/)).toBeNull();
 });
@@ -374,7 +376,7 @@ it("loads and clears a saved note without revealing yesterday's sealed card", as
   fireEvent.change(note, { target: { value: "" } });
   fireEvent.blur(note);
   await waitFor(() => expect(state.update).toHaveBeenCalledWith({
-    data: expect.objectContaining({ date: saved.pullDate, note: "", anonId: "note-recovery-fixture" }),
+    data: expect.objectContaining({ date: state.day, historyDate: saved.pullDate, note: "", anonId: "note-recovery-fixture" }),
   }));
   await waitFor(() => expect(readTextDraft(textDraftKey("daily", "note-recovery-fixture", saved.pullDate))).toBeNull());
   expect(state.open).not.toHaveBeenCalled();
@@ -386,7 +388,7 @@ it("does not read or write future notes, including after reconnect", async () =>
   const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
   expect(note.readOnly).toBe(true);
   expect(note.hidden).toBe(true);
-  expect(screen.getByText(/when this day begins/)).toBeTruthy();
+  expect(screen.getByText(/from midnight on this date/)).toBeTruthy();
   fireEvent.change(note, { target: { value: "Tomorrow" } });
   fireEvent.blur(note);
   await act(async () => { window.dispatchEvent(new Event("online")); });
@@ -396,7 +398,7 @@ it("does not read or write future notes, including after reconnect", async () =>
   expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
 });
 
-it("preserves a future draft and enables it on its UTC date without opening the card", async () => {
+it("preserves a future draft and enables it on its local date without opening the card", async () => {
   const tomorrow = "2026-09-11";
   const key = textDraftKey("daily", "note-recovery-fixture", tomorrow);
   writeTextDraft(key, "First day of school");
@@ -449,7 +451,7 @@ it("keeps a draft when the server rejects a save for a date ahead of its clock",
   const note = screen.getByTestId("input-pull-note") as HTMLTextAreaElement;
   fireEvent.change(note, { target: { value: "Still here" } });
   fireEvent.blur(note);
-  expect(await screen.findByText(/when this day begins/)).toBeTruthy();
+  expect(await screen.findByText(/from midnight on this date/)).toBeTruthy();
   expect(readTextDraft(draftKey)?.text).toBe("Still here");
   expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
   fireEvent.blur(note);
@@ -609,4 +611,20 @@ it("keeps the selected date centered when the iPad window changes width without 
     vi.unstubAllGlobals();
     delete document.documentElement.dataset.hintPlatform;
   }
+});
+
+it("keeps the strip and request on the same local day through both March midnights and a rollback", () => {
+  state.day = "2027-03-13";
+  const view = render(<DailyPullView />);
+  for (const day of ["2027-03-13", "2027-03-14", "2027-03-15", "2027-03-14"]) {
+    state.day = day;
+    view.rerender(<DailyPullView />);
+    const strip = screen.getByTestId("daily-date-strip");
+    expect(strip.querySelector('[aria-pressed="true"]')?.getAttribute("data-date")).toBe(day);
+    expect(state.read).toHaveBeenLastCalledWith({ data: { anonId: "note-recovery-fixture", date: day } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: /^Previous / }));
+  expect(state.read).toHaveBeenLastCalledWith({ data: {
+    anonId: "note-recovery-fixture", date: "2027-03-14", historyDate: "2027-03-13",
+  } });
 });

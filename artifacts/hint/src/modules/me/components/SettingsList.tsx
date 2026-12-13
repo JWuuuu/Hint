@@ -1,5 +1,7 @@
-import { useId, useRef, useSyncExternalStore, type ReactNode, type Ref } from "react";
-import { ChevronRight, Globe2, Moon, Sparkles, Sun, Vibrate, Wind, type LucideIcon } from "lucide-react";
+import { DailyReminderSheet, reminderCopy, useReminderAccess } from "../../../components/app/DailyReminder";
+import { changeReminder, openReminderSettings, readReminder, reminderAvailable, reminderPermission } from "../../../lib/mobile/dailyReminder";
+import { useState, useId, useRef, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { Bell, ChevronRight, Globe2, Moon, Sparkles, Sun, Vibrate, Wind, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { LanguageToggle } from "../../../components/LanguageToggle";
 import { useLanguage } from "../../../lib/i18n";
@@ -62,6 +64,7 @@ export function SettingsList() {
           onRetry={() => {
             if (retryPreferences().saved) (lastPreferenceButton.current ?? feedbackButton.current)?.focus();
           }} />
+        {reminderAvailable() && <ReminderSetting />}
         <SettingsRow row={{ id: "tarot", icon: Sparkles, label: t("me.settings.tarotTitle"), detail: t("me.settings.tarotDetail"), href: "/app/tarot?setup=1" }} />
       </div>
     </section>
@@ -95,6 +98,46 @@ function ThemeButton({ active, theme, icon: Icon, label, onClick, buttonRef, des
   </button>;
 }
 
-function ToggleSwitch({ label, checked, onChange, buttonRef, describedBy }: { label: string; checked: boolean; onChange: (checked: boolean, button: HTMLButtonElement) => void; buttonRef?: Ref<HTMLButtonElement>; describedBy: string }) {
+function ToggleSwitch({ label, checked, onChange, buttonRef, describedBy }: { label: string; checked: boolean; onChange: (checked: boolean, button: HTMLButtonElement) => void; buttonRef?: Ref<HTMLButtonElement>; describedBy?: string }) {
   return <button type="button" ref={buttonRef} role="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy} onClick={event => onChange(!checked, event.currentTarget)} className="me-switch"><span aria-hidden="true"><i /></span></button>;
+}
+
+function ReminderSetting() {
+  const { language } = useLanguage();
+  const copy = reminderCopy[language];
+  const { permission, setPermission, error, setError } = useReminderAccess();
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { time, enabled } = readReminder();
+  const checked = enabled && permission === "granted";
+  const denied = permission === "denied";
+
+  async function toggle() {
+    if (busy) return;
+    if (!checked && !denied) { setEditing(true); return; }
+    setBusy(true);
+    try {
+      if (denied) await openReminderSettings();
+      else await changeReminder(false, time, language);
+      setError(false);
+    } catch { setError(true); }
+    finally { setBusy(false); }
+  }
+
+  return <>
+    <ControlRow icon={Bell} label={copy.label} detail={denied ? copy.denied : undefined} control={
+      <ToggleSwitch label={copy.label} checked={checked} onChange={toggle} />
+    } />
+    {(checked || denied || error) && <div className="me-preference-status">
+      {error && <p role="alert">{copy.error}</p>}
+      {denied && <button type="button" className="me-preference-retry" onClick={toggle}>{copy.settings}</button>}
+      {checked && <button type="button" className="me-preference-retry" onClick={() => setEditing(true)}>
+        {copy.time} · {new Date(`2000-01-01T${time}`).toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" })}
+      </button>}
+    </div>}
+    {editing && <DailyReminderSheet onClose={() => {
+      setEditing(false);
+      void reminderPermission().then(setPermission, () => setError(true));
+    }} />}
+  </>;
 }

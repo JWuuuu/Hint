@@ -104,15 +104,15 @@ it("offers a working retry to a fresh offline reader", async () => {
   expect(state.open).not.toHaveBeenCalled();
 });
 
-it("shows the same next letter offline and online until the UTC day changes", async () => {
+it("shows the same next letter offline and online until the local day changes", async () => {
   state.saved = { ...receipt(true), displayOnly: true };
   state.restore.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(receipt(true));
   const view = mount();
   await view.findByText("Saved on this phone. Reconnect to refresh.");
-  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe("2026-11-11T00:00:00.000Z");
+  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe(new Date("2026-11-11T00:00:00").toISOString());
   await act(async () => { window.dispatchEvent(new Event("online")); });
   expect(view.queryByText(/Saved on this phone/)).toBeNull();
-  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe("2026-11-11T00:00:00.000Z");
+  expect(view.getByText(/Next letter/).getAttribute("datetime")).toBe(new Date("2026-11-11T00:00:00").toISOString());
   state.day = "2026-11-11";
   state.saved = null;
   state.restore.mockResolvedValue(receipt(false));

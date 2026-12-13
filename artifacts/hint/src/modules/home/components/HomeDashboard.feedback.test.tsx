@@ -191,3 +191,19 @@ it("does not replay a failed request warning after an interruption", async () =>
   await act(async () => pending.reject(new Error("offline")));
   expect(intents()).toEqual(["soft"]);
 });
+
+it("offers a reminder only after dismissing a fresh opened letter, never when reopening", async () => {
+  vi.stubGlobal("Capacitor", { getPlatform: () => "ios" });
+  const view = await home();
+  expect(view.queryByText("Remind me")).toBeNull();
+  fireEvent.click(view.getByTestId("home-reveal-trigger"));
+  await view.findByTestId("home-daily-reveal");
+  expect(view.queryByText("Remind me")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "Close" }));
+  fireEvent.click(await view.findByRole("button", { name: "Not now" }));
+  fireEvent.click(view.getByTestId("home-reveal-trigger"));
+  await view.findByTestId("home-daily-reveal");
+  fireEvent.click(view.getByRole("button", { name: "Close" }));
+  expect(view.queryByText("Remind me")).toBeNull();
+  expect(state.open).toHaveBeenCalledOnce();
+});

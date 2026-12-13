@@ -26,14 +26,18 @@ export function dailyReadRecovery() {
   };
 }
 
-export function watchDailyCard(onReceipt: (receipt: DailyReceipt) => void, onFailure: () => void, retryPending = false) {
+export function watchDailyCard(
+  onReceipt: (receipt: DailyReceipt) => void,
+  onFailure: () => void,
+  { dailyKey, retryPending = false }: { dailyKey?: string; retryPending?: boolean } = {},
+) {
   const owner = getAnonId();
   const recover = dailyReadRecovery();
   let generation = 0;
   const restore = () => {
     const attempt = ++generation;
     const current = () => attempt === generation && owner === getAnonId();
-    void getOrCreateDailyReceipt("daily-card").then(receipt => {
+    void getOrCreateDailyReceipt("daily-card", { dailyKey }).then(receipt => {
       if (current()) onReceipt(receipt);
     }, error => {
       if (!current()) return;

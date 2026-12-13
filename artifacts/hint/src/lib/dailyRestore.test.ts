@@ -18,6 +18,7 @@ let events: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-11T12:00:00"));
   vi.stubEnv("VITE_API_BASE_URL", origin);
   vi.stubGlobal("navigator", { onLine: true, locks: { request: (_: string, _opts: unknown, work: () => unknown) => work() } });
   vi.stubGlobal("fetch", request.mockReset());
@@ -135,12 +136,17 @@ it.each([503, 429])("honours Retry during a shared read without repeating a refu
   const first = watchDailyCard(success, failure);
   await vi.advanceTimersByTimeAsync(0);
   first();
-  stop = watchDailyCard(success, failure, true);
+  stop = watchDailyCard(success, failure, { dailyKey: "2026-12-11", retryPending: true });
   await vi.advanceTimersByTimeAsync(0);
   expect(request).toHaveBeenCalledOnce();
+  // The outstanding read belongs to the old day even if a retry crosses midnight.
+  vi.setSystemTime(new Date("2026-12-12T00:00:01"));
   finish(new Response(null, { status }));
   await vi.advanceTimersByTimeAsync(0);
   expect(request.mock.calls.map(([url]) => url)).toEqual(status === 503 ? [daily, daily] : [daily]);
+  for (const [, init] of request.mock.calls) {
+    expect(JSON.parse(init.body).dailyKey).toBe("2026-12-11");
+  }
   if (status === 503) {
     expect(success).toHaveBeenCalledWith(expect.objectContaining({ openedAt: null }));
     expect(failure).not.toHaveBeenCalled();

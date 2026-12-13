@@ -46,12 +46,7 @@ const requests = new Map<string, Promise<DailyReceipt>>();
 const authoritativeFeatures = new Set<DailyReceiptFeature>(["daily-card", "daily-tarot"]);
 const activeDailyFeatures = new Set<DailyReceiptFeature>();
 let connectionGeneration = 0;
-let serverClock: { time: number; received: number } | null = null;
-function serverNow() {
-  return serverClock ? serverClock.time + performance.now() - serverClock.received : Date.now();
-}
-/** UTC, anchored to a server response and a monotonic clock, never a client-selected timezone. */
-export function getDailyTarotDay() { return new Date(serverNow()).toISOString().slice(0, 10); }
+export function getDailyTarotDay() { return getLocalDateString(); }
 
 const receiptKey = (owner: string, feature: DailyReceiptFeature, day: string) => `${owner}:${feature}:${day}`;
 function isReceiptRow(row: unknown): row is DailyReceipt {
@@ -64,7 +59,7 @@ function readFallbackReceipts(): DailyReceipt[] {
   catch { return []; }
 }
 export function getCachedDailyReceipt(feature: DailyReceiptFeature, options: ReceiptOptions = {}): DailyReceipt | null {
-  const owner = options.anonId ?? getAnonId(); const day = options.dailyKey ?? (authoritativeFeatures.has(feature) ? getDailyTarotDay() : getLocalDateString());
+  const owner = options.anonId ?? getAnonId(); const day = options.dailyKey ?? getLocalDateString();
   // Browser storage is a display cache, not proof of a server assignment. Revalidate on reload.
   if (authoritativeFeatures.has(feature)) return memory.get(receiptKey(owner, feature, day)) ?? null;
   return memory.get(receiptKey(owner, feature, day)) ?? readFallbackReceipts().find(row => row.anonId === owner && row.featureType === feature && row.dailyKey === day) ?? null;
@@ -81,14 +76,16 @@ export function getSavedOpenedDailyReceipt(feature: DailyReceiptFeature, options
 }
 async function authoritativeReceipt(featureType: DailyReceiptFeature, options: ReceiptOptions, open: boolean): Promise<DailyReceipt> {
   const owner = options.anonId ?? getAnonId();
-  const key = `${receiptKey(owner, featureType, options.dailyKey ?? `current:${getDailyTarotDay()}`)}:${open ? "open" : "read"}`;
+  const dailyKey = options.dailyKey ?? getDailyTarotDay();
+  if (open && dailyKey !== getDailyTarotDay()) throw new Error("Daily reading date changed");
+  const key = `${receiptKey(owner, featureType, dailyKey)}:${open ? "open" : "read"}`;
   const pending = requests.get(key); if (pending) return pending;
   activeDailyFeatures.add(featureType);
   const startedConnection = connectionGeneration;
   const work = (async () => {
     const request = () => apiFetch(apiUrl(open ? "/api/daily-receipts/open" : "/api/daily-receipts/get-or-create"), {
       method: open ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({ featureType, ...(options.dailyKey ? { dailyKey: options.dailyKey } : {}) }),
+      body: JSON.stringify({ featureType, dailyKey }),
     });
     const readResponse = async () => {
       const response = await request();
@@ -116,17 +113,19 @@ async function authoritativeReceipt(featureType: DailyReceiptFeature, options: R
         (open && !server.openedAt)) {
       throw new Error("Invalid server daily reading");
     }
-    const timestamp = Date.parse(server.serverTime);
-    const today = new Date(timestamp).toISOString().slice(0, 10);
-    const start = new Date(`${server.dailyKey}T00:00:00Z`);
-    if (server.dailyKey !== (options.dailyKey ?? today) || server.dailyKey > today ||
-        !Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== server.dailyKey) {
+    const utcDay = new Date(server.serverTime).toISOString().slice(0, 10);
+    const start = new Date(`${dailyKey}T00:00:00Z`);
+    if (server.dailyKey !== dailyKey || !Number.isFinite(start.getTime()) ||
+        start.toISOString().slice(0, 10) !== dailyKey ||
+        Math.abs(start.getTime() - Date.parse(utcDay)) > 86_400_000) {
       throw new Error("Unexpected daily reading date");
     }
-    if (!serverClock || timestamp >= serverClock.time) serverClock = { time: Math.max(timestamp, serverClock ? serverNow() : timestamp), received: performance.now() };
-    const previous = memory.get(receiptKey(owner, featureType, server.dailyKey));
-    // A slower assignment response cannot undo a completed open for this same receipt.
-    return persist({ ...server, openedAt: server.openedAt ?? (previous?.id === server.id ? previous.openedAt : null),
+    const previous = memory.get(receiptKey(owner, featureType, dailyKey));
+    // A stale read cannot reseal or change an opened assignment. Storage
+    // alone is never proof of a reveal, even when returning to a prior date.
+    if (previous?.openedAt && (previous.id !== server.id || previous.assignedCardId !== server.assignedCardId ||
+        previous.orientation !== server.orientation)) throw new Error("Daily reading changed");
+    return persist({ ...server, openedAt: previous?.openedAt ?? server.openedAt ?? null,
       anonId: owner, source: "server", syncStatus: "synced" });
   })().finally(() => requests.delete(key));
   requests.set(key, work);

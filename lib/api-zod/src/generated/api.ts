@@ -475,7 +475,8 @@ export const SaveProfileResponse = zod.object({
 
 export const GetOrCreateDailyPullBody = zod.object({
   "anonId": zod.string().min(1),
-  "date": zod.string().min(1).optional().describe('Optional server UTC date (YYYY-MM-DD). Omit for today; past dates restore saved readings or existing notes only and future dates are rejected.')
+  "date": zod.string().min(1).optional().describe('Phone date (YYYY-MM-DD) within one calendar day of server UTC. Defaults to UTC for older clients.'),
+  "historyDate": zod.string().optional().describe('Earlier saved letter or note only. Cannot assign or open a card.')
 })
 
 export const GetOrCreateDailyPullResponse = zod.union([zod.object({
@@ -506,7 +507,8 @@ export const GetOrCreateDailyPullResponse = zod.union([zod.object({
 
 export const UpdateDailyPullBody = zod.object({
   "anonId": zod.string().min(1),
-  "date": zod.string().min(1).optional(),
+  "date": zod.string().min(1).optional().describe('Phone date (YYYY-MM-DD) within one calendar day of server UTC. Defaults to UTC for older clients.'),
+  "historyDate": zod.string().optional().describe('Earlier saved letter or note only. Cannot assign or open a card.'),
   "isFlipped": zod.boolean().optional().describe('Only true is accepted; a saved reveal cannot be undone.'),
   "note": zod.string().optional(),
   "editedAt": zod.coerce.date().optional().describe('Original draft edit time; prevents a late pre-deletion draft from recreating cleared history.')

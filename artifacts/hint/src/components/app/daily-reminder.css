@@ -1,0 +1,28 @@
+.daily-reminder-shade {
+  z-index: 240;
+  background: rgb(13 10 25 / 55%);
+}
+.daily-reminder-sheet {
+  position: fixed;
+  z-index: 241;
+  inset-inline: 1rem;
+  bottom: calc(var(--hint-safe-bottom, 0px) + 1rem);
+  margin-inline: auto;
+  padding: 1.4rem 1.4rem .8rem;
+  max-width: 24rem;
+  max-height: calc(100dvh - var(--hint-safe-top, 0px) - var(--hint-safe-bottom, 0px) - 2rem);
+  overflow: auto;
+  border: 1px solid var(--hint-border-strong);
+  border-radius: 1.6rem;
+  background: #31273f;
+  color: var(--hint-text);
+  color-scheme: dark;
+}
+[data-hint-theme="bright"] .daily-reminder-sheet { background: #fff9f2; color-scheme: light; }
+.daily-reminder-sheet h2 { font-size: 1.5rem; font-weight: 500; line-height: 1.2; }
+.daily-reminder-sheet p { margin: .65rem 0 1rem; color: var(--hint-muted); line-height: 1.5; }
+.daily-reminder-sheet label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 1rem; font-size: .9rem; }
+.daily-reminder-sheet input { padding: 0 .7rem; min-height: 44px; max-width: 100%; font-size: 16px; background: var(--hint-surface); border-radius: .8rem; }
+.daily-reminder-sheet button { display: block; width: 100%; min-height: 46px; font-size: .95rem; }
+.daily-reminder-sheet button:first-of-type { background: #eedbbb; color: #30233a; border-radius: 1.5rem; font-weight: 600; }
+[data-hint-theme="bright"] .daily-reminder-sheet button:first-of-type { background: #553f64; color: #fff9f2; }

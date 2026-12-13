@@ -4,23 +4,23 @@ export type NoteRestriction = "future" | "unavailable";
 
 export const dailyNoteMessages: Record<HintLanguage, Record<NoteRestriction, string>> = {
   en: {
-    future: "You can write a note when this day begins at 00:00 UTC.",
+    future: "You can write a note from midnight on this date, local time.",
     unavailable: "There’s no saved reading or note to edit for this date.",
   },
   zh: {
-    future: "当天从世界协调时（UTC）00:00 开始，届时可以写笔记。",
+    future: "当地时间当天零点起就可以写笔记。",
     unavailable: "这一天没有可编辑的已保存解读或笔记。",
   },
   es: {
-    future: "Podrás escribir una nota cuando empiece ese día a las 00:00 UTC.",
+    future: "Podrás escribir una nota desde la medianoche de ese día, hora local.",
     unavailable: "No hay ninguna lectura ni nota guardada para editar en esta fecha.",
   },
   ja: {
-    future: "この日のメモは、当日の午前0時（UTC）から書けます。",
+    future: "この日のメモは、現地時間の午前0時から書けます。",
     unavailable: "この日に編集できる保存済みのリーディングやメモはありません。",
   },
   ko: {
-    future: "해당 날짜의 00:00 UTC부터 메모를 쓸 수 있어요.",
+    future: "현지 시간으로 해당 날짜의 자정부터 메모를 쓸 수 있어요.",
     unavailable: "이 날짜에는 편집할 수 있는 저장된 리딩이나 메모가 없어요.",
   },
 };

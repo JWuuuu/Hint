@@ -1,3 +1,5 @@
+import { DailyReminderSheet } from "../../../components/app/DailyReminder";
+import { claimReminderOffer } from "../../../lib/mobile/dailyReminder";
 import { recordBetaEvent } from "../../../lib/betaReport";
 import { getDeviceSessionFailure, subscribeDeviceSession } from "../../../lib/deviceSession";
 import { DEVICE_CONNECTION_COPY } from "../../../components/app/deviceConnectionCopy";
@@ -3750,6 +3752,7 @@ export function HomeDashboard() {
   const [dailyCardRevealing, setDailyCardRevealing] = useState(false);
   const [dailyRevealOverlayOpen, setDailyRevealOverlayOpen] = useState(false);
   const [dailyRevealFresh, setDailyRevealFresh] = useState(false);
+  const [showReminder, setShowReminder] = useState(false);
   const [dailyCheckInCredits, setDailyCheckInCredits] = useState<number | null>(null);
   const [signalIntroComplete, setSignalIntroComplete] = useState(initialDailySignalComplete);
   const [dailyReceipt, setDailyReceipt] = useState<DailyReceipt | null>(null);
@@ -3834,7 +3837,7 @@ export function HomeDashboard() {
       setDailyReceiptError(true);
       // An unavailable refresh must not hide a letter already opened on this phone.
       setDailyReceiptReady(previous => previous || Boolean(cached?.openedAt));
-    }, retryRead);
+    }, { dailyKey: currentDay, retryPending: retryRead });
     return () => {
       stop();
       revealGeneration.current++;
@@ -3920,7 +3923,7 @@ export function HomeDashboard() {
       feedback.deliver("warning", epoch);
       setDailyRevealError(true);
       setDailyRevealOverlayOpen(false);
-      // A retry after midnight restores the new server day; it never selects a local card.
+      // Retry the current phone date without drawing a fallback card.
       void getOrCreateDailyReceipt("daily-card").catch(() => {});
     } finally {
       if (generation === revealGeneration.current) {
@@ -3936,6 +3939,8 @@ export function HomeDashboard() {
   }
 
   function closeDailyRevealOverlay() {
+    if (dailyRevealFresh && dailyReceipt?.openedAt && dailyReceipt.dailyKey === currentDay &&
+        claimReminderOffer(dailyReceipt.anonId)) setShowReminder(true);
     revealFeedback.current = null;
     completeSignalIntro();
     setDailyCheckInCredits(null);
@@ -4029,6 +4034,7 @@ export function HomeDashboard() {
       onCardRevealed={markDailyCardRevealed}
       onRevealFeedback={announceDailyReveal}
     />
+    {showReminder && <DailyReminderSheet onClose={() => setShowReminder(false)} />}
     </div>
     </div>
   );
