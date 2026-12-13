@@ -1,5 +1,6 @@
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { performance } from "node:perf_hooks";
+import { setTimeout as wait } from "node:timers/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { withProviderSignal } from "../../lib/providerCancellation";
 import { calculateBirthChart } from "./astrologyApiClient";
@@ -22,7 +23,7 @@ const geo = { geonames: [{ name: "Chicago", latitude: 41.87, longitude: -87.62, 
 const zone = { timezoneId: "America/Chicago", timezoneOffset: -5 };
 const waitUntil = async (condition: () => boolean) => {
   const end = performance.now() + 2000;
-  while (!condition() && performance.now() < end) await new Promise(resolve => setTimeout(resolve, 10));
+  while (!condition() && performance.now() < end) await wait(10);
   expect(condition()).toBe(true);
 };
 
@@ -52,25 +53,29 @@ it.each([
   ["natal", "headers"], ["natal", "body"], ["geo", "headers"], ["geo", "body"],
 ] as const)("bounds connected %s stalled %s to 15 seconds including the actual socket", async (kind, stage) => {
   respond = res => { if (stage === "body") { res.writeHead(200, { "Content-Type": "application/json" }); res.write('{"unfinished":'); } };
+  // Advance only the provider deadline. The HTTP exchange and close events use real I/O.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const controller = new AbortController();
-  let settled = false, settledAt: number | undefined;
-  const started = performance.now();
+  let settled = false;
   const work = withProviderSignal(controller, async () => kind === "natal"
     ? calculateBirthChart({ ...profile, name: `deadline-${serial}` }, { force: true })
     : getGeoDetailsProxy(`deadline-${serial}`));
-  void work.then(() => { settled = true; settledAt = performance.now(); }, () => { settled = true; settledAt = performance.now(); });
-  await waitUntil(() => calls === 1);
-  // A bounded test watchdog cleans up the old unbounded implementation too.
-  await new Promise(resolve => setTimeout(resolve, 15_500));
-  const bounded = settled;
-  controller.abort();
-  const result = await work;
-  await waitUntil(() => openResponses.size === 0);
-  console.info(JSON.stringify({ kind, stage, bounded, settledAfterMs: Math.round(settledAt! - started), calls, source: "source" in result ? result.source : null }));
-  expect(bounded).toBe(true);
-  expect(result).toMatchObject(kind === "natal" ? { source: "fallback" } : { source: "fallback", mode: "fallback", cached: false });
-  expect(calls).toBe(1);
-}, 20_000);
+  void work.then(() => { settled = true; }, () => { settled = true; });
+
+  try {
+    await waitUntil(() => calls === 1);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(settled).toBe(false);
+    expect(openResponses.size).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await waitUntil(() => settled && openResponses.size === 0);
+    expect(await work).toMatchObject(kind === "natal" ? { source: "fallback" } : { source: "fallback", mode: "fallback", cached: false });
+    expect(calls).toBe(1);
+  } finally {
+    controller.abort();
+  }
+});
 
 it.each(["natal", "geo"] as const)("cancels the real %s response body immediately on disconnect", async kind => {
   respond = res => { res.writeHead(200); res.write('{"unfinished":'); };
