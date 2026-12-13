@@ -4,10 +4,7 @@
  */
 
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import {
-  getOpenAIClient,
-  openaiModel,
-} from "../../../lib/openaiConfig.js";
+import { createChatCompletion } from "../../../lib/chatCompletion.js";
 import { requestTimeout } from "../../../lib/requestPolicy.js";
 import type { DrawnCard } from "../logic/drawCards.js";
 import {
@@ -55,8 +52,7 @@ export async function generateTarotChatReply(params: {
     { role: "user", content: params.followUp },
   ];
 
-  const response = await getOpenAIClient().chat.completions.create({
-    model: openaiModel,
+  const response = await createChatCompletion({
     max_completion_tokens: 1100,
     messages,
   }, { signal: params.signal, timeout: requestTimeout.tarotChat });

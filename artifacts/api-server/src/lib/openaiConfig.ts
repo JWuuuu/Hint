@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { openaiModels } from "./openaiModels.js";
 import { requestTimeout } from "./requestPolicy";
 
 export const openaiApiKey =
@@ -9,10 +10,10 @@ export const openaiBaseURL =
   process.env.OPENAI_BASE_URL ??
   undefined;
 
-export const openaiModel = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
+export const openaiModel = process.env.OPENAI_MODEL ?? openaiModels.text.current;
 
 export const openaiTtsModel =
-  process.env.OPENAI_TTS_MODEL ?? "gpt-4o-mini-tts";
+  process.env.OPENAI_TTS_MODEL ?? openaiModels.speech.current;
 
 export const openaiTtsVoice = process.env.OPENAI_TTS_VOICE ?? "coral";
 
@@ -21,7 +22,7 @@ export const openaiTranscriptionModel =
   process.env.OPENAI_TRANSCRIPTION_MODEL ||
   // Name used by the d1fbcf8 deployment config.
   process.env.OPENAI_TRANSCRIBE_MODEL ||
-  "gpt-4o-mini-transcribe";
+  openaiModels.transcription.current;
 
 export function requireOpenAIKey(): string {
   if (!openaiApiKey) {

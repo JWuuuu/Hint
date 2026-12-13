@@ -3,7 +3,7 @@ import { HINT_SYSTEM_PROMPT, buildSpreadHistoryBlock } from "./tarotPrompt.js";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { requestTimeout } from "../../../lib/requestPolicy.js";
 import type { DrawnCard } from "../logic/drawCards.js";
-import { getOpenAIClient, openaiModel } from "../../../lib/openaiConfig.js";
+import { createChatCompletion } from "../../../lib/chatCompletion.js";
 
 const STRUCTURED_READING_SYSTEM_PROMPT = `${HINT_SYSTEM_PROMPT}
 
@@ -418,8 +418,7 @@ export async function generateStructuredTarotReading(params: {
   additionalContext?: string;
   spreadHistory?: string;
 }): Promise<StructuredTarotReading> {
-  const response = await getOpenAIClient().chat.completions.create({
-    model: openaiModel,
+  const response = await createChatCompletion({
     max_completion_tokens: params.depth === "detailed"
       ? 1100 + Math.min(params.drawnCards.length, 10) * 280
       : 1100 + Math.min(params.drawnCards.length, 10) * 240,
