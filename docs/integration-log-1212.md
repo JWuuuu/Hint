@@ -2,17 +2,17 @@
 
 ## Private demo · December 13
 
-**Run `76356659` in Simulator** on `candidate/hint-iphone-2026-12-11`. Use the [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj), scheme **App**, with **iPhone 18 Pro Simulator**. Use Jack’s physical iPhone only if he asks. The verified commit `e8cce605` differs from this build only in the integration log.
+**Run `700bc1df` in Simulator** on `candidate/hint-iphone-2026-12-11`. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open on scheme **App**, **iPhone 18 Pro Simulator**. Xcode built and launched the private-beta screen. Use Jack’s physical phone only if he asks.
 
-**Included** · 28 merged jobs. [Backend-2](handoff-backend-2.md) adds device and IP limits, proxy support and recovery from provider outages. [Return](handoff-return.md) adds local-date Daily letters, optional iOS reminders and the five-language midnight correction. The iPad work, QA sweep and [six iPhone fixes](ui-check-1213/README.md) remain included.
+**Included** · 33 jobs. [Pass 2](#december-13--pass-2) adds the release checklists, optional model support, iPad layouts, the second QA sweep and a smaller startup bundle. [Backend-2](handoff-backend-2.md), [Return](handoff-return.md) and the [six iPhone fixes](ui-check-1213/README.md) remain included. The current text and voice models are still the defaults.
 
 **Before sharing** · Use the matching API before distributing this build or editing older Daily notes. An older server may ignore `historyDate` and change today’s note. No push or deploy. `render.yaml` is unchanged.
 
-**Held** · Models await the OpenAI key and live comparison. The collector stays out under option B. The DB proxy fix is already in backend-2. No second DB merge is needed for that fix.
+**Held** · The live model trial needs the server key, a comparison and Jack’s approval before switching. The older models branch and analytics collector stay out. The DB proxy fix is already in backend-2.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
 
-**Verified** · Jack reported a full backend pass on `e8cce605`. All 65 PostgreSQL tests, backup and restore, 365 real-socket API tests, eight production artifact checks and the production build passed. No PostgreSQL or socket checks remain pending. Local checks passed 2,484 app tests, 46 scripts, both type checks, 365 in-process API tests, the mobile build and 768 matching iOS assets. The prior v3.1 mascot waiver is unchanged.
+**Verified** · 2,485 app tests, 46 scripts, both type checks, 406 in-process API tests, mobile and production API builds, and 776 matching iOS files. Jack’s PostgreSQL and restore verification stands. His real-socket pass covered `e8cce605`. Pass 2 used the relaxed rule. The previous v3.1 mascot waiver is unchanged.
 
 ---
 
@@ -373,3 +373,50 @@ Jack reported that `scripts/backend-verify.sh` returned **PASS** on a copy of th
 All 65/65 PostgreSQL integration tests passed, including the new return case that checks both route names and both ends of the UTC window share one Daily letter. The backup and restore drill passed and the temporary cluster was removed. The full API suite passed 365 tests with real sockets. All eight production artifact checks and the production build passed.
 
 This run clears the PostgreSQL, restore and real-socket waits for the merged candidate. No push, deployment or application of `render.yaml` took place.
+
+## December 13 · Pass 2
+
+All five branches started at `882234c2`. Each merge passed the relaxed checks and Capacitor sync on the exact tree committed. No merge conflicts.
+
+| Chicago | Handoff | Job tip | Merge | App tests | In-process API | iOS files |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| 15:59 | [Release prep](handoff-release-prep.md) | `3ae3cf1c` | `0f21208c` | 2,484 | 365 | 768 |
+| 16:01 | [Models ready](handoff-models-ready.md) | `9771ed09` | `89b43e8d` | 2,484 | 406 | 768 |
+| 16:02 | [iPad screens](handoff-ipad-screens.md) | `a49b56c9` | `23d8629d` | 2,484 | 406 | 768 |
+| 16:03 | [QA sweep 2](handoff-qa-sweep-2.md) | `fe940fc4` | `9fd5036b` | 2,484 | 406 | 768 |
+| 16:22 | [Speed](handoff-speed.md) | `5773415e` | `700bc1df` | 2,485 | 406 | 776 |
+
+The release procedures are documentation only. `OPENAI_MODEL_PROFILE` remains unset. Only an explicit `next` enables the new profile. The defaults remain `gpt-4o-mini`, `gpt-4o-mini-tts` and `gpt-4o-mini-transcribe`. No live model call or service configuration change.
+
+Every row passed the shared build, both type checks, 46 script checks, the mobile production build and chunk limits, native asset comparison, iOS configuration, launch intro and package path checks, eight production artifact checks, six verifier tests, 15 offline database checks and the production API build. The API suites used the local in-process adapter. The 65 PostgreSQL cases were skipped here. Jack’s final run at `e8cce605` passed 65/65, backup and restore and 365 real-socket tests. Pass 2 did not change `lib/db` or repeat that run.
+
+### Screenshot review and combined iPad Help
+
+Reviewed 150 [iPad](ipad-screens/README.md), 140 [QA](qa-sweep-2/pairs.md) and 12 [launch](speed/README.md) before/after pairs. History filters and article links stay in view, the iPad Share preview fits, and the welcome layout is unchanged. The wider centre previews were excluded. Today, Daily and Astrology keep their centre layout. The [QA list](qa-sweep-2/README.md) records remaining small text and wrapping for the layout teammate.
+
+With both layout jobs in `9fd5036b`, an isolated Simulator build opened About, Privacy, Terms, Disclaimer and Contact with offline data. The sheets show standard text (17 pt) above the largest setting (53 pt, measured scale 3.118). Each page was captured at the top and after scrolling to the end. Replaced captures taken mid-rotation.
+
+| iPad Simulator | Portrait | Landscape |
+| --- | --- | --- |
+| A16 | [Top](integration-1213/a16-portrait.jpg) · [End](integration-1213/a16-portrait-end.jpg) | [Top](integration-1213/a16-landscape.jpg) · [End](integration-1213/a16-landscape-end.jpg) |
+| Pro 13 | [Top](integration-1213/pro13-portrait.jpg) · [End](integration-1213/pro13-portrait-end.jpg) | [Top](integration-1213/pro13-landscape.jpg) · [End](integration-1213/pro13-landscape-end.jpg) |
+
+All 80 captures showed separate article and sidebar columns with no horizontal page overflow. All 320 sidebar link centres passed hit testing. The element width check flagged the Settings and Home controls. Their labels remained fully visible in the captures. At the largest setting the support address wraps on the narrower A16 portrait screen.
+
+### Launch comparison
+
+**Merged speed.** The original handoff measured a 155.1 ms increase in median launch time. Neither independent series repeated that median regression. The entry script in the paired builds shrank from 527,783 to 424,805 bytes. There is no convincing launch speed gain. Each build won eight pairs and the slower individual launch was on the speed build.
+
+Compared A (`9fd5036b`) with B (the same candidate plus `5773415e`). Both used the same iPhone 18 Pro Max Simulator on iOS 27.2, isolated app IDs, Release builds, no debugger and no live requests. Each launch used a new process with retained local data. The interval ran from OS process creation to native receipt of a usable Begin button, enabled and hit-testable for two frames at 95% opacity or higher. Excluded only the initial greeting warm-up for each build. The second series reversed the starting order. All 32 measured launches are included in the [timing table](integration-1213/launch.md).
+
+| Median time to usable Begin | Candidate | With speed | Change |
+| --- | ---: | ---: | ---: |
+| First eight pairs | 5,303.7 ms | 5,200.1 ms | −103.6 ms |
+| Second eight pairs | 5,410.1 ms | 5,393.9 ms | −16.1 ms |
+| All 16 pairs | 5,325.5 ms | 5,307.4 ms | −18.1 ms |
+
+### 16:23 · Final Simulator build
+
+Xcode rebuilt and launched `700bc1df` from the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The installed executable and debug library match the Xcode product. All 776 bundled files match the mobile build in both locations, SHA-256 `c4a555bad44fd8b3c16442ae2050008ae062e5b1d2a806db487144a4516bbb11`. The app supports iPhone and iPad. The temporary timing and capture code stayed outside the project.
+
+The private-beta invitation screen rendered. Device Hub rejected the simulated tap on Explore first, so this launch did not verify the transition or a live reading. No tester code was entered. No physical device, browser, push, deployment or Render change.
