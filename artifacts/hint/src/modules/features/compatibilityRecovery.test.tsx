@@ -12,7 +12,6 @@ vi.mock("../../lib/i18n", () => ({ useLanguage: () => ({ language: "en", t: (key
 vi.mock("../../lib/LocalizedText", () => ({ LocalizedText: ({ text }: { text: string }) => <>{text}</>, translateText: (text: string) => text }));
 vi.mock("../../lib/useProfile", () => ({ useProfile: () => ({ anonId: "fixture", profile: mocks.profile, saveProfile: mocks.save, isSaving: false }) }));
 vi.mock("../astrology/useBirthChart", () => ({ useBirthChart: () => ({ birthInput: mocks.input, chart: mocks.chart, isLoading: mocks.chartLoading, error: mocks.chartError, recalculate: mocks.recalculate }) }));
-vi.mock("../astrology/components/PersonalSignalSeal", () => ({ PersonalSignalSeal: () => <span>Chart</span> }));
 vi.mock("../../lib/api", () => ({ apiUrl: (path: string) => path, apiFetch: (...args: unknown[]) => mocks.fetch(...args) }));
 vi.mock("../../lib/publicUrls", () => ({ publicAppUrl: (path: string) => `https://hint.example${path}` }));
 vi.mock("../../lib/astro/astroClient", () => ({ getGeoDetails: vi.fn(), getTimezoneDetails: vi.fn() }));
