@@ -94,6 +94,7 @@ it("shares only the Daily receipt with its result link and prints the displayed 
   mount(true);
   take("daily");
   await screen.findByAltText("Your receipt as it will be shared");
+  expect(screen.getByRole("dialog").hasAttribute("aria-describedby")).toBe(false);
   expect(bridge.takeImage).not.toHaveBeenCalled();
   expect(bridge.discard).toHaveBeenCalledWith({ id: "daily" });
   fireEvent.click(screen.getByText("Share to…"));

@@ -105,6 +105,7 @@ a.hr-entry:active { border-color: var(--hr-accent); }
 
 /* States */
 .hr-local { font-size: .75rem; color: var(--hint-muted); }
+[data-hint-large-text] .hr-page .hr-local { font-size: var(--hint-control-type); line-height: 1.55; color: var(--hint-text); }
 .hr-first-reading { display: grid; justify-items: center; gap: .85rem; margin-top: 1.4rem; text-align: center; }
 .hr-first-reading > svg { color: var(--hr-gold); }
 .hr-first-reading p { margin: 0; max-width: 30ch; font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.45; text-wrap: balance; }

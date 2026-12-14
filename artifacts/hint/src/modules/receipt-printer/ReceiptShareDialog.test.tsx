@@ -188,7 +188,7 @@ it("blocks double share and permits retry after cancellation", async () => {
   fireEvent.click(shareButton()); fireEvent.click(shareButton());
   expect(sharing.shareTarotReceipt).toHaveBeenCalledOnce();
   expect(screen.queryByRole("checkbox")).toBeNull();
-  expect((screen.getByRole("button", { name: "Printer button" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Wiggle the printer" }) as HTMLButtonElement).disabled).toBe(true);
   await act(async () => finish("cancelled")); await ready();
   expect(screen.queryByRole("alert")).toBeNull();
   fireEvent.click(shareButton());
@@ -196,7 +196,8 @@ it("blocks double share and permits retry after cancellation", async () => {
 });
 it("keeps the completed receipt when the case or physical button is tapped", async () => {
   mount(); await ready();
-  const machineButton = screen.getByRole("button", { name: "Printer button" }) as HTMLButtonElement;
+  const machineButton = screen.getByRole("button", { name: "Wiggle the printer" }) as HTMLButtonElement;
+  expect(screen.getByRole("dialog").hasAttribute("aria-describedby")).toBe(false);
   expect(machineButton.disabled).toBe(false);
   expect(document.querySelector('.receipt-printer__paper-window')?.closest('.receipt-printer__machine-layer')).toBeNull();
   expect(machineButton.closest('.receipt-printer__machine-layer')).toBeTruthy();

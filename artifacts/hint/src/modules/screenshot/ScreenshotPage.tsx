@@ -27,7 +27,7 @@ function Surface({ title, onClose, children }: { title: string; onClose: () => v
   useCoverDecorations();
   return <Dialog open onOpenChange={value => { if (!value) onClose(); }}>
     <DialogPortal container={document.querySelector<HTMLElement>(".hint-app-shell-root") ?? undefined}>
-      <DialogSurface className="hint-shot" data-hint-theme={theme} onOpenAutoFocus={event => {
+      <DialogSurface aria-describedby={undefined} className="hint-shot" data-hint-theme={theme} onOpenAutoFocus={event => {
         event.preventDefault();
         heading.current?.focus({ preventScroll: true });
       }}>

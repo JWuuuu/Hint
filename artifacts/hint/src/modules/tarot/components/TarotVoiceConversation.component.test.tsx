@@ -195,6 +195,7 @@ it("shows connecting, listening, thinking, audio preparation, speaking, and paus
   expect(phase()).toBe("starting");
   act(() => callbacks[0].onStart?.());
   expect(phase()).toBe("listening");
+  expect(screen.queryByRole("img", { name: "tarot.chatVoice.listening" })).toBeNull();
   expect(screen.getByRole("status").textContent).toBe("tarot.chatVoice.listening");
   act(() => { callbacks[0].onTranscript("My question"); callbacks[0].onEnd(); });
   expect(phase()).toBe("thinking");

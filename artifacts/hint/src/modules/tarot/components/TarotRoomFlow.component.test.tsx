@@ -600,8 +600,11 @@ describe("Tarot Room components", () => {
     }
 
     await checkStep("What do you need help seeing clearly?");
-    fireEvent.click(screen.getByRole("button", { name: "Tarot room setup" }));
+    const setup = screen.getByRole("button", { name: "Tarot room setup" });
+    expect(setup.hasAttribute("aria-pressed")).toBe(false);
+    fireEvent.click(setup);
     await checkStep("Decorate your room.");
+    expect(screen.getByRole("button", { name: "Tarot room setup" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("reserves the reading guide's full height beside the title", () => {

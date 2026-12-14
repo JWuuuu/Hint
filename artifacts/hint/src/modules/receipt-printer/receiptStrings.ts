@@ -23,7 +23,7 @@ const copy = {
   savePermission: ["Allow Hint to add photos in Settings, then try again.", "请在设置中允许 Hint 添加照片，然后重试。", "Permite que Hint añada fotos en Ajustes y vuelve a intentarlo.", "設定でHintによる写真の追加を許可してから、再試行してください。", "설정에서 Hint의 사진 추가를 허용한 뒤 다시 시도해 주세요."],
   replay: ["Print again", "再次打印", "Volver a imprimir", "もう一度印刷", "다시 인쇄"],
   machineTouch: ["Tap printer", "轻触小票机", "Tocar la impresora", "プリンターをタップ", "프린터 탭하기"],
-  machineButton: ["Printer button", "小票机按钮", "Botón de la impresora", "プリンターのボタン", "프린터 버튼"],
+  machineButton: ["Wiggle the printer", "摇一摇小票机", "Mover la impresora", "プリンターを揺らす", "프린터 흔들기"],
   reveal: ["Tap to reveal", "点击揭晓小票", "Toca para revelar", "タップして見る", "탭하여 확인"],
   revealHint: ["Tap the little paper to print your letter.", "轻点小纸条，打印你的来信。", "Toca el papel para imprimir tu carta.", "小さな紙をタップして手紙を印刷。", "작은 종이를 탭해 편지를 인쇄하세요."],
   machineStart: ["Start printer", "开始打印", "Iniciar impresión", "印刷を開始", "인쇄 시작"],

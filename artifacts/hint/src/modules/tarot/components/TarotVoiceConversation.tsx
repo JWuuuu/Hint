@@ -319,7 +319,7 @@ export function TarotVoiceConversation({ onSend, onClose, playback, busy }: {
             {notice ? <p role="alert" className="max-w-xs font-sans text-sm leading-5 text-[var(--reading-error)]">{notice}</p>
               : !showTranscript && phase !== "preparing" && <p className="max-w-xs font-sans text-sm leading-5 text-[var(--reading-muted)]">{t(`tarot.chatVoice.${displayPhase}Hint`)}</p>}
           </div>
-          {listening && <div className="w-52 max-w-full shrink-0 text-[var(--reading-accent)]">
+          {listening && <div aria-hidden="true" className="w-52 max-w-full shrink-0 text-[var(--reading-accent)]">
             <VoiceWave status={phase === "listening" ? "listening" : "starting"} subscribeLevel={subscribeLevel} label={t(`tarot.chatVoice.${displayPhase}`)} />
           </div>}
           <div id="tarot-voice-transcript" ref={transcriptRef} hidden={!showTranscript} role="region" aria-label={t("tarot.chatVoice.transcript")}
