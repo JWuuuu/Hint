@@ -1,0 +1,13 @@
+screen,theme,compared_pixels,changed_pixels,max_channel_delta,same_candidate_changed_pixels,same_candidate_max_channel_delta,same_cleanup_changed_pixels,same_cleanup_max_channel_delta,changed_locations_also_varying_on_repeat
+today,light,1000500,0,0,0,0,866,2,0
+today,dark,1000500,10,1,0,0,12,2,0
+daily,light,1000500,0,0,0,0,0,0,0
+daily,dark,1000500,0,0,0,0,0,0,0
+profile,light,1000500,5,1,5,1,0,0,5
+profile,dark,1000500,5,1,5,1,5,1,5
+astrology,light,1000500,10,1,10,1,0,0,10
+astrology,dark,1000500,10,1,10,1,10,1,10
+ask,light,1000500,30,2,30,2,30,2,30
+ask,dark,1000500,0,0,37053,3,30,2,0
+tarot,light,1000500,9,2,9,2,7,1,9
+tarot,dark,1000500,8,1,11,2,8,1,7
