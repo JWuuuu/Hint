@@ -90,6 +90,14 @@ test("the release preflight keeps the launch screen but blocks a second Main con
   assert.match(missing.stderr, /Keep LaunchScreen/);
 });
 
+test("the release preflight rejects a 32-bit device requirement", t => {
+  const { run, fixture } = releaseFixture(t);
+  writeFileSync(join(fixture, info), read(info).replace("<string>arm64</string>", "<string>armv7</string>"));
+  const stale = run();
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /UIRequiredDeviceCapabilities.*arm64/);
+});
+
 test("the release preflight rejects an empty Korean receipt prompt", t => {
   const { run, fixture, project, copy } = releaseFixture(t);
   const ko = "ios/App/App/ko.lproj/InfoPlist.strings";

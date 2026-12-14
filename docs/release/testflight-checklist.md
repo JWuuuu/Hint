@@ -6,8 +6,11 @@
 
 - [ ] Complete the [Render release checks](render-migration-10.md#4-require-1010-and-the-correct-api) including the public 10/10 result. Record the full reviewed commit, public API origin and exact API artifact hash. Hold the build if older Daily notes can reach a server that ignores `historyDate`.
 - [ ] In App Store Connect, confirm the team and the **iOS** record for **Hint**, bundle ID `com.mydailyhint.app`. If absent, the owner must confirm the available name, primary language, registered bundle ID, unique SKU and user access before creating a record. Check roles and agreements.
-- [ ] [The project](../../artifacts/hint/ios/App/App.xcodeproj/project.pbxproj) currently says **1.0 (2)** in both configurations. Check TestFlight › iOS builds, pending uploads, CI and reservations for version 1.0. Reserve the next unused integer above the highest of those and 2. **3 is only an example** if 2 is the highest. If the version train is closed or the project version changed, reconcile the version first.
-- [ ] Record version, reserved build, owner and commit together. Use the archive override below so the reviewed Git tree stays unchanged. Disable automatic build-number changes during distribution. Recheck the actual processed version and build before assigning any group.
+- [ ] Check TestFlight › iOS builds, pending uploads, CI and reservations for version 1.0. The [project](../../artifacts/hint/ios/App/App.xcodeproj/project.pbxproj) uses 2 as the build floor. Check the local counter at `$HOME/Library/Developer/Xcode/HintArchiveBuilds/com.mydailyhint.app` if present. Reserve an integer above all of those values. Check with the owner if this version train has closed.
+- [ ] Record version, reserved build, owner and commit together. Pass the reservation as `HINT_ARCHIVE_BUILD_NUMBER` below. Disable automatic build-number changes during distribution. Recheck the actual processed version and build before assigning any group.
+
+[The archive phase](../../artifacts/hint/ios/App/archive-info.py) assigns the next build automatically for Product › Archive. It serializes reservations across local checkouts and writes the new number to a derived Info.plist before signing. A failed archive can consume a number. Normal builds and Simulator runs leave the counter unchanged. For another Mac or CI, use a centrally reserved number. The local counter cannot see other machines or App Store Connect.
+
 - [ ] Use a Mac with Node 24, pnpm 11.5.0 and full Xcode meeting [Apple's upload minimum](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a) (Xcode 26 or newer and iOS 26 SDK or newer). The app retains an iOS/iPadOS 16.4 deployment target and supports iPhone and iPad. Confirm signing access, provisioning and Associated Domains for this app ID.
 
 ## Build the bundled iOS app
@@ -77,7 +80,7 @@ test ! -e "$archive"
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$archive" \
   DEVELOPMENT_TEAM="$SIGNING_TEAM" HINT_ASSOCIATED_DOMAIN="$domain" \
-  CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive
+  HINT_ARCHIVE_BUILD_NUMBER="$BUILD_NUMBER" archive
 app="$archive/Products/Applications/App.app"
 codesign --verify --strict "$app"
 codesign -d --entitlements - "$app"
@@ -85,6 +88,9 @@ plutil -lint "$app/PrivacyInfo.xcprivacy"
 test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = com.mydailyhint.app
 test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist")" = 1.0
 test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = "$BUILD_NUMBER"
+test "$(plutil -extract ApplicationProperties.CFBundleVersion raw -o - "$archive/Info.plist")" = "$BUILD_NUMBER"
+test "$(plutil -extract UIRequiredDeviceCapabilities.0 raw -o - "$app/Info.plist")" = arm64
+test "$(xcrun lipo -archs "$app/App")" = arm64
 node scripts/check-native-assets.mjs dist/public "$app/public"
 ```
 
