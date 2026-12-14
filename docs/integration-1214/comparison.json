@@ -2,7 +2,9 @@
   "destination": "iPhone 18 Pro Max, iOS Simulator 27.2",
   "base": "49b36378",
   "cleanup": "9bbc8a56",
-  "status": "hold",
+  "status": "accepted",
+  "initialStatus": "hold",
+  "decision": "Jack accepted the unused theme variables and 1/255 rasterization noise on December 14. Merged in a2aa1091.",
   "pairs": {
     "dark-today": {
       "samples": [

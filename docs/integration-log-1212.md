@@ -2,15 +2,15 @@
 
 ## Private demo · December 14
 
-**Run `1675f48e` in Simulator** on `candidate/hint-iphone-2026-12-11`. The original [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is running scheme **App** on the iPhone 18 Pro Simulator. Use Jack’s physical phone only if he asks.
+**Run `a2aa1091` in Simulator** on `candidate/hint-iphone-2026-12-11`. The original [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is running scheme **App** on the iPhone 18 Pro Simulator. Use Jack’s physical phone only if he asks.
 
-**Included** · 41 jobs. [Pass 4](#december-14--pass-4) protects historical Daily edits, updates archive configuration, checks receipt links offline and improves accessibility and iPad window controls. It includes native cleanup and profiling tools. Launch remains **7/10**. [Pass 3](#december-13--pass-3) and [Pass 2](#december-13--pass-2) remain included.
+**Included** · 42 jobs. All seven Pass 4 branches are merged. [Pass 4](#december-14--pass-4) protects historical Daily edits, updates archive configuration, checks receipt links offline and improves accessibility and iPad window controls. It includes native profiling tools and removes retired screens. Launch remains **7/10**. [Pass 3](#december-13--pass-3) and [Pass 2](#december-13--pass-2) remain included.
 
 **Before sharing** · A compatible API must report 10 applied and 10 expected migrations and handle the separate history route. A legacy server can now block enrollment, readings or history editing. The app never retries an older note against today’s route. Confirm the server revision and use a disposable tester before wider distribution. No deployment was made.
 
-**Held** · Dead-code fails both strict computed-style comparisons. The live model comparison still needs server credentials and approval. Current models remain the defaults. The original model switch and analytics collector stay out.
+**Held** · The live model comparison still needs server credentials and approval. Current models remain the defaults. The original model switch and analytics collector stay out.
 
-**Verified** · 2,546 app tests, 55 script checks, both type checks, 407 in-process API tests, mobile and production API builds, Xcode Simulator build and 776 matching assets. Real sockets and PostgreSQL were outside this pass. The last independent backend verification at `9fd5036b` predates the history alias.
+**Verified** · 2,542 app tests, 55 script checks, both type checks, 407 in-process API tests, mobile and production API builds, Xcode Simulator build and 776 matching assets. Real sockets and PostgreSQL were outside this pass. The last independent backend verification at `9fd5036b` predates the history alias.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
 
@@ -471,7 +471,7 @@ Xcode built and launched `2f0b3782` from the original App scheme on iPhone 18 Pr
 
 ## December 14 · Pass 4
 
-Started at clean `49b36378`. All seven handoffs had that merge base. Each row below is the exact tested tree. Both type checks, the shared library build, mobile bundle and chunk checks, Capacitor sync, native asset and package checks, static release and intro checks, backend build and offline verification passed before each merge. Script results include the new local archive and link tests as they landed.
+Started at clean `49b36378`. All seven handoffs had that merge base. Each row below is the exact tested tree. Both type checks, the shared library build, mobile bundle and chunk checks, Capacitor sync, native asset and package checks, static release and intro checks, backend build and offline verification passed before each of the first six merges. The approved cleanup was checked again on the merged commit. Script results include the new local archive and link tests as they landed.
 
 | Job | Reviewed tip | Merge | App | Scripts | API in process | iOS files |
 |---|---|---|---:|---:|---:|---:|
@@ -481,6 +481,7 @@ Started at clean `49b36378`. All seven handoffs had that merge base. Each row be
 | [a11y-voiceover](handoff-a11y-voiceover.md) | `382a6e6d` | `595421b3` | 2,545 | 55 | 407 | 776 |
 | [ipad-multitask](handoff-ipad-multitask.md) | `74a0105f` | `95bc4049` | 2,546 | 55 | 407 | 776 |
 | [launch-native](handoff-launch-native.md) | `aa2fa472` | `1675f48e` | 2,546 | 55 | 407 | 776 |
+| [dead-code](handoff-dead-code.md) | `9bbc8a56` | `a2aa1091` | 2,542 | 55 | 407 | 776 |
 
 ### Integration decisions
 
@@ -491,9 +492,9 @@ Started at clean `49b36378`. All seven handoffs had that merge base. Each row be
 * **Shared Swift file.** Git combined separate edits in `HintSpeechRecognitionPlugin.swift` automatically. Verified byte for byte that everything above `HintPadLayout` matches launch-native and the entire layout class matches ipad-multitask. The combined app rebuilt in Xcode. No manual conflict resolution was needed.
 * **Native launch stays 7/10.** Merged for cleanup and profiling. Recomputed the medians from 80 Release launches, 20 matched pairs per path. First Skip was 3,977.37 → 3,973.02 ms and returning Begin was 3,991.09 → 3,964.49 ms. No meaningful speedup or regression. Returning Begin still misses 2.5 seconds. This measures a return to unfinished setup. Three profiler fixture tests and the native crash marker and report checks passed.
 
-### Dead-code held at 22 of 24
+### Dead-code accepted · 24 of 24
 
-Compared `49b36378` with `9bbc8a56` independently of the six new merges. Rebuilt both mobile bundles from Git and verified each against the corresponding handoff build byte for byte. Xcode ran the isolated fixture on iPhone 18 Pro Max Simulator, iOS 27.2, with a 440 × 956 pt viewport at 3×. The capture test passed with zero skips. The separate equality check failed for both pairs.
+Compared `49b36378` with `9bbc8a56` independently of the six new merges. Rebuilt both mobile bundles from Git and verified each against the corresponding handoff build byte for byte. Xcode ran the isolated fixture on iPhone 18 Pro Max Simulator, iOS 27.2, with a 440 × 956 pt viewport at 3×. The capture test passed with zero skips. The original strict comparison held two pairs. Jack accepted both after reviewing the unused theme variables.
 
 The same offline fixture used seed 4963637, a fixed clock, reduced motion and 90 steps per screen at 30 Hz. Both samples in each pair matched the original handoff metadata, including time, random draw count, text line boxes and geometry. No animation timeline was running at capture. Compared serialized HTML, every element including hidden elements, bounding and client rectangles, every enumerated computed property and generated before and after content.
 
@@ -502,12 +503,22 @@ The same offline fixture used seed 4963637, a fixed clock, reduced motion and 90
 | Dark Today | 90 | 353 | Exact | 41 | Four properties missing on all 353 elements |
 | Light Tarot | 270 | 244 | Exact | 55 | Four properties missing on all 244 elements |
 
-Only asset URLs differed in the full HTML. The cleanup also removed inherited `--blur-sm: 8px`, `--leading-loose: 2`, `--radius-3xl: 1.5rem` and `--tracking-wide: .025em`. No other computed differences appeared. The missing properties are sufficient to fail the requested rule even with identical content and geometry. The 1/255 pixel differences remain unclassified. No app code was changed to match the captures.
+Only asset URLs differed in the full HTML. The cleanup also removed inherited `--blur-sm: 8px`, `--leading-loose: 2`, `--radius-3xl: 1.5rem` and `--tracking-wide: .025em`. No other computed differences appeared. The initial hold used exact equality for every inherited property.
+
+**Decision on December 14** · Accepted as unused theme variables. At `b2c4fda6` the only consumers were RibbonSpread, RedrawPrompt, TarotChatRoom, EmotionalWeatherCard and DailyPullCard. The cleanup removes all five. The merged sources have no remaining uses, and the four exact names are absent from both the generated mobile assets and the synced iOS bundle. All 597 elements in the frozen captures match on bounds and every other computed property. Jack accepted the remaining 1/255 pixel differences as rasterization noise. No app code was altered to match screenshots.
 
 [Hashes and property differences](integration-1214/comparison.json) accompany the four compressed captures. In each gzip JSON file, parse the `render` string as JSON. Each `nodes` entry contains the tag, bounding rectangle, client rectangles, computed properties, and generated before and after styles in document order.
 
-### Final verification
+### Verification of the first six merges
 
 Repeated the relaxed checks on committed `1675f48e`. All 2,546 app tests in 220 files, 55 script checks, both type checks, 407 in-process API tests in 37 suites, six verifier checks, eight artifact checks, 15 offline database checks and both builds passed. The test transport used in-memory HTTP and IPC. The 65 PostgreSQL tests in nine suites were skipped. Real listeners and the database drill were not rerun for this revision. No database migration changed.
 
 Xcode rebuilt and launched the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The executable and debug library match the installed Simulator app. All 776 assets match both the Xcode build and Simulator installation, SHA-256 `2a7526ef997862c38d66d5a62c5260a5bd2c1f25c56815248854ebc452d61973`. The isolated comparison harness is outside the app. No physical phone, push, deployment, Render, Vercel or App Store change.
+
+### Final verification after cleanup
+
+Merged `job/dead-code-1214` at `9bbc8a56` onto `b2c4fda6` as `a2aa1091`. The merge includes `541c0d3b`. The shared Hold session module and chat types are unchanged from the candidate. Git merged TarotRoomFlow automatically and retained the accessible current-page label.
+
+All 2,542 app tests across 218 files passed. The count fell by four because the cleanup removed two tests each for the retired DailyPullCard and readingDays modules. Both type checks, 55 script checks, 407 in-process API tests, six verifier checks, eight production artifact checks, 15 offline database checks, mobile and production API builds, and iOS sync passed. The relaxed run skipped 65 PostgreSQL tests and used in-process transport for socket suites. This merge did not change the API or database.
+
+Xcode rebuilt and launched the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The installed executable and debug library match the build product. All 776 assets match the mobile build in both the Xcode product and installed Simulator app, SHA-256 `8bb94402dde8869a757c4209681e730bf9d969507a62783598236ade9b0556ac`. No physical device, push, deployment, Render, Vercel or App Store change.
