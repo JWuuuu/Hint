@@ -92,6 +92,10 @@ if (deviceFamilies.length < 2 || deviceFamilies.some(([, value]) => value.replac
   failures.push("Debug and Release must both target iPhone and iPad (TARGETED_DEVICE_FAMILY = 1,2)");
 }
 if (capacitorConfig.server?.url) failures.push("Hint must start from the local app bundle");
+const capabilities = info.match(/<key>UIRequiredDeviceCapabilities<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1];
+if (capabilities?.trim() !== "<string>arm64</string>") {
+  failures.push("UIRequiredDeviceCapabilities must require arm64 only");
+}
 const orientations = read("ios/App/App/Info.plist").match(/<key>UISupportedInterfaceOrientations~ipad<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1] ?? "";
 for (const mode of ["Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight"]) {
   if (!orientations.includes(`<string>UIInterfaceOrientation${mode}</string>`)) {
