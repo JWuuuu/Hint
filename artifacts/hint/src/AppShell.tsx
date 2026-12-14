@@ -77,7 +77,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       return true;
     }
   });
-  const [showLaunchIntro, setShowLaunchIntro] = useState(true);
   const [launchIntroLeaving, setLaunchIntroLeaving] = useState(false);
   const [launchIntroRunKey, setLaunchIntroRunKey] = useState(0);
   const launchRoute = useRef(routePath);
@@ -88,6 +87,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const creamStyleRoute = !referenceHomeRoute && isCreamStyleRoute(routePath);
   // Reactive: finishing or replaying onboarding changes storage/search without a reload.
   const onboardingActive = useOnboardingOwnsScreen();
+  const canPlayIntro = ENABLE_LAUNCH_INTRO && !(guideEnabled && onboardingActive) &&
+    isProductRoute && !referenceHomeRoute && !creamStyleRoute && (isFirstLaunch || isLaunchIntroPreview);
+  const [showLaunchIntro, setShowLaunchIntro] = useState(canPlayIntro);
+  // The opaque iOS welcome and tester steps paint their own sky. Do not lay
+  // out every line and draw a second, invisible constellation behind them.
+  const welcomeCoversSky = getMobilePlatform() === "ios" && routePath === "/app" && onboardingActive;
   // The permission page covers the app until someone agrees; its dock would only lead back to it.
   const { granted: servicesAllowed } = useServiceConsent();
   const permissionActive = permissionPageOwns(routePath, servicesAllowed);
@@ -138,18 +143,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [routePath, isLaunchIntroPreview]);
 
   useEffect(() => {
-    if (!showLaunchIntro) return;
-
-    const shouldReduceLaunchMotion = reduceMotion;
-    const leaveAfter = shouldReduceLaunchMotion ? 360 : isFirstLaunch ? 2580 : 1920;
-    const hideAfter = shouldReduceLaunchMotion ? 520 : isFirstLaunch ? 2820 : 2140;
-    const leaveTimer = window.setTimeout(() => setLaunchIntroLeaving(true), leaveAfter);
-    const hideTimer = window.setTimeout(() => setShowLaunchIntro(false), hideAfter);
     try {
       window.localStorage.setItem(HINT_LAUNCH_SEEN_STORAGE_KEY, "1");
     } catch {
       // Local storage can be unavailable in private browsing.
     }
+  }, []);
+
+  useEffect(() => {
+    if (!showLaunchIntro) return;
+    const leaveAfter = reduceMotion ? 360 : isFirstLaunch ? 2580 : 1920;
+    const hideAfter = reduceMotion ? 520 : isFirstLaunch ? 2820 : 2140;
+    const leaveTimer = window.setTimeout(() => setLaunchIntroLeaving(true), leaveAfter);
+    const hideTimer = window.setTimeout(() => setShowLaunchIntro(false), hideAfter);
 
     return () => {
       window.clearTimeout(leaveTimer);
@@ -180,7 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* The one sky. Mounted here, outside route content, so Today, Daily,
             Me, History and every other page share the same canvas, palette
             and uninterrupted motion. Pages keep transparent backgrounds. */}
-        <ConstellationBackdrop paused={decorationsCovered} />
+        {!welcomeCoversSky && <ConstellationBackdrop paused={decorationsCovered} />}
 
         {/* Route content sits above the atmosphere.
             Pages own their own scroll model — AppShell does not impose
@@ -195,13 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AppNavigationChrome location={location} theme={theme} />
         ) : null}
 
-        {ENABLE_LAUNCH_INTRO &&
-        !(guideEnabled && onboardingActive) &&
-        isProductRoute &&
-        !referenceHomeRoute &&
-        !creamStyleRoute &&
-        (isFirstLaunch || isLaunchIntroPreview) &&
-        showLaunchIntro ? (
+        {canPlayIntro && showLaunchIntro ? (
           <AppLaunchIntro
             theme={theme}
             leaving={launchIntroLeaving}

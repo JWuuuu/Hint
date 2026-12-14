@@ -48,6 +48,18 @@ requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "DispatchQueue.main
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "didEnterBackgroundNotification", "Background recording cleanup");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "interruptionNotification", "Audio interruption cleanup");
 requireText("ios/App/App/Base.lproj/Main.storyboard", "HintBridgeViewController", "Custom Capacitor bridge");
+// Main is still bundled, but the scene takes ownership of the prepared
+// controller. Automatic storyboard loading would start a second WebView.
+const info = read("ios/App/App/Info.plist").replace(/<!--[\s\S]*?-->/g, "");
+if (/<key>(?:UIMainStoryboardFile|UISceneStoryboardFile)(?:~[^<]*)?<\/key>/.test(info)) {
+  failures.push("Remove automatic Main storyboard loading. SceneDelegate supplies the app window.");
+}
+if (!/<key>UILaunchStoryboardName<\/key>\s*<string>LaunchScreen<\/string>/.test(info)) {
+  failures.push("Keep LaunchScreen as the iOS launch storyboard.");
+}
+requireText("ios/App/App.xcodeproj/project.pbxproj", "Main.storyboard in Resources", "Bundled Main storyboard");
+requireText("ios/App/App/SceneDelegate.swift", "UIWindow(windowScene:", "Scene window");
+requireText("ios/App/App/SceneDelegate.swift", "SceneDelegateProxy.shared.scene(scene, willConnectTo:", "Cold launch links");
 requireText("ios/App/App.xcodeproj/project.pbxproj", "HintSpeechRecognitionPlugin.swift in Sources", "Speech plugin build membership");
 requireText("ios/App/App/HintDeviceCredentialPlugin.swift", "kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly", "Device-only Keychain credential protection");
 requireText("ios/App/App/HintSpeechRecognitionPlugin.swift", "registerPluginInstance(HintDeviceCredentialPlugin())", "Credential plugin registration");

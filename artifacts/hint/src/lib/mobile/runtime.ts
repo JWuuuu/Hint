@@ -58,6 +58,16 @@ export function configureMobileRuntime() {
   root.dataset.hintNative = isNativeShell() ? "true" : "false";
   if (isNativeShell()) lockNativeViewportScale();
   if (isNativeShell() && root.dataset.hintPlatform === "ios") {
+    // Capacitor opens /. Resolve that one redirect before mounting the router,
+    // so the first render already contains the welcome or the current room.
+    if (window.location.pathname === "/") {
+      const { search, hash } = window.location;
+      try {
+        window.history.replaceState(window.history.state, "", `/app${search}${hash}`);
+      } catch {
+        // LegacyProductRedirect still handles the original location.
+      }
+    }
     // The keyboard covers the WebView. A shrinking visual viewport must not
     // also move the header, backdrop or navigation.
     const syncHeight = () => root.style.setProperty("--hint-vh", `${window.innerHeight * 0.01}px`);
