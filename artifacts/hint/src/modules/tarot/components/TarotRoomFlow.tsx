@@ -23,7 +23,7 @@ import {
   type ReactNode,
   type WheelEvent,
 } from "react";
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import "./spread-recommendation.css";
 import { BackLink } from "../../../components/app/AppChrome";
 import { CrisisSupportPanel } from "./CrisisSupportPanel";
@@ -36,7 +36,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  House,
   Hourglass,
   Lock,
   Mic,
@@ -47,7 +46,7 @@ import {
   Sparkles,
   WandSparkles,
 } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { triggerHaptic, type FeedbackIntent } from "../../../lib/feedback";
 import { useTarotReducedMotion } from "../logic/useTarotReducedMotion";
 import { useMotionPolicy } from "../../../lib/motionPolicy";
@@ -1204,52 +1203,6 @@ function StepShell({ children, className = "", composing = false, inert }: { chi
         <HintGuideSlot priority={35} className="-mb-[4.75rem] -mt-1 ml-auto h-20 w-20 shrink-0" context={{ room: "tarot", phase: "idle", typing: composing, keyboardOpen: composing, hasMessages: false, audioPlaying: false }} />
         {children}
       </motion.section>
-    </div>
-  );
-}
-
-function Composer({
-  question,
-  setQuestion,
-  onSubmit,
-  onVoice,
-}: {
-  question: string;
-  setQuestion: (value: string) => void;
-  onSubmit: () => void;
-  onVoice: () => void;
-}) {
-  const { t } = useLanguage();
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
-      <div className="mx-auto flex max-w-[440px] items-center gap-2 rounded-[28px] border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/66 p-2 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl">
-        <input
-          aria-label={t("tarot.start.questionLabel")}
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onSubmit();
-          }}
-          placeholder="Ask about love, timing, choices, or anything you can't stop thinking about."
-          className="min-h-11 min-w-11 flex-1 bg-transparent px-3 py-2 text-[14px] font-semibold text-[var(--room-ink,#382f45)] outline-none placeholder:text-[var(--room-muted,#8f7d91)]"
-        />
-        <button
-          type="button"
-          onClick={onVoice}
-          aria-label={t("tarot.flow.question.voiceInput")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full tarot-room-pill transition active:scale-95"
-        >
-          <Mic size={18} />
-        </button>
-        <button
-          type="button"
-          onClick={onSubmit}
-          aria-label={t("common.send")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full tarot-room-primary transition active:scale-95"
-        >
-          <Send size={17} />
-        </button>
-      </div>
     </div>
   );
 }
