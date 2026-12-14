@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { stubCurrentApi } from "../test/currentApi";
 import { afterEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({ token: vi.fn(async () => "fixture-token"), invalid: vi.fn() }));
 vi.mock("./deviceSession", () => ({ getDeviceSessionToken: auth.token, invalidateDeviceSession: auth.invalid }));
@@ -49,7 +50,7 @@ describe("authenticated API transport", () => {
 });
 
 it("reports a confirmed device rejection without consuming the caller's JSON", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ code: "DEVICE_SESSION_INVALID" }, { status: 401 })));
+  stubCurrentApi(vi.fn(async () => Response.json({ code: "DEVICE_SESSION_INVALID" }, { status: 401 })));
   const response = await apiFetch("/api/device-session/recovery");
   expect(auth.invalid).toHaveBeenCalledWith("fixture-token", true);
   expect(await response.json()).toEqual({ code: "DEVICE_SESSION_INVALID" });

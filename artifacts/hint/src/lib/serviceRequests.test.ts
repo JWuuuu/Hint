@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubCurrentApi } from "../test/currentApi";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sendTarotChatMessage, setAuthTokenGetter, setRequestGuard } from "@workspace/api-client-react";
 
@@ -14,7 +15,7 @@ let sent: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   window.localStorage.clear();
   sent = vi.fn(async () => reply());
-  vi.stubGlobal("fetch", sent);
+  stubCurrentApi(sent);
   setRequestGuard(assertServiceRequestAllowed);
 });
 afterEach(() => { setRequestGuard(null); setAuthTokenGetter(null); token.mockClear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.localStorage.clear(); });

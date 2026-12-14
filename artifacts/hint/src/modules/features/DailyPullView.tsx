@@ -779,6 +779,7 @@ export function DailyPullView() {
   const [savedNote, setSavedNote] = useState("");
   const [noteError, setNoteError] = useState(false);
   const [restriction, setRestriction] = useState<NoteRestriction | null>(null);
+  const [retryCheck, setRetryCheck] = useState(0);
   const [draftError, setDraftError] = useState(false);
   const noteDrafts = useRef(new Map<string, TextDraft>());
   const [retryNoteRead, setRetryNoteRead] = useState<(() => void) | null>(null);
@@ -832,7 +833,13 @@ export function DailyPullView() {
   }
   const selectedDate = useMemo(() => getPeriodAnchor(period, today, activeOffset), [activeOffset, period, today]);
   const selectedDateKey = useMemo(() => getLocalDateString(selectedDate), [selectedDate]);
-  const noteRestriction = selectedDateKey > currentDay ? "future" : restriction;
+  const historical = selectedDateKey < currentDay;
+  // The general offline message invites the reader to keep typing. Only today
+  // can accept an unverified local draft, even if the host responds with HTML.
+  const noteRestriction = selectedDateKey > currentDay ? "future"
+    : historical && retryNoteRead ? "compatibility"
+    : restriction === "compatibility" && !historical ? null : restriction;
+  const noteLocked = Boolean(noteRestriction || (historical && pull?.pullDate !== selectedDateKey));
   const todayStatus = selectedDateKey === currentDay && receiptCheck?.day === currentDay ? receiptCheck.state : null;
   const receiptError = todayStatus === "failed";
   const savedDays = useMemo(() => {
@@ -865,7 +872,7 @@ export function DailyPullView() {
           if (serverCard?.cardId === pull.cardId) return serverCard;
         }
         const local = listLocalDailyReadings().find(item => item.id === `daily-${selectedDateKey}`);
-        const cardId = cached?.openedAt ? cached.assignedCardId : !cached && !restriction ? local?.cardId : null;
+        const cardId = cached?.openedAt ? cached.assignedCardId : !cached && (!restriction || restriction === "compatibility") ? local?.cardId : null;
         if (cardId) {
           const saved = getDailyPullById(cardId, language);
           return saved.cardId === cardId ? saved : null;
@@ -957,7 +964,10 @@ export function DailyPullView() {
     setNoteError(false);
     void saving.done.then(saved => {
       if (typeof saved === "string") {
-        if (activePullDateRef.current === pullDate) setRestriction(saved);
+        if (activePullDateRef.current === pullDate) {
+          if (saved === "compatibility" && pullDate === currentDay) setNoteError(true);
+          else setRestriction(saved);
+        }
         return;
       }
       if (saved) {
@@ -1022,7 +1032,7 @@ export function DailyPullView() {
           onError: (error) => {
             if (!current || attempt !== generation) return;
             const blocked = dailyNoteRestriction(error);
-            if (blocked) {
+            if (blocked && (blocked !== "compatibility" || historical)) {
               if ((noteSaveVersions.current.get(draftKey) ?? 0) === saveVersion) setRestriction(blocked);
               return;
             }
@@ -1047,7 +1057,7 @@ export function DailyPullView() {
       window.removeEventListener("online", reconnect);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [period, selectedDateKey, currentDay]);
+  }, [period, selectedDateKey, currentDay, retryCheck]);
 
   useEffect(() => {
     const syncBirthProfile = () => setBirthProfile(readBirthProfile());
@@ -1068,7 +1078,7 @@ export function DailyPullView() {
   );
 
   function saveNote() {
-    if (noteRestriction) return;
+    if (noteLocked) return;
     const pullDate = selectedDateKey;
     const owner = getAnonId();
     const draftKey = noteKey(pullDate);
@@ -1325,17 +1335,22 @@ export function DailyPullView() {
               {noteRestriction && (
                 <p id="daily-note-availability" role="status" className="mb-2 text-sm" style={{ color: GLASS.muted }}>
                   {dailyNoteMessages[language][noteRestriction]}
+                  {noteRestriction === "compatibility" && (
+                    <button type="button" className="min-h-11 px-3 underline" onClick={() => setRetryCheck(n => n + 1)}>
+                      {t("quality.retry")}
+                    </button>
+                  )}
                 </p>
               )}
               <textarea
                 aria-label={t("dailyPull.noteTitle")}
                 aria-describedby={noteRestriction ? "daily-note-availability" : undefined}
-                readOnly={Boolean(noteRestriction)}
+                readOnly={noteLocked}
                 hidden={Boolean(noteRestriction && !note)}
                 value={note}
                 maxLength={2000}
                 onChange={(e) => {
-                  if (noteRestriction) return;
+                  if (noteLocked) return;
                   const value = e.target.value; setNote(value);
                   const result = writeTextDraft(noteKey(selectedDateKey), value);
                   noteDrafts.current.set(selectedDateKey, result.draft); setDraftError(!result.saved);
@@ -1352,7 +1367,7 @@ export function DailyPullView() {
                 data-testid="input-pull-note"
               />
               {draftError && <p role="status">{t("quality.draftFailed")}</p>}
-              {!noteRestriction && noteError && <button type="button" onClick={saveNote} className="min-h-11 text-sm">{t("quality.saveRetry")}</button>}
+              {!noteLocked && noteError && <button type="button" onClick={saveNote} className="min-h-11 text-sm">{t("quality.saveRetry")}</button>}
               <div hidden={Boolean(noteRestriction)} className="mt-2 flex min-h-4 items-center justify-between">
                 <span className="font-sans text-[12px] leading-[1.4]" style={{ color: GLASS.faint }}>
                   {updateMutation.isPending

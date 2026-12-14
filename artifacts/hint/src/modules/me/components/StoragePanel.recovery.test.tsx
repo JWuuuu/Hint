@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubCurrentApi } from "../../../test/currentApi";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getAnonId } from "../../../lib/identity";
@@ -19,7 +20,7 @@ beforeEach(() => {
   localStorage.setItem("hint_device_session_v1::" + owner, JSON.stringify(session));
   vi.stubEnv("VITE_HINT_RECOVERY", "1");
   vi.stubEnv("VITE_API_BASE_URL", "");
-  vi.stubGlobal("fetch", api.mockReset());
+  stubCurrentApi(api.mockReset());
   Object.defineProperty(navigator, "locks", {
     configurable: true,
     value: { request: (_name: string, _options: unknown, work: () => unknown) => Promise.resolve().then(work) },

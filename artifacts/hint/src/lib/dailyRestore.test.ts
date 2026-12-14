@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubCurrentApi } from "../test/currentApi";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const origin = "https://demo.hint.test";
@@ -21,7 +22,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-11T12:00:00"));
   vi.stubEnv("VITE_API_BASE_URL", origin);
   vi.stubGlobal("navigator", { onLine: true, locks: { request: (_: string, _opts: unknown, work: () => unknown) => work() } });
-  vi.stubGlobal("fetch", request.mockReset());
+  stubCurrentApi(request.mockReset());
   localStorage.clear();
   localStorage.setItem("hint_anon_id", "reader");
   localStorage.setItem("hint_service_consent_v1", JSON.stringify({ version: 1, granted: true, at: "2026-12-11" }));

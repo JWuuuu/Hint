@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubCurrentApi } from "../../test/currentApi";
 import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -27,7 +28,7 @@ const privateText = "Ada 2000-03-04 private question, voice, journal, reading, C
 const fetcher = vi.fn<typeof fetch>();
 beforeEach(() => {
   vi.stubGlobal("Capacitor", { getPlatform: () => "ios" });
-  vi.stubGlobal("fetch", fetcher);
+  stubCurrentApi(fetcher);
   localStorage.setItem("hint_anon_id", "private-owner");
   localStorage.setItem("hint_tester_invite_v1", "CODE-1234");
   localStorage.setItem("hint_journal_draft_v1:private-owner", privateText);
