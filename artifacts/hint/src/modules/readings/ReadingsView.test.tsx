@@ -162,6 +162,8 @@ it("opens the only saved letter from its dated preview before any counts or filt
   const latest = screen.getByRole("region", { name: "Latest saved letter" });
   const link = within(latest).getByRole("link", { name: /The Star/ });
   expect(link.getAttribute("href")).toBe("/app/readings/daily-1");
+  expect(link.getAttribute("aria-label")).toContain("The Star");
+  expect(link.getAttribute("aria-label")).toContain("Rest today. Your plans can wait until tomorrow.");
   expect(link.querySelector("time")?.textContent).toBe(new Date(createdAt).toLocaleDateString("en-US", { dateStyle: "medium" }));
   expect(link.querySelector(".hr-entry-text")?.textContent).toBe("Rest today. Your plans can wait until tomorrow.");
   expect(document.querySelector("[data-featured], .hr-ledger, .hr-filter-strip")).toBe(link);

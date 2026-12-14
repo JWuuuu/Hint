@@ -1,0 +1,36 @@
+@01 = {isa=PBXFileReference;lastKnownFileType=sourcecode.swift;path=AuditTests.swift;sourceTree="<group>";};
+ @02 = {isa=PBXFileReference;explicitFileType=wrapper.cfbundle;includeInIndex=0;path=AuditTests.xctest;sourceTree=BUILT_PRODUCTS_DIR;};
+ @03 = {isa=PBXBuildFile;fileRef=@01;};
+ @04 = {isa=PBXSourcesBuildPhase;buildActionMask=2147483647;files=(@03,);runOnlyForDeploymentPostprocessing=0;};
+ @05 = {isa=PBXFrameworksBuildPhase;buildActionMask=2147483647;files=();runOnlyForDeploymentPostprocessing=0;};
+ @06 = {isa=PBXResourcesBuildPhase;buildActionMask=2147483647;files=();runOnlyForDeploymentPostprocessing=0;};
+ @07 = {isa=PBXContainerItemProxy;containerPortal=504EC2FC1FED79650016851F;proxyType=1;remoteGlobalIDString=HOST_ID;remoteInfo=App;};
+ @08 = {isa=PBXTargetDependency;target=HOST_ID;targetProxy=@07;};
+ @09 = {isa=PBXNativeTarget;buildConfigurationList=@10;buildPhases=(@04,@05,@06,);buildRules=();dependencies=(@08,);name=AuditTests;productName=AuditTests;productReference=@02;productType="com.apple.product-type.bundle.ui-testing";};
+ @10 = {isa=XCConfigurationList;buildConfigurations=(@11,@12,);defaultConfigurationIsVisible=0;defaultConfigurationName=Release;};
+  @11 = {isa=XCBuildConfiguration;name=Debug;buildSettings={
+  CODE_SIGN_STYLE=Automatic;
+  GENERATE_INFOPLIST_FILE=YES;
+  CURRENT_PROJECT_VERSION=1;
+  MARKETING_VERSION=1.0;
+  IPHONEOS_DEPLOYMENT_TARGET=17.0;
+  SUPPORTED_PLATFORMS=iphonesimulator;
+  PRODUCT_BUNDLE_IDENTIFIER=com.mydailyhint.audit1214.taps;
+  PRODUCT_NAME="$(TARGET_NAME)";
+  SWIFT_VERSION=5.0;
+  TARGETED_DEVICE_FAMILY="1,2";
+  TEST_TARGET_NAME=App;
+ };};
+ @12 = {isa=XCBuildConfiguration;name=Release;buildSettings={
+  CODE_SIGN_STYLE=Automatic;
+  GENERATE_INFOPLIST_FILE=YES;
+  CURRENT_PROJECT_VERSION=1;
+  MARKETING_VERSION=1.0;
+  IPHONEOS_DEPLOYMENT_TARGET=17.0;
+  SUPPORTED_PLATFORMS=iphonesimulator;
+  PRODUCT_BUNDLE_IDENTIFIER=com.mydailyhint.audit1214.taps;
+  PRODUCT_NAME="$(TARGET_NAME)";
+  SWIFT_VERSION=5.0;
+  TARGETED_DEVICE_FAMILY="1,2";
+  TEST_TARGET_NAME=App;
+ };};

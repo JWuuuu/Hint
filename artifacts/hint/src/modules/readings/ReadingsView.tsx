@@ -132,16 +132,27 @@ function ReadingCard({
     ? (displayed.whisper?.trim() || reading.question?.trim() || HISTORY_COPY[language].openReading).replace(/\s+/g, " ")
     : displayed.whisper;
 
+  const category = t(kind === "daily" ? "readings.tab.daily" : "readings.tab.tarot");
+  const stamp = Number.isFinite(date.getTime()) ? date.toLocaleDateString(HISTORY_LOCALES[language], { dateStyle: "medium" }) : "";
+  // WebKit otherwise exposes each line of one preview as a separate link.
+  const label = [
+    displayed.cardName, category, stamp,
+    kind === "tarot" && !featured && translateText(spread, language),
+    reading.savedLocally && t("quality.savedLocal"),
+    !featured && reading.question && translateText(reading.question, language),
+    summary,
+    usesGeneralCardMeanings(reading.interpretationStatus) && t("tarot.flow.chat.fallback"),
+    language !== "en" && displayed.whisper && t("quality.originalText"),
+  ].filter(Boolean).join(". ");
+
   return (
-    <Link href={`/app/readings/${encodeURIComponent(reading.id)}`} className="hr-entry" aria-current={selected === reading.id ? "page" : undefined} data-kind={kind} data-featured={featured ? "true" : undefined}>
+    <Link href={`/app/readings/${encodeURIComponent(reading.id)}`} className="hr-entry" aria-label={label} aria-current={selected === reading.id ? "page" : undefined} data-kind={kind} data-featured={featured ? "true" : undefined}>
       {!featured && <DateStamp iso={reading.createdAt} todayLabel={todayLabel} language={language} />}
       <span className="hr-entry-body">
         <span className="hr-entry-meta">
-          <KindCue kind={kind} label={t(kind === "daily" ? "readings.tab.daily" : "readings.tab.tarot")} />
-          {featured && Number.isFinite(date.getTime()) && (
-            <time className="hr-entry-date" dateTime={date.toISOString()}>
-              {date.toLocaleDateString(HISTORY_LOCALES[language], { dateStyle: "medium" })}
-            </time>
+          <KindCue kind={kind} label={category} />
+          {featured && stamp && (
+            <time className="hr-entry-date" dateTime={date.toISOString()}>{stamp}</time>
           )}
           {kind === "tarot" && !featured && <span className="hr-entry-spread"><LocalizedText text={spread} /></span>}
           {reading.savedLocally && <span className="hr-local">{t("quality.savedLocal")}</span>}

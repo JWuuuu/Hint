@@ -4461,7 +4461,7 @@ export function TarotRoomFlow() {
           type="button"
           onClick={openRoomSettings}
           aria-label={t("me.settings.tarotTitle")}
-          aria-pressed={settingsMode && step === "design"}
+          aria-current={settingsMode && step === "design" ? "page" : undefined}
           className="tarot-room-pill flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-white/58 bg-[var(--room-panel,#fff)]/46 px-3 py-0 text-[11px] leading-[1.1] [overflow-wrap:anywhere] font-black uppercase tracking-[0.04em] text-[var(--room-muted,#8e7082)] shadow-[0_9px_24px_rgba(92,72,105,0.1)] backdrop-blur-xl transition active:scale-[0.97]"
         >
           <WandSparkles size={13} />
