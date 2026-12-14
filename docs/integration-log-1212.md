@@ -2,9 +2,9 @@
 
 ## Private demo · December 13
 
-**Run `700bc1df` in Simulator** on `candidate/hint-iphone-2026-12-11`. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open on scheme **App**, **iPhone 18 Pro Simulator**. Xcode built and launched the private-beta screen. Use Jack’s physical phone only if he asks.
+**Run `2f0b3782` in Simulator** on `candidate/hint-iphone-2026-12-11`. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open on scheme **App**, **iPhone 18 Pro Simulator**. Xcode built and launched the private-beta screen. Use Jack’s physical phone only if he asks.
 
-**Included** · 33 jobs. [Pass 2](#december-13--pass-2) adds the release checklists, optional model support, iPad layouts, the second QA sweep and a smaller startup bundle. [Backend-2](handoff-backend-2.md), [Return](handoff-return.md) and the [six iPhone fixes](ui-check-1213/README.md) remain included. The current text and voice models are still the defaults.
+**Included** · 35 jobs. [Pass 3](#december-13--pass-3) starts the native controller earlier, remembers Skip intro and verifies Explore first on both phone sizes. [Pass 2](#december-13--pass-2) adds the release checklists, optional model support, iPad layouts, the second QA sweep and a smaller startup bundle. [Backend-2](handoff-backend-2.md), [Return](handoff-return.md) and the [six iPhone fixes](ui-check-1213/README.md) remain included. The current text and voice models are still the defaults.
 
 **Before sharing** · Use the matching API before distributing this build or editing older Daily notes. An older server may ignore `historyDate` and change today’s note. No push or deploy. `render.yaml` is unchanged.
 
@@ -12,7 +12,7 @@
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
 
-**Verified** · 2,485 app tests, 46 scripts, both type checks, 406 in-process API tests, mobile and production API builds, and 776 matching iOS files. Jack’s PostgreSQL and restore verification stands. His real-socket pass covered `e8cce605`. Pass 2 used the relaxed rule. The previous v3.1 mascot waiver is unchanged.
+**Verified** · 2,496 app tests, 47 script checks, both type checks, 406 in-process API tests, mobile and production API builds and 776 matching iOS files. Jack reported a full backend pass at `9fd5036b` with 65 PostgreSQL tests, restore, 406 real-socket API tests, eight artifact checks and the production build. The previous v3.1 mascot waiver is unchanged.
 
 ---
 
@@ -420,3 +420,51 @@ Compared A (`9fd5036b`) with B (the same candidate plus `5773415e`). Both used t
 Xcode rebuilt and launched `700bc1df` from the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The installed executable and debug library match the Xcode product. All 776 bundled files match the mobile build in both locations, SHA-256 `c4a555bad44fd8b3c16442ae2050008ae062e5b1d2a806db487144a4516bbb11`. The app supports iPhone and iPad. The temporary timing and capture code stayed outside the project.
 
 The private-beta invitation screen rendered. Device Hub rejected the simulated tap on Explore first, so this launch did not verify the transition or a live reading. No tester code was entered. No physical device, browser, push, deployment or Render change.
+
+## December 13 · Pass 3
+
+### Backend verification confirmed
+
+Jack reported that Claude’s verification run on `9fd5036b` returned **PASS**. All 65 PostgreSQL integration cases passed, the restore drill succeeded, all 406 API tests passed with real sockets, all eight production artifact checks passed and the production build succeeded. Verified the API, shared libraries, database, lockfile and verification script are unchanged from that revision through Pass 3. The earlier 365-test socket figure applies to the older revision. There is no PostgreSQL, restore or socket wait.
+
+### Integration checks
+
+Both jobs forked at `a6f71dd2`. The Explore first changes are tests, a Simulator fixture and evidence. They can run against either startup version. The timing comparison used the same app sources as the two merges, with offline test endpoints.
+
+| Job | Branch tip | Candidate | App tests | Scripts | In-process API |
+| --- | --- | --- | ---: | ---: | ---: |
+| [Explore first](handoff-explore-first.md) | `05968b2b` | `516578f1` | 2,487 | 46 | 406 |
+| [Launch time](handoff-launch-time.md) | `3571022c` | `2f0b3782` | 2,496 | 47 | 406 |
+
+No conflicts. Both committed trees passed the shared build, app and API type checks, mobile build, chunk checks, Capacitor sync, package paths, iOS preflight, launch intro and 776-file asset comparison. Both also passed six verifier tests, eight production artifact checks, 15 offline DB checks and the production API build. The local runs used the in-process API adapter and skipped the 65 database cases covered above.
+
+The first combined test run exposed five failures after UTC midnight while Chicago was still on the preceding date. The first-card test server used the UTC date instead of the phone’s requested `dailyKey`. Four translated badge tests supplied the UTC date to a view that chooses today’s card by local date. The test server now returns the requested day and matches the two-day UTC eligibility window. The badge tests use the component’s normal local day. The app, server and existing assertions are unchanged by this correction.
+
+An isolated copy of the original candidate reproduced all five failures in America/Chicago and passed all 30 focused tests in UTC. The corrected fixtures and new Explore checks passed 32/32 in each of America/Chicago, UTC and Asia/Taipei.
+
+### Independent launch check
+
+Reviewed the [10 before and after pairs](launch-time/README.md#simulator-screenshots) and recomputed the handoff medians from its [80 rows](launch-time/launches.csv). The updated greeting keeps the same controls. After Skip, the next opening shows Begin without replaying the flight.
+
+The [24 new measurements](integration-1213/pass3-launches.csv) used two isolated Release builds with identical instrumentation, offline data and cached packages. XCTest alternated the builds within each pair on one booted iPhone 18 Pro Max Simulator running iOS 27.2. Each build had one warm-up per path, then six measured processes per path. Every measured process is included. The clock starts at process creation. Skip measures the first hit-testable Skip control. Begin includes native receipt of the ready signal. A first launch has empty app storage. A return has seen the greeting with onboarding unfinished. These timings do not measure an enrolled return to Today or a cold device.
+
+| Median in ms | Before | After | Difference | Faster pairs |
+| --- | ---: | ---: | ---: | ---: |
+| First Skip | 4,301.6 | 4,098.3 | -203.3 | 5/6 |
+| First Begin | 6,822.2 | 6,549.4 | -272.8 | 5/6 |
+| Returning Begin | 4,309.6 | 4,147.9 | -161.7 | 5/6 |
+| First navigation | 4,017.5 | 3,809.3 | -208.2 | 5/6 |
+| Returning navigation | 4,026.6 | 3,879.7 | -146.9 | 5/6 |
+| Flight until Begin | 2,643.5 | 2,550.5 | -93.0 | 5/6 |
+
+All three launch medians improved, so the launch change met the merge condition. The slowest updated first launch still took 5.38 seconds to Skip and 7.80 seconds to Begin. The longest measured intro after mount was 2.57 seconds. The median first tap missed the 4-second goal by 98 ms, and returning Begin missed the 2.5-second goal by 1.65 seconds. Most time elapsed before local navigation.
+
+### Explore first
+
+Reviewed all four [screen sequences and XCTest reruns](handoff-explore-first.md) in light and dark on SE and Pro Max. The tester field stays empty. Explore first opens consent, which remains unset until Agree and continue. Today offers Connect and the dock opens Daily. The fixture intercepts service requests locally. This check covers offline exploration only.
+
+Repeated the packaged test on the combined sources with an isolated Simulator target. [SE](integration-1213/pass3-se.jpg) and [Pro Max](integration-1213/pass3-max.jpg) both passed with zero skips, one test per device covering both themes. Reviewed all 20 new captures. XCTest delivered 16 trusted taps. No invitation, enrollment or live reading was used.
+
+### Final Simulator build
+
+Xcode built and launched `2f0b3782` from the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The invitation screen rendered. Device Hub returned `noWindowsAvailable` on a direct Explore first tap in this build. The independent XCTest runs above covered that interaction. The installed executable and debug library match the Xcode product. All 776 files match the mobile build in both locations, SHA-256 `d67d0f0abb524ff1a73796a7af75c83c17e575e0150022c78ab6b94be2e84c56`. The measurement and Explore observers were confined to test copies. No physical phone, browser, push, deploy or Render change.
