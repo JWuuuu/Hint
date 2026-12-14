@@ -1,0 +1,314 @@
+{
+  "destination": "iPhone 18 Pro Max, iOS Simulator 27.2",
+  "base": "49b36378",
+  "cleanup": "9bbc8a56",
+  "status": "hold",
+  "pairs": {
+    "dark-today": {
+      "samples": [
+        {
+          "path": "/app",
+          "stage": "today",
+          "theme": "dark",
+          "motion": "true",
+          "viewport": [
+            440,
+            956,
+            3
+          ],
+          "seed": 4963637,
+          "draws": 2,
+          "now": 3000,
+          "date": 1797265803000,
+          "frameNumber": 90,
+          "errors": [],
+          "stable": true,
+          "timelines": [],
+          "js": "/assets/index-D26FTxVq.js",
+          "css": "/assets/index-C5_ImIaS.css",
+          "count": 353,
+          "properties": 263822,
+          "bounds": "6dad588b844578a6321226ba0fa4d9d024a0974a4e9ac13039223cdb35e86d24",
+          "styles": "8bb7400af6e1a49de3829d62f70a6edfe2e89309aaa76831dacd7579c0643e87",
+          "html": "806e03dd594b563c33a9bd19bfcf01a685b9b0e22c4c056e0fb9c9fcb16cc7a4",
+          "body": "09f58a90431d25dd731bb5d443928d97a13c04b0e54eae79ec94e9966ef37931",
+          "root": "e5bec33451fe6c40f517efeb4de3f189d61b42dbb264de1431bb1b6d4fbdb4c8",
+          "lines": "8262919da05fa677da9af7f54457a9518f849d43af644848b717175220944363",
+          "raw": "fd924058434e917393de3fcace058bfc4a0591164e4e61a63c014b86498d6991",
+          "capture": "beforeA-dark-today.json.gz"
+        },
+        {
+          "path": "/app",
+          "stage": "today",
+          "theme": "dark",
+          "motion": "true",
+          "viewport": [
+            440,
+            956,
+            3
+          ],
+          "seed": 4963637,
+          "draws": 2,
+          "now": 3000,
+          "date": 1797265803000,
+          "frameNumber": 90,
+          "errors": [],
+          "stable": true,
+          "timelines": [],
+          "js": "/assets/index-BI_o6-xm.js",
+          "css": "/assets/index-RaR-LakW.css",
+          "count": 353,
+          "properties": 262410,
+          "bounds": "6dad588b844578a6321226ba0fa4d9d024a0974a4e9ac13039223cdb35e86d24",
+          "styles": "e9214ec73d97c2a1558373187bb08393ac5d43aa9045dd9c3953e312a0b877f9",
+          "html": "802357089d3a699f3afae2f65a847b455141db27e201f525b2b8126c36ac7ea3",
+          "body": "09f58a90431d25dd731bb5d443928d97a13c04b0e54eae79ec94e9966ef37931",
+          "root": "e5bec33451fe6c40f517efeb4de3f189d61b42dbb264de1431bb1b6d4fbdb4c8",
+          "lines": "8262919da05fa677da9af7f54457a9518f849d43af644848b717175220944363",
+          "raw": "a145096f7c06c102ee47705bc8144288ad00407f5519e64c8dbfacadc5a68c69",
+          "capture": "after-dark-today.json.gz"
+        }
+      ],
+      "assetURLsChanged": 41,
+      "styleDifferences": [
+        {
+          "scope": "::after",
+          "property": "--blur-sm",
+          "before": "8px",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::after",
+          "property": "--leading-loose",
+          "before": "2",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::after",
+          "property": "--radius-3xl",
+          "before": "1.5rem",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::after",
+          "property": "--tracking-wide",
+          "before": ".025em",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::before",
+          "property": "--blur-sm",
+          "before": "8px",
+          "after": null,
+          "occurrences": 8
+        },
+        {
+          "scope": "::before",
+          "property": "--leading-loose",
+          "before": "2",
+          "after": null,
+          "occurrences": 8
+        },
+        {
+          "scope": "::before",
+          "property": "--radius-3xl",
+          "before": "1.5rem",
+          "after": null,
+          "occurrences": 8
+        },
+        {
+          "scope": "::before",
+          "property": "--tracking-wide",
+          "before": ".025em",
+          "after": null,
+          "occurrences": 8
+        },
+        {
+          "scope": "element",
+          "property": "--blur-sm",
+          "before": "8px",
+          "after": null,
+          "occurrences": 353
+        },
+        {
+          "scope": "element",
+          "property": "--leading-loose",
+          "before": "2",
+          "after": null,
+          "occurrences": 353
+        },
+        {
+          "scope": "element",
+          "property": "--radius-3xl",
+          "before": "1.5rem",
+          "after": null,
+          "occurrences": 353
+        },
+        {
+          "scope": "element",
+          "property": "--tracking-wide",
+          "before": ".025em",
+          "after": null,
+          "occurrences": 353
+        }
+      ]
+    },
+    "light-tarot": {
+      "samples": [
+        {
+          "path": "/app/tarot",
+          "stage": "tarot",
+          "theme": "bright",
+          "motion": "true",
+          "viewport": [
+            440,
+            956,
+            3
+          ],
+          "seed": 4963637,
+          "draws": 703,
+          "now": 9000,
+          "date": 1797265809000,
+          "frameNumber": 270,
+          "errors": [],
+          "stable": true,
+          "timelines": [],
+          "js": "/assets/index-D26FTxVq.js",
+          "css": "/assets/index-C5_ImIaS.css",
+          "count": 244,
+          "properties": 174057,
+          "bounds": "cdadac492a67d4e50e0e6d6ab51a58e9a3eee85565cb96e355a701ff42482351",
+          "styles": "7c58174c89ec90a393cb8dc526b01c5cff718ea713c4ab84b01d09af98ea9f42",
+          "html": "4e03919ea9fe6ba0b8d1e87b6f625c0411bbcf678f3fbe045fde7b69d64f8b04",
+          "body": "4ec47d5f8f5d7b9d5cba90afb445964a7ededb66d6b0ee72b4dac03577395320",
+          "root": "67a1e3fabae3aff91e03a1c64191714ae0d3e68ad3a402dd5d014547a6f0a006",
+          "lines": "b872b2a236244699cf29ce40ae9804b94168e2db799ace5ce5af0ca4e87e6a43",
+          "raw": "d95368ab3274e16b65237a3f52ef7a62d162c9bc3a05f31d922515dab096d558",
+          "capture": "beforeA-light-tarot.json.gz"
+        },
+        {
+          "path": "/app/tarot",
+          "stage": "tarot",
+          "theme": "bright",
+          "motion": "true",
+          "viewport": [
+            440,
+            956,
+            3
+          ],
+          "seed": 4963637,
+          "draws": 703,
+          "now": 9000,
+          "date": 1797265809000,
+          "frameNumber": 270,
+          "errors": [],
+          "stable": true,
+          "timelines": [],
+          "js": "/assets/index-BI_o6-xm.js",
+          "css": "/assets/index-RaR-LakW.css",
+          "count": 244,
+          "properties": 173081,
+          "bounds": "cdadac492a67d4e50e0e6d6ab51a58e9a3eee85565cb96e355a701ff42482351",
+          "styles": "f21268888fbdcd968f6e2d2d603304d796b6595b5dd7579a8ec458455a934da4",
+          "html": "2e8864f55357c74b7da6b021f025988b9d89269efa836a65e2fbfc5224900514",
+          "body": "4ec47d5f8f5d7b9d5cba90afb445964a7ededb66d6b0ee72b4dac03577395320",
+          "root": "67a1e3fabae3aff91e03a1c64191714ae0d3e68ad3a402dd5d014547a6f0a006",
+          "lines": "b872b2a236244699cf29ce40ae9804b94168e2db799ace5ce5af0ca4e87e6a43",
+          "raw": "7bd6583d4751a23e8c9223d6d34247123d2d9ba6f776b9594b1abb97c3beba6e",
+          "capture": "after-light-tarot.json.gz"
+        }
+      ],
+      "assetURLsChanged": 55,
+      "styleDifferences": [
+        {
+          "scope": "::after",
+          "property": "--blur-sm",
+          "before": "8px",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::after",
+          "property": "--leading-loose",
+          "before": "2",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::after",
+          "property": "--radius-3xl",
+          "before": "1.5rem",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::after",
+          "property": "--tracking-wide",
+          "before": ".025em",
+          "after": null,
+          "occurrences": 1
+        },
+        {
+          "scope": "::before",
+          "property": "--blur-sm",
+          "before": "8px",
+          "after": null,
+          "occurrences": 2
+        },
+        {
+          "scope": "::before",
+          "property": "--leading-loose",
+          "before": "2",
+          "after": null,
+          "occurrences": 2
+        },
+        {
+          "scope": "::before",
+          "property": "--radius-3xl",
+          "before": "1.5rem",
+          "after": null,
+          "occurrences": 2
+        },
+        {
+          "scope": "::before",
+          "property": "--tracking-wide",
+          "before": ".025em",
+          "after": null,
+          "occurrences": 2
+        },
+        {
+          "scope": "element",
+          "property": "--blur-sm",
+          "before": "8px",
+          "after": null,
+          "occurrences": 244
+        },
+        {
+          "scope": "element",
+          "property": "--leading-loose",
+          "before": "2",
+          "after": null,
+          "occurrences": 244
+        },
+        {
+          "scope": "element",
+          "property": "--radius-3xl",
+          "before": "1.5rem",
+          "after": null,
+          "occurrences": 244
+        },
+        {
+          "scope": "element",
+          "property": "--tracking-wide",
+          "before": ".025em",
+          "after": null,
+          "occurrences": 244
+        }
+      ]
+    }
+  }
+}

@@ -1,18 +1,18 @@
-# Hint integration log · December 12–13, 2026
+# Hint integration log · December 12–14, 2026
 
-## Private demo · December 13
+## Private demo · December 14
 
-**Run `2f0b3782` in Simulator** on `candidate/hint-iphone-2026-12-11`. The [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is open on scheme **App**, **iPhone 18 Pro Simulator**. Xcode built and launched the private-beta screen. Use Jack’s physical phone only if he asks.
+**Run `1675f48e` in Simulator** on `candidate/hint-iphone-2026-12-11`. The original [hint-recovery project](../artifacts/hint/ios/App/App.xcodeproj) is running scheme **App** on the iPhone 18 Pro Simulator. Use Jack’s physical phone only if he asks.
 
-**Included** · 35 jobs. [Pass 3](#december-13--pass-3) starts the native controller earlier, remembers Skip intro and verifies Explore first on both phone sizes. [Pass 2](#december-13--pass-2) adds the release checklists, optional model support, iPad layouts, the second QA sweep and a smaller startup bundle. [Backend-2](handoff-backend-2.md), [Return](handoff-return.md) and the [six iPhone fixes](ui-check-1213/README.md) remain included. The current text and voice models are still the defaults.
+**Included** · 41 jobs. [Pass 4](#december-14--pass-4) protects historical Daily edits, updates archive configuration, checks receipt links offline and improves accessibility and iPad window controls. It includes native cleanup and profiling tools. Launch remains **7/10**. [Pass 3](#december-13--pass-3) and [Pass 2](#december-13--pass-2) remain included.
 
-**Before sharing** · Use the matching API before distributing this build or editing older Daily notes. An older server may ignore `historyDate` and change today’s note. No push or deploy. `render.yaml` is unchanged.
+**Before sharing** · A compatible API must report 10 applied and 10 expected migrations and handle the separate history route. A legacy server can now block enrollment, readings or history editing. The app never retries an older note against today’s route. Confirm the server revision and use a disposable tester before wider distribution. No deployment was made.
 
-**Held** · The live model trial needs the server key, a comparison and Jack’s approval before switching. The older models branch and analytics collector stay out. The DB proxy fix is already in backend-2.
+**Held** · Dead-code fails both strict computed-style comparisons. The live model comparison still needs server credentials and approval. Current models remain the defaults. The original model switch and analytics collector stay out.
+
+**Verified** · 2,546 app tests, 55 script checks, both type checks, 407 in-process API tests, mobile and production API builds, Xcode Simulator build and 776 matching assets. Real sockets and PostgreSQL were outside this pass. The last independent backend verification at `9fd5036b` predates the history alias.
 
 **Safe to retire if idle** · Old copies `hint-ask-onboarding`, `hint-tarot-history`, `hint-visual` and the linked worktrees for b1 through b7 and b11. [Exact folders and exclusions](#checkout-review). Keep `hint-candidate` and `hint-continuation` because 53 dependency links still traverse both. Keep `hint-recovery` and `~/Projects/Hint`. No checkouts were removed.
-
-**Verified** · 2,496 app tests, 47 script checks, both type checks, 406 in-process API tests, mobile and production API builds and 776 matching iOS files. Jack reported a full backend pass at `9fd5036b` with 65 PostgreSQL tests, restore, 406 real-socket API tests, eight artifact checks and the production build. The previous v3.1 mascot waiver is unchanged.
 
 ---
 
@@ -468,3 +468,46 @@ Repeated the packaged test on the combined sources with an isolated Simulator ta
 ### Final Simulator build
 
 Xcode built and launched `2f0b3782` from the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The invitation screen rendered. Device Hub returned `noWindowsAvailable` on a direct Explore first tap in this build. The independent XCTest runs above covered that interaction. The installed executable and debug library match the Xcode product. All 776 files match the mobile build in both locations, SHA-256 `d67d0f0abb524ff1a73796a7af75c83c17e575e0150022c78ab6b94be2e84c56`. The measurement and Explore observers were confined to test copies. No physical phone, browser, push, deploy or Render change.
+
+## December 14 · Pass 4
+
+Started at clean `49b36378`. All seven handoffs had that merge base. Each row below is the exact tested tree. Both type checks, the shared library build, mobile bundle and chunk checks, Capacitor sync, native asset and package checks, static release and intro checks, backend build and offline verification passed before each merge. Script results include the new local archive and link tests as they landed.
+
+| Job | Reviewed tip | Merge | App | Scripts | API in process | iOS files |
+|---|---|---|---:|---:|---:|---:|
+| [compat-guard](handoff-compat-guard.md) | `475abca7` | `de4f49eb` | 2,545 | 47 | 407 | 776 |
+| [release-config](handoff-release-config.md) | `ca31489f` | `62a8c82c` | 2,545 | 52 | 407 | 776 |
+| [web-ready](handoff-web-ready.md) | `68d1947d` | `3acc990d` | 2,545 | 55 | 407 | 776 |
+| [a11y-voiceover](handoff-a11y-voiceover.md) | `382a6e6d` | `595421b3` | 2,545 | 55 | 407 | 776 |
+| [ipad-multitask](handoff-ipad-multitask.md) | `74a0105f` | `95bc4049` | 2,546 | 55 | 407 | 776 |
+| [launch-native](handoff-launch-native.md) | `aa2fa472` | `1675f48e` | 2,546 | 55 | 407 | 776 |
+
+### Integration decisions
+
+* **Daily notes.** Kept `4fe831ff` intact across the client, history route and editor. Reviewed SE and Pro Max light and dark captures. Earlier edits require a confirmed date and use only `/api/daily-pull/history`. A legacy response leaves the draft readable with Retry. The in-process fixture exercises the alias and rejected requests. Rollback between the health check and the write cannot fall back to today's handler.
+* **Release configuration and links.** Reviewed the local unsigned archive evidence for versions 1.0 (3) and (4). Simulator builds retain build 2. The link job adds local checks and documentation only. No browser, website run, external routing change, signing or upload.
+* **Accessibility.** Reviewed the 132 baseline audits, 52 matched follow-ups and paired captures. The duplicate button traits fell from six to zero. No measured interactive control fell below 44 pt. The remaining 74 static text hit warnings and 30 possible text accessibility warnings need manual review. Screen reader speech was never enabled during integration.
+* **Windowed iPad.** Recounted all 64 navigation targets across A16 and Pro 13. The affected controls overlapped in 61 cases before and zero afterward. This covers the sampled window sizes and standard text. Simultaneous two-app use and physical keyboards remain unverified.
+* **Shared Swift file.** Git combined separate edits in `HintSpeechRecognitionPlugin.swift` automatically. Verified byte for byte that everything above `HintPadLayout` matches launch-native and the entire layout class matches ipad-multitask. The combined app rebuilt in Xcode. No manual conflict resolution was needed.
+* **Native launch stays 7/10.** Merged for cleanup and profiling. Recomputed the medians from 80 Release launches, 20 matched pairs per path. First Skip was 3,977.37 → 3,973.02 ms and returning Begin was 3,991.09 → 3,964.49 ms. No meaningful speedup or regression. Returning Begin still misses 2.5 seconds. This measures a return to unfinished setup. Three profiler fixture tests and the native crash marker and report checks passed.
+
+### Dead-code held at 22 of 24
+
+Compared `49b36378` with `9bbc8a56` independently of the six new merges. Rebuilt both mobile bundles from Git and verified each against the corresponding handoff build byte for byte. Xcode ran the isolated fixture on iPhone 18 Pro Max Simulator, iOS 27.2, with a 440 × 956 pt viewport at 3×. The capture test passed with zero skips. The separate equality check failed for both pairs.
+
+The same offline fixture used seed 4963637, a fixed clock, reduced motion and 90 steps per screen at 30 Hz. Both samples in each pair matched the original handoff metadata, including time, random draw count, text line boxes and geometry. No animation timeline was running at capture. Compared serialized HTML, every element including hidden elements, bounding and client rectangles, every enumerated computed property and generated before and after content.
+
+| Screen | Frame | Elements | Body, root, bounds, text | Changed asset URLs in head | Computed styles |
+|---|---:|---:|---|---:|---|
+| Dark Today | 90 | 353 | Exact | 41 | Four properties missing on all 353 elements |
+| Light Tarot | 270 | 244 | Exact | 55 | Four properties missing on all 244 elements |
+
+Only asset URLs differed in the full HTML. The cleanup also removed inherited `--blur-sm: 8px`, `--leading-loose: 2`, `--radius-3xl: 1.5rem` and `--tracking-wide: .025em`. No other computed differences appeared. The missing properties are sufficient to fail the requested rule even with identical content and geometry. The 1/255 pixel differences remain unclassified. No app code was changed to match the captures.
+
+[Hashes and property differences](integration-1214/comparison.json) accompany the four compressed captures. In each gzip JSON file, parse the `render` string as JSON. Each `nodes` entry contains the tag, bounding rectangle, client rectangles, computed properties, and generated before and after styles in document order.
+
+### Final verification
+
+Repeated the relaxed checks on committed `1675f48e`. All 2,546 app tests in 220 files, 55 script checks, both type checks, 407 in-process API tests in 37 suites, six verifier checks, eight artifact checks, 15 offline database checks and both builds passed. The test transport used in-memory HTTP and IPC. The 65 PostgreSQL tests in nine suites were skipped. Real listeners and the database drill were not rerun for this revision. No database migration changed.
+
+Xcode rebuilt and launched the original App scheme on iPhone 18 Pro Simulator, iOS 27.2. The executable and debug library match the installed Simulator app. All 776 assets match both the Xcode build and Simulator installation, SHA-256 `2a7526ef997862c38d66d5a62c5260a5bd2c1f25c56815248854ebc452d61973`. The isolated comparison harness is outside the app. No physical phone, push, deployment, Render, Vercel or App Store change.
