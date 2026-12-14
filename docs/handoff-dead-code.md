@@ -2,7 +2,31 @@
 
 **Maintainability 6.5/10 → 8/10.** The duplicate Today panels, Tarot composer and retired Hold flow are gone. This score covers the requested cleanup and regression checks.
 
-**HOLD for Scan App Features.** The strict screenshot check has not passed. This supersedes the preliminary SE-only status. The branch is `job/dead-code-1214` from `49b36378`. Keep the restoration in `541c0d3b` together with the earlier cleanup. It reverses the change in `3f475a58`. The final Hold hook and chat types match the candidate byte for byte. The unresolved pairs are Tarot in both SE themes, Today in both Pro Max themes, and light mode Astrology and Tarot on Pro Max. No physical phone or release action is needed.
+**HOLD for Scan App Features.** The controlled comparison clears **22 of 24** screen, theme and device combinations. Dark Today and light Tarot on iPhone 18 Pro Max still block the merge. The outstanding checks are Simulator rendering issues. No physical phone or release action is required.
+
+Branch `job/dead-code-1214` starts at `49b36378`. Include `541c0d3b`, which reverses `3f475a58` and keeps the Hold hook and chat types byte-identical to the candidate. The control run changed only the temporary test project and evidence.
+
+## Frozen controls for the six open pairs
+
+After launch timing finished, each phone independently launched the candidate twice (A and B) and cleanup once per theme. The linked files are the original app window PNGs. Each measurement gives the number of different pixels followed by the largest absolute channel change out of 255. The first column of measurements is the repeatability check on the unmodified candidate.
+
+| Screen | Original PNGs | A vs B | A vs cleanup | Result |
+| --- | --- | --- | --- | --- |
+| SE · Tarot · Light | [A](dead-code/clock/se/beforeA-light-tarot.png) · [B](dead-code/clock/se/beforeB-light-tarot.png) · [After](dead-code/clock/se/after-light-tarot.png) | 13 / 2 | 1 / 1 | Pass, rendering noise |
+| SE · Tarot · Dark | [A](dead-code/clock/se/beforeA-dark-tarot.png) · [B](dead-code/clock/se/beforeB-dark-tarot.png) · [After](dead-code/clock/se/after-dark-tarot.png) | 0 / 0 | 0 / 0 | Pass, identical |
+| Pro Max · Today · Light | [A](dead-code/clock/max/beforeA-light-today.png) · [B](dead-code/clock/max/beforeB-light-today.png) · [After](dead-code/clock/max/after-light-today.png) | 3,208 / 2 | 3,215 / 2 | Pass, rendering noise |
+| Pro Max · Today · Dark | [A](dead-code/clock/max/beforeA-dark-today.png) · [B](dead-code/clock/max/beforeB-dark-today.png) · [After](dead-code/clock/max/after-dark-today.png) | 4,183 / 182 | 10 / 1 | Hold, moving star and new regions |
+| Pro Max · Astrology · Light | [A](dead-code/clock/max/beforeA-light-astrology.png) · [B](dead-code/clock/max/beforeB-light-astrology.png) · [After](dead-code/clock/max/after-light-astrology.png) | 0 / 0 | 0 / 0 | Pass, identical |
+| Pro Max · Tarot · Light | [A](dead-code/clock/max/beforeA-light-tarot.png) · [B](dead-code/clock/max/beforeB-light-tarot.png) · [After](dead-code/clock/max/after-light-tarot.png) | 21 / 1 | 14 / 1 | Hold, new regions |
+
+* **Pro Max, dark Today.** A bright background star changed position between the two candidate captures. Cleanup also differed from A at three pixels on Retry and two on each shortcut icon. None of those seven pixels were in a region that varied in the control.
+* **Pro Max, light Tarot.** The Love and Self card images were stable in the control. Cleanup differed from A at five Love pixels and one Self pixel. Both differences were only 1/255, but these are new regions.
+* **Pro Max, light Today.** The same four regions varied. Retry showed the same 3,196 pixels at up to 2/255, and the Today card the same three at 1/255. The Tarot Room shortcut varied at four pixels in the control and one after cleanup. The Astrology shortcut varied at five and fifteen respectively, all at 1/255 inside its own 35-point icon. Each icon includes its own nested SVG. Neither shortcut was combined with another control.
+* **SE, light Tarot.** The only cleanup difference was 1/255 at pixel (310, 815) on the Decision card. The same image had a 1/255 control difference at (313, 832). Each card was evaluated separately.
+
+The fixture held each render at 90 fixed 1/30-second steps per screen, with a fixed calendar origin, seed 4963637, controlled frame callbacks and timers, and Reduce Motion enabled. It stopped the animation clock and paused any running animation at the same point before measuring. All three samples per screen had identical clocks, random draw counts, text line boxes, element bounds and transforms, with no active animation timelines at capture. The backdrop picks lit stars using the open areas available at initial draw. Identical final bounds do not guarantee the same initial choice.
+
+All 52 comparisons of the individual controls and card images against one-pixel offsets had the lowest RGB error at zero offset. No screenshot was shifted or edited. The [measurements](dead-code/clock/measurements.csv), [regions](dead-code/clock/regions.csv) and [edge checks](dead-code/clock/edge-alignment.csv) accompany [all raw controls, frame metadata and differing pixel coordinates](dead-code/clock). Region indices address the zero-based geometry arrays beside each PNG. Pixel coordinates use the top-left origin. The two failed conditions remain open under the 3/255 ceiling and the rule against new regions.
 
 ## Changes
 
@@ -37,15 +61,15 @@ VITE_API_BASE_URL=https://api.invalid VITE_HINT_PUBLIC_URL=https://hint.invalid 
   node node_modules/vite/bin/vite.js build --mode mobile
 ```
 
-## Simulator comparison
+## Original Simulator comparison before the controlled check
 
 A temporary, isolated XCUITest target loaded the two mobile builds in the same iOS app shell. Each launch used a fixed date, reader, random seed, local session and offline responses. Reduce Motion was on. Each capture records the full app window after the route and fonts loaded. The temporary project is outside the shipping target. The two entries were `index-D26FTxVq.js` (candidate) and `index-BI_o6-xm.js` (cleanup). The UI test checks that each route was captured. The separate image comparison determines visual acceptance.
 
-**18/24 device, theme and screen combinations produced a byte-identical aligned pair.** No complete 12-pair pass matched on either Simulator. All 144 pairs across six repeat passes on both devices had identical element positions and dimensions. Of these, 57 pairs also matched pixel for pixel. I reviewed the linked screenshots and saw no change to the settled layout.
+**18/24 device, theme and screen combinations initially produced a byte-identical aligned pair.** No complete 12-pair pass matched on either Simulator. All 144 pairs across six repeat passes on both devices had identical element positions and dimensions. Of these, 57 pairs also matched pixel for pixel. I reviewed the linked screenshots and saw no change to the settled layout.
 
 The first iPhone 18 Pro Max [candidate capture](dead-code/dock/before-light-today.png) showed the Today mascot and Ask label 28 points lower than the [same candidate on repeat](dead-code/dock/before-light-p1-today.png) and the [cleanup capture](dead-code/dock/after-light-today.png). The mascot’s top edge moved from 854.125 to 826.125 points on the unchanged candidate. This is an existing timing issue to check in the dock. No dock or centre layout code was changed.
 
-The Pro Max dark Today R7 pair shows a bright star near the bottom in different positions [before](dead-code/backdrop/before-dark-p7-today.png) and [after](dead-code/backdrop/after-dark-p7-today.png), despite matching element bounds. The backdrop drawing code is unchanged. The fixture fixes the calendar clock, but the backdrop also uses elapsed animation time. A follow-up should synchronize that timing before capture and rerun the exact comparison.
+The Pro Max dark Today R7 pair shows a bright star near the bottom in different positions [before](dead-code/backdrop/before-dark-p7-today.png) and [after](dead-code/backdrop/after-dark-p7-today.png), despite matching element bounds. The backdrop drawing code is unchanged. The fixture fixes the calendar clock, but the backdrop also uses elapsed animation time. The frozen check above repeated this condition.
 
 ### How to read the results
 
