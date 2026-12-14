@@ -1,8 +1,8 @@
 # Dead code cleanup
 
-**Maintainability 6.5/10 → 8.5/10.** The duplicate Today panels, Tarot composer and retired Hold flow are gone. This score covers the requested cleanup and regression checks. It does not rate the visual design.
+**Maintainability 6.5/10 → 8/10.** The duplicate Today panels, Tarot composer and retired Hold flow are gone. This score covers the requested cleanup and regression checks.
 
-**Scan App Features** can merge the complete branch `job/dead-code-1214` from `49b36378`. Keep the restoration in `541c0d3b` together with the earlier cleanup. It reverses the change in `3f475a58`. The final Hold hook and chat types match the candidate byte for byte. No release action or physical phone is required for this change.
+**HOLD for Scan App Features.** The strict screenshot check has not passed. This supersedes the preliminary SE-only status. The branch is `job/dead-code-1214` from `49b36378`. Keep the restoration in `541c0d3b` together with the earlier cleanup. It reverses the change in `3f475a58`. The final Hold hook and chat types match the candidate byte for byte. The unresolved pairs are Tarot in both SE themes, Today in both Pro Max themes, and light mode Astrology and Tarot on Pro Max. No physical phone or release action is needed.
 
 ## Changes
 
@@ -39,19 +39,58 @@ VITE_API_BASE_URL=https://api.invalid VITE_HINT_PUBLIC_URL=https://hint.invalid 
 
 ## Simulator comparison
 
-A temporary, isolated XCUITest target loaded the two mobile builds in the same iOS app shell. Each launch used a fixed date, reader, random seed, local session and offline responses. Reduce Motion was on. Each capture records the full app window after the route and fonts loaded. The fixture is absent from the shipping app.
+A temporary, isolated XCUITest target loaded the two mobile builds in the same iOS app shell. Each launch used a fixed date, reader, random seed, local session and offline responses. Reduce Motion was on. Each capture records the full app window after the route and fonts loaded. The temporary project is outside the shipping target. The two entries were `index-D26FTxVq.js` (candidate) and `index-BI_o6-xm.js` (cleanup). The UI test checks that each route was captured. The separate image comparison determines visual acceptance.
 
-On iPhone SE, both executions passed. I reviewed all 12 screen and theme pairs and saw no visible change. The second pass recorded the position and dimensions of every nonzero element under the app root. **All 2,108 element bounds matched exactly.**
+**18/24 device, theme and screen combinations produced a byte-identical aligned pair.** No complete 12-pair pass matched on either Simulator. All 144 pairs across six repeat passes on both devices had identical element positions and dimensions. Of these, 57 pairs also matched pixel for pixel. I reviewed the linked screenshots and saw no change to the settled layout.
 
-Four of 12 PNG pairs were byte-identical. In the full set, 87 of 12,006,000 pixels differed by at most two channel values out of 255. Repeat captures of the same builds differed by up to three. The links below point to unmodified window captures from the second pass. See [pixel counts and bounds hashes](dead-code/comparison.csv) and the [same-build repeat comparison](dead-code/se-comparison.csv). This check covers the six displayed routes in both themes in English, with local sample data.
+The first iPhone 18 Pro Max [candidate capture](dead-code/dock/before-light-today.png) showed the Today mascot and Ask label 28 points lower than the [same candidate on repeat](dead-code/dock/before-light-p1-today.png) and the [cleanup capture](dead-code/dock/after-light-today.png). The mascot’s top edge moved from 854.125 to 826.125 points on the unchanged candidate. This is an existing timing issue to check in the dock. No dock or centre layout code was changed.
+
+The Pro Max dark Today R7 pair shows a bright star near the bottom in different positions [before](dead-code/backdrop/before-dark-p7-today.png) and [after](dead-code/backdrop/after-dark-p7-today.png), despite matching element bounds. The backdrop drawing code is unchanged. The fixture fixes the calendar clock, but the backdrop also uses elapsed animation time. A follow-up should synchronize that timing before capture and rerun the exact comparison.
+
+### How to read the results
+
+Each comparison uses the same device, app theme, route, capture method and pass number for the two builds. SE1 and SE2 identify the first two SE runs. MAX1 is the first Pro Max run. R1 through R6 are repeat visits. R7 and higher are focused repeats of screens with no exact match. All window captures are unmodified PNGs, 750 × 1,334 on SE and 1,320 × 2,868 on Pro Max. The comparison used all RGBA values with zero tolerance.
+
+* The [complete measurements](dead-code/attempts.csv) cover 300 window pairs and 24 independent WebKit snapshot pairs. 71 window pairs and 10 WebKit pairs matched exactly. The [same-build SE comparisons](dead-code/se-comparison.csv) show that a repeated capture of the same build varied by up to 3/255.
+* I repeated the unresolved screens separately. Of the additional 72 SE pairs, 0 matched exactly. Of the 48 additional Pro Max pairs, 0 matched exactly. Layout bounds matched in 120/120 focused pairs. Pixel differences on those repeats reached 48/255 on SE and 182/255 on Pro Max.
+* The [linked frame hashes and pixel counts](dead-code/comparison.csv) report one aligned pair per combination. They use the first byte-identical aligned pass with recorded layout bounds, or the first repeat R1 when none matched. This selection still contains 665 differing pixels, with a maximum channel difference of 2/255. The aggregate results below show how often the complete passes matched. Each before and after pair comes from the same numbered pass.
+
+| Device | Run | Exact pairs of 12 | Layout matches of 12 | Differing pixels | Largest channel difference of 255 |
+| --- | --- | --- | --- | --- | --- |
+| SE | SE1 | 4 | Unrecorded | 37,974 | 3 |
+| SE | SE2 | 4 | 12 | 87 | 2 |
+| SE | R1 | 9 | 12 | 37 | 2 |
+| SE | R2 | 4 | 12 | 84 | 2 |
+| SE | R3 | 6 | 12 | 49,271 | 4 |
+| SE | R4 | 5 | 12 | 6,460 | 44 |
+| SE | R5 | 5 | 12 | 7,494 | 48 |
+| SE | R6 | 4 | 12 | 182 | 2 |
+| Pro Max | MAX1 | 6 | 11 | 32,602 | 204 |
+| Pro Max | R1 | 4 | 12 | 728 | 2 |
+| Pro Max | R2 | 3 | 12 | 3,434 | 2 |
+| Pro Max | R3 | 4 | 12 | 909 | 2 |
+| Pro Max | R4 | 5 | 12 | 4,580 | 3 |
+| Pro Max | R5 | 3 | 12 | 19,027 | 56 |
+| Pro Max | R6 | 5 | 12 | 21,433 | 53 |
 
 ### iPhone SE (2nd generation)
 
 | Screen | Light | Dark |
 | --- | --- | --- |
-| Today | [Before](dead-code/se/before-light-today.png) · [After](dead-code/se/after-light-today.png) | [Before](dead-code/se/before-dark-today.png) · [After](dead-code/se/after-dark-today.png) |
-| Daily | [Before](dead-code/se/before-light-daily.png) · [After](dead-code/se/after-light-daily.png) | [Before](dead-code/se/before-dark-daily.png) · [After](dead-code/se/after-dark-daily.png) |
-| Profile | [Before](dead-code/se/before-light-profile.png) · [After](dead-code/se/after-light-profile.png) | [Before](dead-code/se/before-dark-profile.png) · [After](dead-code/se/after-dark-profile.png) |
-| Astrology | [Before](dead-code/se/before-light-astrology.png) · [After](dead-code/se/after-light-astrology.png) | [Before](dead-code/se/before-dark-astrology.png) · [After](dead-code/se/after-dark-astrology.png) |
-| Ask | [Before](dead-code/se/before-light-ask.png) · [After](dead-code/se/after-light-ask.png) | [Before](dead-code/se/before-dark-ask.png) · [After](dead-code/se/after-dark-ask.png) |
-| Tarot question | [Before](dead-code/se/before-light-tarot.png) · [After](dead-code/se/after-light-tarot.png) | [Before](dead-code/se/before-dark-tarot.png) · [After](dead-code/se/after-dark-tarot.png) |
+| Today | [Before](dead-code/se/before-light-today.png) · [After](dead-code/se/after-light-today.png) (SE2) | [Before](dead-code/se/before-dark-today.png) · [After](dead-code/se/after-dark-today.png) (R5) |
+| Daily | [Before](dead-code/se/before-light-daily.png) · [After](dead-code/se/after-light-daily.png) (SE2) | [Before](dead-code/se/before-dark-daily.png) · [After](dead-code/se/after-dark-daily.png) (SE2) |
+| Profile | [Before](dead-code/se/before-light-profile.png) · [After](dead-code/se/after-light-profile.png) (R1) | [Before](dead-code/se/before-dark-profile.png) · [After](dead-code/se/after-dark-profile.png) (R1) |
+| Astrology | [Before](dead-code/se/before-light-astrology.png) · [After](dead-code/se/after-light-astrology.png) (R1) | [Before](dead-code/se/before-dark-astrology.png) · [After](dead-code/se/after-dark-astrology.png) (R1) |
+| Ask | [Before](dead-code/se/before-light-ask.png) · [After](dead-code/se/after-light-ask.png) (R1) | [Before](dead-code/se/before-dark-ask.png) · [After](dead-code/se/after-dark-ask.png) (SE2) |
+| Tarot question | [Before](dead-code/se/before-light-tarot.png) · [After](dead-code/se/after-light-tarot.png) (R1 · 6 px differ) | [Before](dead-code/se/before-dark-tarot.png) · [After](dead-code/se/after-dark-tarot.png) (R1 · 12 px differ) |
+
+### iPhone 18 Pro Max
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| Today | [Before](dead-code/max/before-light-today.png) · [After](dead-code/max/after-light-today.png) (R1 · 557 px differ) | [Before](dead-code/max/before-dark-today.png) · [After](dead-code/max/after-dark-today.png) (R1 · 9 px differ) |
+| Daily | [Before](dead-code/max/before-light-daily.png) · [After](dead-code/max/after-light-daily.png) (MAX1) | [Before](dead-code/max/before-dark-daily.png) · [After](dead-code/max/after-dark-daily.png) (MAX1) |
+| Profile | [Before](dead-code/max/before-light-profile.png) · [After](dead-code/max/after-light-profile.png) (R3) | [Before](dead-code/max/before-dark-profile.png) · [After](dead-code/max/after-dark-profile.png) (MAX1) |
+| Astrology | [Before](dead-code/max/before-light-astrology.png) · [After](dead-code/max/after-light-astrology.png) (R1 · 51 px differ) | [Before](dead-code/max/before-dark-astrology.png) · [After](dead-code/max/after-dark-astrology.png) (MAX1) |
+| Ask | [Before](dead-code/max/before-light-ask.png) · [After](dead-code/max/after-light-ask.png) (R2) | [Before](dead-code/max/before-dark-ask.png) · [After](dead-code/max/after-dark-ask.png) (MAX1) |
+| Tarot question | [Before](dead-code/max/before-light-tarot.png) · [After](dead-code/max/after-light-tarot.png) (R1 · 30 px differ) | [Before](dead-code/max/before-dark-tarot.png) · [After](dead-code/max/after-dark-tarot.png) (MAX1) |
