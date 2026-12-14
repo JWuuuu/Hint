@@ -13,11 +13,10 @@ public class HintDailyReminderPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "settings", returnType: CAPPluginReturnPromise)
     ]
 
-    private let center = UNUserNotificationCenter.current()
     private let prefix = "hint.daily."
     // The bridge accepts only a language and calendar times. Reading content
     // and profile details never enter the notification payload.
-    private let messages = [
+    private static let messages = [
         "en": "Your daily Hint is ready.",
         "zh": "今天的 Hint 已准备好了。",
         "es": "Tu Hint de hoy está listo.",
@@ -26,6 +25,7 @@ public class HintDailyReminderPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     @objc public func status(_ call: CAPPluginCall) {
+        let center = UNUserNotificationCenter.current()
         center.getNotificationSettings { settings in
             let state: String
             switch settings.authorizationStatus {
@@ -38,6 +38,7 @@ public class HintDailyReminderPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc public func request(_ call: CAPPluginCall) {
+        let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { _, error in
             if let error { call.reject("Could not request notifications", nil, error) }
             else { self.status(call) }
@@ -58,7 +59,7 @@ public class HintDailyReminderPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc public func replace(_ call: CAPPluginCall) {
         guard let dates = call.getArray("dates", JSObject.self), dates.count <= 7,
-              let body = messages[call.getString("language") ?? "en"] else {
+              let body = Self.messages[call.getString("language") ?? "en"] else {
             call.reject("Invalid dates or language")
             return
         }
@@ -83,6 +84,7 @@ public class HintDailyReminderPlugin: CAPPlugin, CAPBridgedPlugin {
             requests.append(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
         Task {
+            let center = UNUserNotificationCenter.current()
             let keep = Set(requests.map(\.identifier))
             let pending = await center.pendingNotificationRequests()
             let obsolete = pending.map(\.identifier).filter { $0.hasPrefix(prefix) && !keep.contains($0) }

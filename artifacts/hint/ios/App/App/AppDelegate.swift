@@ -18,9 +18,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         controller.loadViewIfNeeded()
     }
 
-    static func makeController() -> UIViewController {
+    static func makeController() -> HintBridgeViewController {
         HintFailureReportPlugin.start()
-        return UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController() ?? HintBridgeViewController()
+        // The bridge builds its own view. There are no storyboard outlets to decode.
+        return HintBridgeViewController()
     }
 
     func takeInitialController() -> UIViewController? {

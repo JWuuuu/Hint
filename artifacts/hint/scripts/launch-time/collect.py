@@ -8,6 +8,44 @@ from pathlib import Path
 import sys
 
 
+def native_profile(sample):
+    times = sample["times"]
+    # The earlier welcome benchmark did not emit WebKit signposts.
+    if "webStart" not in times:
+        return {}
+    start = sample["process"]
+    # The original non-prewarmed app armed the marker at didFinishLaunching.
+    marker = ("crashStart", "crashEnd") if "crashStart" in times else ("finishStart", "finishEnd")
+    stages = [
+        "delegate", *marker, "webStart", "webEnd", "bridge", "SpeechRecognition",
+        "FailureReport", "DeviceCredential", "PhotoLibrary", "Screenshot",
+        "plugins", "loadStart", "loadEnd",
+    ]
+    if any(times[b] < times[a] for a, b in zip(stages, stages[1:])):
+        raise ValueError("Out-of-order startup signposts")
+    if not times["loadStart"] <= times["loading"] <= sample["nav"]:
+        raise ValueError("Invalid WebView loading signal")
+    if not start <= times["scene"] <= times["appeared"] <= times["ready"]:
+        raise ValueError("Invalid scene timeline")
+    return {
+        "crash_marker_ms": times[marker[1]] - times[marker[0]],
+        "marker_to_web_start_ms": times["webStart"] - times[marker[1]],
+        "to_web_start_ms": times["webStart"] - start,
+        "web_init_ms": times["webEnd"] - times["webStart"],
+        "web_end_to_bridge_ms": times["bridge"] - times["webEnd"],
+        "probe_and_speech_ms": times["SpeechRecognition"] - times["bridge"],
+        "failure_report_ms": times["FailureReport"] - times["SpeechRecognition"],
+        "credential_ms": times["DeviceCredential"] - times["FailureReport"],
+        "photos_ms": times["PhotoLibrary"] - times["DeviceCredential"],
+        "screenshot_ms": times["Screenshot"] - times["PhotoLibrary"],
+        "reminder_ms": times["plugins"] - times["Screenshot"],
+        "load_call_ms": times["loadEnd"] - times["loadStart"],
+        "to_loading_ms": times["loading"] - start,
+        "loading_to_nav_ms": sample["nav"] - times["loading"],
+        "to_appear_ms": times["appeared"] - start,
+    }
+
+
 def measure(sample):
     native = sample["times"]
     start = sample["process"]
@@ -40,10 +78,11 @@ def measure(sample):
         "nav_to_begin_ms": sample["usable"],
         "to_skip_ms": navigation - start + sample["skipReady"],
         "to_begin_ms": sample["end"] - start,
+        **native_profile(sample),
     }
 
 
-def collect(source):
+def collect(source, paired=False):
     rows = []
     devices = set()
     for version in ("before", "after"):
@@ -76,15 +115,27 @@ def collect(source):
             raise ValueError(f"Missing {len(expected)} {version} samples including {min(expected)}")
     if len(devices) != 1:
         raise ValueError("The Simulator model or runtime differs across samples")
-    return sorted(rows, key=lambda row: row["start_utc"])
+    if any(row.keys() != rows[0].keys() for row in rows):
+        raise ValueError("All launches must use the same startup probes")
+    rows.sort(key=lambda row: row["start_utc"])
+    if paired:
+        expected = []
+        for pair in range(20):
+            first, second = ("first", "return") if pair % 2 == 0 else ("return", "first")
+            for path, versions in [(first, ("before", "after")), (second, ("after", "before"))]:
+                expected.extend((pair + 1, path, version) for version in versions)
+        if [(r["pair"], r["path"], r["version"]) for r in rows] != expected:
+            raise ValueError("Expected an alternating pair of builds for each launch state")
+    return rows
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="Directory with 40 before and 40 after sample JSON files")
+    parser.add_argument("--paired", action="store_true", help="Verify the matched launch order")
     args = parser.parse_args()
     try:
-        samples = collect(args.folder)
+        samples = collect(args.folder, args.paired)
     except (KeyError, TypeError, ValueError) as error:
         parser.error(str(error))
     output = csv.DictWriter(sys.stdout, fieldnames=list(samples[0]), lineterminator="\n")

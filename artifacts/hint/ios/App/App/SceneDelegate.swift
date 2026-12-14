@@ -8,7 +8,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
         // A reconnect, or a launch without a prepared controller, still
-        // gets the same storyboard and all of the native plugins.
+        // gets the same bridge controller and all of the native plugins.
         let delegate = UIApplication.shared.delegate as? AppDelegate
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = delegate?.takeInitialController() ?? AppDelegate.makeController()

@@ -2,6 +2,16 @@ import Foundation
 
 let directory = URL(fileURLWithPath: CommandLine.arguments[1])
 let file = directory.appendingPathComponent("errors.json")
+// A clean launch must not open history while checking the crash marker.
+// Finish writing the prior report after that check and before the first use.
+let deferredFile = directory.appendingPathComponent("deferred.json")
+let deferred = HintFailureLog(file: deferredFile, previous: 0)
+precondition(!deferred.takeCrash())
+let prior = HintFailureLog(file: deferredFile, previous: 0)
+prior.append(.ROOM_ERROR, on: .daily)
+deferred.append(.APP_ERROR, on: .today)
+precondition(deferred.errors.map(\.screen) == [.daily, .today])
+
 let log = HintFailureLog(file: file, previous: 0)
 precondition(!log.takeCrash() && log.errors.isEmpty)
 for screen in FailureScreen.allCases {

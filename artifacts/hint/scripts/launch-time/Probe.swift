@@ -1,11 +1,22 @@
+import os.signpost
+
 private func instant() -> Double { Date().timeIntervalSince1970 * 1000 }
 enum Phase {
   static var log = [String: Double]()
-  static func mark(_ name: String) { log[name] = instant() }
+  private static let startup = OSLog(subsystem: "com.mydailyhint.profiling", category: .pointsOfInterest)
+  static func mark(_ name: String) {
+    guard log[name] == nil else { return }
+    log[name] = instant()
+    os_signpost(.event, log: startup, name: "Launch", "%{public}@", name as NSString)
+  }
 }
 final class TimeReader: NSObject, WKScriptMessageHandler {
   let key = ProcessInfo.processInfo.environment["HINT_TIME"] ?? "run-return"
+  private var loading: NSKeyValueObservation?
   func register(_ web: WKWebView?) {
+    loading = web?.observe(\.isLoading, options: [.new]) { _, change in
+      if change.newValue == true { Phase.mark("loading") }
+    }
     let script = "window.hintSample = '\(key)';"
     let uc = web?.configuration.userContentController
     uc?.addUserScript(
@@ -30,6 +41,7 @@ final class TimeReader: NSObject, WKScriptMessageHandler {
         to: docs.appendingPathComponent(stem + "-" + shot + ".jpg"), options: .atomic)
       return
     }
+    Phase.mark("ready")
     data["key"] = key
     data["pid"] = pid
     data["model"] = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? "unknown"

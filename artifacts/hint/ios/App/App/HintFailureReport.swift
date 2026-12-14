@@ -66,13 +66,16 @@ struct HintFailureReport: Encodable {
 // A typed round trip also discards unexpected fields added to a cached entry.
 final class HintFailureLog {
     private let file: URL
-    private(set) var errors: [HintFailureReport.Entry]
+    // The native marker alone answers the normal launch check. Read history
+    // only for an actual crash, a new error or a request to copy the report.
+    private(set) lazy var errors: [HintFailureReport.Entry] = {
+        let saved = try? JSONDecoder().decode([HintFailureReport.Entry].self, from: Data(contentsOf: file))
+        return Array((saved ?? []).suffix(HintFailureReport.limit))
+    }()
     private var pendingCrash = false
 
     init(file: URL, previous: UInt8) {
         self.file = file
-        let saved = try? JSONDecoder().decode([HintFailureReport.Entry].self, from: Data(contentsOf: file))
-        errors = Array((saved ?? []).suffix(HintFailureReport.limit))
         if let screen = FailureScreen.previous(previous) {
             append(.NATIVE_CRASH, on: screen)
             pendingCrash = true
