@@ -66,7 +66,18 @@ const dailyPullRequestSchema = z.object({
   historyDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
-router.post("/daily-pull", async (req, res) => {
+// This route deliberately has no handler in legacy builds. A previous-day
+// request must never fall through to the default (today) even after a rollback.
+router.all("/daily-pull/history", (req, res, next) => {
+  const { date, historyDate } = req.body ?? {};
+  if (typeof date !== "string" || typeof historyDate !== "string" || historyDate >= date) {
+    res.status(400).json({ error: "A previous reading date is required" });
+    return;
+  }
+  next();
+});
+
+router.post(["/daily-pull", "/daily-pull/history"], async (req, res) => {
   const parsed = dailyPullRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });
@@ -95,7 +106,7 @@ const dailyPullUpdateSchema = z.object({
   editedAt: z.string().datetime().optional(),
 });
 
-router.patch("/daily-pull", async (req, res) => {
+router.patch(["/daily-pull", "/daily-pull/history"], async (req, res) => {
   const parsed = dailyPullUpdateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });

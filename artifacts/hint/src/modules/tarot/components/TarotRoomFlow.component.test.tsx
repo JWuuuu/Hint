@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { stubCurrentApi } from "../../../test/currentApi";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ReactNode } from "react";
@@ -213,7 +214,7 @@ describe("bringing a saved question from Ask to Tarot", () => {
 
   it("lets the reader cancel, then edit just the selected question without sending it", async () => {
     const send = vi.fn();
-    vi.stubGlobal("fetch", send);
+    stubCurrentApi(send);
     const questions = openAsk();
     expect(questions).toHaveLength(2);
     fireEvent.click(questions[1]!);
@@ -572,7 +573,7 @@ describe("Tarot Room components", () => {
   });
 
   it("does not mistake next for an ex-partner when recommending an offline spread", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
+    stubCurrentApi(vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
     renderWithProviders(<TarotRoomFlow />);
     fireEvent.change(screen.getByPlaceholderText("Type your question..."), { target: { value: "What is my next chapter asking of me?" } });
     expect(screen.getByRole("heading", { name: "What do you need help seeing clearly?" })).toBeTruthy();
@@ -690,7 +691,7 @@ describe("Tarot Room components", () => {
       return { stop: vi.fn(async () => undefined), cancel };
     });
     const fetch = vi.fn().mockResolvedValue(jsonResponse({ message: "A response to your voice draft." }));
-    vi.stubGlobal("fetch", fetch);
+    stubCurrentApi(fetch);
     const mounted = renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     const composer = () => screen.getByTestId("tarot-follow-up-composer") as HTMLTextAreaElement;
     await user.type(composer(), "About today:");
@@ -805,7 +806,7 @@ describe("Tarot Room components", () => {
     });
     localStorage.setItem("hint-language", "zh");
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ source: "api", message: "A reply about the original card." }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     expect(screen.getByText(structuredReading.overall_summary)).toBeTruthy();
     expect(screen.getByText(structuredReading.cards[0]!.meaning)).toBeTruthy();
@@ -921,7 +922,7 @@ describe("Tarot Room components", () => {
     let finish!: (response: Response) => void;
     const fetchMock = vi.fn().mockReturnValueOnce(new Promise<Response>(resolve => { finish = resolve; }))
       .mockResolvedValueOnce(jsonResponse({}, 503));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     const view = renderWithProviders(<TarotRoomFlow />);
     const firstId = loadActiveTarotSession()!.readingId!;
     expect(getLocalTarotReading(firstId)?.interpretationStatus).toBe("pending");
@@ -949,7 +950,7 @@ describe("Tarot Room components", () => {
 
   it.each(["en", "zh", "es", "ja", "ko"] as const)("keeps a failed reading in %s and reopens the original draw", async language => {
     localStorage.setItem("hint-language", language);
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({}, 503)));
+    stubCurrentApi(vi.fn(async () => jsonResponse({}, 503)));
     const card = { ...createHiddenDeck().find(item => item.cardId === "17-star")!, orientation: "upright" as const };
     const copy = TRANSLATIONS[language];
     const local = getDailyPullById(card.cardId, language);
@@ -975,7 +976,7 @@ describe("Tarot Room components", () => {
       final_action_advice: "Pause and reflect.", follow_up_invitation: "What next?",
     };
     const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(local));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     const onArchived = vi.fn();
     const view = renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} roomDesign={ROOM_DESIGN} onArchived={onArchived} />);
     expect(await screen.findByText(local.overall_summary)).toBeTruthy();
@@ -1008,7 +1009,7 @@ describe("Tarot Room components", () => {
     if (field === "name") meaning.card_name = "A different card";
     if (field === "orientation") meaning.orientation = card.orientation === "upright" ? "reversed" : "upright";
     if (field === "position") meaning.position = "A different position";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({
+    stubCurrentApi(vi.fn().mockResolvedValue(jsonResponse({
       source: "api", signal_type: "opening", overall_summary: "Do not display this mismatched reading.",
       cards: [meaning], final_action_advice: "Pause.", follow_up_invitation: "What next?",
     })));
@@ -1036,7 +1037,7 @@ describe("Tarot Room components", () => {
       cards: [{ ...card, positionLabel: "Signal", keywords: ["clarity"] }],
     });
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ message: "A complete new reply.", source: "api" }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     await user.type(screen.getByPlaceholderText("Message Hint..."), "What next?");
     await user.click(screen.getByRole("button", { name: "Send follow-up" }));
@@ -1068,7 +1069,7 @@ describe("Tarot Room components", () => {
       final_action_advice: "Try one reversible experiment and notice what happens.", follow_up_invitation: "What feels unclear?",
     };
     const fetch = vi.fn().mockResolvedValue(jsonResponse({ ...detail, source: "api" }));
-    vi.stubGlobal("fetch", fetch);
+    stubCurrentApi(fetch);
     const mounted = renderWithProviders(<TarotHintReadingChat selectedCards={[selectedCard]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     expect(fetch).not.toHaveBeenCalled();
     await chooseReadingOption("Deeper reading");
@@ -1099,7 +1100,7 @@ describe("Tarot Room components", () => {
       cardMeanings: ["Signal: Your card."], chatMessages: [{ id: "secret", role: "user", content: "A private follow-up about the salary." }],
       cards: [{ ...card, positionLabel: "Signal", keywords: ["clarity"] }],
     });
-    vi.stubGlobal("fetch", vi.fn());
+    stubCurrentApi(vi.fn());
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} question={question} />);
     await chooseReadingOption("Receive");
     const receipt = within(screen.getByRole("dialog", { name: "A letter to keep" }));
@@ -1132,7 +1133,7 @@ describe("Tarot Room components", () => {
     });
     let finish!: (response: Response) => void;
     const fetchMock = vi.fn().mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     const view = renderWithProviders(<TarotHintReadingChat selectedCards={[selectedCard]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} roomDesign={ROOM_DESIGN} />);
     await user.type(screen.getByPlaceholderText("Message Hint..."), "An earlier question.");
     await user.click(screen.getByRole("button", { name: "Send follow-up" }));
@@ -1152,7 +1153,7 @@ describe("Tarot Room components", () => {
     const card = createHiddenDeck()[0]!;
     const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }] });
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ source: "api", message: "A model reply." }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     const composer = screen.getByTestId("tarot-follow-up-composer") as HTMLTextAreaElement;
     await user.type(composer, "I want to kill myself");
@@ -1167,7 +1168,7 @@ describe("Tarot Room components", () => {
     const card = createHiddenDeck()[0]!;
     const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }] });
     const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({}, 503)).mockResolvedValueOnce(jsonResponse({ source: "api", message: "The requested reply." }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     const composer = screen.getByTestId("tarot-follow-up-composer") as HTMLTextAreaElement;
     await user.type(composer, "What should I try?");
@@ -1191,7 +1192,7 @@ describe("Tarot Room components", () => {
     const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }] });
     let finish!: (response: Response) => void;
     const fetchMock = vi.fn().mockReturnValue(new Promise(resolve => { finish = resolve; }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     const composer = screen.getByTestId("tarot-follow-up-composer") as HTMLTextAreaElement;
     await user.type(composer, "First question");
@@ -1211,7 +1212,7 @@ describe("Tarot Room components", () => {
   });
 
   it("never restores into the ritual without a question, and keeps Room settings as an overlay", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
+    stubCurrentApi(vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
     window.history.replaceState({}, "", "/app/tarot");
     markRoomVisitStarted("tarot");
     // What older builds saved after opening Room settings from the question step.
@@ -1235,7 +1236,7 @@ describe("Tarot Room components", () => {
     const card = createHiddenDeck()[0]!;
     const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }] });
     const request = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(jsonResponse({ source: "api", message: "Now answered." }));
-    vi.stubGlobal("fetch", request);
+    stubCurrentApi(request);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     onlineManager.setOnline(false);
     try {
@@ -1257,7 +1258,7 @@ describe("Tarot Room components", () => {
     const card = createHiddenDeck()[0]!;
     const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }], chatMessages: [{ id: "interrupted", role: "user", content: "An unanswered question" }] });
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ source: "api", message: "Now answered." }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     expect(screen.getByText("No reply yet. You can try again.")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -1271,7 +1272,7 @@ describe("Tarot Room components", () => {
     const card = createHiddenDeck()[0]!;
     const { reading: saved } = saveLocalTarotReading({ spreadType: "single", spreadLabel: "One card", shortAnswer: "Pause.", questionMeaning: "Reflect.", cardMeanings: ["Signal: Your card."], cards: [{ ...card, positionLabel: "Signal", keywords: [] }] });
     let finish!: (response: Response) => void;
-    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(resolve => { finish = resolve; })));
+    stubCurrentApi(vi.fn().mockReturnValue(new Promise(resolve => { finish = resolve; })));
     renderWithProviders(<TarotHintReadingChat selectedCards={[card]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     await user.type(screen.getByTestId("tarot-follow-up-composer"), "What next?");
     await user.click(screen.getByRole("button", { name: "Send follow-up" }));
@@ -1294,7 +1295,7 @@ describe("Tarot Room components", () => {
       cards: [{ ...selectedCard, positionLabel: "Signal", keywords: ["clarity"] }],
     });
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ message: "A complete reply." }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(<TarotHintReadingChat selectedCards={[selectedCard]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} />);
     const composer = screen.getByPlaceholderText("Message Hint...");
     fireEvent.change(composer, { target: { value: "A composed question" } });
@@ -1316,7 +1317,7 @@ describe("Tarot Room components", () => {
     const onNewReading = vi.fn();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const storage = interruptTarotStorage();
-    vi.stubGlobal("fetch", vi.fn()
+    stubCurrentApi(vi.fn()
       .mockResolvedValueOnce(jsonResponse({
         signal_type: "opening",
         overall_summary: "This complete answer stays available even while saving is unavailable.",
@@ -1390,7 +1391,7 @@ describe("Tarot Room components", () => {
       cards: [{ ...selectedCard, positionLabel: "Signal", keywords: ["clarity"] }],
       chatMessages: [{ id: "older", role: "assistant", content: "Your earlier conversation." }],
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ message: "Your newest reply." })));
+    stubCurrentApi(vi.fn().mockResolvedValue(jsonResponse({ message: "Your newest reply." })));
     renderWithProviders(<TarotHintReadingChat selectedCards={[selectedCard]} spread={SINGLE_SPREAD} archivedReading={saved} archiveOnOpen={false} roomDesign={ROOM_DESIGN} />);
     const storage = interruptTarotStorage();
     await user.type(screen.getByPlaceholderText("Message Hint..."), "One more question.");
@@ -1406,7 +1407,7 @@ describe("Tarot Room components", () => {
   });
 
   it.each([null, { cards: [{ meaning: null }] }, { overall_summary: ["bad"], cards: [] }])("shows an intentional local fallback for malformed AI data: %j", async (response) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(response)));
+    stubCurrentApi(vi.fn().mockResolvedValue(jsonResponse(response)));
     renderWithProviders(<TarotHintReadingChat selectedCards={[createHiddenDeck()[0]!]} spread={SINGLE_SPREAD} roomDesign={ROOM_DESIGN} />);
     await openReadingMenu();
     expect(await screen.findByRole("menuitem", { name: "Refresh the interpretation" })).toBeTruthy();
@@ -1725,7 +1726,7 @@ describe("Tarot Room components", () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(jsonResponse({ message: "The new reply is saved too." }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
 
     renderWithProviders(
       <TarotHintReadingChat
@@ -1848,7 +1849,7 @@ describe("Tarot Room components", () => {
     expect(archiveBefore?.structuredReading).toEqual(structuredReading);
     expect(archiveBefore?.chatMessages).toEqual(chatMessages);
     const storedBefore = localStorage.getItem("hint_local_tarot_readings_v1");
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
+    stubCurrentApi(vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
     window.history.replaceState({}, "", `/app/tarot?reading=${encodeURIComponent(saved.id)}&returnTo=detail`);
     // An open visit (not a fresh entrance), so the reset question state is autosaved.
     markRoomVisitStarted("tarot");
@@ -1944,7 +1945,7 @@ describe("Tarot Room components", () => {
           follow_up_invitation: "Ask another question when ready.",
         }),
       );
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
 
     renderWithProviders(
       <TarotHintReadingChat
@@ -2007,7 +2008,7 @@ describe("Tarot Room components", () => {
       final_action_advice: "Take one calm step.",
       follow_up_invitation: "Ask when ready.",
     }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubCurrentApi(fetchMock);
     renderWithProviders(
       <TarotHintReadingChat
         selectedCards={[selectedCard]}

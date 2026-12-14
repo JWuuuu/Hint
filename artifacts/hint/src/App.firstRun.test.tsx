@@ -45,6 +45,7 @@ async function openApp(path = "/app", invite = "TEST-0000") {
   let openedAt: string | null = null;
   const fakeServer = vi.fn(async (url: string, init: RequestInit) => {
     const path = new URL(url).pathname;
+    if (path === "/api/health") return Response.json({ status: "ready", migrationCount: 10, expectedMigrationCount: 10 });
     calls.push(path);
     if (path === "/api/readyz") return Response.json({ status: "ready" });
     if (path === "/api/device-sessions") {

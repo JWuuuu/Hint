@@ -61,7 +61,7 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 function request(method: string, body: object = {}, url = "/daily-pull") {
-  const router = url === "/daily-pull" ? history : receipts;
+  const router = url.startsWith("/daily-pull") ? history : receipts;
   const today = new Date().toISOString().slice(0, 10);
   const requested = today === date ? { date } : { date: today, historyDate: date };
   const req = { method, url, deviceSession: { ownerId: "owner", id: "test", expiresAt: new Date() },
@@ -73,6 +73,23 @@ function request(method: string, body: object = {}, url = "/daily-pull") {
     router(req, res, reject);
   });
 }
+
+it("isolates historical reads and writes and rejects missing or non-historical dates", async () => {
+  const route = "/daily-pull/history";
+  await request("PATCH", { note: "Original" });
+  for (const historyDate of [undefined, date, "2026-12-12"]) {
+    for (const method of ["POST", "PATCH"]) {
+      expect((await request(method, { historyDate, note: "Wrong day" }, route)).status).toBe(400);
+    }
+  }
+  expect(fixture.pulls).toMatchObject([{ note: "Original" }]);
+  vi.setSystemTime(new Date(midnight));
+  expect(await request("POST", {}, route)).toMatchObject({ status: 200, data: { pullDate: date, note: "Original" } });
+  expect(await request("PATCH", { note: "Earlier" }, route)).toMatchObject({
+    status: 200, data: { pullDate: date, note: "Earlier", noteOnly: true },
+  });
+  expect(fixture.receipt.openedAt).toBeNull();
+});
 
 it("reads, edits and clears a confirmed note after UTC midnight without disclosing the sealed card", async () => {
   expect((await request("PATCH", { note: "Saved" })).status).toBe(200);

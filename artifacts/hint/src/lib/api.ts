@@ -1,4 +1,4 @@
-import { createRequestLifetime, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestGuard, setRequestFailureHandler, setRequestIdentityGetter } from "@workspace/api-client-react";
+import { apiPreflight, createRequestLifetime, setAuthFailureHandler, setAuthTokenGetter, setBaseUrl, setRequestGuard, setRequestFailureHandler, setRequestIdentityGetter } from "@workspace/api-client-react";
 import { hasFailureReport, recordRequestFailure } from "./mobile/failureReport";
 import { isNativeShell } from "./mobile";
 import { getDeviceSessionToken, invalidateDeviceSession } from "./deviceSession";
@@ -47,6 +47,12 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
     headers.set("Authorization", `Bearer ${token}`);
     // Again at the last moment: sharing may have been withdrawn while the credential was fetched.
     assertServiceRequestAllowed(target.href, init.method ?? "GET");
+    const check = apiPreflight(input, init.method ?? "GET", init.body, signal);
+    if (check) {
+      input = await waitFor(check);
+      signal.throwIfAborted(); identity.assertCurrent();
+      assertServiceRequestAllowed(input, init.method ?? "GET");
+    }
     sent = true;
     const response = await waitFor(fetch(input, { ...init, signal, headers, credentials: "omit", redirect: "error" }));
     signal?.throwIfAborted(); identity.assertCurrent();

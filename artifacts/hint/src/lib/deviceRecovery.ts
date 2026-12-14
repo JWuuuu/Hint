@@ -1,4 +1,4 @@
-import { combineRequestSignals } from "@workspace/api-client-react";
+import { apiPreflight, combineRequestSignals } from "@workspace/api-client-react";
 import { deviceRequest } from "./deviceRequest";
 import { apiFetch, apiUrl } from "./api";
 import { captureIdentityContext, getAnonId, restoreLocalProfile } from "./identity";
@@ -73,6 +73,9 @@ export async function recoverReader(oldCode: string, nextCode: string, waiting?:
     await restoreLocalProfile(context.owner, async id => {
       if (!stillNeeded()) throw new RecoveryError("unavailable");
       await deviceRequest(5000, checkRecoveryStorage);
+      if (!stillNeeded()) throw new RecoveryError("unavailable");
+      try { await apiPreflight(url, "POST", null, context.signal); }
+      catch { throw new RecoveryError("unavailable"); }
       if (!stillNeeded()) throw new RecoveryError("unavailable");
       context.assertCurrent();
       const installationId = budgetInstallationId();

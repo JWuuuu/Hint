@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { stubCurrentApi } from "../test/currentApi";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const first = "1111-2222-3333-4444-5555-6666-7777-8888";
@@ -13,7 +14,7 @@ beforeEach(() => {
   localStorage.setItem("hint_pending_profile_v1:original", "existing");
   vi.stubEnv("VITE_API_BASE_URL", "");
   vi.stubGlobal("navigator", { locks: { request: (_: string, _opts: unknown, fn: () => unknown) => fn() } });
-  vi.stubGlobal("fetch", request.mockReset());
+  stubCurrentApi(request.mockReset());
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -220,4 +221,14 @@ it("leaves recovery unspent if the quota key cannot be saved", async () => {
   await expect(recoverReader(first, next)).rejects.toThrow("storage");
   expect(request).not.toHaveBeenCalled();
   expect(hasInterruptedTransfer()).toBe(false);
+});
+
+it("does not mark or spend a transfer code when health cannot confirm migration 10", async () => {
+  const { recoverReader, hasInterruptedTransfer } = await import("./deviceRecovery");
+  const old = vi.fn(async () => new Response("Not found", { status: 404 }));
+  vi.stubGlobal("fetch", old);
+  await expect(recoverReader(first, next)).rejects.toThrow("unavailable");
+  expect(old).toHaveBeenCalledExactlyOnceWith("/api/health", expect.objectContaining({ credentials: "omit" }));
+  expect(hasInterruptedTransfer()).toBe(false);
+  expect(localStorage.getItem("hint_anon_id")).toBe("original");
 });

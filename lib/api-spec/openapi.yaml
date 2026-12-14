@@ -363,6 +363,11 @@ paths:
                 $ref: "#/components/schemas/ApiError"
 
   /daily-pull:
+    description: |
+      The app sends requests with historyDate to /daily-pull/history after confirming
+      the current migration count. That alias takes the same POST and PATCH bodies
+      and responses, requires both date and an earlier historyDate, and must never
+      be retried on /daily-pull. Older servers silently ignore historyDate.
     post:
       operationId: getOrCreateDailyPull
       tags: [history]
