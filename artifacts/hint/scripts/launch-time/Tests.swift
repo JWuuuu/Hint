@@ -4,6 +4,7 @@ import XCTest
 final class LaunchChecks: XCTestCase {
   // In paired mode the baseline is installed separately on the same Simulator.
   private let baselineBundle = ""
+  private let independentHost = false
 
   private func check(_ key: String, on app: XCUIApplication) {
     app.launchEnvironment = ["HINT_TIME": key]
@@ -14,7 +15,9 @@ final class LaunchChecks: XCTestCase {
 
   func testLaunch() {
     continueAfterFailure = false
-    let app = XCUIApplication()
+    let app = independentHost
+      ? XCUIApplication(bundleIdentifier: baselineBundle + ".after")
+      : XCUIApplication()
     let baseline = baselineBundle.isEmpty ? nil : XCUIApplication(bundleIdentifier: baselineBundle)
 
     for key in ["warm-first", "warm-return"] {
@@ -38,6 +41,13 @@ final class LaunchChecks: XCTestCase {
     for key in ["shot-first", "shot-return", "skip-first"] {
       if let baseline { check(key, on: baseline) }
       check(key, on: app)
+    }
+
+    // Exploratory only. The four host launches are never benchmark samples.
+    guard independentHost else { return }
+    let host = XCUIApplication()
+    for key in ["focus-off-1-return", "focus-on-1-return", "focus-on-2-return", "focus-off-2-return"] {
+      check(key, on: host)
     }
   }
 }

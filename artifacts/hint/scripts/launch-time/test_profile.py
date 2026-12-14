@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from collect import collect, native_profile
+from prepare import BUNDLE, launch_suite
 
 
 def launch(start, pair, path, version):
@@ -27,6 +28,16 @@ def launch(start, pair, path, version):
 
 
 class NativeProfileTest(unittest.TestCase):
+    def test_driver_keeps_both_builds_out_of_the_test_host(self):
+        driver = launch_suite(driver=True)
+        self.assertIn(f'baselineBundle = "{BUNDLE}"', driver)
+        self.assertIn("independentHost = true", driver)
+        self.assertIn('XCUIApplication(bundleIdentifier: baselineBundle + ".after")', driver)
+        self.assertEqual(driver.count("XCUIApplication(bundleIdentifier:"), 2)
+        self.assertLess(driver.index("skip-first"), driver.index("let host = XCUIApplication()"))
+        self.assertIn("guard independentHost else { return }", driver)
+        self.assertIn("independentHost = false", launch_suite(paired=True))
+
     def test_profile_separates_view_creation_from_navigation(self):
         app = launch(1000, 0, "first", "before")
         result = native_profile(app)
