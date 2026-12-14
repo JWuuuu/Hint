@@ -49,7 +49,6 @@ private final class AuditBridge: NSObject, WKScriptMessageHandler {
         try? JSONSerialization.data(withJSONObject: data).write(to: dir.appendingPathComponent(stem + ".json"), options: .atomic)
         if marker.superview == nil { window.addSubview(marker) }
         marker.accessibilityValue = name
-        UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 }
 #endif
