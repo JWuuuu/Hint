@@ -1,8 +1,5 @@
 import { accessIssue } from "../../components/app/DeviceAccessNotice";
-/**
- * Standalone ambient-chat hook — no tarot reading attached.
- * Mirrors useTarotChat in shape but talks to /hint/chat.
- */
+// Ask uses /hint/chat without an attached tarot reading.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendAmbientChatMessage } from "@workspace/api-client-react";

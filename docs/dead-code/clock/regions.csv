@@ -1,0 +1,26 @@
+device,theme,screen,region,index,repeat_pixels,repeat_peak,repeat_left_top_right_bottom,before_after_pixels,before_after_peak,before_after_left_top_right_bottom,repeat_after_pixels,repeat_after_peak,repeat_after_left_top_right_bottom
+max,dark,today,Today card,43,3,1,926 624 927 625,3,1,926 624 927 625,0,0,
+max,dark,today,Retry,38,0,0,,3,1,206 950 270 1014,3,1,206 950 270 1014
+max,dark,today,Tarot Room shortcut icon,178,0,0,,2,1,121 2021 148 2074,2,1,121 2021 148 2074
+max,dark,today,Astrology shortcut icon,189,0,0,,2,1,795 2054 803 2078,2,1,795 2054 803 2078
+max,dark,today,Left background star,,2116,174,189 2396 276 2502,0,0,,2116,174,189 2396 276 2502
+max,dark,today,Right background star,,2064,182,856 2403 944 2503,0,0,,2064,182,856 2403 944 2503
+max,light,tarot,Love,35,0,0,,5,1,558 1046 642 1118,5,1,558 1046 642 1118
+max,light,tarot,Decision,54,5,1,558 1346 641 1476,1,1,641 1436 641 1436,4,1,558 1346 622 1476
+max,light,tarot,Self,65,0,0,,1,1,1187 1476 1187 1476,1,1,1187 1476 1187 1476
+max,light,tarot,Timing,74,12,1,579 1695 626 1793,4,1,579 1704 626 1788,8,1,584 1695 620 1793
+max,light,tarot,Truth,84,4,1,1196 1695 1232 1748,3,1,1232 1748 1253 1777,7,1,1196 1695 1253 1777
+max,light,today,Today card,43,3,1,861 624 926 722,3,1,861 624 926 722,0,0,
+max,light,today,Retry,38,3196,2,86 892 319 1023,3196,2,86 892 319 1023,0,0,
+max,light,today,Astrology shortcut icon,189,5,1,751 2020 803 2092,15,1,738 2008 798 2098,20,1,738 2008 803 2098
+max,light,today,Tarot Room shortcut icon,178,4,1,166 2017 200 2079,1,1,199 2037 199 2037,5,1,166 2017 200 2079
+se,light,tarot,Love,35,2,2,302 593 302 712,0,0,,2,2,302 593 302 712
+se,light,tarot,Work,44,2,2,645 593 645 712,0,0,,2,2,645 593 645 712
+se,light,tarot,element 33,33,1,1,283 669 283 669,0,0,,1,1,283 669 283 669
+se,light,tarot,element 42,42,1,1,626 669 626 669,0,0,,1,1,626 669 626 669
+se,light,tarot,Decision,54,1,1,313 832 313 832,1,1,310 815 310 815,2,1,310 815 313 832
+se,light,tarot,Self,65,2,1,656 827 694 832,0,0,,2,1,656 827 694 832
+se,light,tarot,element 52,52,1,1,283 877 283 877,0,0,,1,1,283 877 283 877
+se,light,tarot,element 63,63,1,1,626 877 626 877,0,0,,1,1,626 877 626 877
+se,light,tarot,element 72,72,1,1,283 1085 283 1085,0,0,,1,1,283 1085 283 1085
+se,light,tarot,element 82,82,1,1,626 1085 626 1085,0,0,,1,1,626 1085 626 1085
