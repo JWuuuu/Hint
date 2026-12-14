@@ -27,7 +27,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function openApp(path = "/app") {
+async function openApp(path = "/app", invite = "TEST-0000") {
   vi.stubEnv("VITE_API_BASE_URL", "https://first-run.hint.test");
   vi.stubEnv("VITE_HINT_GUIDE_V32", "0");
   localStorage.setItem("hint_anon_id", getAnonId());
@@ -57,19 +57,20 @@ async function openApp(path = "/app") {
     }
     if (path === "/api/daily-receipts/get-or-create" || path === "/api/daily-receipts/open") {
       const now = new Date().toISOString();
-      const day = now.slice(0, 10);
+      // The server assigns the phone's requested day even after midnight UTC.
+      const { dailyKey } = JSON.parse(String(init.body));
       if (path.endsWith("/open")) openedAt ??= now;
       return Response.json({
         id: "first-card", anonymousDeviceId: "test-owner", userId: "test-owner",
-        featureType: "daily-card", dailyKey: day, assignedCardId: "17-star",
+        featureType: "daily-card", dailyKey, assignedCardId: "17-star",
         orientation: "upright", assignedAt: now, openedAt, source: "server", serverTime: now,
-        expiresAt: new Date(Date.parse(day + "T00:00:00Z") + 86400000).toISOString(),
+        expiresAt: new Date(Date.parse(dailyKey + "T00:00:00Z") + 2 * 86_400_000).toISOString(),
       });
     }
     return Response.json({}, { status: 503 });
   });
   vi.stubGlobal("fetch", fakeServer);
-  history.replaceState({}, "", path + "?tester=TEST-0000");
+  history.replaceState({}, "", invite ? path + "?tester=" + invite : path);
   captureTesterInviteFromUrl();
   const owner = await initializeLocalIdentity();
   configureApiClient();
@@ -81,8 +82,8 @@ async function openApp(path = "/app") {
   expect(screen.getByRole("button", { name: translateText("Begin", language) })).toBe(screen.getByTestId("button-start-onboarding"));
   click("button-start-onboarding");
   const connect = await screen.findByTestId("button-tester-connect") as HTMLButtonElement;
-  await waitFor(() => expect(connect.disabled).toBe(false));
-  expect((screen.getByTestId("input-tester-code") as HTMLInputElement).value).toBe("TEST-0000");
+  await waitFor(() => expect(connect.disabled).toBe(!invite));
+  expect((screen.getByTestId("input-tester-code") as HTMLInputElement).value).toBe(invite);
   expect(screen.getByRole("alert").textContent).toBe("");
   expect(screen.queryByTestId("onboarding-name")).toBeNull();
   expect(calls).toEqual([]);
@@ -133,6 +134,42 @@ it("opens recovery without spending the invite and keeps the code when cancelled
   expect(screen.queryByRole("form")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect((screen.getByTestId("input-tester-code") as HTMLInputElement).value).toBe("TEST-0000");
+  expect(calls).toEqual([]);
+});
+
+it("lets a first-time visitor without a code reach Today and Daily through Explore first", async () => {
+  localStorage.setItem("hint-language", "en");
+  const { calls, click } = await openApp("/app", "");
+  fireEvent.click(screen.getByRole("button", { name: "Explore first" }));
+  await screen.findByTestId("service-consent");
+  expect(screen.queryByTestId("tester-invite")).toBeNull();
+  expect(screen.queryByTestId("onboarding-name")).toBeNull();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(calls).toEqual([]);
+
+  click("button-consent-agree");
+  await screen.findByRole("button", { name: "Connect" }, { timeout: 4000 });
+  fireEvent.click(screen.getByRole("link", { name: "Daily" }));
+  await screen.findByRole("heading", { name: "Daily Sky Card" }, { timeout: 4000 });
+  expect(location.pathname).toBe("/app/daily");
+  expect(screen.queryByTestId("tester-invite")).toBeNull();
+  expect(readBirthProfile()).toBeNull();
+  expect(calls).toEqual([]);
+});
+
+it("keeps Explore first available if the phone cannot save onboarding", async () => {
+  const { calls, click } = await openApp("/app", "");
+  const write = Storage.prototype.setItem;
+  const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (key !== "hint_onboarding_complete_v3") write.call(this, key, value);
+  });
+  click("button-tester-later");
+  expect(screen.getByRole("alert").textContent).not.toBe("");
+  expect(screen.queryByTestId("service-consent")).toBeNull();
+
+  blocked.mockRestore();
+  click("button-tester-later");
+  await screen.findByTestId("service-consent");
   expect(calls).toEqual([]);
 });
 
