@@ -22,8 +22,9 @@ public class HintFailureReportPlugin: CAPPlugin, CAPBridgedPlugin {
 
     static func start() {
         // Arm the marker before the first scene starts, even if the bridge never loads.
-        _ = previous
-        queue.async { _ = log }
+        if previous != 0 {
+            queue.async { _ = log }
+        }
     }
 
     @objc public func setScreen(_ call: CAPPluginCall) {

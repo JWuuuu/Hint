@@ -45,8 +45,12 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
     /// The app's audio category before dictation switched it to record-only.
     private var previousAudioCategory: (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
 
-    public override func load() {
-        super.load()
+    // Called with speechCommandLock held. Observe before the first command
+    // is queued so an interruption can still cancel a pending start.
+    private var observingSpeech = false
+    private func observeSpeechInterruptions() {
+        guard !observingSpeech else { return }
+        observingSpeech = true
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleAppDidEnterBackground),
@@ -113,7 +117,10 @@ public class HintSpeechRecognitionPlugin: CAPPlugin, CAPBridgedPlugin {
         speechCommandLock.lock()
         defer { speechCommandLock.unlock() }
         speechCommandGeneration &+= 1
-        if let sessionId { speechCommandSessionId = sessionId }
+        if let sessionId {
+            observeSpeechInterruptions()
+            speechCommandSessionId = sessionId
+        }
         return speechCommandGeneration
     }
 
