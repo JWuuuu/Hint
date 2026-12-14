@@ -126,6 +126,21 @@ it("moves Profile and Settings into a list beside the active detail as the windo
   expect(screen.getByTestId("button-open-storage").closest(".ipad-preferences")).toBeTruthy();
 });
 
+it("keeps an unsaved profile edit while resizing across both pane breakpoints", async () => {
+  iPad();
+  mount("/app/profile");
+  fireEvent.click(await screen.findByTestId("button-edit-profile"));
+  const name = await screen.findByTestId("input-name");
+  fireEvent.change(name, { target: { value: "Sky" } });
+
+  for (const size of [682, 375, 790]) {
+    act(() => { width = size; breakpoint.dispatchEvent(new Event("change")); });
+    regular(size !== 375);
+    expect(!!document.querySelector(".ipad-preferences")).toBe(size >= 720);
+    expect(screen.getByDisplayValue("Sky")).toBe(name);
+  }
+});
+
 it("moves the same Tarot cards beside the text without resetting the conversation or duplicating controls", () => {
   iPad();
   const spread = SPREAD_CHOICES.find(item => item.id === "three")!;
