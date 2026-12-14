@@ -1,3 +1,9 @@
+/* Expanded iPad window controls occupy 44pt below the top safe area.
+   Home starts 18pt down. Give it and Back another 28pt to clear the buttons. */
+html[data-hint-ipad-windowed] :is(.hint-ask > div > header, .hint-app-scroll:has(.me-page)) {
+  --hint-safe-top: calc(env(safe-area-inset-top, 0px) + 28px);
+}
+
 /* Only UIKit can opt a window into these rules. Keep the dock within thumb
    reach in both orientations. Its existing observer reserves the extra height. */
 html[data-hint-ipad="regular"] {

@@ -457,6 +457,7 @@ class HintBridgeViewController: CAPBridgeViewController {
 private final class HintPadLayout: NSObject, WKScriptMessageHandler {
     private weak var webView: WKWebView?
     private var lastRegular: Bool?
+    private var lastWindowed = false
 
     init(_ webView: WKWebView) {
         self.webView = webView
@@ -474,8 +475,18 @@ private final class HintPadLayout: NSObject, WKScriptMessageHandler {
     func update() {
         guard let webView else { return }
         let regular = webView.traitCollection.horizontalSizeClass == .regular
-        guard regular != lastRegular else { return }
+        let windowed: Bool
+        if #available(iOS 26.0, *), let scene = webView.window?.windowScene {
+            windowed = scene.coordinateSpace.bounds.size != scene.screen.bounds.size
+        } else {
+            windowed = false
+        }
+        guard regular != lastRegular || windowed != lastWindowed else { return }
         lastRegular = regular
-        webView.evaluateJavaScript("window.dispatchEvent(new CustomEvent('hint:ipad-width', {detail: \(regular)}))")
+        lastWindowed = windowed
+        webView.evaluateJavaScript("""
+            document.documentElement.toggleAttribute('data-hint-ipad-windowed', \(windowed));
+            window.dispatchEvent(new CustomEvent('hint:ipad-width', {detail: \(regular)}))
+            """)
     }
 }

@@ -1,0 +1,129 @@
+iPad,orientation,window,stage,route,width,height,size_class,system_x,system_y,system_width,system_height,navigation,navigation_x,navigation_y,navigation_width,navigation_height,overlap_height,capture
+iPad A16,portrait,1/3,before,settings,375,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,a16/portrait/third/before-settings.jpg
+iPad A16,portrait,1/3,before,profile,375,1061,compact,21.0,43.0,41.0,22.0,Home,20,62,82,44,3.0,a16/portrait/third/before-profile.jpg
+iPad A16,portrait,1/3,before,edit,375,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,a16/portrait/third/before-edit.jpg
+iPad A16,portrait,1/3,before,ask,375,1061,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,a16/portrait/third/before-ask.jpg
+iPad A16,portrait,1/3,after,settings,375,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,a16/portrait/third/after-settings.jpg
+iPad A16,portrait,1/3,after,profile,375,1061,compact,21.0,43.0,41.0,22.0,Home,20,90,82,44,0,a16/portrait/third/after-profile.jpg
+iPad A16,portrait,1/3,after,edit,375,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,a16/portrait/third/after-edit.jpg
+iPad A16,portrait,1/3,after,ask,375,1061,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,a16/portrait/third/after-ask.jpg
+iPad A16,portrait,1/2,before,settings,405,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,a16/portrait/half/before-settings.jpg
+iPad A16,portrait,1/2,before,profile,405,1061,compact,21.0,43.0,41.0,22.0,Home,20,62,82,44,3.0,a16/portrait/half/before-profile.jpg
+iPad A16,portrait,1/2,before,edit,405,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,a16/portrait/half/before-edit.jpg
+iPad A16,portrait,1/2,before,ask,405,1061,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,a16/portrait/half/before-ask.jpg
+iPad A16,portrait,1/2,after,settings,405,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,a16/portrait/half/after-settings.jpg
+iPad A16,portrait,1/2,after,profile,405,1061,compact,21.0,43.0,41.0,22.0,Home,20,90,82,44,0,a16/portrait/half/after-profile.jpg
+iPad A16,portrait,1/2,after,edit,405,1061,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,a16/portrait/half/after-edit.jpg
+iPad A16,portrait,1/2,after,ask,405,1061,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,a16/portrait/half/after-ask.jpg
+iPad A16,portrait,2/3,before,settings,483.5,1061,compact,21.0,43.0,41.0,22.0,Back to profile,30,56,111,44,9.0,a16/portrait/two-thirds/before-settings.jpg
+iPad A16,portrait,2/3,before,profile,483.5,1061,compact,21.0,43.0,41.0,22.0,Home,26,62,82,44,3.0,a16/portrait/two-thirds/before-profile.jpg
+iPad A16,portrait,2/3,before,edit,483.5,1061,compact,21.0,43.0,41.0,22.0,Back to profile,30,56,111,44,9.0,a16/portrait/two-thirds/before-edit.jpg
+iPad A16,portrait,2/3,before,ask,483.5,1061,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,a16/portrait/two-thirds/before-ask.jpg
+iPad A16,portrait,2/3,after,settings,483.5,1061,compact,21.0,43.0,41.0,22.0,Back to profile,30,84,111,44,0,a16/portrait/two-thirds/after-settings.jpg
+iPad A16,portrait,2/3,after,profile,483.5,1061,compact,21.0,43.0,41.0,22.0,Home,26,90,82,44,0,a16/portrait/two-thirds/after-profile.jpg
+iPad A16,portrait,2/3,after,edit,483.5,1061,compact,21.0,43.0,41.0,22.0,Back to profile,30,84,111,44,0,a16/portrait/two-thirds/after-edit.jpg
+iPad A16,portrait,2/3,after,ask,483.5,1061,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,a16/portrait/two-thirds/after-ask.jpg
+iPad A16,portrait,Slide Over,before,settings,375,1005,compact,21.0,21.0,41.0,22.0,Back to profile,24,34,111,44,9.0,a16/portrait/slide/before-settings.jpg
+iPad A16,portrait,Slide Over,before,profile,375,1005,compact,21.0,21.0,41.0,22.0,Home,20,40,82,44,3.0,a16/portrait/slide/before-profile.jpg
+iPad A16,portrait,Slide Over,before,edit,375,1005,compact,21.0,21.0,41.0,22.0,Back to profile,24,34,111,44,9.0,a16/portrait/slide/before-edit.jpg
+iPad A16,portrait,Slide Over,before,ask,375,1005,compact,21.0,21.0,41.0,22.0,Home,20,28,82,44,15.0,a16/portrait/slide/before-ask.jpg
+iPad A16,portrait,Slide Over,after,settings,375,1005,compact,21.0,21.0,41.0,22.0,Back to profile,24,62,111,44,0,a16/portrait/slide/after-settings.jpg
+iPad A16,portrait,Slide Over,after,profile,375,1005,compact,21.0,21.0,41.0,22.0,Home,20,68,82,44,0,a16/portrait/slide/after-profile.jpg
+iPad A16,portrait,Slide Over,after,edit,375,1005,compact,21.0,21.0,41.0,22.0,Back to profile,24,62,111,44,0,a16/portrait/slide/after-edit.jpg
+iPad A16,portrait,Slide Over,after,ask,375,1005,compact,21.0,21.0,41.0,22.0,Home,20,56,82,44,0,a16/portrait/slide/after-ask.jpg
+iPad A16,landscape,1/3,before,settings,396.5,697,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,a16/landscape/third/before-settings.jpg
+iPad A16,landscape,1/3,before,profile,396.5,697,compact,21.0,43.0,41.0,22.0,Home,20,62,82,44,3.0,a16/landscape/third/before-profile.jpg
+iPad A16,landscape,1/3,before,edit,396.5,697,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,a16/landscape/third/before-edit.jpg
+iPad A16,landscape,1/3,before,ask,396.5,697,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,a16/landscape/third/before-ask.jpg
+iPad A16,landscape,1/3,after,settings,396.5,697,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,a16/landscape/third/after-settings.jpg
+iPad A16,landscape,1/3,after,profile,396.5,697,compact,21.0,43.0,41.0,22.0,Home,20,90,82,44,0,a16/landscape/third/after-profile.jpg
+iPad A16,landscape,1/3,after,edit,396.5,697,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,a16/landscape/third/after-edit.jpg
+iPad A16,landscape,1/3,after,ask,396.5,697,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,a16/landscape/third/after-ask.jpg
+iPad A16,landscape,1/2,before,settings,585,697,compact,21.0,43.0,41.0,22.0,Back to profile,80,56,111,44,0,a16/landscape/half/before-settings.jpg
+iPad A16,landscape,1/2,before,profile,585,697,compact,21.0,43.0,41.0,22.0,Home,76,62,82,44,0,a16/landscape/half/before-profile.jpg
+iPad A16,landscape,1/2,before,edit,585,697,compact,21.0,43.0,41.0,22.0,Back to profile,80,56,111,44,0,a16/landscape/half/before-edit.jpg
+iPad A16,landscape,1/2,before,ask,585,697,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,a16/landscape/half/before-ask.jpg
+iPad A16,landscape,1/2,after,settings,585,697,compact,21.0,43.0,41.0,22.0,Back to profile,80,84,111,44,0,a16/landscape/half/after-settings.jpg
+iPad A16,landscape,1/2,after,profile,585,697,compact,21.0,43.0,41.0,22.0,Home,76,90,82,44,0,a16/landscape/half/after-profile.jpg
+iPad A16,landscape,1/2,after,edit,585,697,compact,21.0,43.0,41.0,22.0,Back to profile,80,84,111,44,0,a16/landscape/half/after-edit.jpg
+iPad A16,landscape,1/2,after,ask,585,697,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,a16/landscape/half/after-ask.jpg
+iPad A16,landscape,2/3,before,settings,774,697,regular,21.0,43.0,41.0,22.0,Home,38,62,82,44,3.0,a16/landscape/two-thirds/before-settings.jpg
+iPad A16,landscape,2/3,before,profile,774,697,regular,21.0,43.0,41.0,22.0,Home,38,62,82,44,3.0,a16/landscape/two-thirds/before-profile.jpg
+iPad A16,landscape,2/3,before,edit,774,697,regular,21.0,43.0,41.0,22.0,Home,38,62,82,44,3.0,a16/landscape/two-thirds/before-edit.jpg
+iPad A16,landscape,2/3,before,ask,774,697,regular,21.0,43.0,41.0,22.0,Home,32,50,82,44,15.0,a16/landscape/two-thirds/before-ask.jpg
+iPad A16,landscape,2/3,after,settings,774,697,regular,21.0,43.0,41.0,22.0,Home,38,90,82,44,0,a16/landscape/two-thirds/after-settings.jpg
+iPad A16,landscape,2/3,after,profile,774,697,regular,21.0,43.0,41.0,22.0,Home,38,90,82,44,0,a16/landscape/two-thirds/after-profile.jpg
+iPad A16,landscape,2/3,after,edit,774,697,regular,21.0,43.0,41.0,22.0,Home,38,90,82,44,0,a16/landscape/two-thirds/after-edit.jpg
+iPad A16,landscape,2/3,after,ask,774,697,regular,21.0,43.0,41.0,22.0,Home,32,78,82,44,0,a16/landscape/two-thirds/after-ask.jpg
+iPad A16,landscape,Slide Over,before,settings,375,641,compact,21.0,21.0,41.0,22.0,Back to profile,24,34,111,44,9.0,a16/landscape/slide/before-settings.jpg
+iPad A16,landscape,Slide Over,before,profile,375,641,compact,21.0,21.0,41.0,22.0,Home,20,40,82,44,3.0,a16/landscape/slide/before-profile.jpg
+iPad A16,landscape,Slide Over,before,edit,375,641,compact,21.0,21.0,41.0,22.0,Back to profile,24,34,111,44,9.0,a16/landscape/slide/before-edit.jpg
+iPad A16,landscape,Slide Over,before,ask,375,641,compact,21.0,21.0,41.0,22.0,Home,20,28,82,44,15.0,a16/landscape/slide/before-ask.jpg
+iPad A16,landscape,Slide Over,after,settings,375,641,compact,21.0,21.0,41.0,22.0,Back to profile,24,62,111,44,0,a16/landscape/slide/after-settings.jpg
+iPad A16,landscape,Slide Over,after,profile,375,641,compact,21.0,21.0,41.0,22.0,Home,20,68,82,44,0,a16/landscape/slide/after-profile.jpg
+iPad A16,landscape,Slide Over,after,edit,375,641,compact,21.0,21.0,41.0,22.0,Back to profile,24,62,111,44,0,a16/landscape/slide/after-edit.jpg
+iPad A16,landscape,Slide Over,after,ask,375,641,compact,21.0,21.0,41.0,22.0,Home,20,56,82,44,0,a16/landscape/slide/after-ask.jpg
+iPad Pro 13,portrait,1/3,before,settings,375,1253,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,pro13/portrait/third/before-settings.jpg
+iPad Pro 13,portrait,1/3,before,profile,375,1253,compact,21.0,43.0,41.0,22.0,Home,20,62,82,44,3.0,pro13/portrait/third/before-profile.jpg
+iPad Pro 13,portrait,1/3,before,edit,375,1253,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,pro13/portrait/third/before-edit.jpg
+iPad Pro 13,portrait,1/3,before,ask,375,1253,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,pro13/portrait/third/before-ask.jpg
+iPad Pro 13,portrait,1/3,after,settings,375,1253,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,pro13/portrait/third/after-settings.jpg
+iPad Pro 13,portrait,1/3,after,profile,375,1253,compact,21.0,43.0,41.0,22.0,Home,20,90,82,44,0,pro13/portrait/third/after-profile.jpg
+iPad Pro 13,portrait,1/3,after,edit,375,1253,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,pro13/portrait/third/after-edit.jpg
+iPad Pro 13,portrait,1/3,after,ask,375,1253,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,pro13/portrait/third/after-ask.jpg
+iPad Pro 13,portrait,1/2,before,settings,511,1253,compact,21.0,43.0,41.0,22.0,Back to profile,43,56,111,44,9.0,pro13/portrait/half/before-settings.jpg
+iPad Pro 13,portrait,1/2,before,profile,511,1253,compact,21.0,43.0,41.0,22.0,Home,39,62,82,44,3.0,pro13/portrait/half/before-profile.jpg
+iPad Pro 13,portrait,1/2,before,edit,511,1253,compact,21.0,43.0,41.0,22.0,Back to profile,43,56,111,44,9.0,pro13/portrait/half/before-edit.jpg
+iPad Pro 13,portrait,1/2,before,ask,511,1253,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,pro13/portrait/half/before-ask.jpg
+iPad Pro 13,portrait,1/2,after,settings,511,1253,compact,21.0,43.0,41.0,22.0,Back to profile,43,84,111,44,0,pro13/portrait/half/after-settings.jpg
+iPad Pro 13,portrait,1/2,after,profile,511,1253,compact,21.0,43.0,41.0,22.0,Home,39,90,82,44,0,pro13/portrait/half/after-profile.jpg
+iPad Pro 13,portrait,1/2,after,edit,511,1253,compact,21.0,43.0,41.0,22.0,Back to profile,43,84,111,44,0,pro13/portrait/half/after-edit.jpg
+iPad Pro 13,portrait,1/2,after,ask,511,1253,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,pro13/portrait/half/after-ask.jpg
+iPad Pro 13,portrait,2/3,before,settings,675,1253,regular,21.0,43.0,41.0,22.0,Back to profile,40,56,111,44,9.0,pro13/portrait/two-thirds/before-settings.jpg
+iPad Pro 13,portrait,2/3,before,profile,675,1253,regular,21.0,43.0,41.0,22.0,Home,36,62,82,44,3.0,pro13/portrait/two-thirds/before-profile.jpg
+iPad Pro 13,portrait,2/3,before,edit,675,1253,regular,21.0,43.0,41.0,22.0,Back to profile,40,56,111,44,9.0,pro13/portrait/two-thirds/before-edit.jpg
+iPad Pro 13,portrait,2/3,before,ask,675,1253,regular,21.0,43.0,41.0,22.0,Home,32,50,82,44,15.0,pro13/portrait/two-thirds/before-ask.jpg
+iPad Pro 13,portrait,2/3,after,settings,675,1253,regular,21.0,43.0,41.0,22.0,Back to profile,40,84,111,44,0,pro13/portrait/two-thirds/after-settings.jpg
+iPad Pro 13,portrait,2/3,after,profile,675,1253,regular,21.0,43.0,41.0,22.0,Home,36,90,82,44,0,pro13/portrait/two-thirds/after-profile.jpg
+iPad Pro 13,portrait,2/3,after,edit,675,1253,regular,21.0,43.0,41.0,22.0,Back to profile,40,84,111,44,0,pro13/portrait/two-thirds/after-edit.jpg
+iPad Pro 13,portrait,2/3,after,ask,675,1253,regular,21.0,43.0,41.0,22.0,Home,32,78,82,44,0,pro13/portrait/two-thirds/after-ask.jpg
+iPad Pro 13,portrait,Slide Over,before,settings,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,34,111,44,9.0,pro13/portrait/slide/before-settings.jpg
+iPad Pro 13,portrait,Slide Over,before,profile,695,968,regular,21.0,21.0,41.0,22.0,Home,36,40,82,44,3.0,pro13/portrait/slide/before-profile.jpg
+iPad Pro 13,portrait,Slide Over,before,edit,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,34,111,44,9.0,pro13/portrait/slide/before-edit.jpg
+iPad Pro 13,portrait,Slide Over,before,ask,695,968,regular,21.0,21.0,41.0,22.0,Home,32,28,82,44,15.0,pro13/portrait/slide/before-ask.jpg
+iPad Pro 13,portrait,Slide Over,after,settings,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,62,111,44,0,pro13/portrait/slide/after-settings.jpg
+iPad Pro 13,portrait,Slide Over,after,profile,695,968,regular,21.0,21.0,41.0,22.0,Home,36,68,82,44,0,pro13/portrait/slide/after-profile.jpg
+iPad Pro 13,portrait,Slide Over,after,edit,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,62,111,44,0,pro13/portrait/slide/after-edit.jpg
+iPad Pro 13,portrait,Slide Over,after,ask,695,968,regular,21.0,21.0,41.0,22.0,Home,32,56,82,44,0,pro13/portrait/slide/after-ask.jpg
+iPad Pro 13,landscape,1/3,before,settings,461,1032,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,pro13/landscape/third/before-settings.jpg
+iPad Pro 13,landscape,1/3,before,profile,461,1032,compact,21.0,43.0,41.0,22.0,Home,20,62,82,44,3.0,pro13/landscape/third/before-profile.jpg
+iPad Pro 13,landscape,1/3,before,edit,461,1032,compact,21.0,43.0,41.0,22.0,Back to profile,24,56,111,44,9.0,pro13/landscape/third/before-edit.jpg
+iPad Pro 13,landscape,1/3,before,ask,461,1032,compact,21.0,43.0,41.0,22.0,Home,20,50,82,44,15.0,pro13/landscape/third/before-ask.jpg
+iPad Pro 13,landscape,1/3,after,settings,461,1032,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,pro13/landscape/third/after-settings.jpg
+iPad Pro 13,landscape,1/3,after,profile,461,1032,compact,21.0,43.0,41.0,22.0,Home,20,90,82,44,0,pro13/landscape/third/after-profile.jpg
+iPad Pro 13,landscape,1/3,after,edit,461,1032,compact,21.0,43.0,41.0,22.0,Back to profile,24,84,111,44,0,pro13/landscape/third/after-edit.jpg
+iPad Pro 13,landscape,1/3,after,ask,461,1032,compact,21.0,43.0,41.0,22.0,Home,20,78,82,44,0,pro13/landscape/third/after-ask.jpg
+iPad Pro 13,landscape,1/2,before,settings,683,1032,regular,21.0,43.0,41.0,22.0,Back to profile,40,56,111,44,9.0,pro13/landscape/half/before-settings.jpg
+iPad Pro 13,landscape,1/2,before,profile,683,1032,regular,21.0,43.0,41.0,22.0,Home,36,62,82,44,3.0,pro13/landscape/half/before-profile.jpg
+iPad Pro 13,landscape,1/2,before,edit,683,1032,regular,21.0,43.0,41.0,22.0,Back to profile,40,56,111,44,9.0,pro13/landscape/half/before-edit.jpg
+iPad Pro 13,landscape,1/2,before,ask,683,1032,regular,21.0,43.0,41.0,22.0,Home,32,50,82,44,15.0,pro13/landscape/half/before-ask.jpg
+iPad Pro 13,landscape,1/2,after,settings,683,1032,regular,21.0,43.0,41.0,22.0,Back to profile,40,84,111,44,0,pro13/landscape/half/after-settings.jpg
+iPad Pro 13,landscape,1/2,after,profile,683,1032,regular,21.0,43.0,41.0,22.0,Home,36,90,82,44,0,pro13/landscape/half/after-profile.jpg
+iPad Pro 13,landscape,1/2,after,edit,683,1032,regular,21.0,43.0,41.0,22.0,Back to profile,40,84,111,44,0,pro13/landscape/half/after-edit.jpg
+iPad Pro 13,landscape,1/2,after,ask,683,1032,regular,21.0,43.0,41.0,22.0,Home,32,78,82,44,0,pro13/landscape/half/after-ask.jpg
+iPad Pro 13,landscape,2/3,before,settings,869.5,1032,regular,21.0,43.0,41.0,22.0,Home,41,62,82,44,3.0,pro13/landscape/two-thirds/before-settings.jpg
+iPad Pro 13,landscape,2/3,before,profile,869.5,1032,regular,21.0,43.0,41.0,22.0,Home,41,62,82,44,3.0,pro13/landscape/two-thirds/before-profile.jpg
+iPad Pro 13,landscape,2/3,before,edit,869.5,1032,regular,21.0,43.0,41.0,22.0,Home,41,62,82,44,3.0,pro13/landscape/two-thirds/before-edit.jpg
+iPad Pro 13,landscape,2/3,before,ask,869.5,1032,regular,21.0,43.0,41.0,22.0,Home,35,50,82,44,15.0,pro13/landscape/two-thirds/before-ask.jpg
+iPad Pro 13,landscape,2/3,after,settings,905,1032,regular,21.0,43.0,41.0,22.0,Home,43,90,82,44,0,pro13/landscape/two-thirds/after-settings.jpg
+iPad Pro 13,landscape,2/3,after,profile,905,1032,regular,21.0,43.0,41.0,22.0,Home,43,90,82,44,0,pro13/landscape/two-thirds/after-profile.jpg
+iPad Pro 13,landscape,2/3,after,edit,905,1032,regular,21.0,43.0,41.0,22.0,Home,43,90,82,44,0,pro13/landscape/two-thirds/after-edit.jpg
+iPad Pro 13,landscape,2/3,after,ask,905,1032,regular,21.0,43.0,41.0,22.0,Home,36,78,82,44,0,pro13/landscape/two-thirds/after-ask.jpg
+iPad Pro 13,landscape,Slide Over,before,settings,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,34,111,44,9.0,pro13/landscape/slide/before-settings.jpg
+iPad Pro 13,landscape,Slide Over,before,profile,695,968,regular,21.0,21.0,41.0,22.0,Home,36,40,82,44,3.0,pro13/landscape/slide/before-profile.jpg
+iPad Pro 13,landscape,Slide Over,before,edit,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,34,111,44,9.0,pro13/landscape/slide/before-edit.jpg
+iPad Pro 13,landscape,Slide Over,before,ask,695,968,regular,21.0,21.0,41.0,22.0,Home,32,28,82,44,15.0,pro13/landscape/slide/before-ask.jpg
+iPad Pro 13,landscape,Slide Over,after,settings,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,62,111,44,0,pro13/landscape/slide/after-settings.jpg
+iPad Pro 13,landscape,Slide Over,after,profile,695,968,regular,21.0,21.0,41.0,22.0,Home,36,68,82,44,0,pro13/landscape/slide/after-profile.jpg
+iPad Pro 13,landscape,Slide Over,after,edit,695,968,regular,21.0,21.0,41.0,22.0,Back to profile,40,62,111,44,0,pro13/landscape/slide/after-edit.jpg
+iPad Pro 13,landscape,Slide Over,after,ask,695,968,regular,21.0,21.0,41.0,22.0,Home,32,56,82,44,0,pro13/landscape/slide/after-ask.jpg
