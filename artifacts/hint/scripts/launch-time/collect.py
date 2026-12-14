@@ -14,8 +14,10 @@ def native_profile(sample):
     if "webStart" not in times:
         return {}
     start = sample["process"]
+    # The original non-prewarmed app armed the marker at didFinishLaunching.
+    marker = ("crashStart", "crashEnd") if "crashStart" in times else ("finishStart", "finishEnd")
     stages = [
-        "delegate", "webStart", "webEnd", "bridge", "SpeechRecognition",
+        "delegate", *marker, "webStart", "webEnd", "bridge", "SpeechRecognition",
         "FailureReport", "DeviceCredential", "PhotoLibrary", "Screenshot",
         "plugins", "loadStart", "loadEnd",
     ]
@@ -26,6 +28,8 @@ def native_profile(sample):
     if not start <= times["scene"] <= times["appeared"] <= times["ready"]:
         raise ValueError("Invalid scene timeline")
     return {
+        "crash_marker_ms": times[marker[1]] - times[marker[0]],
+        "marker_to_web_start_ms": times["webStart"] - times[marker[1]],
         "to_web_start_ms": times["webStart"] - start,
         "web_init_ms": times["webEnd"] - times["webStart"],
         "web_end_to_bridge_ms": times["bridge"] - times["webEnd"],

@@ -10,7 +10,7 @@ from collect import collect, native_profile
 
 def launch(start, pair, path, version):
     stages = {
-        "delegate": 5, "webStart": 10, "webEnd": 40, "bridge": 45,
+        "delegate": 5, "crashStart": 6, "crashEnd": 7, "webStart": 10, "webEnd": 40, "bridge": 45,
         "SpeechRecognition": 46, "FailureReport": 47, "DeviceCredential": 48,
         "PhotoLibrary": 49, "Screenshot": 50, "plugins": 51, "loadStart": 52,
         "loading": 55, "loadEnd": 56, "scene": 100, "appeared": 300, "ready": 450,
@@ -30,6 +30,8 @@ class NativeProfileTest(unittest.TestCase):
     def test_profile_separates_view_creation_from_navigation(self):
         app = launch(1000, 0, "first", "before")
         result = native_profile(app)
+        self.assertEqual(result["crash_marker_ms"], 1)
+        self.assertEqual(result["marker_to_web_start_ms"], 3)
         self.assertEqual(result["web_init_ms"], 30)
         self.assertEqual(result["to_loading_ms"], 55)
         self.assertEqual(result["loading_to_nav_ms"], 295)
