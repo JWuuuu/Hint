@@ -26,15 +26,15 @@ export function voiceGuideContext(phase: HintSceneContext["phase"], playbackStat
   };
 }
 
-export function dailyGuideContext({ ready, revealed, opening = false, error = false, resting = false }: {
+export function dailyGuideContext({ ready, opening = false, error = false, resting = false }: {
   ready: boolean; revealed: boolean; opening?: boolean; error?: boolean; resting?: boolean;
 }): HintSceneContext {
   return {
     room: "home",
     resting,
     revealing: opening,
-    phase: error ? "error" : !ready || opening ? "waiting" : revealed ? "reading" : "idle",
-    hasMessages: revealed,
+    phase: error ? "error" : !ready ? "waiting" : "idle",
+    hasMessages: false,
     keyboardOpen: false,
     typing: false,
     audioPlaying: false,

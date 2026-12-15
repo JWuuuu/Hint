@@ -27,7 +27,7 @@ export function DailyMotionReviewStage({ speed, hold, onSpeed, onHold }: { speed
       <button className="m-2 rounded-full border px-6 py-3" onClick={() => { onHold("");setPaused(false);setFresh(false);setOpen(true); }}>Reopen card</button>
       <p className="mt-4 text-xs text-white/50">Completed reveals: {reveals}</p>
       <div className="mx-auto mt-10 grid max-w-72 gap-4 text-left text-sm">
-        <label>Inspect <select aria-label="Inspect" className="mt-2 block min-h-11 w-full rounded-xl border border-white/20 bg-[#29212e] px-3" value={hold} onChange={e => onHold(e.target.value)}><option value="">Live</option><option value=".35">Gather letter</option><option value="2.1">Offer</option><option value="2.88">Release</option><option value="4.67">Open</option><option value="5.2">Extract</option><option value="5.98">Arrived</option><option value="6.08">Material handover</option></select></label>
+        <label>Inspect <select aria-label="Inspect" className="mt-2 block min-h-11 w-full rounded-xl border border-white/20 bg-[#29212e] px-3" value={hold} onChange={e => onHold(e.target.value)}><option value="">Live</option><option value=".34">Look up</option><option value=".62">Follow</option><option value=".99">Nod</option><option value="1.17">Card appears</option></select></label>
         <label>Speed <select aria-label="Speed" className="mt-2 block min-h-11 w-full rounded-xl border border-white/20 bg-[#29212e] px-3" value={speed} onChange={e => onSpeed(e.target.value)}><option value="1">Normal</option><option value=".5">Half</option></select></label>
       </div>
       <p className="mt-8 text-xs text-white/50">A sample reading for motion review.</p>

@@ -9,27 +9,11 @@ export async function createHintScenePlayer(canvas,options){
   let renderer=null,raf=0,previous=0,destroyed=false,intersecting=true,contextLost=false,fallback=false;
   let appReduced=Boolean(options.motionPolicy?.reduced),appVisible=options.motionPolicy?.visible!==false,ready=false,restoreGeneration=0;
   const listeners=[],on=(node,event,fn)=>{node.addEventListener(event,fn);listeners.push(()=>node.removeEventListener(event,fn));};
-  let delivery=null,cardImage=null,cardSource='',imageGeneration=0,imageTimer=0;
+  let delivery=null;
   function syncDelivery(){
-    director.setDelivery(delivery?{...delivery,ready:Boolean(cardImage),done:delivery.done||fallback}:null);
+    // Only the sealed envelope uses WebGL. The card is already in the overlay.
+    director.setDelivery(delivery?{...delivery,ready:true,done:delivery.done||fallback}:null);
     draw();start();
-  }
-  function loadCard(source){
-    const generation=++imageGeneration;
-    clearTimeout(imageTimer);cardSource=source;cardImage=null;
-    const image=new Image();
-    const fail=()=>{
-      if(destroyed||generation!==imageGeneration)return;
-      clearTimeout(imageTimer);imageGeneration++;cardSource='';
-      if(delivery)delivery={...delivery,done:true};
-      syncDelivery();
-    };
-    image.onload=()=>{
-      if(destroyed||generation!==imageGeneration)return;
-      clearTimeout(imageTimer);
-      try{renderer?.setCardBack(image);cardImage=image;syncDelivery();}catch{fail();}
-    };
-    image.onerror=fail;imageTimer=setTimeout(fail,4000);image.src=source;
   }
   function motionPolicy(){
     director.setMotionPolicy({reduced:appReduced||media.matches||fallback,visible:appVisible&&!document.hidden&&intersecting&&!contextLost});
@@ -86,7 +70,7 @@ export async function createHintScenePlayer(canvas,options){
     try{
       renderer?.destroy();const restored=await createRenderer(canvas,options.assets);
       if(destroyed||generation!==restoreGeneration){restored.destroy();return;}
-      renderer=restored;if(cardImage)renderer.setCardBack(cardImage);contextLost=false;fallback=false;refreshPolicy();options.onRendererState?.('ready');
+      renderer=restored;contextLost=false;fallback=false;refreshPolicy();options.onRendererState?.('ready');
     }catch(error){fallback=true;contextLost=false;refreshPolicy();options.onError?.(error);}
   });
   const observer=new IntersectionObserver(entries=>{intersecting=entries[0].isIntersecting;refreshPolicy();});observer.observe(canvas);
@@ -95,8 +79,6 @@ export async function createHintScenePlayer(canvas,options){
   const api={
     setDelivery(value){
       delivery=value;
-      if(value&&!value.done&&value.cardBack!==cardSource)loadCard(value.cardBack);
-      if(!value){imageGeneration++;clearTimeout(imageTimer);if(!cardImage)cardSource='';}
       syncDelivery();
     },
     setContext:context=>invoke('setContext',context),react:()=>invoke('react'),acknowledge:direction=>invoke('acknowledge',direction),playGesture:(id,settings)=>invoke('playGesture',id,settings),
@@ -111,7 +93,7 @@ export async function createHintScenePlayer(canvas,options){
     },
     setSpeed:value=>invoke('setSpeed',value),setAccentsVisible:value=>invoke('setAccentsVisible',value),
     getState:director.getState,getFrame:director.sample,
-    destroy(){if(destroyed)return;destroyed=true;restoreGeneration++;imageGeneration++;clearTimeout(imageTimer);clearTimeout(lookAway);stop();observer.disconnect();resizeObserver.disconnect();listeners.forEach(remove=>remove());renderer?.destroy();director.destroy();}
+    destroy(){if(destroyed)return;destroyed=true;restoreGeneration++;clearTimeout(lookAway);stop();observer.disconnect();resizeObserver.disconnect();listeners.forEach(remove=>remove());renderer?.destroy();director.destroy();}
   };
   motionPolicy();resize();
   try{renderer=await createRenderer(canvas,options.assets);options.onRendererState?.('ready');}

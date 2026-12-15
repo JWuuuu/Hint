@@ -46,7 +46,7 @@ test('letter entry carries the current paw drawing and velocity from active app 
   }
 });
 test('skip, close, and navigation preserve every paw point through all handoff phases',()=>{
-  for(const [w,h] of [[375,667],[440,956]])for(const t of [0,.2,.65,1,2.4,2.9,3.3,3.8,4.3,5.3,5.99])for(const action of ['skip','close','navigate']){
+  for(const [w,h] of [[375,667],[440,956]])for(const t of [0,.2,.34,.5,.65,.75,.82,.99,1.17,1.34,1.35])for(const action of ['skip','close','navigate']){
     const d=setup(w,h);d.setDelivery(value);advance(d,t);
     continuity(d,()=>action==='skip'?d.setDelivery({...value,done:true}):action==='close'?d.setDelivery(null):d.setContext({room:'ask',phase:'thinking'}),w,h);
     for(let i=0;i<90;i++){d.advance(1/120);valid(d.sample());}

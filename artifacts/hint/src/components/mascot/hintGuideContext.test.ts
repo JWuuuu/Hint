@@ -12,8 +12,8 @@ describe("guide context", () => {
   });
   it("distinguishes loading a saved daily receipt from an actual reveal", () => {
     expect(dailyGuideContext({ ready: false, revealed: false })).toMatchObject({ phase: "waiting", revealing: false });
-    expect(dailyGuideContext({ ready: true, revealed: true })).toMatchObject({ phase: "reading", revealing: false });
-    expect(dailyGuideContext({ ready: true, revealed: true, opening: true })).toMatchObject({ phase: "waiting", revealing: true });
+    expect(dailyGuideContext({ ready: true, revealed: true })).toMatchObject({ phase: "idle", revealing: false, hasMessages: false });
+    expect(dailyGuideContext({ ready: true, revealed: true, opening: true })).toMatchObject({ phase: "idle", revealing: true });
     expect(dailyGuideContext({ ready: true, revealed: true, error: true })).toMatchObject({ phase: "error", audioPlaying: false });
   });
   it("only starts speaking after playback has started", () => {

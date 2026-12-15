@@ -17,6 +17,8 @@ export function useDailyDelivery({ open, fresh, preparing, identity, cardBack }:
   const presentation = enabled && fresh;
   const active = open && presentation && !reduced && completed !== identity;
   useEffect(() => { if (!open) { setCompleted(null);setStarted(null);setArrived(null);setDelivered(null); } }, [open]);
+  // Turning motion back on must not replay a letter already shown instantly.
+  useEffect(() => { if (open && fresh && reduced) setCompleted(identity); }, [open, fresh, reduced, identity]);
   useLayoutEffect(() => { handoff.set(active ? 0 : 1); }, [active, identity, handoff]);
   useHintGuideFrames(frame => {
     if (active && frame.delivery?.key === identity && frame.delivery.phase !== "loading") setStarted(identity);
@@ -34,6 +36,6 @@ export function useDailyDelivery({ open, fresh, preparing, identity, cardBack }:
     const timer = window.setTimeout(() => setCompleted(identity), 12000);
     return () => window.clearTimeout(timer);
   }, [active, preparing, pageVisible, identity, started]);
-  return { active, presentation, target, handoff, materialVisible: !active || arrived === identity, delivered: delivered === identity, skip: () => setCompleted(identity),
+  return { active, presentation, target, handoff, materialVisible: !active || arrived === identity, delivered: delivered === identity, skip: () => { setDelivered(identity);setCompleted(identity); },
     slot: open && presentation && !preparing ? { key: identity, cardBack, target, done: !active } : undefined };
 }

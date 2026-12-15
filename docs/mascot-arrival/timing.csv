@@ -1,0 +1,17 @@
+simulator,theme,variant,run,tap_to_overlay_ms,overlay_to_turn_ms,overlay_to_result_ms,tap_to_result_ms
+se,light,before,video,36,6243,7131,7167
+se,light,after,video,40,1332,2237,2277
+se,light,after,timing,33,1349,2232,2265
+se,light,after,skip,34,539,1412,1446
+se,dark,before,video,48,6185,7089,7137
+se,dark,after,video,46,1347,2242,2288
+se,dark,after,timing,30,1348,2232,2262
+se,dark,after,reduce,57,0,0,57
+max,light,before,video,57,6223,7112,7169
+max,light,after,video,39,1338,2238,2277
+max,light,after,timing,31,1355,2228,2259
+max,light,after,skip,34,537,1397,1431
+max,dark,before,video,34,6247,7149,7183
+max,dark,after,video,33,1348,2245,2278
+max,dark,after,timing,37,1350,2233,2270
+max,dark,after,reduce,41,0,0,41

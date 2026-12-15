@@ -22,10 +22,12 @@ it("gates only a new card and ignores completions from an obsolete receipt", () 
 });
 it("skip, reduced motion and unavailable rendering immediately unblock the card", () => {
   const view = renderHook(props => useDailyDelivery(props), { initialProps: initial });
-  act(() => view.result.current.skip());expect(view.result.current.active).toBe(false);
+  act(() => view.result.current.skip());expect(view.result.current.delivered).toBe(true);expect(view.result.current.active).toBe(false);
   view.rerender({ ...initial, identity: "tomorrow:sun" });act(() => state.listener({ fallback: true }));expect(view.result.current.active).toBe(false);
   state.policy.reduced = true;view.rerender({ ...initial, identity: "next:star" });expect(view.result.current.active).toBe(false);
-  state.policy.reduced = false;state.enabled = false;view.rerender(initial);expect(view.result.current.active).toBe(false);
+  state.policy.reduced = false;view.rerender({ ...initial, identity: "next:star" });
+  expect(view.result.current.active).toBe(false);
+  state.enabled = false;view.rerender(initial);expect(view.result.current.active).toBe(false);
 });
 it("bounds loading waits but never skips an active or hidden delivery", () => {
   const view = renderHook(props => useDailyDelivery(props), { initialProps: initial });
@@ -36,12 +38,12 @@ it("bounds loading waits but never skips an active or hidden delivery", () => {
   act(() => vi.advanceTimersByTime(30000));expect(view.result.current.active).toBe(true);
 });
 
-it("exposes an opaque DOM card beneath the GPU while decorations follow the material handoff", () => {
+it("fades the card in only after the correct letter lands", () => {
   const view = renderHook(props => useDailyDelivery(props), { initialProps: initial });
   expect(view.result.current.materialVisible).toBe(false);expect(view.result.current.handoff.get()).toBe(0);
-  act(() => state.listener({ delivery: { key: "yesterday:star", phase: "taking-card", handoff: 0.5 } }));
+  act(() => state.listener({ delivery: { key: "yesterday:star", phase: "landed", handoff: 0.5 } }));
   expect(view.result.current.materialVisible).toBe(false);
-  act(() => state.listener({ delivery: { key: initial.identity, phase: "taking-card", handoff: 0.5 } }));
+  act(() => state.listener({ delivery: { key: initial.identity, phase: "landed", handoff: 0.5 } }));
   expect(view.result.current.materialVisible).toBe(true);expect(view.result.current.active).toBe(true);
   expect(view.result.current.handoff.get()).toBe(0.5);expect(view.result.current.delivered).toBe(false);
   act(() => state.listener({ delivery: { key: initial.identity, phase: "ready", handoff: 1 } }));
