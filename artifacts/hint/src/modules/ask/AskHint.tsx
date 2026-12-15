@@ -13,7 +13,7 @@ import { listAskHistory, subscribeToAskHistory } from "./askHistory";
 import { getAnonId } from "../../lib/identity";
 import { detectCrisis } from "../../lib/crisisSupport";
 import { roomVisitWasClosed } from "../../components/app/roomVisits";
-import { loadActiveTarotSession } from "../tarot/logic/activeTarotSession";
+import { hasUnfinishedTarotSession, loadActiveTarotSession } from "../tarot/logic/activeTarotSession";
 import { roomResumeText } from "../../components/app/roomResumeCopy";
 import { BackLink } from "../../components/app/AppChrome";
 import { HintGuideSlot, useHintGuideEnabled } from "../../components/mascot/HintGuide";
@@ -38,6 +38,8 @@ export function AskHint() {
   const { reduced } = useMotionPolicy();
   const inputRef = useRef<FollowUpInputHandle | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const questionRef = useRef<HTMLDivElement | null>(null);
+  const lastQuestion = chat.messages.findLast(message => message.role === "user");
   const layoutRef = useAskComposerVisibility();
   const [history, setHistory] = useState(() => listAskHistory(getAnonId()));
   const guideEnabled = useHintGuideEnabled();
@@ -61,12 +63,17 @@ export function AskHint() {
     const el = scrollRef.current;
     if (!el) return;
     const hasActivity = chat.messages.length > 0 || chat.isThinking;
-    el.scrollTo({ top: hasActivity ? el.scrollHeight : 0, behavior: reduced || !hasActivity ? "auto" : "smooth" });
-  }, [chat.messages.length, chat.isThinking, reduced]);
+    // A long reply should leave the question visible. Only limit automatic scrolling.
+    const question = questionRef.current;
+    const top = question && el.clientHeight
+      ? Math.max(0, el.scrollTop + question.getBoundingClientRect().top - el.getBoundingClientRect().top - 12)
+      : hasActivity ? el.scrollHeight : 0;
+    el.scrollTo({ top, behavior: reduced || !hasActivity ? "auto" : "smooth" });
+  }, [chat.messages.length, lastQuestion?.id, chat.isThinking, reduced]);
 
   function openTarot(messageId: string) {
     const session = roomVisitWasClosed("tarot") ? null : loadActiveTarotSession();
-    if (session && (session.phase !== "question" || session.question.trim())) {
+    if (session && hasUnfinishedTarotSession(session)) {
       setBlockedQuestion(messageId);
       return;
     }
@@ -113,7 +120,7 @@ export function AskHint() {
           </details>}
           {chat.messages.length > 0 && <button type="button" disabled={chat.isThinking || chat.historySaved === false} className="min-h-11 underline" onClick={chat.newConversation}>{t("quality.askNew")}</button>}
           {chat.historySaved === false && <p role="alert">{t("quality.askUnsaved")} <button type="button" className="min-h-11 underline" onClick={chat.retrySaveHistory}>{t("quality.retry")}</button></p>}
-          {chat.historySaved === true && <p role="status">{t("quality.askSaved")}</p>}
+          {chat.historySaved === true && <p role="status" className="pb-2">{t("quality.askSaved")}</p>}
         </div>
 
         {/* Scrollable thread */}
@@ -187,7 +194,7 @@ export function AskHint() {
             </div>
           ) : (
             chat.messages.map(message => (
-              <div key={message.id}>
+              <div key={message.id} ref={message === lastQuestion ? questionRef : undefined}>
                 <ChatMessage message={message} speech={speech} />
                 {message.role === "user" && chat.historySaved && !detectCrisis(message.content) && (
                   <div className="text-right text-sm" style={{ color: IVORY.body }}>

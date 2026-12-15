@@ -129,7 +129,7 @@ export function useAskHintChat(): UseAskHintChatResult {
     started.current = true;
     markRoomVisitStarted("ask");
   }
-  useRoomVisit({ room: "ask", hasProgress: Boolean(draft.trim() || messages.length || isThinking), onLeave: () => {
+  useRoomVisit({ room: "ask", hasProgress: Boolean(draft.trim() || draftError || historySaved === false || isThinking), onLeave: () => {
     generation.current++; controller.current?.abort(); inFlightRef.current = false;
   } });
   const clearVersion = useRef(historyClearVersion(owner));

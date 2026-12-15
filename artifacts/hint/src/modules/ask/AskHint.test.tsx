@@ -53,6 +53,24 @@ it("opens an empty invitation at the top and returns there after a conversation 
   expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "auto" });
 });
 
+it.each([true, false])("keeps the last question below the header when a long reply arrives (reduced=%s)", reduced => {
+  state.reduced = reduced;
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(320);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const top = this.getAttribute("role") === "region" ? 200 : this.textContent === "Latest question" ? 370 : 0;
+    return new DOMRect(0, top, 320, 80);
+  });
+  state.chat.messages = [
+    { id: "old", role: "user", content: "Earlier question" },
+    { id: "latest", role: "user", content: "Latest question" },
+  ];
+  const view = render(<AskHint />);
+  screen.getByRole("region").scrollTop = 100;
+  state.chat.messages.push({ id: "answer", role: "assistant", content: "Long answer" });
+  view.rerender(<AskHint />);
+  expect(scrollTo).toHaveBeenLastCalledWith({ top: 258, behavior: reduced ? "auto" : "smooth" });
+});
+
 it("keeps the iOS invitation in place when the typing bar gets focus", () => {
   document.documentElement.dataset.hintPlatform = "ios";
   try {

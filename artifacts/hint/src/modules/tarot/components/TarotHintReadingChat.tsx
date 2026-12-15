@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { useScreenshotReceipt } from "../../screenshot/screenshotSource";
 import { ReceiptLauncher, useWarmReceipt } from "../../receipt-printer/ReceiptLauncher";
 import { useManagedRoomVisit } from "../../../components/app/RoomVisitBoundary";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import {
   ChevronLeft,
@@ -86,6 +86,7 @@ type TarotHintReadingChatProps = {
   archivedReading?: LocalTarotReading;
   existingReadingId?: string;
   existingReadingCreatedAt?: string;
+  onReadingComplete?: (complete: boolean) => void;
   onArchived?: (reading: LocalTarotReading) => void;
   onNewReading?: () => void;
   onBack?: () => void;
@@ -546,6 +547,7 @@ export function TarotHintReadingChat({
   archivedReading,
   existingReadingId,
   existingReadingCreatedAt,
+  onReadingComplete,
   onArchived,
   onNewReading,
 }: TarotHintReadingChatProps) {
@@ -584,7 +586,8 @@ export function TarotHintReadingChat({
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const receiptFromMenuRef = useRef(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
-  const [hasSavedReading, setHasSavedReading] = useState(Boolean(archivedReading));
+  const [savedReading, setSavedReading] = useState(archivedReading);
+  const hasSavedReading = Boolean(savedReading);
   useWarmReceipt(hasSavedReading);
   const [saveFailed, setSaveFailed] = useState(false);
   const [saveNotice, setSaveNotice] = useState(false);
@@ -631,6 +634,13 @@ export function TarotHintReadingChat({
       mutationFn: ({ data }) => requestTarotFollowUp(data, { signal: chatAbortRef.current?.signal }),
     },
   });
+  const complete = hasSavedReading && savedReading?.interpretationStatus !== "pending" &&
+    readingStatus !== "loading" && !draft.trim() && !chatMutation.isPending;
+  useLayoutEffect(() => {
+    onReadingComplete?.(complete);
+    return () => onReadingComplete?.(false);
+  }, [complete, onReadingComplete]);
+
   const selectedCardKey = useMemo(
     () => selectedCards.map((card) => `${card.visualId}:${card.cardId}:${card.orientation}`).join("|"),
     [selectedCards],
@@ -876,7 +886,7 @@ export function TarotHintReadingChat({
   function acceptSaveResult(result: LocalTarotSaveResult) {
     // Keep the newest answer and chat in memory even when durable storage is unavailable.
     savedReadingRef.current = result.reading;
-    setHasSavedReading(result.saved);
+    setSavedReading(result.saved ? result.reading : undefined);
     setSaveFailed(!result.saved);
     if (!result.saved) return;
     onArchived?.(result.reading);
