@@ -23,6 +23,7 @@ import * as speech from "../../../lib/speechRecognition";
 import type { SpreadChoice } from "../../hold/useHoldFlow";
 import {
   getLocalTarotReading,
+  listLocalTarotReadings,
   saveLocalTarotReading,
   type LocalTarotRoomDesign,
 } from "../../readings/localTarotReadings";
@@ -217,12 +218,15 @@ describe("bringing a saved question from Ask to Tarot", () => {
     stubCurrentApi(send);
     const questions = openAsk();
     expect(questions).toHaveLength(2);
+    const draft = screen.getByRole("textbox");
+    fireEvent.change(draft, { target: { value: "Keep this thought" } });
     fireEvent.click(questions[1]!);
     fireEvent.click(await screen.findByRole("button", { name: "Stay here" }));
     expect(window.location.pathname).toBe("/app/ask");
     expect(loadActiveTarotSession()).toBeNull();
+    expect(screen.getByDisplayValue("Keep this thought")).toBeTruthy();
+    fireEvent.change(draft, { target: { value: "" } });
     fireEvent.click(questions[0]!);
-    fireEvent.click(await screen.findByRole("button", { name: "Leave and start fresh" }));
     const field = await screen.findByDisplayValue("Should I move?");
     expect(window.location.pathname + window.location.search).toBe("/app/tarot");
     expect(window.history.state).toEqual({});
@@ -234,13 +238,78 @@ describe("bringing a saved question from Ask to Tarot", () => {
   it("keeps an overlong Ask question editable until it fits the Tarot limit", async () => {
     const longQuestion = "A".repeat(1001);
     fireEvent.click(openAsk(longQuestion)[0]!);
-    fireEvent.click(await screen.findByRole("button", { name: "Leave and start fresh" }));
     const field = await screen.findByDisplayValue(longQuestion);
     expect(screen.getByText(/Shorten your question/)).toBeTruthy();
     const next = screen.getByRole("button", { name: "Next" }) as HTMLButtonElement;
     expect(next.disabled).toBe(true);
     fireEvent.change(field, { target: { value: longQuestion.slice(1) } });
     expect(next.disabled).toBe(false);
+  });
+
+  function startReading() {
+    markRoomVisitStarted("tarot");
+    const deck = createHiddenDeck();
+    const card = deck[0]!;
+    saveActiveTarotSession({
+      phase: "reading", question: "What is opening now?", spreadId: "single", focusLabel: "One card",
+      design: { ...ROOM_DESIGN, id: "rose", label: "Rose", mood: "quiet", deckStyleId: "rose", background: "sea", glow: "#fff" },
+      selectedCards: [card], revealedIds: [card.visualId], deck,
+    });
+    return renderWithProviders(<Router aroundNav={guardRoomNavigation}><RoomVisitBoundary>
+      <Route path="/app/tarot"><TarotRoomFlow /></Route>
+    </RoomVisitBoundary></Router>);
+  }
+
+  it("protects the pending answer, then opens Home directly once the answer is saved", async () => {
+    let finish!: (response: Response) => void;
+    const answer = new Promise<Response>(resolve => { finish = resolve; });
+    stubCurrentApi(() => answer);
+    startReading();
+    const home = await screen.findByRole("button", { name: "Return home" });
+    expect(listLocalTarotReadings()[0]?.interpretationStatus).toBe("pending");
+    fireEvent.click(home);
+    fireEvent.click(await screen.findByRole("button", { name: "Stay here" }));
+    expect(window.location.pathname).toBe("/app/tarot");
+    finish(jsonResponse({}, 503));
+    await waitFor(() => expect(listLocalTarotReadings()[0]?.interpretationStatus).toBe("local"));
+    fireEvent.click(home);
+    expect(window.location.pathname).toBe("/app");
+    expect(listLocalTarotReadings()).toHaveLength(1);
+  });
+
+  it("keeps the exit warning if saving fails and clears it after retry", async () => {
+    const storage = interruptTarotStorage();
+    stubCurrentApi(async () => jsonResponse({}, 503));
+    startReading();
+    await screen.findByRole("button", { name: "Refresh the interpretation" });
+    const home = screen.getByRole("button", { name: "Return home" });
+    fireEvent.click(home);
+    fireEvent.click(await screen.findByRole("button", { name: "Stay here" }));
+    expect(listLocalTarotReadings()).toHaveLength(0);
+    storage.failing = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try saving again" }));
+    expect(listLocalTarotReadings()[0]?.interpretationStatus).toBe("local");
+    fireEvent.click(home);
+    expect(window.location.pathname).toBe("/app");
+  });
+
+  it.each(["pending", "ready"] as const)("checks the %s History entry before opening a new Ask question", async status => {
+    stubCurrentApi(async () => jsonResponse({}, 503));
+    const view = startReading();
+    await waitFor(() => expect(listLocalTarotReadings()[0]?.interpretationStatus).toBe("local"));
+    view.unmount();
+    const saved = listLocalTarotReadings()[0]!;
+    expect(loadActiveTarotSession()?.readingId).toBe(saved.id);
+    saveLocalTarotReading({ ...saved, interpretationStatus: status });
+    fireEvent.click(openAsk()[0]!);
+    if (status === "pending") {
+      expect(screen.getByText(/You have a reading in progress/)).toBeTruthy();
+      expect(window.location.pathname).toBe("/app/ask");
+    } else {
+      await screen.findByDisplayValue("Should I move?");
+      expect(window.location.pathname).toBe("/app/tarot");
+      expect(getLocalTarotReading(saved.id)?.question).toBe(saved.question);
+    }
   });
 
   it("never fills from a message the current reader cannot access", async () => {
@@ -260,7 +329,6 @@ describe("bringing a saved question from Ask to Tarot", () => {
     if (closed) markRoomVisitClosed("tarot");
     fireEvent.click(questions[0]!);
     if (closed) {
-      fireEvent.click(await screen.findByRole("button", { name: "Leave and start fresh" }));
       await screen.findByDisplayValue("Should I move?");
     } else {
       expect(screen.getByText(/You have a reading in progress/)).toBeTruthy();

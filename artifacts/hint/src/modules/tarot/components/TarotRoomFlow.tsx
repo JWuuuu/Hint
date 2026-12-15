@@ -115,6 +115,7 @@ import {
 } from "../logic/washRitualMachine";
 import {
   clearActiveTarotSession,
+  hasUnfinishedTarotSession,
   loadActiveTarotSession,
   saveActiveTarotSession,
   updateActiveTarotSessionArchive,
@@ -3892,8 +3893,18 @@ export function TarotRoomFlow() {
   const [archivedRequest, setArchivedRequest] = useState(getArchivedReadingRequest);
   const [freshVisit] = useState(() => roomVisitWasClosed("tarot"));
   const visitOpen = useRef(true);
+  const [requestedQuestion] = useState(() => {
+    const id = window.history.state?.askMessageId;
+    if (typeof id !== "string" || archivedRequest || setupRequested) return "";
+    for (const conversation of listAskHistory(getAnonId())) {
+      const message = conversation.messages.find(item => item.id === id && item.role === "user");
+      if (message && !detectCrisis(message.content)) return message.content;
+    }
+    return "";
+  });
   const [restoredSession] = useState(() => {
     const session = setupRequested || archivedRequest || freshVisit ? null : loadActiveTarotSession();
+    if (session && requestedQuestion && !hasUnfinishedTarotSession(session)) return null;
     // Every step after the question needs one. A session saved without a
     // question (older builds saved Room settings opened from the question step
     // as the ritual's design step) restarts at the question, so a reload never
@@ -3949,16 +3960,7 @@ export function TarotRoomFlow() {
     if (!visitOpen.current || backgroundedRitualRef.current || document.visibilityState === "hidden") return;
     if (sendFlow({ type: "ADVANCE", from, generation, step: next })) accepted?.();
   }
-  const [askQuestion] = useState(() => {
-    const id = window.history.state?.askMessageId;
-    if (typeof id !== "string" || archivedRequest || setupRequested) return "";
-    if (restoredSession && (restoredSession.phase !== "question" || restoredSession.question.trim())) return "";
-    for (const conversation of listAskHistory(getAnonId())) {
-      const message = conversation.messages.find(item => item.id === id && item.role === "user");
-      if (message && !detectCrisis(message.content)) return message.content;
-    }
-    return "";
-  });
+  const askQuestion = restoredSession ? "" : requestedQuestion;
   useLayoutEffect(() => {
     // Do not replay the handoff on browser Back or after clearing a draft.
     if (typeof window.history.state?.askMessageId !== "string") return;
@@ -4056,9 +4058,12 @@ export function TarotRoomFlow() {
   );
   stepRef.current = step;
 
+  const [readingComplete, setReadingComplete] = useState(false);
   useRoomVisit({
     room: "tarot",
-    hasProgress: Boolean(question.trim()) || selectedCards.length > 0 || (!settingsMode && step !== "question"),
+    hasProgress: step === "reading"
+      ? !readingComplete
+      : Boolean(question.trim()) || selectedCards.length > 0 || (!settingsMode && step !== "question"),
     onLeave: () => {
       // Close this mounted visit before navigation, so a late recommendation,
       // autosave or archive callback cannot reopen it. Other tabs keep their work.
@@ -4352,6 +4357,7 @@ export function TarotRoomFlow() {
                 ? () => navigate(`/app/readings/${encodeURIComponent(archivedReading.id)}`)
                 : () => setStep("reveal")
             }
+            onReadingComplete={setReadingComplete}
             onArchived={(reading) => {
               if (!visitOpen.current) return;
               readingArchiveRef.current = {

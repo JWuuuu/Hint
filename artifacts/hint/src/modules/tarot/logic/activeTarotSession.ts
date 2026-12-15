@@ -1,5 +1,5 @@
 import type { RitualCard } from "../types/ritual.types";
-import type { LocalTarotReading } from "../../readings/localTarotReadings";
+import { getLocalTarotReading, type LocalTarotReading } from "../../readings/localTarotReadings";
 import { captureIdentityContext } from "../../../lib/identity";
 
 const STORAGE_KEY = "hint_active_tarot_reading_v1";
@@ -290,20 +290,34 @@ export function loadActiveTarotSession(
   return newest.value;
 }
 
+type ReadingLink = Pick<LocalTarotReading, "id" | "createdAt" | "question" | "spreadType" | "cards">;
+
+function matchesReading(session: ActiveTarotSession, reading: ReadingLink) {
+  return session.phase === "reading" && session.question === reading.question &&
+    session.spreadId === reading.spreadType && (!session.readingId || session.readingId === reading.id) &&
+    session.selectedCards.length === reading.cards.length &&
+    session.selectedCards.every((card, index) => {
+      const archived = reading.cards[index];
+      return archived && card.visualId === archived.visualId && card.cardId === archived.cardId &&
+        card.orientation === archived.orientation;
+    });
+}
+
+export function hasUnfinishedTarotSession(session: ActiveTarotSession) {
+  if (session.phase === "question") return Boolean(session.question.trim());
+  if (session.phase !== "reading" || !session.readingId) return true;
+  // The first History write reserves an ID while the answer is still pending.
+  const reading = getLocalTarotReading(session.readingId);
+  return !reading || reading.interpretationStatus === "pending" || !matchesReading(session, reading);
+}
+
 export function updateActiveTarotSessionArchive(
-  reading: Pick<LocalTarotReading, "id" | "createdAt" | "question" | "spreadType" | "cards">,
+  reading: ReadingLink,
   storage?: StorageLike | null,
 ) {
   const current = loadActiveTarotSession(storage);
   // A late save can finish after another tab has drawn for the same question.
-  if (current?.phase !== "reading" || current.question !== reading.question || current.spreadId !== reading.spreadType) return;
-  if (current.readingId && current.readingId !== reading.id) return;
-  if (current.selectedCards.length !== reading.cards.length ||
-      current.selectedCards.some((card, index) => {
-        const archived = reading.cards[index];
-        return !archived || card.visualId !== archived.visualId || card.cardId !== archived.cardId ||
-          card.orientation !== archived.orientation;
-      })) return;
+  if (!current || !matchesReading(current, reading)) return;
   return saveActiveTarotSession(
     { ...current, readingId: reading.id, readingCreatedAt: reading.createdAt, savedAt: Date.now() },
     storage,
