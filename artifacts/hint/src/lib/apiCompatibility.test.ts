@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiCompatibilityError, getOrCreateDailyPull, setAuthTokenGetter, setBaseUrl,
   setRequestGuard, setRequestIdentityGetter, updateDailyPull,
@@ -44,6 +44,7 @@ const old = () => new Response("Not found", { status: 404 });
 
 it.each([
   ["no health endpoint", old],
+  ["legacy session middleware", () => Response.json({ code: "DEVICE_SESSION_REQUIRED" }, { status: 401 })],
   ["older server", () => Response.json({ status: "ready", migrationCount: 9, expectedMigrationCount: 9 })],
   ["incomplete migration", () => Response.json({ status: "ready", migrationCount: 9, expectedMigrationCount: 10 })],
   ["version ahead", () => Response.json({ status: "ready", migrationCount: 11, expectedMigrationCount: 11 })],
@@ -99,7 +100,7 @@ it.each(["headers", "body"])("bounds a stalled health %s even if WebKit ignores 
   const stall = () => new Promise<never>(() => {});
   fetcher.mockImplementation(async () => phase === "headers" ? stall() : Object.assign(currentHealth(), { json: stall }));
   const check = expect(updateDailyPull({ ...request, note: "Retry" })).rejects.toBeInstanceOf(ApiCompatibilityError);
-  await vi.advanceTimersByTimeAsync(4001);
+  await vi.advanceTimersByTimeAsync(75_001);
   await check;
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
@@ -108,9 +109,50 @@ it("honors cancellation and withdrawn permission while waiting", async () => {
   const controller = new AbortController();
   fetcher.mockImplementationOnce(async () => { controller.abort(); return currentHealth(); });
   await expect(updateDailyPull({ ...request, note: "Test" }, { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
-  fetcher.mockImplementationOnce(async () => { setServiceConsent(false); return currentHealth(); });
-  await expect(apiFetch(origin + "speech", { method: "POST", body: "{}" })).rejects.toThrow();
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([health, health]);
+  const speech = apiFetch(origin + "speech", { method: "POST", body: "{}" });
+  setServiceConsent(false);
+  await expect(speech).rejects.toMatchObject({ name: "ServiceConsentRequiredError" });
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([health]);
+});
+
+it("allows a slow history check while today's pull and speech proceed independently", async () => {
+  vi.useFakeTimers();
+  fetcher.mockImplementation(async url => {
+    if (url === health) {
+      await new Promise(resolve => setTimeout(resolve, 60_000));
+      return currentHealth();
+    }
+    return Response.json({ pullDate: url.endsWith("/history") ? historyDate : today });
+  });
+  const save = updateDailyPull({ ...request, note: "Earlier" });
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(await getOrCreateDailyPull({ date: today, anonId: "fixture" })).toMatchObject({ pullDate: today });
+  expect((await apiFetch(origin + "speech", { method: "POST", body: "{}" })).ok).toBe(true);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([health, origin + "daily-pull", origin + "speech"]);
+  await vi.advanceTimersByTimeAsync(55_000);
+  expect(await save).toMatchObject({ pullDate: historyDate });
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === "PATCH").map(([url]) => url))
+    .toEqual([origin + "daily-pull/history"]);
+});
+
+it.each(["POST", "PATCH"])("checks explicit history %s without sending its query or body to health", async method => {
+  const url = origin + "daily-pull/history?view=private";
+  const init = { method, body: JSON.stringify(request) };
+  fetcher.mockResolvedValueOnce(old()).mockResolvedValueOnce(currentHealth()).mockResolvedValueOnce(Response.json({ pullDate: historyDate }));
+  await expect(apiFetch(url, init)).rejects.toBeInstanceOf(ApiCompatibilityError);
+  expect((await apiFetch(url, init)).ok).toBe(true);
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([health, health, url]);
+  expect(fetcher.mock.calls[0]![1].body).toBeUndefined();
+  expect(fetcher.mock.calls[2]![1]).toMatchObject(init);
+});
+
+it.each([
+  ["daily-pull", "{"], ["daily-pull", "null"], ["daily-pull/history", JSON.stringify({ date: today })],
+  ...[null, 3, "2026-02-30", today, "2026-12-15"].map(historyDate =>
+    ["daily-pull", JSON.stringify({ date: today, historyDate })]),
+])("rejects an ambiguous %s body before sending anything (%s)", async (route, body) => {
+  await expect(apiFetch(origin + route, { method: "PATCH", body })).rejects.toBeInstanceOf(ApiCompatibilityError);
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
 const changed = [
@@ -122,15 +164,22 @@ const changed = [
   "POST ai/astro-interpretation", "POST compatibility/invite/private-token/complete", "GET visual/nasa/apod?date=2026-01-01",
   "POST speech", "POST speech/transcription", "POST transcribe",
 ];
-it.each(changed)("gates %s on the same origin, without leaking queries or tokens", async route => {
-  const [method, path] = route.split(" ");
-  const url = origin + path;
-  const body = method === "POST" || method === "PATCH" ? JSON.stringify({ featureType: "daily-tarot", date: today }) : undefined;
-  fetcher.mockResolvedValueOnce(old()).mockResolvedValueOnce(currentHealth()).mockResolvedValueOnce(Response.json({ ok: true }));
-  await expect(apiFetch(url, { method, body })).rejects.toBeInstanceOf(ApiCompatibilityError);
-  expect((await apiFetch(url, { method, body })).ok).toBe(true);
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([health, health, url]);
-  expect(fetcher.mock.calls[2]![1].body).toBe(body);
+describe.each(["legacy", "current"])("%s server", version => {
+  it.each(changed)("sends %s once without a migration check", async route => {
+    const [method, path] = route.split(" ");
+    const url = origin + path;
+    const body = method === "POST" || method === "PATCH" ? JSON.stringify({ featureType: "daily-card", date: today }) : undefined;
+    const missing = version === "legacy" && (path === "device-session/recovery" || path === "device-recovery");
+    fetcher.mockImplementation(async target => {
+      if (target === health) return version === "legacy" ? old() : currentHealth();
+      if (missing) return old();
+      return Response.json({ ok: true });
+    });
+    const result = await apiFetch(url, { method, body });
+    expect(result.status).toBe(missing ? 404 : 200);
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(url, expect.objectContaining({ method, credentials: "omit", redirect: "error" }));
+    expect(fetcher.mock.calls[0]![1].body).toBe(body);
+  });
 });
 
 it("keeps unchanged profile, journal, wake and non-Tarot receipt requests available", async () => {

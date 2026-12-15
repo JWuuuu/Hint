@@ -584,11 +584,27 @@ it("shares the hourly installation quota across profiles and launches, then rota
   } finally { vi.useRealTimers(); }
 });
 
-it("keeps a tester invite unspent when a legacy server has no current health report", async () => {
-  const { getDeviceSessionToken } = await import("./deviceSession");
-  const old = vi.fn(async () => new Response("Not found", { status: 404 }));
-  vi.stubGlobal("fetch", old);
-  await expect(getDeviceSessionToken()).rejects.toThrow("unavailable");
-  expect(old).toHaveBeenCalledExactlyOnceWith("/api/health", expect.objectContaining({ credentials: "omit" }));
-  expect(localStorage.getItem("hint_tester_invite_v1")).toBe("WXYZ-6789");
+it.each(["legacy", "current"])("restores locally and enrolls once on a %s mobile host", async version => {
+  vi.stubEnv("VITE_API_BASE_URL", mobileOrigin);
+  const session = await import("./deviceSession");
+  const request = vi.fn(async (url: string, init: RequestInit) => {
+    if (url.endsWith("/api/readyz")) return Response.json({ status: "ready" });
+    if (url.endsWith("/api/device-sessions")) {
+      const body = JSON.parse(String(init.body));
+      expect(body.inviteCode).toBe("WXYZ-6789");
+      if (version === "current") expect(body.installationId).toBe(session.budgetInstallationId());
+      return Response.json(mobileSession, { status: 201 });
+    }
+    return new Response("Not found", { status: 404 });
+  });
+  vi.stubGlobal("fetch", request);
+  await expect(session.getDeviceSessionToken("restore")).rejects.toMatchObject({ reason: "invite" });
+  expect(request).not.toHaveBeenCalled();
+  expect(await session.getDeviceSessionToken("connect")).toBe(mobileSession.token);
+  expect(session.readTesterInvite()).toBeNull();
+  expect(await session.getDeviceSessionToken("restore")).toBe(mobileSession.token);
+  expect(request.mock.calls.map(([url, init]) => [url, init.method, init.credentials])).toEqual([
+    [mobileOrigin + "/api/readyz", "GET", "omit"],
+    [mobileOrigin + "/api/device-sessions", "POST", "omit"],
+  ]);
 });

@@ -1,7 +1,8 @@
 import { createRequestLifetime } from "./requestLifetime";
 
-// Pin the contract in this app. A previous server reporting 9 of 9 is still too old.
+// A previous server reporting 9 of 9 still ignores historyDate.
 const requiredMigrations = 10;
+const historyHealthTimeout = 75_000;
 
 export class ApiCompatibilityError extends Error {
   readonly status = 503;
@@ -11,16 +12,6 @@ export class ApiCompatibilityError extends Error {
     super("Hint could not confirm the server version. Please try again.");
   }
 }
-
-const guarded = new Set([
-  "POST device-sessions", "DELETE device-session", "POST device-recovery",
-  "GET device-session/recovery", "POST device-session/recovery",
-  "POST hint/chat", "POST tarot/reading", "POST tarot/chat", "POST tarot/structured-reading",
-  "POST tarot/spread-recommendation", "POST speech", "POST speech/transcription", "POST transcribe",
-  "POST astro/geo-details", "POST astro/timezone", "POST astro/natal", "POST astro/transits",
-  "POST astro/synastry", "POST astrology/birth-chart", "POST astrology/recalculate-chart",
-  "POST ai/astro-interpretation", "GET visual/nasa/apod",
-]);
 
 function dailyBody(body?: BodyInit | null) {
   // Both app transports serialize Daily JSON before calling this guard. Never
@@ -35,39 +26,38 @@ function dailyBody(body?: BodyInit | null) {
 }
 
 export function apiPreflight(url: string, method: string, body: BodyInit | null | undefined, signal: AbortSignal) {
+  if (!/^(POST|PATCH)$/i.test(method)) return;
   const target = new URL(url, "https://relative.invalid");
   const prefix = target.pathname.lastIndexOf("/api/");
   if (prefix === -1) return;
   const route = target.pathname.slice(prefix + 5).replace(/\/$/, "").toLowerCase();
-  const key = method.toUpperCase() + " " + route;
-  let destination = url;
-  if (/^(POST|PATCH) daily-pull(\/history)?$/.test(key)) {
-    const data = dailyBody(body);
-    if ("historyDate" in data || route.endsWith("/history")) {
-      if (!data.date || !data.historyDate || data.historyDate >= data.date) throw new ApiCompatibilityError();
-      // If the server rolls back between health and PATCH, an older handler
-      // would ignore historyDate and save today's note. It cannot match this path.
-      destination = url.replace(/\/daily-pull\/?(?=[?#]|$)/i, "/daily-pull/history");
-    }
-  } else if (/^(POST daily-receipts\/(get-or-create|sync)|PATCH daily-receipts\/open)$/.test(key)) {
-    const { featureType } = dailyBody(body);
-    if (featureType !== "daily-card" && featureType !== "daily-tarot") return;
-  } else if (!guarded.has(key) && !/^POST compatibility\/invite\/[^/]+\/complete$/.test(key)) {
-    return;
+  if (route !== "daily-pull" && route !== "daily-pull/history") return;
+
+  const data = dailyBody(body);
+  if (route === "daily-pull" && !("historyDate" in data)) return;
+  if (!calendarDay(data.date) || !calendarDay(data.historyDate) || data.historyDate >= data.date) {
+    throw new ApiCompatibilityError();
   }
 
-  // Keep the configured API prefix but never forward invite tokens, queries,
-  // cookies, referrers, authorization headers or request bodies to the probe.
-  target.search = target.hash = "";
-  target.pathname = target.pathname.slice(0, prefix) + "/api/health";
-  const health = url.startsWith("/") ? target.pathname : target.href;
-  return checkHealth(health, signal).then(() => destination);
+  // A rollback after the probe must hit a missing route, never the old
+  // handler that would silently apply a historical note to today's card.
+  const api = target.pathname.slice(0, prefix) + "/api/";
+  const base = url.startsWith("/") ? api : target.origin + api;
+  const destination = base + "daily-pull/history" + target.search + target.hash;
+  return checkHealth(base + "health", signal).then(() => destination);
+}
+
+function calendarDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(value);
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
 }
 
 async function checkHealth(url: string, caller: AbortSignal) {
   caller.throwIfAborted();
   const deadline = new AbortController();
-  const timer = setTimeout(() => deadline.abort(), 4000);
+  // Give a sleeping host time to wake. Never retry the note itself.
+  const timer = setTimeout(() => deadline.abort(), historyHealthTimeout);
   const lifetime = createRequestLifetime(caller, deadline.signal);
   try {
     // A successful read must never authorize a later save or queued edit.

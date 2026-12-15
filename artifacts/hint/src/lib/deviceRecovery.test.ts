@@ -223,12 +223,48 @@ it("leaves recovery unspent if the quota key cannot be saved", async () => {
   expect(hasInterruptedTransfer()).toBe(false);
 });
 
-it("does not mark or spend a transfer code when health cannot confirm migration 10", async () => {
-  const { recoverReader, hasInterruptedTransfer } = await import("./deviceRecovery");
-  const old = vi.fn(async () => new Response("Not found", { status: 404 }));
-  vi.stubGlobal("fetch", old);
-  await expect(recoverReader(first, next)).rejects.toThrow("unavailable");
-  expect(old).toHaveBeenCalledExactlyOnceWith("/api/health", expect.objectContaining({ credentials: "omit" }));
+it.each(["legacy", "current"])("uses the actual recovery endpoints on a %s server", async version => {
+  const { recoverReader, hasInterruptedTransfer, saveRecoveryCode, checkRecoveryCode } = await import("./deviceRecovery");
+  localStorage.setItem("hint_device_session_v1::original", JSON.stringify(session));
+  vi.stubGlobal("fetch", request);
+  request.mockImplementation(async (url: string, init: RequestInit) => {
+    if (version === "legacy") {
+      return url === "/api/device-recovery"
+        ? Response.json({ code: "DEVICE_SESSION_REQUIRED" }, { status: 401 })
+        : Response.json({ code: "ROUTE_NOT_FOUND" }, { status: 404 });
+    }
+    if (url === "/api/device-recovery") return Response.json(session);
+    return init.method === "POST" ? new Response(null, { status: 204 }) : Response.json({ active: true });
+  });
+  const signal = new AbortController().signal;
+  if (version === "legacy") {
+    await expect(checkRecoveryCode(signal)).rejects.toThrow("unavailable");
+    await expect(saveRecoveryCode(first)).rejects.toThrow("unavailable");
+    await expect(recoverReader(first, next)).rejects.toThrow("unavailable");
+    expect(localStorage.getItem("hint_anon_id")).toBe("original");
+    expect(localStorage.getItem("hint_journal_draft_v1:original")).toBe("retain");
+  } else {
+    expect(await checkRecoveryCode(signal)).toBe(true);
+    await saveRecoveryCode(first);
+    await recoverReader(first, next);
+    expect(localStorage.getItem("hint_anon_id")).not.toBe("original");
+  }
+  expect(request.mock.calls.map(([url, init]) => [url, init.method ?? "GET"])).toEqual([
+    ["/api/device-session/recovery", "GET"],
+    ["/api/device-session/recovery", "POST"],
+    ["/api/device-recovery", "POST"],
+  ]);
   expect(hasInterruptedTransfer()).toBe(false);
+});
+
+it.each([
+  [404, "ROUTE_NOT_FOUND", "unavailable", false],
+  [401, "UNEXPECTED", "uncertain", true],
+] as const)("keeps transfer status accurate on %i %s", async (status, code, reason, pending) => {
+  const { recoverReader, hasInterruptedTransfer } = await import("./deviceRecovery");
+  request.mockResolvedValueOnce(Response.json({ code }, { status }));
+  await expect(recoverReader(first, next)).rejects.toThrow(reason);
+  expect(hasInterruptedTransfer()).toBe(pending);
   expect(localStorage.getItem("hint_anon_id")).toBe("original");
+  expect(request).toHaveBeenCalledOnce();
 });
