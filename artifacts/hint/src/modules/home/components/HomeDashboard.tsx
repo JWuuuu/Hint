@@ -841,9 +841,10 @@ export function ReferenceDailyRevealOverlay({
                 opacity: delivery.handoff, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
                 boxShadow: "0 0 20px rgba(255,216,139,0.32), 0 24px 58px rgba(0,0,0,0.34)",
               }} />
-              <div
+              <motion.div
                 className="absolute inset-0 overflow-hidden rounded-[20px] border-[1.5px]"
                 style={{
+                  opacity: delivery.handoff,
                   backfaceVisibility: "hidden",
                   WebkitBackfaceVisibility: "hidden",
                   borderColor: "rgba(255,222,152,0.88)",
@@ -869,7 +870,7 @@ export function ReferenceDailyRevealOverlay({
                     boxShadow: "inset 0 0 0 2px rgba(255,231,171,0.48), 0 0 22px rgba(255,220,145,0.25)",
                   }}
                 />
-              </div>
+              </motion.div>
               <div
                 className="reference-today-card-reveal absolute inset-0 overflow-hidden rounded-[20px] border-[2px]"
                 style={{
