@@ -33,7 +33,7 @@ export const dailyNoteMessages: Record<HintLanguage, Record<NoteRestriction, str
 // Only the Daily service knows whether an unopened past card still has an editable note.
 export function dailyNoteRestriction(error: unknown): NoteRestriction | null {
   const { status, data } = (error ?? {}) as { status?: number; data?: { code?: string } };
-  if (data?.code === "API_UPDATE_REQUIRED" || (status === 404 && !data?.code)) return "compatibility";
+  if (data?.code === "API_UPDATE_REQUIRED" || (status === 404 && (!data?.code || data.code === "ROUTE_NOT_FOUND"))) return "compatibility";
   if (status === 409 && data?.code === "DAILY_READING_NOT_AVAILABLE") return "future";
   if (status === 409 && data?.code === "DAILY_READING_EXPIRED") return "unavailable";
   if (status === 404 && data?.code === "DAILY_READING_NOT_FOUND") return "unavailable";

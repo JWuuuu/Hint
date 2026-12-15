@@ -1,4 +1,4 @@
-import { apiPreflight, combineRequestSignals, createRequestLifetime } from "@workspace/api-client-react";
+import { combineRequestSignals, createRequestLifetime } from "@workspace/api-client-react";
 import { recordFailure } from "./mobile/failureReport";
 import { deviceRequest } from "./deviceRequest";
 import { recordBetaEvent } from "./betaReport";
@@ -335,7 +335,6 @@ function manager() {
       enroll: async () => {
         const inviteCode = inviteForEnrollment();
         const { response, body } = await deviceRequest(10_000, async signal => {
-          await apiPreflight(`${base()}/api/device-sessions`, "POST", null, signal);
           signal.throwIfAborted();
           assertCurrentIdentity(localOwner);
           const response = await fetch(`${base()}/api/device-sessions`, {

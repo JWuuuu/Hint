@@ -78,7 +78,7 @@ it("recovers Daily through the real API client and preserves a draft if the host
   expect(request.mock.calls.some(([url]) => url.endsWith("/open") || url.endsWith("/device-sessions"))).toBe(false);
 });
 
-it("locks yesterday before confirmation, checks again on blur, and keeps a draft across a server rollback", async () => {
+it.each(["health", "history route"])("locks yesterday and keeps a draft when the server loses its %s on blur", async missing => {
   vi.stubEnv("VITE_API_BASE_URL", origin);
   localStorage.setItem("hint_anon_id", "reader");
   localStorage.setItem("hint_service_consent_v1", JSON.stringify({ version: 1, granted: true, at: "2026-12-11" }));
@@ -87,6 +87,7 @@ it("locks yesterday before confirmation, checks again on blur, and keeps a draft
   vi.stubGlobal("navigator", { onLine: true, locks: { request: (_: string, _opts: unknown, work: () => unknown) => work() } });
   const draft = textDraftKey("daily", "reader", "2026-12-10");
   let current = true;
+  let historyAvailable = true;
   let today = "Today’s note";
   let yesterday = "Earlier note";
   const request = vi.fn(async (url: string, init: RequestInit) => {
@@ -102,6 +103,7 @@ it("locks yesterday before confirmation, checks again on blur, and keeps a draft
       return Response.json({ pullDate: "2026-12-11", isFlipped: false, cardId: "17-star", note: today });
     }
     if (url === origin + "/api/daily-pull/history" && current) {
+      if (!historyAvailable) return Response.json({ code: "ROUTE_NOT_FOUND" }, { status: 404 });
       if (init.method === "PATCH") yesterday = JSON.parse(String(init.body)).note;
       return Response.json({ pullDate: "2026-12-10", isFlipped: false, noteOnly: true, note: yesterday });
     }
@@ -124,18 +126,24 @@ it("locks yesterday before confirmation, checks again on blur, and keeps a draft
   await screen.findByDisplayValue(yesterday);
   expect(field().readOnly).toBe(false);
   fireEvent.change(field(), { target: { value: "My edit" } });
-  current = false;
+  if (missing === "health") current = false;
+  else historyAvailable = false;
   fireEvent.blur(field());
   await screen.findByText(/To protect today’s note/);
   expect(field().readOnly).toBe(true);
   expect(readTextDraft(draft)?.text).toBe("My edit");
-  expect(request.mock.calls.some(([, init]) => init.method === "PATCH")).toBe(false);
+  const patches = () => request.mock.calls.filter(([, init]) => init.method === "PATCH").map(([url]) => url);
+  const attempts = missing === "health" ? 0 : 1;
+  expect(patches()).toEqual(Array(attempts).fill(origin + "/api/daily-pull/history"));
+  expect(today).toBe("Today’s note");
+  expect(yesterday).toBe("Earlier note");
 
   current = true;
+  historyAvailable = true;
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   fireEvent.click(await screen.findByRole("button", { name: /Retry saving/ }));
   await waitFor(() => expect(readTextDraft(draft)).toBeNull());
   expect(yesterday).toBe("My edit");
   expect(today).toBe("Today’s note");
-  expect(request.mock.calls.filter(([, init]) => init.method === "PATCH")).toHaveLength(1);
+  expect(patches()).toEqual(Array(attempts + 1).fill(origin + "/api/daily-pull/history"));
 });

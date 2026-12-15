@@ -1,4 +1,4 @@
-import { apiPreflight, combineRequestSignals } from "@workspace/api-client-react";
+import { combineRequestSignals } from "@workspace/api-client-react";
 import { deviceRequest } from "./deviceRequest";
 import { apiFetch, apiUrl } from "./api";
 import { captureIdentityContext, getAnonId, restoreLocalProfile } from "./identity";
@@ -74,9 +74,6 @@ export async function recoverReader(oldCode: string, nextCode: string, waiting?:
       if (!stillNeeded()) throw new RecoveryError("unavailable");
       await deviceRequest(5000, checkRecoveryStorage);
       if (!stillNeeded()) throw new RecoveryError("unavailable");
-      try { await apiPreflight(url, "POST", null, context.signal); }
-      catch { throw new RecoveryError("unavailable"); }
-      if (!stillNeeded()) throw new RecoveryError("unavailable");
       context.assertCurrent();
       const installationId = budgetInstallationId();
       interrupted = hasInterruptedTransfer();
@@ -93,7 +90,12 @@ export async function recoverReader(oldCode: string, nextCode: string, waiting?:
         if (response.status === 429) throw new RecoveryError("wait");
         if (response.status === 403 || response.status === 400) throw new RecoveryError("invalid");
         if (response.status === 409 && (await response.json())?.code === "INVITE_EXHAUSTED") throw new RecoveryError("full");
-        if (response.status === 404) throw new RecoveryError("unavailable");
+        // Before recovery existed, this public POST reached the session
+        // middleware. That explicit refusal cannot have spent either code.
+        if (response.status === 404 ||
+            (response.status === 401 && (await response.json())?.code === "DEVICE_SESSION_REQUIRED")) {
+          throw new RecoveryError("unavailable");
+        }
         if (response.status !== 200) throw new RecoveryError("uncertain");
         return parseSession(await response.json());
       });
