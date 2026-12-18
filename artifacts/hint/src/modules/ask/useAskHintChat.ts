@@ -1,5 +1,5 @@
 import { accessIssue } from "../../components/app/DeviceAccessNotice";
-// Ask uses /hint/chat without an attached tarot reading.
+import { buildAskReader } from "./readerContext";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sendAmbientChatMessage } from "@workspace/api-client-react";
@@ -90,7 +90,7 @@ function readRetryAfter(error: unknown): number {
 }
 
 export function useAskHintChat(): UseAskHintChatResult {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const owner = getAnonId();
   const [entry] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -233,10 +233,12 @@ export function useAskHintChat(): UseAskHintChatResult {
       setMessages(withUser);
 
       try {
-        // Only a bounded recent window is sent; the server rejects unbounded history.
+        // The transport rechecks consent after any device-session wait.
+        const reader = buildAskReader(owner, language);
         const reply = readReply(await settleOnAbort(sendAmbientChatMessage({
           messages: buildAskContext(messages),
           followUp: trimmed,
+          ...(reader && { reader }),
         }, { signal: request.signal }), request.signal));
         if (requestGeneration !== generation.current || syncHistoryClear()) return null;
         setDraftError(!clearTextDraft(draftKey, submitted));
@@ -293,7 +295,7 @@ export function useAskHintChat(): UseAskHintChatResult {
         }
       }
     },
-    [limitedUntil, messages, draftKey, t, owner, persistConversation, syncHistoryClear]
+    [limitedUntil, messages, draftKey, t, language, owner, persistConversation, syncHistoryClear]
   );
 
   return {
