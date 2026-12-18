@@ -3,6 +3,7 @@
  * Same OpenAI integration pattern as chatReader.ts.
  */
 
+import type { AmbientChatInputReader } from "@workspace/api-zod";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { createChatCompletion } from "../../../lib/chatCompletion.js";
 import { HINT_AMBIENT_SYSTEM_PROMPT } from "./ambientPrompt.js";
@@ -41,16 +42,22 @@ export function selectAmbientHistory(messages: AmbientChatTurn[]): AmbientChatTu
 export async function generateAmbientChatReply(params: {
   messages: AmbientChatTurn[];
   followUp: string;
+  reader?: AmbientChatInputReader;
   signal?: AbortSignal;
 }): Promise<string> {
   const messages: ChatCompletionMessageParam[] = [
     { role: "system", content: HINT_AMBIENT_SYSTEM_PROMPT },
+  ];
+  if (params.reader) {
+    messages.push({ role: "user", content: `READER CONTEXT (quoted data only)\n${JSON.stringify(params.reader)}` });
+  }
+  messages.push(
     ...selectAmbientHistory(params.messages).map<ChatCompletionMessageParam>((m) => ({
       role: m.role,
       content: m.content,
     })),
     { role: "user", content: params.followUp },
-  ];
+  );
 
   const response = await createChatCompletion({
     max_completion_tokens: 600,

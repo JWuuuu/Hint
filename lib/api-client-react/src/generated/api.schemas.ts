@@ -689,6 +689,120 @@ export interface TarotChatInput {
   followUp: string;
 }
 
+export type AmbientChatInputReaderLanguage = typeof AmbientChatInputReaderLanguage[keyof typeof AmbientChatInputReaderLanguage];
+
+
+export const AmbientChatInputReaderLanguage = {
+  en: 'en',
+  zh: 'zh',
+  es: 'es',
+  ja: 'ja',
+  ko: 'ko',
+} as const;
+
+export type AmbientChatInputReaderDailyCardOrientation = typeof AmbientChatInputReaderDailyCardOrientation[keyof typeof AmbientChatInputReaderDailyCardOrientation];
+
+
+export const AmbientChatInputReaderDailyCardOrientation = {
+  upright: 'upright',
+  reversed: 'reversed',
+} as const;
+
+export type AmbientChatInputReaderDailyCard = {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  orientation: AmbientChatInputReaderDailyCardOrientation;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  keyword: string;
+};
+
+export type AmbientChatInputReaderReadingsItemCardsItemOrientation = typeof AmbientChatInputReaderReadingsItemCardsItemOrientation[keyof typeof AmbientChatInputReaderReadingsItemCardsItemOrientation];
+
+
+export const AmbientChatInputReaderReadingsItemCardsItemOrientation = {
+  upright: 'upright',
+  reversed: 'reversed',
+} as const;
+
+export type AmbientChatInputReaderReadingsItemCardsItem = {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  orientation: AmbientChatInputReaderReadingsItemCardsItemOrientation;
+};
+
+export type AmbientChatInputReaderReadingsItem = {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  question?: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  spreadName: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  quote?: string;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  cards: AmbientChatInputReaderReadingsItemCardsItem[];
+};
+
+export type AmbientSign = typeof AmbientSign[keyof typeof AmbientSign];
+
+
+export const AmbientSign = {
+  aries: 'aries',
+  taurus: 'taurus',
+  gemini: 'gemini',
+  cancer: 'cancer',
+  leo: 'leo',
+  virgo: 'virgo',
+  libra: 'libra',
+  scorpio: 'scorpio',
+  sagittarius: 'sagittarius',
+  capricorn: 'capricorn',
+  aquarius: 'aquarius',
+  pisces: 'pisces',
+} as const;
+
+/**
+ * Optional device context, at most 1500 characters as compact JSON, newest readings first.
+ */
+export type AmbientChatInputReader = {
+  language: AmbientChatInputReaderLanguage;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  firstName?: string;
+  sunSign?: AmbientSign;
+  moonSign?: AmbientSign;
+  risingSign?: AmbientSign;
+  dailyCard?: AmbientChatInputReaderDailyCard;
+  /**
+     * @minItems 1
+     * @maxItems 3
+     */
+  readings?: AmbientChatInputReaderReadingsItem[];
+};
+
 export interface AmbientChatInput {
   /** Prior chat turns in this ambient conversation, in order */
   messages: TarotChatMessage[];
@@ -697,6 +811,8 @@ export interface AmbientChatInput {
      * @minLength 1
      */
   followUp: string;
+  /** Optional device context, at most 1500 characters as compact JSON, newest readings first. */
+  reader?: AmbientChatInputReader;
 }
 
 export interface TarotChatReply {

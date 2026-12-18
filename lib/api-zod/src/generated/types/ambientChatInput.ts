@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AmbientChatInputReader } from './ambientChatInputReader';
 import type { TarotChatMessage } from './tarotChatMessage';
 
 export interface AmbientChatInput {
@@ -15,4 +16,6 @@ export interface AmbientChatInput {
      * @minLength 1
      */
   followUp: string;
+  /** Optional device context, at most 1500 characters as compact JSON, newest readings first. */
+  reader?: AmbientChatInputReader;
 }

@@ -7,6 +7,14 @@
  */
 
 export * from './ambientChatInput';
+export * from './ambientChatInputReader';
+export * from './ambientChatInputReaderDailyCard';
+export * from './ambientChatInputReaderDailyCardOrientation';
+export * from './ambientChatInputReaderLanguage';
+export * from './ambientChatInputReaderReadingsItem';
+export * from './ambientChatInputReaderReadingsItemCardsItem';
+export * from './ambientChatInputReaderReadingsItemCardsItemOrientation';
+export * from './ambientSign';
 export * from './apiError';
 export * from './astroCalculationMetadata';
 export * from './astroCalculationMetadataReturned';

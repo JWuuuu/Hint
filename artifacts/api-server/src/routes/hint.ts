@@ -3,6 +3,11 @@
  * with no tarot reading attached.
  */
 
+import {
+  SendAmbientChatMessageBody,
+  sendAmbientChatMessageBodyReaderReadingsMax,
+  sendAmbientChatMessageBodyReaderReadingsItemCardsMax,
+} from "@workspace/api-zod";
 import { Router } from "express";
 import { followUp } from "../lib/requestLimits.js";
 import { openaiCircuit, openaiRequest } from "../lib/providerCircuit.js";
@@ -23,12 +28,26 @@ const chatMessageSchema = z.object({
  * smaller context window from what remains. */
 const MAX_VALIDATED_TURNS = 40;
 
+// The API types bound the values. Make every object strict here so extra
+// profile fields are rejected instead of silently removed before validation.
+const reader = SendAmbientChatMessageBody.shape.reader.unwrap();
+const reading = reader.shape.readings.unwrap().element;
+const savedReading = reading.strict().extend({
+  date: z.iso.date(),
+  cards: z.array(reading.shape.cards.element.strict()).min(1).max(sendAmbientChatMessageBodyReaderReadingsItemCardsMax),
+});
+const readerSchema = reader.strict().extend({
+  dailyCard: reader.shape.dailyCard.unwrap().strict().optional(),
+  readings: z.array(savedReading).min(1).max(sendAmbientChatMessageBodyReaderReadingsMax).optional(),
+}).refine(value => JSON.stringify(value).length <= 1_500, "Reader context exceeds 1500 characters");
+
 const ambientChatInputSchema = z.object({
   messages: z.preprocess(
     (value) => (Array.isArray(value) ? value.slice(-MAX_VALIDATED_TURNS) : value),
     z.array(chatMessageSchema).max(MAX_VALIDATED_TURNS),
   ),
   followUp,
+  reader: readerSchema.optional(),
 });
 
 router.post("/hint/chat", withAiLease(async (req, res) => {
@@ -46,6 +65,7 @@ router.post("/hint/chat", withAiLease(async (req, res) => {
   const message = await openaiRequest(requestTimeout.provider, signal => generateAmbientChatReply({
     messages: parsed.data.messages,
     followUp: parsed.data.followUp,
+    reader: parsed.data.reader,
     signal,
   }));
 

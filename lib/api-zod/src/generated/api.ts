@@ -323,6 +323,25 @@ export const CreateTarotReadingResponse = zod.object({
  * @summary Send a free-form message to Hint (no reading required)
  */
 
+export const sendAmbientChatMessageBodyReaderFirstNameMax = 64;
+
+export const sendAmbientChatMessageBodyReaderDailyCardNameMax = 80;
+
+export const sendAmbientChatMessageBodyReaderDailyCardKeywordMax = 100;
+
+export const sendAmbientChatMessageBodyReaderReadingsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const sendAmbientChatMessageBodyReaderReadingsItemQuestionMax = 300;
+
+export const sendAmbientChatMessageBodyReaderReadingsItemSpreadNameMax = 80;
+
+export const sendAmbientChatMessageBodyReaderReadingsItemQuoteMax = 200;
+
+export const sendAmbientChatMessageBodyReaderReadingsItemCardsItemNameMax = 80;
+
+export const sendAmbientChatMessageBodyReaderReadingsItemCardsMax = 10;
+
+export const sendAmbientChatMessageBodyReaderReadingsMax = 3;
+
 
 
 export const SendAmbientChatMessageBody = zod.object({
@@ -330,7 +349,29 @@ export const SendAmbientChatMessageBody = zod.object({
   "role": zod.enum(['user', 'assistant']),
   "content": zod.string()
 })).describe('Prior chat turns in this ambient conversation, in order'),
-  "followUp": zod.string().min(1).describe('The new user message')
+  "followUp": zod.string().min(1).describe('The new user message'),
+  "reader": zod.object({
+  "language": zod.enum(['en', 'zh', 'es', 'ja', 'ko']),
+  "firstName": zod.string().min(1).max(sendAmbientChatMessageBodyReaderFirstNameMax).optional(),
+  "sunSign": zod.enum(['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces']).optional(),
+  "moonSign": zod.enum(['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces']).optional(),
+  "risingSign": zod.enum(['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces']).optional(),
+  "dailyCard": zod.object({
+  "name": zod.string().min(1).max(sendAmbientChatMessageBodyReaderDailyCardNameMax),
+  "orientation": zod.enum(['upright', 'reversed']),
+  "keyword": zod.string().min(1).max(sendAmbientChatMessageBodyReaderDailyCardKeywordMax)
+}).optional(),
+  "readings": zod.array(zod.object({
+  "date": zod.string().regex(sendAmbientChatMessageBodyReaderReadingsItemDateRegExp),
+  "question": zod.string().min(1).max(sendAmbientChatMessageBodyReaderReadingsItemQuestionMax).optional(),
+  "spreadName": zod.string().min(1).max(sendAmbientChatMessageBodyReaderReadingsItemSpreadNameMax),
+  "quote": zod.string().min(1).max(sendAmbientChatMessageBodyReaderReadingsItemQuoteMax).optional(),
+  "cards": zod.array(zod.object({
+  "name": zod.string().min(1).max(sendAmbientChatMessageBodyReaderReadingsItemCardsItemNameMax),
+  "orientation": zod.enum(['upright', 'reversed'])
+})).min(1).max(sendAmbientChatMessageBodyReaderReadingsItemCardsMax)
+})).min(1).max(sendAmbientChatMessageBodyReaderReadingsMax).optional()
+}).optional().describe('Optional device context, at most 1500 characters as compact JSON, newest readings first.')
 })
 
 export const SendAmbientChatMessageResponse = zod.object({
