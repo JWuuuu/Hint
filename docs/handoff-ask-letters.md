@@ -1,30 +1,22 @@
-# Ask letters · December 18, 2026
+# Ask letters · Writing paper · December 18, 2026
 
-Branch `job/ask-letters-1218` starts at `fabedaf510458d5e53c7443e03929f7b969d949d`. Commit `3396eee2` contains the app changes and tests. Revert that commit to restore the previous room.
+Round 2 continues on `job/ask-letters-1218` in `hint-ask-letters`. Commit `6f367c33` sits above the Round 1 tip `d0239b1e`. Reverting the Round 2 implementation restores the first design.
 
-## Changes
+## Writing
 
-1. The sky shows through the invitation. Both room labels and the glass panel are gone.
-2. The heading uses Today’s serif styling, with “mind?” in italic accent ink. The helper sentence is unchanged.
-3. Hint has an 80 pt slot beside the heading. The controls sit outside the scrolling thread.
-4. Three italic starters have hairline separators and at least 56 pt of height. Each fills and focuses the draft.
-5. The reader’s note sits at the right without a label or bubble.
-6. Replies sit at the left. Playback and Tarot have labeled 44 pt buttons below the answer. The Tarot action carries the paired question ID. A saved question with no answer retains its own action. Crisis questions have no Tarot action.
-7. The top-right history button opens a modal bottom sheet. It holds past conversations, New conversation and the saved confirmation. Save failures remain beside the draft.
-8. The writing bar uses a hairline and “Write to Hint…”. No standalone Daily star seal was available, so Send uses the existing icon. The voice shortcut stays visible and retains its empty-draft requirement. Recording replaces the row until confirmed or canceled. The visible layout subtracts the keyboard inset once.
+The 440 pt layout uses a 388 × 470 pt sheet with 26 pt outer margins. The background turns −1.3° while the date, salutation and editable text stay level. The field has six 42 pt ruled lines at the reference height and scrolls for longer drafts. The sheet contracts above the native keyboard. In very short landscape views the letterhead and then the greeting give way to the field and controls.
 
-Only Ask opts into the shared chat variants. All new copy is present in English, Simplified Chinese, Spanish, Japanese and Korean. Ask continues to use the app’s existing constellation text and control clearance.
+The corner uses the existing live Hint guide. The sheet carries dictation, voice chat and a wine-colored Send seal. The three starters follow the mockup order and fill the field without sending. Sending starts the request immediately, presses the seal and lifts the sheet in 390 ms. Reduce Motion uses a 150 ms fade. A failed send restores the editable sheet and its notice.
 
-## Verification
+## Correspondence
 
-* Workspace type checks passed with Node 24.23.0 and pnpm 11.5.0.
-* The mobile bundle built with isolated local test URLs. Capacitor copied it to the iOS target. The native asset check matched all 777 files.
-* The default shared chat markup matched before and after for a question, reply, empty voice composer and populated composer. The combined SHA-256 was `b0e4db1c8e42b6d342ecee1e59e1cd220e2b2f3bfebd85951c185da430fc0096`. This checks markup only.
-* The Ask tests cover starter focus, five languages, the sheet, playback, question pairing, draft restoration, dictation, crisis replies, retry and rate limits. Theme checks inspect declared button sizes. The nine Ask-to-Tarot integration cases passed after restoring the unanswered-question action.
-* Final app run with `vitest run --maxWorkers=3` passed all 2,606 tests across 219 files. A previous four-worker run missed the mascot slot in the Tarot room picker test. It passed on the full rerun with no code changes.
+The reader’s note has a local timestamp. Long notes and large text use sloped top and bottom edges to keep every line on the paper. Hint’s reply opens with a gold star, keeps paragraph breaks and ends with the signature and two accessible actions. The star pulses during a pending reply unless motion is reduced. The bottom strip reopens the same field. The envelope opens the existing conversations sheet.
 
-## Blocked native checks
+The paper and the new copy are scoped to Ask. English, Simplified Chinese, Spanish, Japanese and Korean use localized greetings, dates and times. The default return markup in both shared chat components matches `fabedaf` byte for byte.
 
-CoreSimulator refused device enumeration before editing and again after the build (POSIX 61). Xcode could not resolve Swift packages because the sandbox denied manifest compilation after redirecting the cache into the worktree. No installed app was updated.
+## Checks and capture handoff
 
-No screenshots were captured. The outstanding matrix for `docs/ask-letters/` is before and after on iPhone 17 Pro Max and iPhone SE, both themes, for the invitation, one question with a long reply, history sheet, open keyboard, recording bar and error. The Tarot reading chat screenshot pair is also outstanding. Native verification of largest text, star clearance, hit areas and keyboard or mascot overlap remains open.
+* Workspace type checks and all 2,607 app tests across 219 files passed. The Ask tests cover all five languages, starter visibility, typing, the outgoing sheet, pending and completed replies, follow-ups, audio, Tarot pairing, safety replies, recording, recovery, limits, history and declared target sizes.
+* The mock’s 46% soft ink measured 2.59:1 at the shaded edge. At 69% it measures 4.76:1 there and 5.19:1 at the top. The main ink measures at least 11.29:1. Against representative light and dark sky samples the weakest tested text ratios were 6.65:1 and 5.35:1 respectively. These are palette calculations.
+* The local mobile build used the same isolated test URLs as Round 1. Capacitor copied the bundle to `artifacts/hint/ios/App/App/public`. All 778 files matched. Bundle SHA-256 is `9a11842f4b7ceca77649e7392bafeacd76922a6f3ebd6463b2a9067affd7b113`.
+* The manager owns Simulator execution and screenshots. No device was installed or launched in Round 2. The copied bundle uses test endpoints and needs fixture responses for a successful exchange.
