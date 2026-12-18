@@ -1,0 +1,172 @@
+.hint-ask, .ask-history-sheet {
+  --ask-accent: var(--hint-night-lavender, var(--hint-copy-accent));
+  --ask-rule: 1px solid var(--hint-border-strong);
+  overflow-wrap: anywhere;
+}
+
+/* BackLink and playback retain their shared behavior and accessible names. */
+.hint-ask header [data-space-home],
+.hint-ask .ask-actions button,
+.hint-ask .ask-writing-row .hint-voice-action {
+  background: none !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0;
+}
+.hint-ask header [data-space-home]::before { display: none; }
+.hint-ask .ask-icon, .ask-history-sheet .ask-icon, .hint-ask .ask-actions button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  color: var(--ask-accent);
+}
+.hint-ask :is(.ask-icon, .ask-notice button):disabled, .ask-history-sheet button:disabled { opacity: .45; }
+.hint-ask .ask-thread { min-height: 60px; }
+.hint-ask .ask-invitation {
+  width: 100%;
+  padding-top: clamp(12px, 7dvh, 84px);
+  text-align: left;
+}
+.hint-ask .ask-invitation h1 {
+  max-width: 12ch;
+  font-size: max(34px, var(--hint-heading-type, 0px));
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.hint-ask .ask-invitation h1 em { color: var(--ask-accent); font-weight: 400; }
+.hint-ask .ask-invitation p {
+  color: var(--hint-copy-body);
+  max-width: 34ch;
+  margin-top: 16px;
+  font-size: max(15px, var(--hint-body-type, 0px));
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.hint-ask .ask-starters {
+  display: flex;
+  flex-direction: column;
+  margin-top: clamp(28px, 6dvh, 64px);
+  gap: 0;
+}
+.hint-ask .ask-starters button {
+  min-height: 56px;
+  padding-block: 14px;
+  text-align: left;
+  color: var(--hint-copy-accent);
+  font-size: max(19px, var(--hint-control-type, 0px));
+  line-height: 1.35;
+}
+.hint-ask .ask-starters button + button, .ask-history-entry { border-top: var(--ask-rule); }
+@media (max-height: 700px) {
+  .hint-ask .ask-invitation { padding-top: 0; }
+  .hint-ask .ask-starters { margin-top: 24px; }
+}
+.hint-ask .ask-note {
+  margin-left: auto;
+  max-width: 85%;
+  text-align: right;
+  color: var(--hint-copy-accent);
+}
+.hint-ask .ask-note p, .hint-ask .ask-reply p {
+  white-space: pre-wrap;
+  font-size: max(17px, var(--hint-body-type, 0px));
+  line-height: 1.65;
+}
+.hint-ask .ask-note p { font-size: max(20px, var(--hint-body-type, 0px)); line-height: 1.4; }
+.hint-ask .ask-reply { max-width: 60ch; text-align: left; }
+.hint-ask .ask-actions { display: flex; margin-top: 6px; margin-left: -10px; }
+.hint-ask .ask-thinking { font-size: max(17px, var(--hint-body-type, 0px)); color: var(--hint-copy-muted); }
+.hint-ask .ask-feedback { flex: none; max-height: 25%; overflow-y: auto; padding-block: 6px; }
+.hint-ask .ask-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font-size: max(14px, var(--hint-control-type, 0px));
+  color: var(--hint-copy-body);
+}
+.hint-ask .ask-notice > :is(span, p) { flex: 1 1 12rem; }
+.hint-ask .ask-notice button {
+  font-weight: 600;
+  color: var(--ask-accent);
+  text-decoration: none;
+}
+.hint-ask .ask-composer {
+  flex: none;
+  margin-inline: 20px;
+  padding-block: 8px calc(var(--hint-safe-bottom) + 12px);
+  border-top: var(--ask-rule);
+}
+.hint-ask .ask-composer:focus-within { border-color: var(--ask-accent); }
+.hint-ask .ask-writing-row { display: flex; align-items: flex-end; color: var(--ask-accent); }
+.hint-ask .ask-writing-row textarea {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 0;
+  background: transparent;
+  resize: none;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.hint-ask .ask-writing-row .hint-voice-confirm { color: var(--hint-copy-ink); }
+
+/* The sheet is portalled outside the room so it clears the dock and mascot. */
+.ask-history-overlay { z-index: 190; background: color-mix(in srgb, var(--hint-plum) 38%, transparent); }
+.ask-history-sheet {
+  position: fixed;
+  z-index: 200;
+  inset: auto 0 0;
+  width: min(100%, 42rem);
+  max-height: min(80dvh, calc(100% - var(--hint-safe-top)));
+  margin-inline: auto;
+  padding: 16px 22px calc(var(--hint-safe-bottom) + 20px);
+  border-radius: 24px 24px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--hint-copy-ink);
+  background: var(--hint-page-bg);
+}
+.ask-history-sheet h2 { font-size: max(24px, var(--hint-heading-type, 0px)); font-weight: 500; line-height: 1.2; }
+.ask-history-sheet > button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding-block: 12px;
+  text-align: left;
+  font-size: max(17px, var(--hint-control-type, 0px));
+  color: var(--ask-accent);
+}
+.ask-history-sheet > .ask-history-entry { color: var(--hint-copy-body); }
+.ask-history-sheet p { padding-bottom: 16px; font-size: max(14px, var(--hint-caption-type, 0px)); color: var(--hint-copy-muted); }
+
+/* Measure the visible height, including in landscape when the entire room
+   needs to scroll. Count the native keyboard inset just once. */
+html[data-hint-platform="ios"][data-hint-keyboard="open"] .hint-ask .ask-layout {
+  height: calc(100% - var(--hint-keyboard-inset));
+}
+html[data-hint-platform="ios"][data-hint-keyboard="open"] .hint-ask .ask-composer {
+  margin-bottom: 0;
+  padding-bottom: 4px;
+}
+.hint-ask [data-voice-conversation] :is(button, #tarot-voice-transcript) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-decoration: none;
+}
+.hint-ask [data-voice-conversation] button { color: var(--ask-accent); }
+.hint-ask .ask-voice-notice {
+  max-height: 3lh;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  font-size: max(14px, var(--hint-caption-type, 0px));
+}

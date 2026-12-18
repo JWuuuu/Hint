@@ -7,11 +7,30 @@ import { useLanguage } from "../../../../lib/i18n";
 interface Props {
   message: ChatMessageType;
   speech?: SpeechPlayback;
+  variant?: "ask";
+  replyAction?: React.ReactNode;
 }
 
-export function ChatMessage({ message, speech }: Props) {
+export function ChatMessage({ message, speech, variant, replyAction }: Props) {
   const { t } = useLanguage();
   const isUser = message.role === "user";
+
+  if (variant === "ask") {
+    return (
+      <div className={isUser ? "ask-note" : "ask-reply"}>
+        <p data-reading-text aria-live={isUser ? undefined : "polite"}
+          className={isUser ? "font-serif italic" : "font-sans"}>
+          {message.content}
+        </p>
+        {!isUser && (
+          <div className="ask-actions">
+            <SpeechButton text={message.content} playback={speech} playbackId={message.id} />
+            {replyAction}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <motion.div

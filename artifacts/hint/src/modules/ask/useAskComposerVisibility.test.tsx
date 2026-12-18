@@ -7,7 +7,7 @@ let resize: () => void;
 const disconnect = vi.fn();
 function Fixture() {
   const ref = useAskComposerVisibility();
-  return <div ref={ref} data-testid="room"><header>Home</header><div data-testid="composer"><div data-testid="row"><textarea defaultValue="A fictional question" /><button>Send</button></div></div></div>;
+  return <div ref={ref} data-testid="room"><header>Home</header><div data-keyboard-bar data-testid="composer"><div data-testid="row"><textarea defaultValue="A fictional question" /><button>Send</button></div></div></div>;
 }
 beforeEach(() => {
   vi.useFakeTimers();
@@ -80,4 +80,19 @@ it("cancels queued work and releases the resize observer on route removal", () =
   textarea.focus(); resize(); unmount(); vi.runAllTimers();
   expect(room.scrollTop).toBe(0);
   expect(disconnect).toHaveBeenCalledOnce();
+});
+
+it("reveals the recording bar and the replacement field after dictation", () => {
+  const { room, row, textarea } = setup();
+  const wave = document.createElement("div");
+  wave.className = "hint-voice-bar";
+  textarea.replaceWith(wave);
+  resize(); vi.runAllTimers();
+  expect(room.scrollTop).toBe(98);
+  room.scrollTop = 0;
+  const replacement = document.createElement("textarea");
+  row.replaceChildren(replacement);
+  replacement.focus();
+  resize(); vi.runAllTimers();
+  expect(room.scrollTop).toBe(98);
 });

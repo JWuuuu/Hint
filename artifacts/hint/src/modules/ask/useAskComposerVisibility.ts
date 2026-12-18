@@ -8,20 +8,21 @@ export function useAskComposerVisibility() {
 
   useLayoutEffect(() => {
     const layout = layoutRef.current;
-    const textarea = layout?.querySelector("textarea");
-    const composer = textarea?.parentElement?.parentElement;
-    if (!layout || !textarea || !composer) return;
+    const composer = layout?.querySelector<HTMLElement>("[data-keyboard-bar]");
+    if (!layout || !composer) return;
     let frame = 0;
     const reveal = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        // Safari need not focus a button on pointer activation. Active
-        // dictation still owns the composer (the textarea is then read-only).
-        if (!composer.contains(document.activeElement) && !textarea.readOnly) return;
+        // Recording replaces the field. Read the current row after every swap.
+        const field = composer.querySelector("textarea");
+        const recording = composer.querySelector<HTMLElement>(".hint-voice-bar");
+        if (!composer.contains(document.activeElement) && !recording && !field?.readOnly) return;
+        const row = field?.parentElement ?? recording;
         const room = layout.getBoundingClientRect();
         // A voice notice may be taller than the room. The editable row still
         // needs to fit, with its mic/send controls alongside the textarea.
-        const target = (composer.offsetHeight <= layout.clientHeight ? composer : textarea.parentElement!).getBoundingClientRect();
+        const target = (composer.offsetHeight <= layout.clientHeight || !row ? composer : row).getBoundingClientRect();
         if (target.bottom > room.bottom) layout.scrollTop += target.bottom - room.bottom;
         else if (target.top < room.top) layout.scrollTop += target.top - room.top;
       });

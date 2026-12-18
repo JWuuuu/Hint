@@ -73,7 +73,9 @@ it("keeps a spoken follow-up retryable when the host returns a startup page afte
   const box = screen.getByRole("textbox") as HTMLTextAreaElement;
   fireEvent.change(box, { target: { value: "How do I begin?" } });
   fireEvent.click(screen.getByRole("button", { name: "common.send" }));
-  fireEvent.click(await screen.findByRole("button", { name: "tarot.chatVoice.open" }));
+  const voice = screen.getByRole("button", { name: "tarot.chatVoice.open" });
+  await waitFor(() => expect(voice).toHaveProperty("disabled", false));
+  fireEvent.click(voice);
   fireEvent.click(screen.getByRole("button", { name: "send spoken question" }));
   fireEvent.click(screen.getByRole("button", { name: "close voice" }));
   await act(async () => finish("<!DOCTYPE html><html>Starting</html>"));
