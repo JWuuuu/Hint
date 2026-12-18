@@ -78,6 +78,50 @@
   min-width: 0;
   min-height: 215px;
 }
+/* Use only the space left inside the iPhone scrollport, above its dock padding.
+   The two auto rows split the surplus. A full page still grows with its content. */
+@media (min-width: 375px) and (max-width: 599px) and (min-height: 668px) {
+  html[data-hint-platform="ios"]:not([data-hint-ipad]) .hint-home-content {
+    display: grid;
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content auto;
+  }
+  html[data-hint-platform="ios"]:not([data-hint-ipad]) .hint-home-sections {
+    grid-template-rows: auto auto max-content;
+  }
+
+  /* The first hero track gets a sixth of the surplus, zero on a full page.
+     Grow the card away from the copy. Large text keeps its own wrapping rules. */
+  html[data-hint-platform="ios"]:not([data-hint-ipad], [data-hint-large-text]) .hint-home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr max-content 2fr;
+
+    & .hint-home-hero-copy {
+      grid-row: 2;
+      min-height: inherit;
+    }
+    & .hint-home-hero-art, & .hint-home-revealed-card {
+      grid-row: 1 / 2;
+    }
+    & .hint-home-hero-art > button {
+      left: calc(100% - 16px - 106px);
+      right: auto !important;
+      width: auto !important;
+      height: calc(190px + min(100%, 18px)) !important;
+      aspect-ratio: 106 / 190;
+    }
+    & .hint-home-revealed-card {
+      left: calc(100% - var(--hint-home-revealed-card-right) - var(--hint-home-revealed-card-width));
+      right: auto;
+      width: auto;
+      height: calc(var(--hint-home-revealed-card-height) + min(100%, 18px));
+      aspect-ratio: 106 / 183;
+    }
+  }
+}
+
 /* The waiting card stands on the plain page; the wash belongs to the revealed card. */
 .hint-home-hero[data-revealed="true"]::before {
   content: "";
