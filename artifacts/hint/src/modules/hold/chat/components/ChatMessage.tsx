@@ -1,3 +1,4 @@
+import { LetterStar } from "../../../ask/LetterStar";
 import { motion } from "../../../../lib/quietMotion";
 import type { ChatMessage as ChatMessageType } from "../types";
 import { IVORY, TEXT_HALO } from "../../atmosphere";
@@ -12,22 +13,34 @@ interface Props {
 }
 
 export function ChatMessage({ message, speech, variant, replyAction }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const isUser = message.role === "user";
 
   if (variant === "ask") {
+    if (isUser) {
+      const sent = new Date(message.createdAt);
+      const longNote = message.content.length > 300 || message.content.split("\n").length > 12;
+      return (
+        <div className="ask-note font-serif" data-long={longNote}>
+          <p data-reading-text>{message.content}</p>
+          <i>{t("ask.sent")}{Number.isFinite(sent.getTime()) && (
+            <> <time dateTime={message.createdAt}>{sent.toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" })}</time></>
+          )}</i>
+        </div>
+      );
+    }
+
     return (
-      <div className={isUser ? "ask-note" : "ask-reply"}>
-        <p data-reading-text aria-live={isUser ? undefined : "polite"}
-          className={isUser ? "font-serif italic" : "font-sans"}>
-          {message.content}
-        </p>
-        {!isUser && (
-          <div className="ask-actions">
-            <SpeechButton text={message.content} playback={speech} playbackId={message.id} />
-            {replyAction}
-          </div>
-        )}
+      <div className="ask-reply font-serif">
+        <LetterStar />
+        <div data-reading-text aria-live="polite">
+          {message.content.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        </div>
+        <div className="ask-signature">Hint</div>
+        <div className="ask-actions">
+          <SpeechButton text={message.content} playback={speech} playbackId={message.id} />
+          {replyAction}
+        </div>
       </div>
     );
   }

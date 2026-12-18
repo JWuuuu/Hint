@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
 vi.mock("./useAskHintChat", () => ({ useAskHintChat: () => state.chat }));
 vi.mock("./useAskComposerVisibility", () => ({ useAskComposerVisibility: () => null }));
 vi.mock("./askHistory", () => ({ listAskHistory: () => [], subscribeToAskHistory: () => () => {} }));
-vi.mock("../../lib/identity", () => ({ getAnonId: () => "scroll-fixture" }));
+vi.mock("../../lib/identity", async original => ({ ...await original<typeof import("../../lib/identity")>(), getAnonId: () => "scroll-fixture" }));
 vi.mock("../../lib/i18n", async importOriginal => ({ ...await importOriginal<typeof import("../../lib/i18n")>(), useLanguage: () => ({ t: (key: string) => key, language: "en" }) }));
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: state.reduced, pageVisible: true }) }));
 vi.mock("../tarot/logic/useTarotSpeechPlayback", () => ({ useTarotSpeechPlayback: () => state.speech }));

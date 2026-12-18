@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readTextDraft, textDraftKey } from "../../lib/textDraft";
 import { DeviceSessionError } from "../../lib/deviceSessionCore";
 import { AskHint } from "./AskHint";
 import { listAskHistory } from "./askHistory";
@@ -8,7 +9,7 @@ import { listAskHistory } from "./askHistory";
 const send = vi.hoisted(() => vi.fn());
 const question = "What should I focus on today?";
 vi.mock("@workspace/api-client-react", () => ({ sendAmbientChatMessage: send }));
-vi.mock("../../lib/identity", () => ({ getAnonId: () => "spoken-question-fixture" }));
+vi.mock("../../lib/identity", async original => ({ ...await original<typeof import("../../lib/identity")>(), getAnonId: () => "spoken-question-fixture" }));
 vi.mock("../../lib/i18n", async importOriginal => ({ ...await importOriginal<typeof import("../../lib/i18n")>(),
   useLanguage: () => ({ language: "en", t: (key: string) => key }) }));
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: true, pageVisible: true }) }));
@@ -58,9 +59,12 @@ it("keeps a spoken question in the draft while sending and clears it on success"
   fireEvent.click(screen.getByRole("button", { name: "tarot.chatVoice.open" }));
   fireEvent.click(screen.getByRole("button", { name: "send spoken question" }));
   fireEvent.click(screen.getByRole("button", { name: "close voice" }));
-  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(question);
+  const key = textDraftKey("ask", "spoken-question-fixture");
+  expect(readTextDraft(key)?.text).toBe(question);
+  expect(screen.getByRole("textbox")).toHaveProperty("disabled", true);
   await act(async () => resolve({ message: "Take your time.", source: "api" }));
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+  expect(readTextDraft(key)).toBeNull();
   expect(send).toHaveBeenCalledTimes(1);
 });
 
@@ -73,8 +77,10 @@ it("keeps a spoken follow-up retryable when the host returns a startup page afte
   const box = screen.getByRole("textbox") as HTMLTextAreaElement;
   fireEvent.change(box, { target: { value: "How do I begin?" } });
   fireEvent.click(screen.getByRole("button", { name: "common.send" }));
+  await screen.findByRole("textbox", { name: "ask.writeBack" });
+  fireEvent.click(screen.getByRole("button", { name: "ask.writeBack" }));
   const voice = screen.getByRole("button", { name: "tarot.chatVoice.open" });
-  await waitFor(() => expect(voice).toHaveProperty("disabled", false));
+  expect(voice).toHaveProperty("disabled", false);
   fireEvent.click(voice);
   fireEvent.click(screen.getByRole("button", { name: "send spoken question" }));
   fireEvent.click(screen.getByRole("button", { name: "close voice" }));
@@ -90,7 +96,7 @@ it("keeps a spoken follow-up retryable when the host returns a startup page afte
   expect(send).toHaveBeenCalledTimes(3);
   expect(send.mock.calls[2][0]).toEqual(send.mock.calls[1][0]);
   expect(saved()).toEqual(["How do I begin?", "Start small.", question, "Choose one task."]);
-  expect(box.value).toBe("");
+  await waitFor(() => expect(box.value).toBe(""));
 });
 
 it("offers Connect for an invitation failure without resending or losing the spoken question", async () => {

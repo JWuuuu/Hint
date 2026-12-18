@@ -1,9 +1,11 @@
 import { DeviceAccessNotice } from "../../components/app/DeviceAccessNotice";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { motion } from "../../lib/quietMotion";
+import { useLocalDay } from "../../lib/useLocalDay";
+import { LetterStar } from "./LetterStar";
+import { ASK_FOLLOW_UP_MAX_CHARS } from "./askContext";
 import { useMotionPolicy } from "../../lib/motionPolicy";
-import { History, Layers, X } from "lucide-react";
+import { Mail, X } from "lucide-react";
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogSurface, DialogTitle, DialogTrigger } from "../../components/ui/dialog";
 import "./ask-letters.css";
 import { ChatMessage } from "../hold/chat/components/ChatMessage";
@@ -37,6 +39,17 @@ export function AskHint() {
   const questionRef = useRef<HTMLDivElement | null>(null);
   const lastQuestion = chat.messages.findLast(message => message.role === "user");
   const layoutRef = useAskComposerVisibility();
+  const day = useLocalDay();
+  const date = new Date(day + "T12:00:00").toLocaleDateString(language === "en" ? "en-GB" : language,
+    { weekday: "long", day: "numeric", month: "long" });
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [outgoing, setOutgoing] = useState<{ text: string; first: boolean } | null>(null);
+  useEffect(() => {
+    if (!outgoing) return;
+    if (chat.error) { setOutgoing(null); return; }
+    const timer = window.setTimeout(() => setOutgoing(null), reduced ? 160 : 400);
+    return () => window.clearTimeout(timer);
+  }, [outgoing, reduced, chat.error]);
   const [history, setHistory] = useState(() => listAskHistory(getAnonId()));
   const guideEnabled = useHintGuideEnabled();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -55,6 +68,7 @@ export function AskHint() {
   }, [voiceConversationOpen, speech.id, speechInConversation, chat.isThinking, speech.stop]);
   useEffect(() => subscribeToAskHistory(() => setHistory(listAskHistory(getAnonId()))), []);
 
+  const leaving = Boolean(outgoing && !chat.error);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -65,7 +79,7 @@ export function AskHint() {
       ? Math.max(0, el.scrollTop + question.getBoundingClientRect().top - el.getBoundingClientRect().top - 12)
       : hasActivity ? el.scrollHeight : 0;
     el.scrollTo({ top, behavior: reduced || !hasActivity ? "auto" : "smooth" });
-  }, [chat.messages.length, lastQuestion?.id, chat.isThinking, reduced]);
+  }, [chat.messages.length, lastQuestion?.id, chat.isThinking, reduced, leaving]);
 
   function openTarot(messageId: string) {
     const session = roomVisitWasClosed("tarot") ? null : loadActiveTarotSession();
@@ -79,24 +93,38 @@ export function AskHint() {
   }
 
   const empty = chat.messages.length === 0;
-  const title = t("ask.title");
-  const accent = t("ask.titleAccent");
-  const [opening, ending] = title.split(accent);
-  const historyLocked = chat.isThinking || chat.historySaved === false;
+  const needsAttention = chat.error || voiceNotice || chat.historySaved === false || chat.canRestoreDraft || chat.draftError;
+  const writing = keyboardOpen || chat.draft || voiceStatus !== "idle" || needsAttention;
+  const collapsed = !empty && !leaving && (chat.isThinking || !writing);
+  const showStarters = empty && !writing && !leaving;
+
+  function sendLetter(text: string) {
+    const question = text.trim();
+    if (question && question.length <= ASK_FOLLOW_UP_MAX_CHARS && !chat.isThinking && !chat.isLimited) {
+      setOutgoing({ text, first: empty });
+      setKeyboardOpen(false);
+      layoutRef?.current?.querySelector("textarea")?.blur();
+    }
+    void chat.sendMessage(text);
+  }
+
+  const historyLocked = leaving || chat.isThinking || chat.historySaved === false;
   const tarotLabel = roomResumeText(language, "askTarot");
-  const starters = [t("ask.starter.1"), t("ask.starter.2"), t("ask.starter.3")];
+  const starters = [t("ask.starter.3"), t("ask.starter.2"), t("ask.starter.1")];
 
   return (
-    <div className="hint-ask flex h-full min-h-0 w-full flex-col items-center"
+    <div className="hint-ask flex h-full min-h-0 w-full flex-col items-center" data-reduced={reduced}
       onFocusCapture={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setKeyboardOpen(true); }}
-      onBlurCapture={event => { if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) setKeyboardOpen(false); }}>
-      <div ref={layoutRef} className="ask-layout flex h-full min-h-0 w-full max-w-[42rem] flex-col overflow-y-auto">
-        <header className="flex shrink-0 items-center gap-2 px-5 pb-1 pt-[calc(var(--hint-safe-top)+0.5rem)]">
+      onBlurCapture={event => {
+        if (event.relatedTarget instanceof Element && event.relatedTarget.closest(".ask-paper")) return;
+        setKeyboardOpen(false);
+      }}>
+      <div className="ask-layout flex h-full min-h-0 w-full max-w-[42rem] flex-col">
+        <header className="ask-bar">
           <BackLink href="/app" />
-          {guideEnabled && !empty && <HintGuideSlot context={guideContext} className="ml-auto h-16 w-16 shrink-0" />}
           <Dialog>
             <DialogTrigger className="ask-icon ml-auto" aria-label={t("quality.askHistory")}>
-              <History size={20} strokeWidth={1.6} aria-hidden />
+              <Mail size={22} strokeWidth={1.6} aria-hidden />
             </DialogTrigger>
             <DialogPortal>
               <DialogOverlay className="ask-history-overlay" />
@@ -118,39 +146,10 @@ export function AskHint() {
           </Dialog>
         </header>
 
-        <div ref={scrollRef} role="region" aria-label={t("module.ask.title")}
-          className="hint-app-scroll ask-thread flex-1 space-y-8 px-5 py-6">
-          {chat.canRestoreDraft && <div className="ask-notice">
-            <p>{roomResumeText(language, "draftReady")}</p>
-            <button type="button" onClick={() => { chat.restoreDraft(); inputRef.current?.focus(); }}>
-              {roomResumeText(language, "restoreDraft")}
-            </button>
-          </div>}
-          {empty ? (
-            <section className="ask-invitation select-none">
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <h1 className="min-w-0 flex-1 font-serif">
-                    {opening}{ending !== undefined && <em>{accent}</em>}{ending}
-                  </h1>
-                  {guideEnabled && <HintGuideSlot context={guideContext} className="h-20 w-20 shrink-0" />}
-                </div>
-                <p>{t("ask.body")}</p>
-                <div className="ask-starters">
-                  {starters.map(starter => (
-                    <button key={starter} type="button" className="font-serif italic"
-                      onClick={() => {
-                        inputRef.current?.setValue(starter);
-                        inputRef.current?.focus();
-                      }}>
-                      {starter}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </section>
-          ) : (
-            chat.messages.map((message, index) => {
+        <div className="ask-body" data-empty={empty || (leaving && outgoing?.first)} data-collapsed={collapsed} data-leaving={leaving}>
+          <div ref={scrollRef} role="region" aria-label={t("module.ask.title")}
+            className="hint-app-scroll ask-thread">
+            {chat.messages.map((message, index) => {
               // A saved thread can end with an unanswered question. Keep its
               // handoff available until there is a reply to carry the action.
               const question = message.role === "assistant" ? chat.messages[index - 1]
@@ -159,7 +158,10 @@ export function AskHint() {
                 <button type="button" className="ask-icon" aria-label={tarotLabel} title={tarotLabel}
                   disabled={chat.isThinking || voiceStatus !== "idle" || chat.draftError}
                   onClick={() => openTarot(question.id)}>
-                  <Layers size={17} strokeWidth={1.6} aria-hidden />
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+                    <rect x="6" y="3.5" width="10" height="15" rx="1.6" transform="rotate(-8 11 11)" />
+                    <rect x="9" y="5.5" width="10" height="15" rx="1.6" transform="rotate(7 14 13)" />
+                  </svg>
                 </button>
               );
               return (
@@ -176,45 +178,78 @@ export function AskHint() {
                   )}
                 </div>
               );
-            })
-          )}
-
-          {chat.isThinking && (
-            <motion.p role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-              className="ask-thinking font-serif italic">
-              {t("ask.thinking")}
-            </motion.p>
-          )}
-        </div>
-
-        {/* Keep recovery actions beside the draft, even after a long exchange. */}
-        {(chat.error || chat.draftError || chat.historySaved === false) && (
-          <div className="ask-feedback px-5">
-            {chat.historySaved === false && <p role="alert" className="ask-notice">
-              <span>{t("quality.askUnsaved")}</span>
-              <button type="button" onClick={chat.retrySaveHistory}>{t("quality.retry")}</button>
-            </p>}
-            {chat.error && (
-              <p role="status" data-testid="ask-error" className="ask-notice">
-                {chat.connectionIssue ? <DeviceAccessNotice issue={chat.connectionIssue} /> : <span>{chat.error}</span>}
-                {chat.canRetry !== false && <button type="button" disabled={chat.isThinking || chat.isLimited}
-                  onClick={() => void chat.sendMessage(chat.draft)}>{t("quality.retry")}</button>}
-              </p>
+            })}
+            {chat.isThinking && (
+              <div role="status" className="ask-thinking ask-reply font-serif italic">
+                <LetterStar />
+                {t("ask.thinking")}
+              </div>
             )}
-            {chat.draftError && <p role="status">{t("quality.draftFailed")}</p>}
           </div>
-        )}
-        <FollowUpInput
-          variant="ask"
-          value={chat.draft}
-          onValueChange={chat.setDraft}
-          ref={inputRef}
-          onSend={(t) => void chat.sendMessage(t)}
-          isThinking={chat.isThinking}
-          disabled={chat.isLimited}
-          onVoiceStatusChange={setVoiceStatus}
-          onOpenVoiceConversation={() => { speech.stop(); setVoiceConversationOpen(true); }}
-        />
+
+          <div className="ask-writing" ref={layoutRef} data-guide-fade="">
+            <div data-keyboard-bar className="ask-paper" onClick={event => {
+              if (collapsed && event.target === event.currentTarget) inputRef.current?.focus();
+            }}>
+              {guideEnabled && <HintGuideSlot context={guideContext} className="ask-corner" />}
+              {!collapsed && (
+                <>
+                  <div className="ask-letterhead font-serif">
+                    <span>HINT</span>
+                    <time dateTime={day}>{date}</time>
+                  </div>
+                  <div className="ask-dear font-serif">{t("ask.salutation")}</div>
+                </>
+              )}
+              <FollowUpInput
+                variant="ask"
+                collapsed={collapsed}
+                value={collapsed ? "" : leaving && outgoing ? outgoing.text : chat.draft}
+                onValueChange={chat.setDraft}
+                ref={inputRef}
+                onSend={sendLetter}
+                isThinking={chat.isThinking || leaving}
+                disabled={chat.isLimited}
+                onVoiceNotice={setVoiceNotice}
+                onVoiceStatusChange={setVoiceStatus}
+                onOpenVoiceConversation={() => { speech.stop(); setVoiceConversationOpen(true); }}
+              />
+            </div>
+
+            <div className="ask-feedback">
+              {chat.canRestoreDraft && <div className="ask-notice">
+                <span>{roomResumeText(language, "draftReady")}</span>
+                <button type="button" onClick={() => { chat.restoreDraft(); inputRef.current?.focus(); }}>
+                  {roomResumeText(language, "restoreDraft")}
+                </button>
+              </div>}
+              {chat.historySaved === false && <div role="alert" className="ask-notice">
+                <span>{t("quality.askUnsaved")}</span>
+                <button type="button" onClick={chat.retrySaveHistory}>{t("quality.retry")}</button>
+              </div>}
+              {chat.error && (
+                <div role="status" data-testid="ask-error" className="ask-notice">
+                  {chat.connectionIssue ? <DeviceAccessNotice issue={chat.connectionIssue} /> : <span>{chat.error}</span>}
+                  {chat.canRetry !== false && <button type="button" disabled={chat.isThinking || chat.isLimited}
+                    onClick={() => sendLetter(chat.draft)}>{t("quality.retry")}</button>}
+                </div>
+              )}
+              {chat.draftError && <div role="status">{t("quality.draftFailed")}</div>}
+              {voiceNotice && <div role="alert">{voiceNotice}</div>}
+            </div>
+            {showStarters && (
+              <div className="ask-starters">
+                <small>{t("ask.borrow")}</small>
+                {starters.map(starter => (
+                  <button key={starter} type="button" className="font-serif italic" onClick={() => {
+                    inputRef.current?.setValue(starter);
+                    inputRef.current?.focus();
+                  }}>{starter}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
         {voiceConversationOpen && <TarotVoiceConversation onSend={text => { chat.setDraft(text); return chat.sendMessage(text); }} busy={chat.isThinking} playback={speech}
           onClose={() => { speech.stop(); setVoiceConversationOpen(false); }} />}
       </div>
