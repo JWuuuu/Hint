@@ -75,7 +75,6 @@ question.body.timing|Pregunta qué se abre ahora, qué requiere paciencia o cuá
 question.body.choice|Describe la decisión y Hint elegirá una tirada centrada en ella.|決断の内容に合わせて、Hintがスプレッドを選びます。|결정할 내용을 적으면 Hint가 그에 맞는 스프레드를 고릅니다.
 question.body.self|Describe el sentimiento o la conducta repetida que quieres comprender.|理解したい、繰り返す感情や行動を伝えてください。|이해하고 싶은 반복되는 감정이나 행동을 적어주세요.
 question.current|Pregunta actual|現在の質問|현재 질문
-question.autoSpread|Hint elige la tirada que mejor se adapta a tu pregunta.|Hintが問いに合うスプレッドを選びます。|Hint가 질문에 맞는 스프레드를 골라 드려요.
 question.placeholder|O pregunta a tu manera|または自分の言葉で質問する|직접 질문을 적어도 좋아요
 question.voiceInput|Entrada de voz|音声入力|음성 입력
 question.voiceHint|Expresa tu pregunta en una frase.|一文で質問を話してください。|한 문장으로 질문해 주세요.

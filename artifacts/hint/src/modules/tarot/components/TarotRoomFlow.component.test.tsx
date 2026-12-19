@@ -20,6 +20,7 @@ import { LanguageProvider, TRANSLATIONS } from "../../../lib/i18n";
 import { HINT_PREFERENCES_STORAGE_KEY } from "../../../lib/preferences";
 import * as speechPlayback from "../logic/useTarotSpeechPlayback";
 import * as speech from "../../../lib/speechRecognition";
+import * as feedback from "../../../lib/feedback";
 import type { SpreadChoice } from "../../hold/useHoldFlow";
 import {
   getLocalTarotReading,
@@ -371,7 +372,8 @@ describe("Tarot card loading", () => {
     ]);
     expect(screen.getByText(copy["tarot.flow.prompt.love.question"]!)).toBeTruthy();
     expect(copy["tarot.flow.question.suggested"]).toBeUndefined();
-    expect(screen.getByText(copy["tarot.flow.question.autoSpread"]!)).toBeTruthy();
+    expect(copy["tarot.flow.question.autoSpread"]).toBeUndefined();
+    expect(container.querySelector(".tarot-question-preview small")).toBeNull();
     expect((screen.getByPlaceholderText(copy["tarot.flow.question.placeholder"]!) as HTMLTextAreaElement).value).toBe("");
     expect((screen.getByRole("button", { name: copy["common.next"] }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(fan.getByRole("button", { name: name("timing"), pressed: false }));
@@ -403,6 +405,70 @@ describe("Tarot card loading", () => {
       expect(loadActiveTarotSession()).toMatchObject({ phase: "spreadRecommendation", question });
     },
   );
+
+  it.each(["card", "empty send"])("returns a borrowed question to its card after %s and sends the new centre", async source => {
+    stubCurrentApi(async () => jsonResponse({}, 503));
+    const { container } = renderWithProviders(<TarotRoomFlow />);
+    const work = TRANSLATIONS.en["tarot.flow.prompt.career.question"]!;
+    fireEvent.click(screen.getByRole("button", { name: "Work, " + work }));
+    fireEvent.click(screen.getByRole("button", { name: source === "card" ? "Use this question, Work, " + work : "Next" }));
+    await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(work));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    const field = await screen.findByRole("textbox") as HTMLTextAreaElement;
+    expect(field.value).toBe("");
+    expect(screen.getByText("Or ask in your own words")).toBeTruthy();
+    expect(screen.getByRole("button", { pressed: true }).getAttribute("aria-label")).toContain(work);
+    fireEvent.click(screen.getByRole("button", { name: /^Decision,/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(
+      TRANSLATIONS.en["tarot.flow.prompt.decision.question"],
+    ));
+  });
+
+  it.each(["What is changing?", "Why do I keep thinking about them?"])(
+    "restores typed text after Back, including a verbatim card question: %s", async draft => {
+      stubCurrentApi(async () => jsonResponse({}, 503));
+      const { container } = renderWithProviders(<TarotRoomFlow />);
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: draft } });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(draft));
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect((await screen.findByRole("textbox") as HTMLTextAreaElement).value).toBe(draft);
+    },
+  );
+
+  it.each([false, true])("follows fractional turns and ticks only at nearest-card changes, reduced=%s", reduced => {
+    localStorage.setItem(HINT_PREFERENCES_STORAGE_KEY, JSON.stringify({ reduceMotion: reduced, soundAndHaptics: false }));
+    vi.mocked(window.matchMedia).mockImplementation(query => ({
+      matches: false, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    const tick = vi.spyOn(feedback, "triggerHaptic").mockImplementation(() => undefined);
+    const { container } = renderWithProviders(<TarotRoomFlow />);
+    const stage = container.querySelector<HTMLElement>(".tarot-question-fan")!;
+    Object.defineProperty(stage, "clientWidth", { value: 440 });
+    const centre = () => within(stage).getByRole("button", { pressed: true });
+    const point = (clientX: number) => ({ pointerId: 1, isPrimary: true, button: 0, clientX, clientY: 100 });
+    fireEvent.pointerDown(centre(), point(320));
+    fireEvent.pointerMove(stage, point(280));
+    expect(stage.hasAttribute("data-dragging")).toBe(!reduced);
+    expect(Number(centre().style.getPropertyValue("--position"))).toBeCloseTo(reduced ? 0 : -40 / 104);
+    expect(tick).not.toHaveBeenCalled();
+    fireEvent.pointerMove(stage, point(256));
+    expect(centre().getAttribute("aria-label")).toContain(", Timing, ");
+    expect(Number(centre().style.getPropertyValue("--position"))).toBeCloseTo(reduced ? 0 : 1 - 64 / 104);
+    fireEvent.pointerMove(stage, point(220));
+    expect(tick.mock.calls).toEqual([["soft"]]);
+    fireEvent.pointerMove(stage, point(140));
+    expect(centre().getAttribute("aria-label")).toContain(", Truth, ");
+    fireEvent.pointerMove(stage, point(185));
+    fireEvent.pointerUp(stage, point(185));
+    expect(centre().getAttribute("aria-label")).toContain(", Timing, ");
+    expect(tick.mock.calls).toEqual([["soft"], ["soft"], ["soft"]]);
+    expect(stage.hasAttribute("data-dragging")).toBe(false);
+    expect(centre().style.getPropertyValue("--position")).toBe("0");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+  });
 
   it("wraps in both directions with the arrow keys and keeps the chosen card focused", () => {
     const { container } = renderWithProviders(<TarotRoomFlow />);
@@ -1685,7 +1751,8 @@ describe("Tarot Room components", () => {
     expect((screen.getByPlaceholderText("Or ask in your own words") as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("keeps the final transcript usable after dictation ends", async () => {
+  it("keeps the final transcript usable after dictation ends and restores it on Back", async () => {
+    stubCurrentApi(async () => jsonResponse({}, 503));
     const user = userEvent.setup();
     let callbacks!: speech.HintSpeechOptions;
     vi.spyOn(speech, "startHintSpeechRecognition").mockImplementation(async (options) => {
@@ -1703,6 +1770,10 @@ describe("Tarot Room components", () => {
     expect(screen.getByText("Your question is ready.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Use this question" }));
     expect((screen.getByPlaceholderText("Or ask in your own words") as HTMLTextAreaElement).value).toBe("What should I notice today?");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(document.querySelector(".tarot-spread-question")?.textContent).toBe("What should I notice today?"));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect((await screen.findByRole("textbox") as HTMLTextAreaElement).value).toBe("What should I notice today?");
   });
 
   it("returns room settings to the exact pick stage and keeps Back separate from Home", async () => {
