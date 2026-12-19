@@ -127,7 +127,20 @@ html[data-hint-platform="ios"][data-hint-keyboard="open"] .hint-ask .ask-paper {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding: var(--ask-gap) var(--ask-margin) var(--ask-foot);
+  padding-inline: var(--ask-margin);
+  padding-block: var(--ask-gap) var(--ask-foot);
+}
+/* Share spare height equally above the sheet and below the last starter.
+   On short screens shrink the ruled area first, then let the group scroll. */
+.ask-writing:has(.ask-starters) {
+  display: flex;
+  flex-direction: column;
+  margin-block: auto;
+  padding-block: var(--ask-gap);
+}
+.ask-writing:has(.ask-starters) .ask-paper { min-height: 280px; }
+.ask-writing .ask-starters {
+  flex: none;
 }
 .ask-writing:has(.ask-feedback:not(:empty)) { --ask-notice-space: 52px; }
 .ask-paper {
@@ -146,16 +159,17 @@ html[data-hint-platform="ios"][data-hint-keyboard="open"] .hint-ask .ask-paper {
   inset: 0;
   border-radius: 3px;
   background: linear-gradient(178deg, var(--ask-top), var(--ask-paper) 40%, var(--ask-edge));
-  transform: rotate(-1.3deg);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 26px 50px -18px rgba(10,6,20,.75), 0 4px 10px rgba(10,6,20,.3);
 }
 .hint-ask .ask-corner {
   position: absolute;
-  top: -58px;
+  top: calc(12px - var(--ask-gap));
   right: 4px;
   width: 112px;
   height: 112px;
 }
+/* Keep the guide’s floating sleep mark out of the space below Mail. */
+body:has(.ask-corner[data-guide-selected]) .hint-guide-z { display: none; }
 /* The live guide paints on a separate canvas. Tilt only while the paper
    owns the active slot, never during a transition or a voice conversation. */
 body:has(.ask-body[data-empty="true"] .ask-corner[data-guide-selected]) .hint-guide-overlay[data-transitioning="false"] canvas {
@@ -280,13 +294,13 @@ body:has(.ask-body[data-empty="true"] .ask-corner[data-guide-selected]) .hint-gu
 }
 .ask-note::before {
   border-radius: 2px;
-  transform: rotate(1.1deg);
+  transform: rotate(0.5deg);
   background: linear-gradient(178deg, var(--ask-top), var(--ask-edge));
   box-shadow: 0 16px 30px -14px rgba(10,6,20,.7);
 }
 /* Keep the ink on the page even on a multi-screen note. */
 .ask-note[data-long="true"]::before,
-[data-hint-large-text] .ask-note::before { transform: skewY(1.1deg); }
+[data-hint-large-text] .ask-note::before { transform: skewY(0.5deg); }
 .ask-note p, .ask-reply p { white-space: pre-wrap; }
 .ask-note i { display: block; margin-top: 8px; font-size: max(14.5px, var(--hint-caption-type, 0px)); color: var(--ask-soft); }
 .ask-reply {
@@ -311,7 +325,6 @@ body:has(.ask-body[data-empty="true"] .ask-corner[data-guide-selected]) .hint-gu
 }
 .ask-body[data-collapsed="true"] .ask-paper::before {
   bottom: -34px;
-  transform: rotate(-1deg);
   background: linear-gradient(178deg, var(--ask-top), var(--ask-paper));
   box-shadow: 0 -14px 34px -14px rgba(10,6,20,.7);
 }
@@ -349,13 +362,13 @@ body:has(.ask-body[data-collapsed="true"] .ask-corner[data-guide-selected]) .hin
   .ask-paper { padding-block: 16px 6px; }
   .ask-dear { margin-block: 10px 4px; font-size: clamp(30px, var(--hint-heading-type, 30px), 9vw); }
   .ask-letterhead { font-size: max(16px, var(--hint-compact-type, 0px)); }
-  .hint-ask .ask-corner { top: -35px; right: 6px; width: 80px; height: 80px; }
+  .hint-ask .ask-corner { right: 6px; width: 80px; height: 80px; }
   .ask-letterhead { margin-right: 58px; gap: 0 10px; }
   .ask-seal { width: 56px; height: 56px; bottom: -15px; }
 }
 @container letter (height < 340px) {
   .ask-writing { --ask-gap: 24px; --ask-foot: 22px; }
-  .hint-ask .ask-corner { top: -24px; width: 60px; height: 60px; }
+  .hint-ask .ask-corner { width: 60px; height: 60px; }
   .ask-paper { padding-block: 8px 4px; }
   .ask-dear { margin: 3px 0; font-size: 23px; }
   .ask-letterhead { margin-right: 45px; font-size: 14px; }
@@ -366,7 +379,7 @@ body:has(.ask-body[data-collapsed="true"] .ask-corner[data-guide-selected]) .hin
 @container letter (height < 240px) {
   .ask-writing { --ask-gap: 8px; --ask-foot: 12px; }
   .ask-paper { min-height: 110px; height: calc(100cqh - 20px); padding-block: 4px; }
-  .hint-ask .ask-corner { top: -8px; width: 48px; height: 48px; }
+  .hint-ask .ask-corner { width: 48px; height: 48px; }
   .ask-dear { margin: 0; font-size: 20px; }
   .ask-seal { bottom: 0; }
 }

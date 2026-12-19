@@ -17,7 +17,8 @@ vi.mock("../../lib/mobile/appLifecycle", () => ({ addNativeAppStateListener: asy
 vi.mock("../../lib/motionPolicy", () => ({ useMotionPolicy: () => ({ reduced: true, pageVisible: true }) }));
 vi.mock("../tarot/logic/useTarotSpeechPlayback", () => ({ useTarotSpeechPlayback: () => ({ id: null, status: "idle", stop: vi.fn(), play }) }));
 vi.mock("../../components/mascot/HintGuide", () => ({
-  useHintGuideEnabled: () => true, HintGuideSlot: () => <div data-testid="guide" />,
+  useHintGuideEnabled: () => true,
+  HintGuideSlot: ({ className }: { className: string }) => <div className={className} data-testid="guide" />,
 }));
 
 const previousScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTo");
@@ -155,6 +156,35 @@ it("restores a draft, shows both voice controls and cancels recording without lo
   fireEvent.click(button(labels["tarot.voice.cancel"]!));
   expect(screen.getByRole("textbox")).toHaveProperty("value", "An unsent thought");
   expect(send).not.toHaveBeenCalled();
+});
+
+it("centres the paper with its starters and keeps both paper backgrounds level", async () => {
+  const style = document.createElement("style");
+  style.textContent = readFileSync(`${import.meta.dirname}/ask-letters.css`, "utf8");
+  document.head.append(style);
+  try {
+    const { container } = openAsk();
+    const group = container.querySelector(".ask-writing")!;
+    const layout = getComputedStyle(group);
+    expect(layout.marginBlock).toBe("auto");
+    expect(layout.paddingInline).toBe("var(--ask-margin)");
+    expect(layout.paddingBlock).toBe("var(--ask-gap)");
+    expect(group.querySelector(".ask-paper > .ask-corner")).toBe(screen.getByTestId("guide"));
+    expect(group.querySelector(".ask-paper ~ .ask-starters")).toBeTruthy();
+
+    // The paper is painted by ::before in both the full and Write back states.
+    const paperRules = Array.from(style.sheet!.cssRules).filter((rule): rule is CSSStyleRule =>
+      "selectorText" in rule && String(rule.selectorText).includes(".ask-paper::before"));
+    expect(paperRules.length).toBeGreaterThan(0);
+    for (const rule of paperRules) expect(rule.style.transform).not.toMatch(/rotate|skew/);
+
+    send.mockResolvedValueOnce({ message: "A reply" });
+    await write("A note");
+    expect(container.querySelector('[data-collapsed="true"] .ask-paper')).toBeTruthy();
+    expect(getComputedStyle(group).marginBlock).not.toBe("auto");
+  } finally {
+    style.remove();
+  }
 });
 
 it.each(["bright", "dark"])("keeps the %s Ask targets at least 44pt and its styles out of Tarot", async theme => {
