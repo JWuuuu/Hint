@@ -98,3 +98,24 @@ it("maps a non-love class back to three even when both guesses suggest romance",
   const result = await post({ question: "Are we compatible?" });
   expect(result.body).toMatchObject({ questionClass: "general", spreadType: "three", source: "local" });
 });
+
+it("uses a consistent model classification when the phrases have no opinion", async () => {
+  reply({ questionClass: "feelings", spreadType: "trueHeart" });
+  const result = await post({ question: "Could there be a spark beneath all that teasing?", language: "es" });
+  expect(result.status).toBe(200);
+  expect(RecommendTarotSpreadResponse.parse(result.body)).toMatchObject({
+    questionClass: "feelings", spreadType: "trueHeart", source: "api",
+    reason: expect.stringContaining("sentimientos"),
+  });
+});
+
+it.each([
+  ["How does my brother feel about me?", "feelings", "trueHeart"],
+  ["Could there be a spark beneath all that teasing?", "feelings", "relationship"],
+  ["Could there be a spark beneath all that teasing?", "work", "trueHeart"],
+  ["Could there be a spark beneath all that teasing?", undefined, "trueHeart"],
+])("keeps Three Card for guarded questions and invalid pairs", async (question, questionClass, spreadType) => {
+  reply({ questionClass, spreadType });
+  const result = await post({ question });
+  expect(result.body).toMatchObject({ questionClass: "general", spreadType: "three", source: "local" });
+});
