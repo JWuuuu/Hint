@@ -92,7 +92,7 @@ try {
           if (frame === page.mainFrame()) navigations.push(frame.url());
         });
         await page.goto(url);
-        const question = page.getByPlaceholder("Type your question...");
+        const question = page.getByPlaceholder("Or ask in your own words");
         await expect(question).toBeVisible({ timeout: 30_000 });
         await question.fill("What should I notice today?");
         await page.getByRole("button", { name: "Next", exact: true }).click();

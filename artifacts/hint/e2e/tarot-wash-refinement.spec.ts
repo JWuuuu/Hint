@@ -23,7 +23,7 @@ async function enterWash(page: Page) {
     confidence: "high", source: "api",
   } }));
   await page.goto("/app/tarot?hintPreview=embedded");
-  await page.getByPlaceholder("Type your question...").fill("What would help me make space today?");
+  await page.getByPlaceholder("Or ask in your own words").fill("What would help me make space today?");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /Use this spread/i }).click();
   await page.getByRole("button", { name: /^Customize/i }).click();

@@ -1,0 +1,198 @@
+/* The existing viewport clips at the controls. The writing line takes its
+   own row below it, including when the iOS keyboard reduces the space. */
+.tarot-room-frame .tarot-step-viewport > .tarot-question-scroll {
+  padding: 12px 0 8px;
+}
+.tarot-room-frame .tarot-step-viewport > .tarot-question-scroll > .hint-guide-slot {
+  margin: 0 max(20px, (100% - 540px) / 2) -80px auto;
+}
+.tarot-room-frame .tarot-question-scroll > .tarot-question-content {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 600px);
+  margin-inline: auto;
+  padding: 0;
+  color: var(--room-ink);
+  overflow-wrap: anywhere;
+  --inset: clamp(20px, 6.8vw, 32px);
+}
+
+.tarot-question-scroll .tarot-question-content > h1 {
+  width: 100%;
+  min-height: 80px;
+  padding: 0 calc(var(--inset) + 90px) 0 var(--inset);
+  font-size: max(38px, var(--hint-heading-type, 0px));
+  font-weight: 500;
+  letter-spacing: -.01em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.tarot-question-scroll .tarot-question-content > .tarot-question-lead {
+  flex: 1 0 auto;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  max-width: min(100%, 300px + 2 * var(--inset));
+  padding: 10px var(--inset) 18px;
+  color: var(--room-muted);
+  font-size: max(14.5px, var(--hint-control-type, 0px));
+  line-height: 1.45;
+}
+
+/* All six rotate around the same point. Reserve the raised top and the
+   tilted outer corners in flow, so longer translations can push them down. */
+.tarot-question-fan {
+  width: min(100%, max(320px, 70dvh));
+  container-type: inline-size;
+  position: relative;
+  flex: none;
+  isolation: isolate;
+}
+.tarot-question-fan::before,
+.tarot-question-fan button {
+  --card: max(44px, min(23.5cqw, var(--card-limit, 11dvh)));
+}
+.tarot-question-fan::before {
+  content: "";
+  display: block;
+  height: calc(2.55 * var(--card) + 7cqw);
+}
+.tarot-question-fan button {
+  position: absolute;
+  top: calc(.8 * var(--card));
+  left: calc(50% - var(--card) / 2);
+  width: var(--card);
+  aspect-ratio: 2 / 3;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  transform-origin: 50% calc(50% + 72cqw);
+  transform: rotate(var(--angle));
+}
+.tarot-question-fan img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9% / 6%;
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  box-shadow: 0 14px 26px -10px var(--room-shadow), 0 0 0 1px var(--room-border);
+  filter: brightness(.72) saturate(.85);
+  transition: transform 150ms ease-out, filter 150ms ease-out;
+}
+.tarot-question-fan button[aria-pressed="true"] {
+  transform: translateY(-40%) rotate(var(--angle));
+}
+.tarot-question-fan button[aria-pressed="true"] img {
+  transform: rotate(calc(-.4 * var(--angle))) scale(1.12);
+}
+/* While pressing a new card, lift only the art so the tap still lands
+   on the original button. The selected button then follows its art. */
+.tarot-question-fan button:active { z-index: 7 !important; }
+.tarot-question-fan button[aria-pressed="false"]:active img {
+  transform: rotate(calc(-1 * var(--angle))) translateY(-40%) rotate(calc(.6 * var(--angle))) scale(1.12);
+}
+.tarot-question-fan button:is([aria-pressed="true"], :active) img {
+  filter: none;
+  box-shadow: 0 22px 34px -12px var(--room-shadow), 0 0 0 1.5px var(--hint-gold),
+    0 0 34px color-mix(in srgb, var(--hint-gold) 35%, transparent);
+}
+.tarot-question-fan button:focus-visible { outline: none; }
+.tarot-question-fan button:focus-visible img {
+  outline: 3px solid var(--room-accent);
+  outline-offset: 4px;
+}
+
+.tarot-question-preview {
+  flex: 1 0 auto;
+  width: 100%;
+  padding: 4px var(--inset) 12px;
+  text-align: center;
+}
+.tarot-question-preview b {
+  display: block;
+  color: color-mix(in srgb, var(--hint-gold) 45%, var(--room-ink));
+  font-size: max(17px, var(--hint-control-type, 0px));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .02em;
+}
+[data-hint-theme="dark"] .tarot-question-preview b { color: var(--hint-gold); }
+.tarot-question-preview p {
+  margin-top: 6px;
+  font-size: max(27px, var(--hint-body-type, 0px));
+  font-style: italic;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.tarot-question-preview small {
+  display: block;
+  margin-top: 14px;
+  color: var(--room-muted);
+  font-size: max(13px, var(--hint-caption-type, 0px));
+  line-height: 1.35;
+}
+
+.tarot-question-writing {
+  position: relative;
+  grid-row: 3;
+  min-width: 0;
+  padding: 0 clamp(18px, 6.4vw, 28px) calc(var(--hint-safe-bottom) + 10px);
+}
+.tarot-question-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 540px;
+  margin-inline: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--room-border);
+}
+.tarot-question-line:focus-within { border-color: var(--room-accent); }
+.tarot-question-line textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 0;
+  resize: none;
+  background: transparent;
+  color: var(--room-body);
+  font-size: 21px;
+  line-height: 1.3;
+}
+.tarot-question-line textarea::placeholder {
+  color: var(--room-muted);
+  font-style: italic;
+  opacity: 1;
+}
+.tarot-question-line button {
+  display: grid;
+  place-items: center;
+  color: var(--room-ink);
+  width: 44px;
+  height: 44px;
+}
+.tarot-question-line .tarot-question-send {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--room-ink);
+  color: var(--room-panel);
+  box-shadow: 0 8px 18px -6px var(--room-shadow);
+}
+
+@media (max-height: 700px) {
+  .tarot-question-fan { --card-limit: 9.4dvh; }
+  .tarot-question-scroll .tarot-question-content > .tarot-question-lead { padding-block: 6px 10px; }
+  .tarot-question-preview { padding-bottom: 4px; }
+  .tarot-question-preview small { margin-top: 6px; }
+  .tarot-question-line { padding-top: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarot-question-fan :is(button, img) { transition: none; }
+}
+[data-hint-reduce-motion="true"] .tarot-question-fan :is(button, img) { transition: none; }

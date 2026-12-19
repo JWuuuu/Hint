@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     focusLabel: "Fictional reflection", confidence: "high", source: "api",
   } }));
   await page.goto("/app/tarot?hintPreview=embedded");
-  await page.getByPlaceholder("Type your question...").fill("What can I reflect on today?");
+  await page.getByPlaceholder("Or ask in your own words").fill("What can I reflect on today?");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator('[data-spread-preview="three"]')).toBeVisible();
   await expect(page.getByTestId("spread-preview-stage")).toHaveAttribute("data-spread-motion", "idle");

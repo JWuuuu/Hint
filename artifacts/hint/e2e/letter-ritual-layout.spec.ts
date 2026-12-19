@@ -54,13 +54,13 @@ test("production preview switches phones without losing the current room or ques
   const device = page.getByLabel("Preview device");
   await expect(device).toBeVisible();
   const phone = page.frameLocator("iframe");
-  await phone.getByPlaceholder("Type your question...").fill("A letter I can return to");
+  await phone.getByPlaceholder("Or ask in your own words").fill("A letter I can return to");
   await device.selectOption("iphone-se");
   await expect(page.locator("iframe")).toHaveAttribute("title", "iPhone SE preview");
-  await expect(phone.getByPlaceholder("Type your question...")).toHaveValue("A letter I can return to");
+  await expect(phone.getByPlaceholder("Or ask in your own words")).toHaveValue("A letter I can return to");
   await device.selectOption("iphone-17-pro-max");
   await expect(page.locator("iframe")).toHaveAttribute("title", "iPhone 17 Pro Max preview");
-  await expect(phone.getByPlaceholder("Type your question...")).toHaveValue("A letter I can return to");
+  await expect(phone.getByPlaceholder("Or ask in your own words")).toHaveValue("A letter I can return to");
   // A link changes the embedded route without creating a second simulated frame.
   await phone.getByRole("link", { name: "Home", exact: true }).click();
   const leaveDialog = phone.getByRole("dialog", { name: "Leave this space?" });
@@ -68,7 +68,7 @@ test("production preview switches phones without losing the current room or ques
   await expect(leaveDialog).toContainText("Your unfinished Tarot reading will reset.");
   await leaveDialog.getByRole("button", { name: "Stay here", exact: true }).click();
   await expect(leaveDialog).toHaveCount(0);
-  await expect(phone.getByPlaceholder("Type your question...")).toHaveValue("A letter I can return to");
+  await expect(phone.getByPlaceholder("Or ask in your own words")).toHaveValue("A letter I can return to");
   await expect(page.locator("iframe")).toHaveCount(1);
   await phone.getByRole("link", { name: "Home", exact: true }).click();
   await expect(leaveDialog).toBeVisible();

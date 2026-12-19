@@ -131,7 +131,7 @@ async function attachEvidence(page: Page, info: TestInfo, label: string) {
 }
 
 const homeEntries = [
-  { feature: "tarot", ready: (page: Page) => page.getByPlaceholder("Type your question...") },
+  { feature: "tarot", ready: (page: Page) => page.getByPlaceholder("Or ask in your own words") },
   { feature: "astrology", ready: (page: Page) => page.getByRole("navigation", { name: "Astrology sections", exact: true }) },
   { feature: "collection", ready: (page: Page) => page.getByRole("heading", { name: "Your deck memory", exact: true }) },
   { feature: "personalities", ready: (page: Page) => page.getByRole("heading", { name: "Find Your Type", exact: true }) },
@@ -142,7 +142,7 @@ test("a quick first Home entry does not start a second launch sequence over Taro
   await page.locator('.reference-home-crisp a[href$="/app/tarot"]').click();
   await assertEntrance(page, "tarot");
   expect((await records(page))[0]!.launchVisible).toBe(false);
-  await expect(page.getByPlaceholder("Type your question...")).toBeVisible();
+  await expect(page.getByPlaceholder("Or ask in your own words")).toBeVisible();
 });
 
 for (const entry of homeEntries) {
@@ -164,7 +164,7 @@ for (const [app, system] of [[false, false], [true, false], [false, true], [true
   test(`room entrance respects app=${app} OS=${system} without blocking Tarot input`, async ({ page }, info) => {
     await seed(page, app, system);
     await page.locator('.reference-home-crisp a[href$="/app/tarot"]').click();
-    const input = page.getByPlaceholder("Type your question...");
+    const input = page.getByPlaceholder("Or ask in your own words");
     await input.fill("A fictional question retained after entering the room");
     await assertEntrance(page, "tarot", app || system);
     await expect(input).toHaveValue("A fictional question retained after entering the room");
@@ -180,7 +180,7 @@ test("rapid repeated Home taps create one navigation and Back does not replay an
   // Dispatch two complete activations in one event turn, before React can remove
   // the source card. This deterministically reproduces the duplicate-tap race.
   await link.evaluate(element => { (element as HTMLElement).click(); (element as HTMLElement).click(); });
-  await expect(page.getByPlaceholder("Type your question...")).toBeVisible();
+  await expect(page.getByPlaceholder("Or ask in your own words")).toBeVisible();
   await assertEntrance(page, "tarot");
   expect(await page.evaluate(() => history.length)).toBe(before + 1);
   await page.goBack();
@@ -203,7 +203,7 @@ test("backgrounding a live entrance dismisses it and foregrounding does not repl
   expect((await records(page)).map(record => record.feature)).toEqual(["tarot"]);
   await page.evaluate(() => window.roomEntranceProbe.restoreVisibility());
   await expect(page.locator("html")).toHaveAttribute("data-hint-motion-paused", "false");
-  await expect(page.getByPlaceholder("Type your question...")).toBeVisible();
+  await expect(page.getByPlaceholder("Or ask in your own words")).toBeVisible();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(page.locator("[data-room-entrance]")).toHaveCount(0);
   expect((await records(page)).length).toBe(1);
@@ -212,7 +212,7 @@ test("backgrounding a live entrance dismisses it and foregrounding does not repl
 test("query-only navigation keeps the live room and unsent input without a new entrance", async ({ page }) => {
   await seed(page);
   await page.locator('.reference-home-crisp a[href$="/app/tarot"]').click();
-  const input = page.getByPlaceholder("Type your question...");
+  const input = page.getByPlaceholder("Or ask in your own words");
   await input.fill("Do not remount this unfinished question");
   await assertEntrance(page, "tarot");
   const originalInput = await input.elementHandle();
@@ -330,7 +330,7 @@ for (const entry of dockEntries) {
 }
 
 for (const entry of [
-  { from: "collection", feature: "tarot", link: `a[href="${appHref("/app/tarot")}"]`, ready: (page: Page) => page.getByPlaceholder("Type your question...") },
+  { from: "collection", feature: "tarot", link: `a[href="${appHref("/app/tarot")}"]`, ready: (page: Page) => page.getByPlaceholder("Or ask in your own words") },
   { from: "animal-tarot", feature: "collection", link: `.animal-action-card[href="${appHref("/app/collection")}"]`, ready: (page: Page) => page.getByRole("heading", { name: "Your deck memory", exact: true }) },
   { from: "compatibility", feature: "astrology", link: `a[href="${appHref("/app/astrology")}"]`, ready: (page: Page) => page.getByTestId("astrology-screen") },
   { from: "dream", feature: "journal", link: `a[href="${appHref("/app/journal")}"]`, ready: (page: Page) => page.getByTestId("input-journal-body") },
@@ -359,7 +359,7 @@ test("the arriving Tarot question responds to pointer input within 300ms", async
   await seed(page);
   // Home warms only local code while idle; this case isolates interaction from download time.
   await page.waitForTimeout(700);
-  const input = page.getByPlaceholder("Type your question...");
+  const input = page.getByPlaceholder("Or ask in your own words");
   await page.exposeFunction("clickTarotQuestion", (x: number, y: number) => page.mouse.click(x, y));
   await page.evaluate(() => {
     const w = window as typeof window & {
@@ -369,7 +369,7 @@ test("the arriving Tarot question responds to pointer input within 300ms", async
     w.tarotArrivalTiming = new Promise((resolve, reject) => {
       const inspect = () => {
         const room = document.querySelector('[data-room-entrance="tarot"]');
-        const field = room?.querySelector<HTMLElement>('[placeholder="Type your question..."]');
+        const field = room?.querySelector<HTMLElement>('[placeholder="Or ask in your own words"]');
         const entry = window.roomEntranceProbe.records.find(record => record.feature === "tarot");
         if (field && entry) {
           const box = field.getBoundingClientRect();
@@ -436,7 +436,7 @@ test("a slow room chunk shows its real loading state and never waits behind a co
     expect(await page.locator("[data-room-content]").evaluate(element => getComputedStyle(element).opacity)).toBe("1");
     await expect(page.getByText("Opening the room…", { exact: true })).toBeVisible();
     release();
-    const input = page.getByPlaceholder("Type your question...");
+    const input = page.getByPlaceholder("Or ask in your own words");
     await expect(input).toBeVisible();
     await assertEntrance(page, "tarot");
     await input.fill("A slow connection keeps this question.");
@@ -473,7 +473,7 @@ test("switching system reduction on during arrival settles immediately and does 
   await expect(page.locator('[data-room-content][data-room-entrance="tarot"]')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator("[data-room-entrance]")).toHaveCount(0);
-  await expect(page.getByPlaceholder("Type your question...")).toBeVisible();
+  await expect(page.getByPlaceholder("Or ask in your own words")).toBeVisible();
   expect(await page.locator("[data-room-content]").evaluate(element => getComputedStyle(element).transform)).toBe("none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.waitForTimeout(150);

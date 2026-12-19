@@ -69,7 +69,7 @@ for (const [app, os] of [[false, false], [true, false], [false, true], [true, tr
       await expect(page.getByRole("button", { name: "Save to Collection" })).toBeVisible();
     }, baseline);
     await page.goto("/app/tarot?hintPreview=embedded");
-    await page.getByPlaceholder("Type your question...").fill("What is opening now?");
+    await page.getByPlaceholder("Or ask in your own words").fill("What is opening now?");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("button", { name: /Use this spread/i }).click();
     await page.getByRole("button", { name: /^Customize/i }).click();

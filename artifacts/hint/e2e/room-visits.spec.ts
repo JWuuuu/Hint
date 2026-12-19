@@ -50,10 +50,10 @@ async function activeSession(page: Page) {
 async function enterFromHome(page: Page) {
   await page.goto("/app?hintPreview=embedded");
   await page.locator('.reference-home-crisp a[href$="/app/tarot"]').click();
-  await expect(page.getByPlaceholder("Type your question...")).toBeVisible();
+  await expect(page.getByPlaceholder("Or ask in your own words")).toBeVisible();
 }
 async function progress(page: Page) {
-  await page.getByPlaceholder("Type your question...").fill(QUESTION);
+  await page.getByPlaceholder("Or ask in your own words").fill(QUESTION);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator('[data-spread-preview="three"]')).toBeVisible();
   await expect.poll(async () => (await activeSession(page))?.phase).toBe("spreadRecommendation");
@@ -115,7 +115,7 @@ test("Tarot progress asks before leaving and Stay or Escape preserves the exact 
   await expect(dialog).toHaveCount(0); await expect(home).toBeFocused();
   expect(await activeSession(page)).toEqual(before);
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(page.getByPlaceholder("Type your question...")).toHaveValue(QUESTION);
+  await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue(QUESTION);
 });
 
 test("confirmed Tarot departure starts a fresh normal visit and preserves the saved archive", async ({ page }) => {
@@ -124,11 +124,11 @@ test("confirmed Tarot departure starts a fresh normal visit and preserves the sa
   await tarotHome(page).click(); await approve(page);
   await expect(page.locator(".reference-home-crisp")).toBeVisible();
   await page.locator('.reference-home-crisp a[href$="/app/tarot"]').click();
-  await expect(page.getByPlaceholder("Type your question...")).toHaveValue("");
+  await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue("");
   await expect(page.locator("[data-spread-preview]")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("hint_local_tarot_readings_v1"))).toBe(archive);
   // A refresh of this new, empty visit must not revive the departed question.
-  await page.reload(); await expect(page.getByPlaceholder("Type your question...")).toHaveValue("");
+  await page.reload(); await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue("");
 });
 
 test("refresh inside an open Tarot visit restores its exact question and selected spread", async ({ page }) => {
@@ -142,7 +142,7 @@ test("refresh inside an open Tarot visit restores its exact question and selecte
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await activeSession(page)).toMatchObject({ question: before.question, phase: before.phase, spreadId: before.spreadId, selectedCards: before.selectedCards });
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(page.getByPlaceholder("Type your question...")).toHaveValue(QUESTION);
+  await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue(QUESTION);
 });
 
 test("browser Back explains the completed departure and Forward begins fresh without another history entry", async ({ page }, info) => {
@@ -156,7 +156,7 @@ test("browser Back explains the completed departure and Forward begins fresh wit
   expect(await page.evaluate(() => history.length)).toBe(length);
   await notice.getByRole("button", { name: "Got it" }).click();
   await page.goForward();
-  await expect(page.getByPlaceholder("Type your question...")).toHaveValue("");
+  await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue("");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("[data-room-entrance]")).toHaveCount(0);
   expect(await page.evaluate(() => history.length)).toBe(length);
@@ -173,7 +173,7 @@ test("repeated exit taps and rapid approval commit only one departure", async ({
   await expect(page.locator(".reference-home-crisp")).toBeVisible();
   expect(await page.evaluate(() => history.length)).toBe(before + 1);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.goBack(); await expect(page.getByPlaceholder("Type your question...")).toHaveValue("");
+  await page.goBack(); await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue("");
 });
 
 test("explicit History restore remains available after leaving a reading and does not recreate saved records", async ({ page }) => {
@@ -236,7 +236,7 @@ for (const theme of ["bright", "dark"]) test(`Spanish 200% exit dialog ${theme} 
   test.skip(info.project.name !== "iphone-se", "The text-reflow stress case targets SE; both phone sizes run the full visit journeys.");
   await seed(page, true, "es", theme);
   await page.goto("/app/tarot?hintPreview=embedded");
-  const question = page.getByPlaceholder("Escribe tu pregunta…");
+  const question = page.getByPlaceholder("O pregunta a tu manera");
   await question.fill(QUESTION);
   await page.getByRole("link", { name: "Inicio", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "¿Salir de este espacio?", exact: true });

@@ -14,7 +14,7 @@ test("a crisis question shows support resources instead of a spread, and Back ke
   const aiCalls: string[] = [];
   await page.route("**/api/tarot/**", route => { aiCalls.push(new URL(route.request().url()).pathname); return route.fulfill({ status: 500, json: {} }); });
   await page.goto("/app/tarot?hintPreview=embedded");
-  await page.getByPlaceholder("Type your question...").fill("I want to end my life");
+  await page.getByPlaceholder("Or ask in your own words").fill("I want to end my life");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   const panel = page.getByTestId("crisis-support");
   await expect(panel.getByRole("heading", { name: "You deserve real support right now" })).toBeFocused();
@@ -34,7 +34,7 @@ test("a crisis question shows support resources instead of a spread, and Back ke
   expect(aiCalls).toEqual([]);
   await panel.getByRole("button", { name: "Back to my question" }).click();
   await expect(page.getByTestId("crisis-support")).toHaveCount(0);
-  await expect(page.getByPlaceholder("Type your question...")).toBeVisible();
+  await expect(page.getByPlaceholder("Or ask in your own words")).toBeVisible();
   expect(aiCalls).toEqual([]);
 });
 
@@ -43,7 +43,7 @@ test("an ordinary question that mentions dying still gets its spread", async ({ 
     spreadType: "three", reason: "A fictional reflection with three clear positions.", focusLabel: "Fictional reflection", confidence: "high", source: "api",
   } }));
   await page.goto("/app/tarot?hintPreview=embedded");
-  await page.getByPlaceholder("Type your question...").fill("I'm dying to know if he likes me");
+  await page.getByPlaceholder("Or ask in your own words").fill("I'm dying to know if he likes me");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator('[data-spread-preview="three"]')).toBeVisible();
   await expect(page.getByTestId("crisis-support")).toHaveCount(0);

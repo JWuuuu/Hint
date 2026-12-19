@@ -1355,106 +1355,66 @@ function QuestionStep({
     }
   }
 
+  // Load with this step's bundle, before the first hand is painted.
+  import.meta.glob("./tarot-question.css", { eager: true });
+
+  const prompts = QUESTION_CARDS.map(card => ({
+    ...card,
+    theme: t(`tarot.flow.prompt.${card.icon}.category`),
+    question: t(`tarot.flow.prompt.${card.icon}.question`),
+  }));
+  const selected = prompts.find(card => card.category === pickedPrompt || card.question === cleaned);
+  const preview = selected ?? prompts[0]!;
+  // Love is the first suggestion and sits between Justice and the Hermit.
+  const hand = [prompts[1]!, prompts[2]!, prompts[0]!, ...prompts.slice(3)];
+  const raised = hand.indexOf(preview);
+
   return (
     <>
       <StepShell composing={typing} inert={voiceOpen} className="tarot-question-scroll">
-        <div className="pb-[calc(var(--hint-safe-bottom)+7.5rem)] tarot-question-content">
-          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[var(--room-muted,#9c7d92)]">
-            {t("tarot.flow.question.eyebrow")}
-          </p>
-          <h1 className="mt-2.5 font-serif text-[32px] leading-[0.98] text-[var(--room-ink,#332d45)]">
-            {questionPromptTitle(t, intent)}
-          </h1>
-          <p className="mt-3 max-w-[24rem] text-[13px] font-semibold leading-relaxed text-[var(--room-body,#746276)]">
-            {questionPromptBody(t, intent)}
-          </p>
+        <div className="tarot-question-content">
+          <h1 className="font-serif">{questionPromptTitle(t, intent)}</h1>
+          <p className="tarot-question-lead">{t("tarot.flow.question.suggested")}</p>
 
-          {question ? (
-            <div className="mt-5 rounded-[24px] border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/46 p-4 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl">
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[var(--room-muted,#a28398)]">
-                {t("tarot.flow.question.current")}
-              </p>
-              <p className="mt-2 text-[14px] font-bold leading-relaxed text-[var(--room-ink,#3d3348)]">
-                {question}
-              </p>
-            </div>
-          ) : null}
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 tarot-suggestions-heading">
-            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[var(--room-muted,#9c7d92)]">
-              {t("tarot.flow.question.suggested")}
-            </p>
-            <p className="rounded-full border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/42 px-2.5 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[var(--room-muted,#8a7888)] shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl">
-              {t("tarot.flow.question.autoSpread")}
-            </p>
+          <div className="tarot-question-fan">
+            {hand.map((card, index) => (
+              <button
+                key={card.category}
+                type="button"
+                aria-label={`${card.theme}, ${card.question}`}
+                aria-pressed={card === preview}
+                style={{
+                  "--angle": `${(index - 2.5) * 10}deg`,
+                  zIndex: hand.length - Math.abs(index - raised),
+                } as CSSProperties}
+                onClick={() => {
+                  hapticTick();
+                  setPickedPrompt(card.category);
+                  setQuestion(card.question);
+                  onPromptSelect(card.question);
+                }}
+              >
+                <img
+                  src={getTarotCardImage(card.imageCardId, "hint-classic") ?? undefined}
+                  decoding="async"
+                  loading={card === preview || index === 0 ? "eager" : "lazy"}
+                  alt=""
+                  draggable={false}
+                />
+              </button>
+            ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 tarot-suggestions">
-            {QUESTION_CARDS.map((card, index) => {
-              const promptKey = card.icon;
-              const localizedCategory = t(
-                `tarot.flow.prompt.${promptKey}.category`,
-              );
-              const localizedQuestion = t(
-                `tarot.flow.prompt.${promptKey}.question`,
-              );
-              const image =
-                getTarotCardImage(card.imageCardId, "hint-classic");
-              // A top-aligned column: buttons centre their content vertically, so with a
-              // minimum height the prompt would sit a fraction of a pixel lower than it
-              // did in the fixed-height card. At large text the card still grows.
-              return (
-                <button
-                  key={card.category}
-                  type="button"
-                  aria-pressed={pickedPrompt === card.category}
-                  onClick={() => {
-                    hapticTick();
-                    setPickedPrompt(card.category);
-                    setQuestion(localizedQuestion);
-                    onPromptSelect(localizedQuestion);
-                  }}
-                  className={`relative flex min-h-[96px] flex-col justify-start overflow-hidden rounded-[18px] border bg-[var(--room-panel,#fff)]/48 px-3 pb-0.5 pt-3 text-left shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl transition duration-200 active:scale-[0.98] ${
-                    pickedPrompt === card.category
-                      ? "border-[var(--room-accent)] bg-[var(--room-control)] shadow-sm"
-                      : "border-[var(--room-border)]"
-                  }`}
-                >
-                  {image ? (
-                    <span className="pointer-events-none absolute -right-1 bottom-1 h-[62px] w-[38px] rotate-[6deg] overflow-hidden rounded-[8px] border border-[var(--room-border)] opacity-90 shadow-[0_6px_18px_var(--room-shadow)]">
-                      <img
-                        src={image}
-                        decoding="async"
-                        loading={index < 2 ? "eager" : "lazy"}
-                        alt=""
-                        aria-hidden="true"
-                        className="h-full w-full object-contain"
-                        draggable={false}
-                      />
-                    </span>
-                  ) : null}
-                  <span className="relative z-10 flex flex-wrap items-center gap-2">
-                    <span className="grid h-7 w-7 place-items-center rounded-full border border-[var(--room-border)] bg-[var(--room-panel,#fff9f4)]/72 text-[var(--room-body,#6f5878)]">
-                      <QuestionIcon icon={card.icon} />
-                    </span>
-                    <span className="min-w-0 [overflow-wrap:anywhere] text-[11px] font-black uppercase tracking-[0.18em] text-[var(--room-muted,#9d7c84)]">
-                      {localizedCategory}
-                    </span>
-                  </span>
-                  <span
-                    className="relative z-10 mt-2.5 block min-h-[2.6rem] max-w-[calc(100%-32px)] [overflow-wrap:anywhere] text-[11.5px] font-bold leading-[1.2] text-[var(--room-ink,#3e3448)]"
-                  >
-                    {localizedQuestion}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="tarot-question-preview">
+            <b className="font-serif">{cleaned && !selected ? localizedFocusLabel(t, cleaned) : preview.theme}</b>
+            <p className="font-serif">{cleaned ? question : preview.question}</p>
+            <small>{t("tarot.flow.question.autoSpread")}</small>
           </div>
         </div>
       </StepShell>
 
-      <div inert={voiceOpen} data-keyboard-bar="question" className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(var(--hint-safe-bottom)+0.8rem)]">
-        <div className="mx-auto flex max-w-[520px] flex-wrap items-end justify-end gap-2 rounded-[28px] border border-[var(--room-border)] bg-[var(--room-panel,#fff)]/76 p-2 shadow-[0_6px_18px_var(--room-shadow)] backdrop-blur-xl">
+      <div inert={voiceOpen} data-keyboard-bar="question" className="tarot-question-writing z-40">
+        <div className="tarot-question-line">
           {tooLong && <p id="tarot-question-length" role="status" className="w-full px-3 pt-1 text-sm text-[var(--room-ink,#382f45)]">{roomResumeText(language, "shortenQuestion")}</p>}
           <textarea
             ref={questionFieldRef}
@@ -1465,7 +1425,7 @@ function QuestionStep({
             rows={1}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder={t("tarot.flow.question.placeholder")}
-            className="min-h-11 min-w-[min(100%,8rem)] flex-1 resize-none rounded-[22px] bg-transparent px-3 py-3 text-[16px] font-bold leading-snug text-[var(--room-ink,#382f45)] outline-none placeholder:text-[var(--room-muted,#9b8c9e)]"
+            className="font-serif"
           />
           <button
             type="button"
@@ -1473,18 +1433,18 @@ function QuestionStep({
             aria-haspopup="dialog"
             onClick={() => void startVoice()}
             aria-label={t("tarot.flow.question.voiceInput")}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full tarot-room-pill transition active:scale-95"
+            className="tarot-question-mic"
           >
-            <Mic size={18} />
+            <Mic size={24} strokeWidth={1.6} />
           </button>
           <button
             type="button"
             onClick={onSubmit}
             disabled={!canContinue}
             aria-label={t("common.next")}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full tarot-room-primary transition active:scale-95 disabled:cursor-not-allowed"
+            className="tarot-question-send"
           >
-            <Send size={18} />
+            <ArrowRight size={22} />
           </button>
         </div>
       </div>

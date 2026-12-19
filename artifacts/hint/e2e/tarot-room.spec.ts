@@ -364,7 +364,7 @@ async function clickReadyControl(page: Page, control: ReturnType<Page["locator"]
 async function enterWash(page: Page, readyPointer = false) {
   const click = (control: ReturnType<Page["locator"]>) => readyPointer ? clickReadyControl(page, control) : control.click();
   await page.goto("/app/tarot?hintPreview=embedded");
-  const question = page.getByPlaceholder("Type your question...");
+  const question = page.getByPlaceholder("Or ask in your own words");
   await question.fill("What is opening now?");
   await click(page.getByRole("button", { name: "Next", exact: true }));
   await click(page.getByRole("button", { name: /Use this spread/i }));
@@ -496,7 +496,7 @@ test("native packaging files cannot reload an active Tarot screen", async ({ pag
     });
   });
   await page.goto("/app/tarot?hintPreview=embedded");
-  const question = page.getByPlaceholder("Type your question...");
+  const question = page.getByPlaceholder("Or ask in your own words");
   await question.fill("Keep my question open while packaging.");
   const documentStartedAt = await page.evaluate(() => performance.timeOrigin);
   const directories: string[] = [];
@@ -522,7 +522,7 @@ test("native packaging files cannot reload an active Tarot screen", async ({ pag
 
 test("Tarot recommendation has accessible semantics and touch targets", async ({ page }) => {
   await page.goto("/app/tarot?hintPreview=embedded");
-  await page.getByPlaceholder("Type your question...").fill("What is opening now?");
+  await page.getByPlaceholder("Or ask in your own words").fill("What is opening now?");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Three cards", exact: true })).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
@@ -536,7 +536,7 @@ test("phone preview presents Personal Spread inside the selected phone", async (
   const screen = page.frameLocator("iframe[title$='preview']");
   await expect(page.locator(".hint-launch-intro")).toHaveCount(0);
   await expect(screen.locator(".hint-launch-intro")).toHaveCount(0);
-  await screen.getByPlaceholder("Type your question...").fill("What should I know before my next job move?");
+  await screen.getByPlaceholder("Or ask in your own words").fill("What should I know before my next job move?");
   await screen.getByRole("button", { name: "Next", exact: true }).tap();
   await expect(screen.getByText("Matched to your question", { exact: true })).toBeVisible();
   await expect(screen.locator('[data-spread-preview="three"]')).toHaveCSS("opacity", "1");
@@ -566,7 +566,7 @@ test("spread recommendations keep every layout and full explanation in normal fl
   }, testInfo.project.name === "iphone-se" ? { top: 20, bottom: 0 } : { top: 59, bottom: 34 });
   await page.goto("/app/tarot?hintPreview=embedded");
   await expect(page.locator(".hint-launch-intro")).toHaveCount(0);
-  await page.getByPlaceholder("Type your question...").fill("What should I know before my next job move?");
+  await page.getByPlaceholder("Or ask in your own words").fill("What should I know before my next job move?");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Matched to your question", { exact: true })).toBeVisible();
   await expect(page.locator(".tarot-spread-match")).toHaveCSS("height", "18px");
@@ -663,7 +663,7 @@ test("spread recommendations keep every layout and full explanation in normal fl
 
 test("spread preview ignores hover and cancelled gestures and restores a readable reason", async ({ page }) => {
   await page.goto("/app/tarot?hintPreview=embedded");
-  await page.getByPlaceholder("Type your question...").fill("What is opening now?");
+  await page.getByPlaceholder("Or ask in your own words").fill("What is opening now?");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Matched to your question", { exact: true })).toBeVisible();
   const stage = page.getByTestId("spread-preview-stage");
@@ -691,7 +691,7 @@ test("spread preview ignores hover and cancelled gestures and restores a readabl
   await expect(page.locator('[data-spread-preview="relationship"]')).toBeVisible();
   await expect(page.locator(".tarot-spread-reason-copy")).not.toBeEmpty();
   await page.getByRole("button", { name: "Back", exact: true }).tap();
-  await expect(page.getByPlaceholder("Type your question...")).toHaveValue("What is opening now?");
+  await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue("What is opening now?");
 });
 
 test("Tarot room setup has accessible semantics and touch targets", async ({ page }) => {
@@ -1469,7 +1469,7 @@ test("voice unavailability keeps a clear typed fallback", async ({ page }) => {
   await expect(page.getByText("Voice input stopped.", { exact: true })).toBeVisible();
   await expect(page.getByText("I'm listening...", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel" }).click();
-  const question = page.getByPlaceholder("Type your question...");
+  const question = page.getByPlaceholder("Or ask in your own words");
   await question.fill("I will type this question instead.");
   await expect(question).toHaveValue("I will type this question instead.");
 });
@@ -1522,7 +1522,7 @@ test("voice completion keeps the transcript usable in the phone sheet", async ({
   const sheet = await openCompletedVoiceSheet(page);
   await expectMinimumTouchTargets(page);
   await sheet.getByRole("button", { name: "Use this question" }).click();
-  await expect(page.getByPlaceholder("Type your question...")).toHaveValue("What should I notice today?");
+  await expect(page.getByPlaceholder("Or ask in your own words")).toHaveValue("What should I notice today?");
 });
 
 test("voice completion sheet matches its pixel golden", async ({ page }) => {
@@ -2002,7 +2002,7 @@ test("refresh restores the newest fallback session after durable storage fills",
     };
   });
   await page.goto("/app/tarot?hintPreview=embedded");
-  const question = page.getByPlaceholder("Type your question...");
+  const question = page.getByPlaceholder("Or ask in your own words");
   await question.fill("An older question");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem(`hint_active_tarot_reading_v2:${localStorage.getItem("hint_anon_id")}`) ?? "{}").question)).toBe("An older question");
   await page.evaluate(() => sessionStorage.setItem("hint_e2e_active_quota", "1"));

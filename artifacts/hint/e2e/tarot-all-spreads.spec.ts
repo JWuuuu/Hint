@@ -69,7 +69,7 @@ for (const [spreadIndex, spread] of spreads.entries()) {
 
     await page.goto("/app/tarot?hintPreview=embedded");
     const question = `What can the ${spread.label} spread help me reflect on today?`;
-    await page.getByPlaceholder("Type your question...").fill(question);
+    await page.getByPlaceholder("Or ask in your own words").fill(question);
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.locator('[data-spread-preview="three"]')).toBeVisible();
     if (spreadIndex === 0) await page.getByRole("button", { name: "Previous spread" }).click();
