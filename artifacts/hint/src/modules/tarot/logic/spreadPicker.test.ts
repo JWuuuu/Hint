@@ -28,6 +28,17 @@ const cases = [
   ["plan", "three", "Is my plan on track?", "我的计划进展如何？", "¿Cómo va mi plan?", "この計画は順調？", "내 계획은 잘 진행되고 있나요?"],
   ["decision", "three", "Where should I live?", "我该选择住在哪里？", "¿Dónde debería vivir?", "住む場所をどう選ぶ？", "어디에 살지 어떻게 결정할까요?"],
   ["work", "three", "Sometimes I feel stuck at work", "有时我觉得工作没有进展", "A veces me siento mal en el trabajo", "仕事で行き詰まっています", "직장에서 가끔 막막해요"],
+  ["couple", "relationship", "Is this relationship worth saving?", "这段感情值得挽救吗？", "¿Vale la pena salvar esta relación?", "この関係を修復する価値はある？", "이 관계를 지킬 가치가 있을까요?"],
+  ["couple", "relationship", "Is my marriage worth the work?", "我的婚姻还值得努力吗？", "¿Vale la pena esforzarme por mi matrimonio?", "この結婚生活を続けるために努力する価値はある？", "결혼 생활을 위해 더 노력할 가치가 있을까요?"],
+  ["couple", "relationship", "Should I invest more in this relationship?", "我应该在这段关系中投入更多吗？", "¿Debería invertir más en esta relación?", "この関係にもっと時間をかけるべき？", "이 관계에 시간을 더 투자해야 할까요?"],
+  ["feelings", "trueHeart", "Sometimes I wonder if he misses me", "有时我想知道他会不会想我", "A veces me pregunto si me extraña", "彼も私に会いたいと思っているのかな", "가끔 그도 나를 그리워하는지 궁금해요"],
+  ["feelings", "trueHeart", "I wonder if she likes me", "她喜欢我吗？", "Me pregunto si le gusto", "彼女は私のことが好きかな？", "그녀가 날 좋아할까요?"],
+  ["feelings", "trueHeart", "I wonder if he loves me", "我想知道他是否爱我", "Me pregunto si me ama", "彼は私を愛しているのかな？", "그가 나를 사랑할까요?"],
+  ["feelings", "trueHeart", "I wonder if she wants me", "她想和我在一起吗？", "Me pregunto si quiere estar conmigo", "彼女は私と付き合いたいのかな？", "그녀가 나와 사귀고 싶어 할까요?"],
+  ["feelings", "trueHeart", "Will my crush text me back?", "我暗恋的人会回我消息吗？", "¿Me responderá la persona que me gusta?", "好きな人から返信が来るかな？", "짝사랑하는 사람이 답장할까요?"],
+  ["couple", "relationship", "Is my girlfriend cheating?", "我女朋友出轨了吗？", "¿Mi novia me engaña?", "彼女は浮気しているの？", "여자친구가 바람을 피우고 있나요?"],
+  ["couple", "relationship", "Should I break up with him?", "我该和他分手吗？", "¿Debería terminar con él?", "彼と別れるべき？", "그와 헤어져야 할까요?"],
+  ["pastLove", "reconciliation", "How do I get over my ex?", "怎样才能放下前任？", "¿Cómo puedo superar a mi ex?", "元彼をどうやって忘れたらいい？", "전 애인을 어떻게 잊을까요?"],
 ] as const;
 
 for (const [index, language] of languages.entries()) {
@@ -72,6 +83,7 @@ it.each([
   ["Why is he sending mixed signals?", "trueHeart"],
   ["Does Alex like me?", "trueHeart"],
   ["Is it worth it?", "single"],
+  ["Should I end it?", "single"],
   ["Should I go? Should I stay?", "three"],
   ["¿Dónde está el próximo examen?", "three"],
 ])("handles %s without fragment matches", (question, spreadType) => {
@@ -115,4 +127,70 @@ it("accepts a non-romantic correction but never promotes a work question to roma
   expect(await requestSpreadRecommendation("Why am I getting mixed signals?", signal, "en", ambiguous))
     .toMatchObject({ questionClass: "work", spreadType: "three", reason: work.reason });
   expect(await requestSpreadRecommendation("What about my next job?", signal, "en", work)).toEqual(work);
+});
+
+it.each([
+  ["Can my partner and I plan better?", "couple"],
+  ["My boyfriend is moving for a job. Can we make it?", "couple"],
+  ["How can my wife and I talk about money?", "couple"],
+  ["How can I support my husband during exams?", "couple"],
+  ["Will my crush from school text me back?", "feelings"],
+  ["Should I get back together with my ex-girlfriend?", "pastLove"],
+  ["Should we break up?", "couple"],
+  ["Why did I break up with him?", "pastLove"],
+  ["Can I save the relationship between my wife and me?", "couple"],
+  ["We broke up last week. What next?", "pastLove"],
+])("prioritizes the relationship in %s", (question, questionClass) => {
+  expect(recommendSpread(question, english).questionClass).toBe(questionClass);
+  expect(buildLocalSpreadRecommendation(question).questionClass).toBe(questionClass);
+});
+
+const unclassified = "Could there be a spark beneath all that teasing?";
+const refined = { questionClass: "feelings", spreadType: "trueHeart", confidence: "high" } as const;
+
+it("accepts a consistent model pick for an unclassified question on the server and phone", async () => {
+  const guess = recommendSpread(unclassified, english);
+  expect(guess.questionClass).toBe("general");
+  const result = checkedSpreadRecommendation(unclassified, "en", refined);
+  expect(result).toMatchObject({ ...refined, source: "api", reason: english("tarot.spreadRecommendation.reason.trueHeart") });
+  vi.mocked(apiFetch).mockResolvedValueOnce(Response.json(result));
+  expect(await requestSpreadRecommendation(unclassified, new AbortController().signal, "en", guess)).toEqual(result);
+});
+
+it.each([
+  ["How do I get a new job?", "work"],
+  ["How much money should I save?", "money"],
+  ["How should I study?", "study"],
+  ["Is my plan ready?", "plan"],
+  [timing, "timing"],
+  ["What am I avoiding?", "self"],
+  ["Which option is better?", "decision"],
+  ["How does my brother feel about me?", "general"],
+  ["我和同事的关系怎么样？", "general"],
+  ["How can I help my business partner?", "work"],
+  ["Is this work relationship worth saving?", "work"],
+  ["Should I invest in this client relationship?", "work"],
+  ["Does my study partner like me?", "study"],
+  ["How should I choose an investment partner?", "work"],
+])("protects practical and non-romantic cues in %s", async (question, questionClass) => {
+  const guess = recommendSpread(question, english);
+  expect(guess).toMatchObject({ questionClass, spreadType: "three" });
+  expect(checkedSpreadRecommendation(question, "en", refined)).toMatchObject({
+    questionClass, spreadType: "three", source: "local",
+  });
+  const override = { ...refined, reason: "Someone's feelings", focusLabel: "Feelings", source: "api" };
+  vi.mocked(apiFetch).mockResolvedValueOnce(Response.json(override));
+  expect(await requestSpreadRecommendation(question, new AbortController().signal, "en", guess)).toEqual(guess);
+});
+
+it("keeps the general result for mismatched or unclassified replies", async () => {
+  const guess = recommendSpread(unclassified, english);
+  const mismatch = { ...refined, spreadType: "relationship" } as const;
+  expect(checkedSpreadRecommendation(unclassified, "en", mismatch)).toMatchObject(guess);
+  for (const pick of [mismatch, { spreadType: "trueHeart" }, { questionClass: "unknown", spreadType: "three" }]) {
+    vi.mocked(apiFetch).mockResolvedValueOnce(Response.json({
+      ...pick, source: "api", focusLabel: "Feelings", reason: "Someone's feelings",
+    }));
+    expect(await requestSpreadRecommendation(unclassified, new AbortController().signal, "en", guess)).toEqual(guess);
+  }
 });
