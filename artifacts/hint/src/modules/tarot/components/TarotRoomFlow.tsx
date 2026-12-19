@@ -63,7 +63,7 @@ import {
   type RoomBackgroundId,
   type SpreadChoice,
 } from "../../hold/useHoldFlow";
-import { apiFetch, apiUrl } from "../../../lib/api";
+import { recommendSpread, requestSpreadRecommendation, spreadReasonKey } from "../logic/spreadPicker";
 import { getAnonId } from "../../../lib/identity";
 import {
   getDefaultTarotCardBackForStyle,
@@ -690,44 +690,6 @@ function cleanQuestion(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
 
-function recommendSpread(question: string): SpreadChoice {
-  const lower = question.toLowerCase();
-  if (
-    /job|career|work|interview|offer|business|money|boss|company|application|hire|hiring|school|exam|工作|事业|面试|录取|公司|老板|考试|学校|申请|薪资|金钱/i.test(
-      lower,
-    )
-  ) {
-    return (
-      SPREAD_CHOICES.find((spread) => spread.id === "three") ??
-      FEATURED_SPREADS[0]!
-    );
-  }
-  if (
-    /they|them|him|her|love|relationship|\bex\b|crush|partner|feel|感情|爱情|关系|对象|前任|喜欢|对方|连接|联系/i.test(lower)
-  ) {
-    return (
-      SPREAD_CHOICES.find((spread) => spread.id === "trueHeart") ??
-      FEATURED_SPREADS[0]!
-    );
-  }
-  if (/choice|choose|decision|path|should|career|move|选择|决定|哪条路|哪一条路|应该|方向/i.test(lower)) {
-    return (
-      SPREAD_CHOICES.find((spread) => spread.id === "three") ??
-      FEATURED_SPREADS[0]!
-    );
-  }
-  if (/future|when|timing|time|soon|未来|什么时候|时机|时间|现在|以后/i.test(lower)) {
-    return (
-      SPREAD_CHOICES.find((spread) => spread.id === "peachBlossom") ??
-      FEATURED_SPREADS[0]!
-    );
-  }
-  return (
-    SPREAD_CHOICES.find((spread) => spread.id === "three") ??
-    FEATURED_SPREADS[0]!
-  );
-}
-
 function spreadReason(spread: SpreadChoice, question: string) {
   const intent = getQuestionIntent(question);
   if (intent === "career") {
@@ -758,82 +720,6 @@ function spreadReason(spread: SpreadChoice, question: string) {
 
 function findSpreadChoice(spreadType: string | null | undefined) {
   return SPREAD_CHOICES.find((item) => item.id === spreadType) ?? null;
-}
-
-function normalizeConfidence(
-  value: unknown,
-): SpreadRecommendation["confidence"] {
-  return value === "high" || value === "medium" || value === "low"
-    ? value
-    : "medium";
-}
-
-function buildLocalSpreadRecommendation(
-  question: string,
-): SpreadRecommendation {
-  const spread = recommendSpread(question);
-  const intent = getQuestionIntent(question);
-  const focusLabel =
-    intent === "career"
-      ? "Next move"
-      : intent === "love"
-        ? "Inner feelings"
-        : intent === "timing"
-          ? "Timing signal"
-          : intent === "choice"
-            ? "Decision path"
-            : intent === "self"
-              ? "Self pattern"
-              : "Clear signal";
-
-  return {
-    spreadType: spread.id,
-    reason: spreadReason(spread, question),
-    focusLabel,
-    confidence: intent === "general" ? "low" : "medium",
-    source: "local",
-  };
-}
-
-async function requestSpreadRecommendation(
-  question: string,
-  signal?: AbortSignal,
-): Promise<SpreadRecommendation> {
-  const response = await apiFetch(apiUrl("/api/tarot/spread-recommendation"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal,
-    body: JSON.stringify({
-      question,
-      anonId: getAnonId(),
-    }),
-  });
-  const data = (await response.json()) as Partial<SpreadRecommendation> & {
-    error?: string;
-  };
-
-  if (!response.ok) {
-    throw new Error(
-      data.error ?? `Spread recommendation failed: ${response.status}`,
-    );
-  }
-
-  const spread = findSpreadChoice(data.spreadType);
-  if (
-    !spread ||
-    typeof data.reason !== "string" ||
-    typeof data.focusLabel !== "string"
-  ) {
-    throw new Error("Spread recommendation response was invalid.");
-  }
-
-  return {
-    spreadType: spread.id,
-    reason: data.reason.trim(),
-    focusLabel: data.focusLabel.trim() || spread.label,
-    confidence: normalizeConfidence(data.confidence),
-    source: data.source === "api" ? "api" : "local",
-  };
 }
 
 function spreadCardSize(spread: SpreadChoice) {
@@ -1655,7 +1541,7 @@ function SpreadRecommendationStep({
   const recommendationMatches = recommendation?.spreadType === spread.id;
   const reason =
     language !== "en"
-      ? t(`tarot.spreadRecommendation.reason.${spread.id}`)
+      ? t(spreadReasonKey(question, spread.id, recommendation))
       : recommendationMatches && recommendation.reason.trim()
         ? recommendation.reason
         : spreadReason(spread, question);
@@ -4199,13 +4085,13 @@ export function TarotRoomFlow() {
     setProtectOtherVisit(false);
     readingArchiveRef.current = null;
     hapticPulse([8, 26, 8]);
-    const localRecommendation = buildLocalSpreadRecommendation(cleaned);
+    const localRecommendation = recommendSpread(cleaned, t);
     if (language !== "en") {
       localRecommendation.focusLabel = localizedFocusLabel(t, cleaned);
     }
     const localSpread =
       findSpreadChoice(localRecommendation.spreadType) ??
-      recommendSpread(cleaned);
+      findSpreadChoice("three")!;
     setQuestion(cleaned);
     setSpread(localSpread);
     setSpreadRecommendation(localRecommendation);
@@ -4223,6 +4109,8 @@ export function TarotRoomFlow() {
       const apiRecommendation = await requestSpreadRecommendation(
         cleaned,
         controller.signal,
+        language,
+        localRecommendation,
       );
       if (language !== "en") {
         apiRecommendation.focusLabel = localizedFocusLabel(t, cleaned);
