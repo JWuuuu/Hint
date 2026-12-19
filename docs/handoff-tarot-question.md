@@ -1,20 +1,19 @@
-# Tarot question step
+# Tarot question step, round 3
 
-Branch `job/tarot-question-1218` starts at `fabedaf5`. The original implementation and centering correction are local to `hint-tarot-question`.
+Branch `job/tarot-question-1218` in `hint-tarot-question`. Commit `24fd6388` follows `2a0261a1`. The changes in TarotRoomFlow.tsx stay within QuestionStep. The controls, Hint slot, spread recommendation and later steps are unchanged.
 
-## What changed
+## Interaction
 
-Only QuestionStep changed in TarotRoomFlow.tsx. It loads tarot-question.css with the room bundle. The six Classic images keep their native 2:3 proportions. Love starts raised, upright and horizontally centered. Each selection takes the same center position at 0°. The other five fan out at −16°, −8°, 0°, 8° and 16°. The initial preview leaves the editable question empty and Next disabled. A draft replaces the preview text in place.
+Love starts upright between Justice and Temperance. The Magician and Moon are the outer cards. The Hermit comes into view on the first turn. Exactly five cards render at a time, and each has its own button. A side tap brings that card to the middle. Horizontal swipes and arrow keys move one place in either direction and wrap. Reduce Motion makes the turn instant.
 
-The middle rear card keeps a 46 pt tap target below the raised card. The original callback immediately advances to the spread recommendation, so there is no second confirmation or added delay. Reduce Motion skips the transition. The writing line keeps the existing keyboard row, dictation, voice sheet, length warning and submit handler. The new lines and placeholder are translated in all five languages.
+The center button and a blank writing line's send button both use the centered question through the original haptic and submission callbacks. Turning leaves a draft intact. Send prefers the written or dictated draft. The helper line and its five translations are gone.
 
 ## Verification
 
-* Library, app and API type checks passed under Node 24.23.0. Existing dependencies were reused locally because the offline package store was incomplete.
-* All 2,605 app tests passed in 218 files. Six cases check that tapping each card centers it, redistributes the other five and submits the matching question. Added checks cover localized names and pressed states, the empty draft, custom text and card submission with an unavailable recommendation service. Updated question placeholder selectors in the existing test and startup checks.
-* Mobile build and Capacitor copy to `artifacts/hint/ios/App/App/public` passed. The native asset check matched all 775 files. Bundle SHA-256 `28bf18439fb596e9f6007590cd3672f012a91ab2c436ae06f870379b7c0f0b26`.
-* Calculated all six card bounds for both raised and resting positions at 320×568, 375×667, 390×844, 440×956, 768×1024 and 1366×1024. All corners stayed in the fan. This calculation covers card geometry only.
+* Library, API and app type checks passed on Node 24. All 2,609 app tests passed in 218 files. The 29 focused cases passed, including all six center submissions, localized button names, wrapping, swipe direction, vertical drag rejection, duplicate click prevention, draft handling and offline recommendations.
+* Mobile build and Capacitor copy to `artifacts/hint/ios/App/App/public` passed. The native comparison matched all 775 files. Bundle SHA-256 `135546ae013d2f7d3067c47e07ef162252856f5d9b2cf0312d38c7dcb6d9c710`.
+* At 440 × 956 pt the CSS computes a 188 × 326 pt center and mirrored offsets of 104 and 176 pt. Side cards scale to 76% and 60% at 6.5° and 13°. Calculated button widths stay at least 44 pt across the checked 320, 375, 390, 440 and 600 pt content widths. These are layout calculations.
 
-## Capture
+## Native capture
 
-No Simulator, device, browser or screenshots were used. Native appearance and touch behavior remain for the manager's capture pass. Check the opening hand, SE and largest text, bright Soft Dawn and dark Deep Sea, and the keyboard with a multiline draft. No installed app was changed.
+The placeholder translation ends at the last letter. The question markup has no trailing icon, red decoration or text after it. The writing line now draws its prompt as a separate plain text layer and hides the empty, unfocused WebKit field visually. The exact source of the reported red mark could not be confirmed from the supplied target mockup. Check that spot on the next capture, along with the two-line title beside Hint, the SE, largest text, Soft Dawn and the keyboard. No Simulator, browser or device was run. The installed app was unchanged.
