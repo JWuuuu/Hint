@@ -20,105 +20,119 @@
 }
 
 .tarot-question-scroll .tarot-question-content > h1 {
+  flex: none;
   width: 100%;
-  min-height: 80px;
-  padding: 0 calc(var(--inset) + 90px) 0 var(--inset);
-  font-size: max(38px, var(--hint-heading-type, 0px));
+  padding: 0 var(--inset);
+  font-size: max(34px, var(--hint-heading-type, 0px));
   font-weight: 500;
   letter-spacing: -.01em;
-  line-height: 1.04;
+  line-height: 1.06;
+  text-align: center;
   text-wrap: balance;
 }
-.tarot-question-scroll .tarot-question-content > .tarot-question-lead {
-  flex: 1 0 auto;
-  align-self: flex-start;
+/* Match the space beside Hint on both sides without moving her slot. */
+.tarot-question-scroll .hint-guide-slot + .tarot-question-content > h1 {
+  padding-inline: 92px;
+}
+.tarot-question-stage {
+  container-type: inline-size;
   display: flex;
-  align-items: center;
-  max-width: min(100%, 300px + 2 * var(--inset));
-  padding: 10px var(--inset) 18px;
-  color: var(--room-muted);
-  font-size: max(14.5px, var(--hint-control-type, 0px));
-  line-height: 1.45;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+  width: 100%;
+  padding-block: 12px;
+  row-gap: 28px;
 }
 
-/* Keep a full tap target below the front card even when the hand shrinks.
-   The 1.12 scale adds 9% of the card width below its bottom edge. */
+/* Five separate hit areas stay inside the screen while the outer art
+   extends past the edges. All images turn around the same baseline. */
 .tarot-question-fan {
-  width: min(100%, max(320px, 70dvh));
-  container-type: inline-size;
+  --card: min(42.73cqw, var(--card-limit, 20.5dvh));
+  --height: calc(var(--card) * 326 / 188);
+  --inset-card: calc(50cqw - var(--card) / 2);
+  --edge: max(44px, 10cqw);
   position: relative;
-  flex: none;
   isolation: isolate;
-}
-.tarot-question-fan::before,
-.tarot-question-fan button {
-  --card: max(44px, min(23.5cqw, var(--card-limit, 11dvh)));
-  --lift: max(calc(46px + .09 * var(--card)), .65 * var(--card));
-}
-.tarot-question-fan::before {
-  content: "";
-  display: block;
-  height: calc(var(--lift) + 1.82 * var(--card) + 5cqw);
+  flex: none;
+  height: calc(var(--height) + 3.18cqw);
+  touch-action: pan-y;
+  user-select: none;
 }
 .tarot-question-fan button {
+  --start: var(--inset-card);
+  --width: var(--card);
+  --scale: 1;
+  --x: 0px;
+  --y: 0px;
+  --angle: 0deg;
   position: absolute;
-  top: calc(var(--lift) + .15 * var(--card));
-  left: calc(50% - var(--card) / 2);
-  width: var(--card);
-  aspect-ratio: 2 / 3;
+  left: var(--start);
+  top: calc(var(--height) * (1 - var(--scale)) + var(--y));
+  width: var(--width);
+  height: calc(var(--height) * var(--scale));
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   background: transparent;
   overflow: visible;
-  transform-origin: 50% calc(50% + 115cqw);
-  transform: rotate(var(--angle));
+  z-index: 3;
 }
+.tarot-question-fan button[data-offset^="-"] { --direction: -1; }
+.tarot-question-fan button:is([data-offset="-1"], [data-offset="1"]) {
+  --width: calc(var(--inset-card) - var(--edge));
+  --scale: .76;
+  --x: calc(23.64cqw * var(--direction, 1));
+  --y: .91cqw;
+  --angle: calc(6.5deg * var(--direction, 1));
+  z-index: 2;
+}
+.tarot-question-fan button:is([data-offset="-2"], [data-offset="2"]) {
+  --width: var(--edge);
+  --scale: .6;
+  --x: calc(40cqw * var(--direction, 1));
+  --y: 3.18cqw;
+  --angle: calc(13deg * var(--direction, 1));
+  z-index: 1;
+}
+.tarot-question-fan button[data-offset="-2"] { --start: 0px; }
+.tarot-question-fan button[data-offset="-1"] { --start: var(--edge); }
+.tarot-question-fan button[data-offset="1"] { --start: calc(100cqw - var(--inset-card)); }
+.tarot-question-fan button[data-offset="2"] { --start: calc(100cqw - var(--edge)); }
 .tarot-question-fan img {
-  width: 100%;
-  height: 100%;
-  border-radius: 9% / 6%;
+  position: absolute;
+  left: calc(var(--inset-card) - var(--start));
+  bottom: var(--y);
+  width: var(--card);
+  height: var(--height);
+  max-width: none;
+  object-fit: cover;
+  border-radius: 7% / 4%;
   pointer-events: none;
   -webkit-touch-callout: none;
-  box-shadow: 0 14px 26px -10px var(--room-shadow), 0 0 0 1px var(--room-border);
-  filter: brightness(.72) saturate(.85);
-  transition: filter 100ms ease-out;
+  transform-origin: 50% 100%;
+  transform: translate(var(--x), var(--y)) rotate(var(--angle)) scale(var(--scale));
+  transition: transform 220ms ease-out, filter 180ms ease-out;
+  box-shadow: 0 16px 28px -12px var(--room-shadow), 0 0 0 1px var(--room-border);
+  filter: brightness(.68) saturate(.8);
 }
-.tarot-question-fan button[aria-pressed="false"] {
-  transition: transform 100ms ease-out;
-}
-/* The accessible button occupies the exposed strip, with the rest of
-   the picture extending behind the selected card. */
-.tarot-question-fan button[data-behind-center] {
-  top: calc(var(--lift) + 1.65 * var(--card) - 46px);
-  height: 46px;
-}
-.tarot-question-fan button[data-behind-center] img {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: calc(1.5 * var(--card));
-}
-.tarot-question-fan button[aria-pressed="true"] {
-  top: calc(.15 * var(--card));
-  transform: none;
+.tarot-question-fan button:is([data-offset="-2"], [data-offset="2"]) img {
+  filter: brightness(.5) saturate(.7);
 }
 .tarot-question-fan button[aria-pressed="true"] img {
-  transform: scale(1.12);
   filter: none;
-  box-shadow: 0 22px 34px -12px var(--room-shadow), 0 0 0 1.5px var(--hint-gold),
-    0 0 34px color-mix(in srgb, var(--hint-gold) 35%, transparent);
+  box-shadow: 0 26px 40px -16px var(--room-shadow), 0 0 0 1.5px var(--hint-gold),
+    0 0 44px color-mix(in srgb, var(--hint-gold) 30%, transparent);
 }
-.tarot-question-fan button:focus-visible { outline: none; }
-.tarot-question-fan button:focus-visible img {
+.tarot-question-fan button:focus-visible {
   outline: 3px solid var(--room-accent);
-  outline-offset: 4px;
+  outline-offset: -3px;
 }
 
 .tarot-question-preview {
-  flex: 1 0 auto;
+  flex: none;
   width: 100%;
-  padding: 4px var(--inset) 12px;
+  padding-inline: var(--inset);
   text-align: center;
 }
 .tarot-question-preview b {
@@ -132,7 +146,7 @@
 [data-hint-theme="dark"] .tarot-question-preview b { color: var(--hint-gold); }
 .tarot-question-preview p {
   margin-top: 6px;
-  font-size: max(27px, var(--hint-body-type, 0px));
+  font-size: max(28px, var(--hint-body-type, 0px));
   font-style: italic;
   line-height: 1.16;
   text-wrap: balance;
@@ -162,21 +176,39 @@
   border-top: 1px solid var(--room-border);
 }
 .tarot-question-line:focus-within { border-color: var(--room-accent); }
-.tarot-question-line textarea {
+.tarot-question-field {
+  display: grid;
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 8px 0;
-  resize: none;
-  background: transparent;
-  color: var(--room-body);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   font-size: 21px;
   line-height: 1.3;
 }
-.tarot-question-line textarea::placeholder {
+.tarot-question-field :is(textarea, span) {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.tarot-question-field textarea {
+  width: 100%;
+  min-height: 44px;
+  resize: none;
+  appearance: none;
+  background: transparent;
+  color: var(--room-body);
+  caret-color: var(--room-ink);
+  font: inherit;
+}
+/* Paint the prompt as plain text, outside WebKit's editable layer. */
+.tarot-question-field textarea:placeholder-shown:not(:focus),
+.tarot-question-field textarea::placeholder { opacity: 0; }
+.tarot-question-field span {
+  pointer-events: none;
   color: var(--room-muted);
+  font-size: max(21px, var(--hint-caption-type, 0px));
   font-style: italic;
-  opacity: 1;
 }
 .tarot-question-line button {
   display: grid;
@@ -195,13 +227,11 @@
 }
 
 @media (max-height: 700px) {
-  .tarot-question-fan { --card-limit: 9.4dvh; }
-  .tarot-question-scroll .tarot-question-content > .tarot-question-lead { padding-block: 6px 10px; }
-  .tarot-question-preview { padding-bottom: 4px; }
+  .tarot-question-stage { --card-limit: 19dvh; padding-block: 8px; row-gap: 18px; }
   .tarot-question-preview small { margin-top: 6px; }
   .tarot-question-line { padding-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tarot-question-fan :is(button[aria-pressed], img) { transition: none; }
+  .tarot-question-fan img { transition: none; }
 }
-[data-hint-reduce-motion="true"] .tarot-question-fan :is(button[aria-pressed], img) { transition: none; }
+[data-hint-reduce-motion="true"] .tarot-question-fan img { transition: none; }

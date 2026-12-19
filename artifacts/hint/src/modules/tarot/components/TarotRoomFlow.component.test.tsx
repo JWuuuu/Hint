@@ -353,65 +353,107 @@ describe("Tarot card loading", () => {
     expect(front.getAttribute("src")).toBe(getTarotCardImage("eight-wands", "original"));
   });
 
-  it("loads the lead and raised cards eagerly and defers the other four", () => {
+  it("loads the lead and raised cards eagerly and defers the other visible cards", () => {
     const { container } = renderWithProviders(<TarotRoomFlow />);
     const prompts = Array.from(container.querySelectorAll('img[src*="/hint-classic/"]'));
-    expect(prompts.map(image => image.getAttribute("loading"))).toEqual(["eager", "lazy", "eager", "lazy", "lazy", "lazy"]);
+    expect(prompts.map(image => image.getAttribute("loading"))).toEqual(["eager", "lazy", "eager", "lazy", "lazy"]);
     expect(prompts.every(image => image.getAttribute("decoding") === "async")).toBe(true);
   });
 
-  it.each(["en", "zh", "es", "ja", "ko"] as const)("previews Love without entering a draft and names all six cards in %s", language => {
+  it.each(["en", "zh", "es", "ja", "ko"] as const)("previews Love and names all six cards as the hand turns in %s", language => {
     localStorage.setItem("hint-language", language);
     const { container } = renderWithProviders(<TarotRoomFlow />);
     const copy = TRANSLATIONS[language];
     const fan = within(container.querySelector<HTMLElement>(".tarot-question-fan")!);
-    expect(fan.getAllByRole("button")).toHaveLength(6);
-    for (const key of ["career", "decision", "love", "self", "timing", "truth"]) {
-      const name = `${copy[`tarot.flow.prompt.${key}.category`]}, ${copy[`tarot.flow.prompt.${key}.question`]}`;
-      expect(fan.getByRole("button", { name, pressed: key === "love" }).querySelector("img")).toBeTruthy();
-    }
+    const name = (key: string) => `${copy[`tarot.flow.prompt.${key}.category`]}, ${copy[`tarot.flow.prompt.${key}.question`]}`;
+    expect(fan.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual([
+      name("career"), name("decision"), copy["tarot.flow.question.useVoice"] + ", " + name("love"), name("timing"), name("truth"),
+    ]);
     expect(screen.getByText(copy["tarot.flow.prompt.love.question"]!)).toBeTruthy();
-    expect(screen.getByText(copy["tarot.flow.question.suggested"]!)).toBeTruthy();
+    expect(copy["tarot.flow.question.suggested"]).toBeUndefined();
     expect(screen.getByText(copy["tarot.flow.question.autoSpread"]!)).toBeTruthy();
     expect((screen.getByPlaceholderText(copy["tarot.flow.question.placeholder"]!) as HTMLTextAreaElement).value).toBe("");
-    expect((screen.getByRole("button", { name: copy["common.next"] }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: copy["common.next"] }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(fan.getByRole("button", { name: name("timing"), pressed: false }));
+    expect(fan.getByRole("button", { name: name("self") }).querySelector("img")).toBeTruthy();
+    expect(fan.getAllByRole("button")).toHaveLength(5);
     expect(loadActiveTarotSession()?.question ?? "").toBe("");
   });
 
   it.each(["career", "decision", "love", "self", "timing", "truth"])(
-    "centres %s upright and redistributes the remaining five cards on tap",
+    "turns to %s without sending and submits only on a centre tap",
     async key => {
-      stubCurrentApi(async () => jsonResponse({}, 503));
+      const request = vi.fn(async () => jsonResponse({}, 503));
+      stubCurrentApi(request);
       const { container } = renderWithProviders(<TarotRoomFlow />);
       const fan = within(container.querySelector<HTMLElement>(".tarot-question-fan")!);
       const question = TRANSLATIONS.en[`tarot.flow.prompt.${key}.question`]!;
-      const name = `${TRANSLATIONS.en[`tarot.flow.prompt.${key}.category`]}, ${question}`;
-      fireEvent.click(fan.getByRole("button", { name }));
+      const name = TRANSLATIONS.en[`tarot.flow.prompt.${key}.category`] + ", " + question;
+      if (key === "self") fireEvent.keyDown(fan.getByRole("button", { pressed: true }), { key: "ArrowRight" });
+      if (key !== "love") fireEvent.click(fan.getByRole("button", { name, pressed: false }));
       const picked = fan.getByRole("button", { pressed: true });
-      expect(picked.getAttribute("aria-label")).toBe(name);
-      expect(picked.style.getPropertyValue("--angle")).toBe("0deg");
-      const behind = fan.getAllByRole("button", { pressed: false });
-      expect(behind.map(card => card.style.getPropertyValue("--angle"))).toEqual([
-        "-16deg", "-8deg", "0deg", "8deg", "16deg",
-      ]);
-      expect(behind.filter(card => card.hasAttribute("data-behind-center"))).toEqual([behind[2]]);
-      expect(behind.every(card => Number(card.style.zIndex) < Number(picked.style.zIndex))).toBe(true);
+      expect(picked.getAttribute("aria-label")).toBe("Use this question, " + name);
+      expect(picked.dataset.offset).toBe("0");
+      expect(fan.getAllByRole("button", { pressed: false }).map(card => card.dataset.offset)).toEqual(["-2", "-1", "1", "2"]);
+      expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(question);
+      expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+      expect(request).not.toHaveBeenCalled();
+      fireEvent.click(picked);
       await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(question));
+      expect(loadActiveTarotSession()).toMatchObject({ phase: "spreadRecommendation", question });
     },
   );
 
-  it("keeps a custom question in the preview until a card submits its own question", async () => {
+  it("wraps in both directions with the arrow keys and keeps the chosen card focused", () => {
+    const { container } = renderWithProviders(<TarotRoomFlow />);
+    const fan = within(container.querySelector<HTMLElement>(".tarot-question-fan")!);
+    const centre = () => fan.getByRole("button", { pressed: true });
+    for (const theme of ["Timing", "Truth", "Self", "Work", "Decision", "Love"]) {
+      fireEvent.keyDown(centre(), { key: "ArrowRight" });
+      expect(centre().getAttribute("aria-label")).toContain(", " + theme + ", ");
+      expect(document.activeElement).toBe(centre());
+    }
+    fireEvent.keyDown(centre(), { key: "ArrowLeft" });
+    expect(centre().getAttribute("aria-label")).toContain(", Decision, ");
+  });
+
+  it("turns once per horizontal swipe, ignores vertical drags and consumes the follow-up click", () => {
+    const { container } = renderWithProviders(<TarotRoomFlow />);
+    const fan = within(container.querySelector<HTMLElement>(".tarot-question-fan")!);
+    const centre = () => fan.getByRole("button", { pressed: true });
+    const drag = (dx: number, dy: number) => {
+      const start = centre();
+      fireEvent.pointerDown(start, { pointerId: 1, isPrimary: true, button: 0, clientX: 180, clientY: 200 });
+      fireEvent.pointerUp(start, { pointerId: 1, clientX: 180 + dx, clientY: 200 + dy });
+      fireEvent.click(start, { detail: 1 });
+    };
+    drag(-140, 10);
+    expect(centre().getAttribute("aria-label")).toContain(", Timing, ");
+    drag(50, 100);
+    expect(centre().getAttribute("aria-label")).toContain(", Timing, ");
+    drag(100, 2);
+    expect(centre().getAttribute("aria-label")).toContain(", Love, ");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it.each(["", "   ", "Should I change jobs?"])("sends the centred question only if the draft is blank (%j)", async draft => {
     stubCurrentApi(async () => jsonResponse({}, 503));
     const { container } = renderWithProviders(<TarotRoomFlow />);
-    const draft = "Should I change jobs?";
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: draft } });
-    expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(draft);
-    expect(screen.queryByText("Current question")).toBeNull();
-    expect(screen.getByRole("heading", { name: "What needs clarity around your next move?" })).toBeTruthy();
+    const field = screen.getByRole("textbox") as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: draft } });
+    if (draft.trim()) {
+      expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(draft);
+      expect(screen.queryByText("Current question")).toBeNull();
+      expect(screen.getByRole("heading", { name: "What needs clarity around your next move?" })).toBeTruthy();
+    }
     const work = "What should I know before my next job move?";
     fireEvent.click(screen.getByRole("button", { name: "Work, " + work }));
-    await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(work));
-    expect(loadActiveTarotSession()).toMatchObject({ phase: "spreadRecommendation", question: work });
+    expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(work);
+    expect(field.value).toBe(draft);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const expected = draft.trim() || work;
+    await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(expected));
+    expect(loadActiveTarotSession()).toMatchObject({ phase: "spreadRecommendation", question: expected });
   });
 
   it.each(["zh", "es", "ja", "ko"] as const)("translates every card back in %s without changing the art IDs", language => {

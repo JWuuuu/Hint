@@ -1243,7 +1243,8 @@ function QuestionStep({
   // Ask accepts longer messages than the Tarot API. Preserve every word for editing.
   const cleaned = cleanQuestion(question);
   const tooLong = cleaned.length > 1000 && !detectCrisis(cleaned);
-  const canContinue = Boolean(cleaned) && !tooLong;
+  const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const suppressTap = useRef(false);
 
   // Grow the question box with its text up to five lines, then scroll, like the Ask composer.
   useEffect(() => {
@@ -1358,64 +1359,111 @@ function QuestionStep({
   // Load with this step's bundle, before the first hand is painted.
   import.meta.glob("./tarot-question.css", { eager: true });
 
-  const prompts = QUESTION_CARDS.map(card => ({
-    ...card,
+  const [love, work, decision, self, timing, truth] = QUESTION_CARDS;
+  // The opposite card waits offscreen. Never stack it underneath the centre.
+  const hand = [love!, timing!, truth!, self!, work!, decision!].map(card => ({
+    category: card.category,
+    image: getTarotCardImage(card.imageCardId, "hint-classic"),
     theme: t(`tarot.flow.prompt.${card.icon}.category`),
     question: t(`tarot.flow.prompt.${card.icon}.question`),
   }));
-  const selected = prompts.find(card =>
+  const selected = hand.findIndex(card =>
     pickedPrompt ? card.category === pickedPrompt : card.question === cleaned,
   );
-  const preview = selected ?? prompts[0]!;
-  const hand = [prompts[1]!, prompts[2]!, prompts[0]!, ...prompts.slice(3)];
-  // Leave the middle of the back row directly beneath the upright card.
-  const behind = hand.filter(card => card !== preview);
-  const slots = hand.map(card => ({
-    card,
-    offset: card === preview ? 0 : behind.indexOf(card) - 2,
-  }));
+  const centre = Math.max(0, selected);
+  const preview = hand[centre]!;
+  const showDraft = cleaned && selected < 0;
+
+  function cardAt(offset: number) {
+    return hand[(centre + offset + hand.length) % hand.length]!;
+  }
+
+  function turnHand(offset: number) {
+    setPickedPrompt(cardAt(offset).category);
+  }
+
+  function useQuestion() {
+    hapticTick();
+    setPickedPrompt(preview.category);
+    setQuestion(preview.question);
+    onPromptSelect(preview.question);
+  }
+
+  function finishSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    swipe.current = null;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    // A WebView can send a click after pointerup, even after the cards move.
+    suppressTap.current = Math.max(Math.abs(dx), Math.abs(dy)) > 10;
+    if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      turnHand(dx < 0 ? 1 : -1);
+    }
+  }
 
   return (
     <>
       <StepShell composing={typing} inert={voiceOpen} className="tarot-question-scroll">
         <div className="tarot-question-content">
           <h1 className="font-serif">{questionPromptTitle(t, intent)}</h1>
-          <p className="tarot-question-lead">{t("tarot.flow.question.suggested")}</p>
-
-          <div className="tarot-question-fan">
-            {slots.map(({ card, offset }, index) => (
-              <button
-                key={card.category}
-                type="button"
-                aria-label={`${card.theme}, ${card.question}`}
-                aria-pressed={card === preview}
-                data-behind-center={(card !== preview && offset === 0) || undefined}
-                style={{
-                  "--angle": `${offset * 8}deg`,
-                  zIndex: card === preview ? 4 : 3 - Math.abs(offset),
-                } as CSSProperties}
-                onClick={() => {
-                  hapticTick();
-                  setPickedPrompt(card.category);
-                  setQuestion(card.question);
-                  onPromptSelect(card.question);
-                }}
-              >
-                <img
-                  src={getTarotCardImage(card.imageCardId, "hint-classic") ?? undefined}
-                  decoding="async"
-                  loading={card === preview || index === 0 ? "eager" : "lazy"}
-                  alt=""
-                  draggable={false}
-                />
-              </button>
-            ))}
-          </div>
-
-          <div className="tarot-question-preview">
-            <b className="font-serif">{cleaned && !selected ? localizedFocusLabel(t, cleaned) : preview.theme}</b>
-            <p className="font-serif">{cleaned && !selected ? question : preview.question}</p>
-            <small>{t("tarot.flow.question.autoSpread")}</small>
+          <div className="tarot-question-stage">
+            <div
+              className="tarot-question-fan"
+              role="group"
+              aria-label={t("tarot.start.questionLabel")}
+              aria-keyshortcuts="ArrowLeft ArrowRight"
+              onKeyDown={event => {
+                suppressTap.current = false;
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                event.preventDefault();
+                const offset = event.key === "ArrowLeft" ? -1 : 1;
+                event.currentTarget.querySelector<HTMLButtonElement>(`[data-offset="${offset}"]`)?.focus({ preventScroll: true });
+                turnHand(offset);
+              }}
+              onPointerDown={event => {
+                if (event.isPrimary === false || event.button !== 0) return;
+                suppressTap.current = false;
+                swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+                (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+              }}
+              onPointerUp={finishSwipe}
+              onPointerCancel={() => { swipe.current = null; }}
+              onClickCapture={event => {
+                if (!suppressTap.current) return;
+                suppressTap.current = false;
+                event.stopPropagation();
+              }}
+            >
+              {[-2, -1, 0, 1, 2].map(offset => {
+                const card = cardAt(offset);
+                const name = `${card.theme}, ${card.question}`;
+                return (
+                  <button
+                    key={card.category}
+                    type="button"
+                    data-offset={offset}
+                    aria-label={offset === 0 ? `${t("tarot.flow.question.useVoice")}, ${name}` : name}
+                    aria-pressed={offset === 0}
+                    onClick={() => offset === 0 ? useQuestion() : turnHand(offset)}
+                  >
+                    <img
+                      src={card.image ?? undefined}
+                      decoding="async"
+                      loading={offset === 0 || offset === -2 ? "eager" : "lazy"}
+                      alt=""
+                      draggable={false}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="tarot-question-preview">
+              <b className="font-serif">{showDraft ? localizedFocusLabel(t, cleaned) : preview.theme}</b>
+              <p className="font-serif">{showDraft ? question : preview.question}</p>
+              <small>{t("tarot.flow.question.autoSpread")}</small>
+            </div>
           </div>
         </div>
       </StepShell>
@@ -1423,17 +1471,22 @@ function QuestionStep({
       <div inert={voiceOpen} data-keyboard-bar="question" className="tarot-question-writing z-40">
         <div className="tarot-question-line">
           {tooLong && <p id="tarot-question-length" role="status" className="w-full px-3 pt-1 text-sm text-[var(--room-ink,#382f45)]">{roomResumeText(language, "shortenQuestion")}</p>}
-          <textarea
-            ref={questionFieldRef}
-            aria-label={t("tarot.start.questionLabel")}
-            aria-invalid={tooLong || undefined}
-            aria-describedby={tooLong ? "tarot-question-length" : undefined}
-            value={question}
-            rows={1}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={t("tarot.flow.question.placeholder")}
-            className="font-serif"
-          />
+          <div className="tarot-question-field font-serif">
+            <textarea
+              ref={questionFieldRef}
+              aria-label={t("tarot.start.questionLabel")}
+              aria-invalid={tooLong || undefined}
+              aria-describedby={tooLong ? "tarot-question-length" : undefined}
+              value={question}
+              rows={1}
+              onChange={event => {
+                setPickedPrompt(null);
+                setQuestion(event.target.value);
+              }}
+              placeholder={t("tarot.flow.question.placeholder")}
+            />
+            {!question && <span aria-hidden="true">{t("tarot.flow.question.placeholder")}</span>}
+          </div>
           <button
             type="button"
             ref={voiceButton}
@@ -1446,8 +1499,8 @@ function QuestionStep({
           </button>
           <button
             type="button"
-            onClick={onSubmit}
-            disabled={!canContinue}
+            onClick={cleaned ? onSubmit : useQuestion}
+            disabled={tooLong}
             aria-label={t("common.next")}
             className="tarot-question-send"
           >
@@ -1472,6 +1525,7 @@ function QuestionStep({
               const requestId = voiceRequestRef.current;
               await stopVoice();
               if (voiceRequestRef.current !== requestId) return;
+              setPickedPrompt(null);
               setQuestion(transcriptRef.current);
               closeVoice();
             }}
