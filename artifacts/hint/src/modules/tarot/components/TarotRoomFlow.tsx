@@ -1363,11 +1363,17 @@ function QuestionStep({
     theme: t(`tarot.flow.prompt.${card.icon}.category`),
     question: t(`tarot.flow.prompt.${card.icon}.question`),
   }));
-  const selected = prompts.find(card => card.category === pickedPrompt || card.question === cleaned);
+  const selected = prompts.find(card =>
+    pickedPrompt ? card.category === pickedPrompt : card.question === cleaned,
+  );
   const preview = selected ?? prompts[0]!;
-  // Love is the first suggestion and sits between Justice and the Hermit.
   const hand = [prompts[1]!, prompts[2]!, prompts[0]!, ...prompts.slice(3)];
-  const raised = hand.indexOf(preview);
+  // Leave the middle of the back row directly beneath the upright card.
+  const behind = hand.filter(card => card !== preview);
+  const slots = hand.map(card => ({
+    card,
+    offset: card === preview ? 0 : behind.indexOf(card) - 2,
+  }));
 
   return (
     <>
@@ -1377,15 +1383,16 @@ function QuestionStep({
           <p className="tarot-question-lead">{t("tarot.flow.question.suggested")}</p>
 
           <div className="tarot-question-fan">
-            {hand.map((card, index) => (
+            {slots.map(({ card, offset }, index) => (
               <button
                 key={card.category}
                 type="button"
                 aria-label={`${card.theme}, ${card.question}`}
                 aria-pressed={card === preview}
+                data-behind-center={(card !== preview && offset === 0) || undefined}
                 style={{
-                  "--angle": `${(index - 2.5) * 10}deg`,
-                  zIndex: hand.length - Math.abs(index - raised),
+                  "--angle": `${offset * 8}deg`,
+                  zIndex: card === preview ? 4 : 3 - Math.abs(offset),
                 } as CSSProperties}
                 onClick={() => {
                   hapticTick();
@@ -1407,7 +1414,7 @@ function QuestionStep({
 
           <div className="tarot-question-preview">
             <b className="font-serif">{cleaned && !selected ? localizedFocusLabel(t, cleaned) : preview.theme}</b>
-            <p className="font-serif">{cleaned ? question : preview.question}</p>
+            <p className="font-serif">{cleaned && !selected ? question : preview.question}</p>
             <small>{t("tarot.flow.question.autoSpread")}</small>
           </div>
         </div>

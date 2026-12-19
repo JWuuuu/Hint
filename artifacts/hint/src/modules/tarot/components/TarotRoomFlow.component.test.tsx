@@ -378,6 +378,28 @@ describe("Tarot card loading", () => {
     expect(loadActiveTarotSession()?.question ?? "").toBe("");
   });
 
+  it.each(["career", "decision", "love", "self", "timing", "truth"])(
+    "centres %s upright and redistributes the remaining five cards on tap",
+    async key => {
+      stubCurrentApi(async () => jsonResponse({}, 503));
+      const { container } = renderWithProviders(<TarotRoomFlow />);
+      const fan = within(container.querySelector<HTMLElement>(".tarot-question-fan")!);
+      const question = TRANSLATIONS.en[`tarot.flow.prompt.${key}.question`]!;
+      const name = `${TRANSLATIONS.en[`tarot.flow.prompt.${key}.category`]}, ${question}`;
+      fireEvent.click(fan.getByRole("button", { name }));
+      const picked = fan.getByRole("button", { pressed: true });
+      expect(picked.getAttribute("aria-label")).toBe(name);
+      expect(picked.style.getPropertyValue("--angle")).toBe("0deg");
+      const behind = fan.getAllByRole("button", { pressed: false });
+      expect(behind.map(card => card.style.getPropertyValue("--angle"))).toEqual([
+        "-16deg", "-8deg", "0deg", "8deg", "16deg",
+      ]);
+      expect(behind.filter(card => card.hasAttribute("data-behind-center"))).toEqual([behind[2]]);
+      expect(behind.every(card => Number(card.style.zIndex) < Number(picked.style.zIndex))).toBe(true);
+      await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(question));
+    },
+  );
+
   it("keeps a custom question in the preview until a card submits its own question", async () => {
     stubCurrentApi(async () => jsonResponse({}, 503));
     const { container } = renderWithProviders(<TarotRoomFlow />);

@@ -41,8 +41,8 @@
   line-height: 1.45;
 }
 
-/* All six rotate around the same point. Reserve the raised top and the
-   tilted outer corners in flow, so longer translations can push them down. */
+/* Keep a full tap target below the front card even when the hand shrinks.
+   The 1.12 scale adds 9% of the card width below its bottom edge. */
 .tarot-question-fan {
   width: min(100%, max(320px, 70dvh));
   container-type: inline-size;
@@ -53,15 +53,16 @@
 .tarot-question-fan::before,
 .tarot-question-fan button {
   --card: max(44px, min(23.5cqw, var(--card-limit, 11dvh)));
+  --lift: max(calc(46px + .09 * var(--card)), .65 * var(--card));
 }
 .tarot-question-fan::before {
   content: "";
   display: block;
-  height: calc(2.55 * var(--card) + 7cqw);
+  height: calc(var(--lift) + 1.82 * var(--card) + 5cqw);
 }
 .tarot-question-fan button {
   position: absolute;
-  top: calc(.8 * var(--card));
+  top: calc(var(--lift) + .15 * var(--card));
   left: calc(50% - var(--card) / 2);
   width: var(--card);
   aspect-ratio: 2 / 3;
@@ -70,7 +71,7 @@
   padding: 0;
   background: transparent;
   overflow: visible;
-  transform-origin: 50% calc(50% + 72cqw);
+  transform-origin: 50% calc(50% + 115cqw);
   transform: rotate(var(--angle));
 }
 .tarot-question-fan img {
@@ -81,21 +82,29 @@
   -webkit-touch-callout: none;
   box-shadow: 0 14px 26px -10px var(--room-shadow), 0 0 0 1px var(--room-border);
   filter: brightness(.72) saturate(.85);
-  transition: transform 150ms ease-out, filter 150ms ease-out;
+  transition: filter 100ms ease-out;
+}
+.tarot-question-fan button[aria-pressed="false"] {
+  transition: transform 100ms ease-out;
+}
+/* The accessible button occupies the exposed strip, with the rest of
+   the picture extending behind the selected card. */
+.tarot-question-fan button[data-behind-center] {
+  top: calc(var(--lift) + 1.65 * var(--card) - 46px);
+  height: 46px;
+}
+.tarot-question-fan button[data-behind-center] img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: calc(1.5 * var(--card));
 }
 .tarot-question-fan button[aria-pressed="true"] {
-  transform: translateY(-40%) rotate(var(--angle));
+  top: calc(.15 * var(--card));
+  transform: none;
 }
 .tarot-question-fan button[aria-pressed="true"] img {
-  transform: rotate(calc(-.4 * var(--angle))) scale(1.12);
-}
-/* While pressing a new card, lift only the art so the tap still lands
-   on the original button. The selected button then follows its art. */
-.tarot-question-fan button:active { z-index: 7 !important; }
-.tarot-question-fan button[aria-pressed="false"]:active img {
-  transform: rotate(calc(-1 * var(--angle))) translateY(-40%) rotate(calc(.6 * var(--angle))) scale(1.12);
-}
-.tarot-question-fan button:is([aria-pressed="true"], :active) img {
+  transform: scale(1.12);
   filter: none;
   box-shadow: 0 22px 34px -12px var(--room-shadow), 0 0 0 1.5px var(--hint-gold),
     0 0 34px color-mix(in srgb, var(--hint-gold) 35%, transparent);
@@ -193,6 +202,6 @@
   .tarot-question-line { padding-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tarot-question-fan :is(button, img) { transition: none; }
+  .tarot-question-fan :is(button[aria-pressed], img) { transition: none; }
 }
-[data-hint-reduce-motion="true"] .tarot-question-fan :is(button, img) { transition: none; }
+[data-hint-reduce-motion="true"] .tarot-question-fan :is(button[aria-pressed], img) { transition: none; }
