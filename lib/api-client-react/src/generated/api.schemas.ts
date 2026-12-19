@@ -122,6 +122,104 @@ export interface TranscriptionResult {
   text: string;
 }
 
+export type SpreadRecommendationInputLanguage = typeof SpreadRecommendationInputLanguage[keyof typeof SpreadRecommendationInputLanguage];
+
+
+export const SpreadRecommendationInputLanguage = {
+  en: 'en',
+  zh: 'zh',
+  es: 'es',
+  ja: 'ja',
+  ko: 'ko',
+} as const;
+
+export interface SpreadRecommendationInput {
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  question: string;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  anonId?: string | null;
+  language?: SpreadRecommendationInputLanguage;
+}
+
+/**
+ * Older servers may omit the question class.
+ */
+export type SpreadRecommendationQuestionClass = typeof SpreadRecommendationQuestionClass[keyof typeof SpreadRecommendationQuestionClass];
+
+
+export const SpreadRecommendationQuestionClass = {
+  pastLove: 'pastLove',
+  feelings: 'feelings',
+  couple: 'couple',
+  newLove: 'newLove',
+  attraction: 'attraction',
+  work: 'work',
+  money: 'money',
+  study: 'study',
+  decision: 'decision',
+  timing: 'timing',
+  self: 'self',
+  plan: 'plan',
+  general: 'general',
+  quick: 'quick',
+} as const;
+
+export type SpreadRecommendationSpreadType = typeof SpreadRecommendationSpreadType[keyof typeof SpreadRecommendationSpreadType];
+
+
+export const SpreadRecommendationSpreadType = {
+  single: 'single',
+  three: 'three',
+  relationship: 'relationship',
+  futureLover: 'futureLover',
+  peachBlossom: 'peachBlossom',
+  reconciliation: 'reconciliation',
+  trueHeart: 'trueHeart',
+  loveTree: 'loveTree',
+  xRelationship: 'xRelationship',
+} as const;
+
+export type SpreadRecommendationConfidence = typeof SpreadRecommendationConfidence[keyof typeof SpreadRecommendationConfidence];
+
+
+export const SpreadRecommendationConfidence = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export type SpreadRecommendationSource = typeof SpreadRecommendationSource[keyof typeof SpreadRecommendationSource];
+
+
+export const SpreadRecommendationSource = {
+  api: 'api',
+  local: 'local',
+} as const;
+
+export interface SpreadRecommendation {
+  /** Older servers may omit the question class. */
+  questionClass?: SpreadRecommendationQuestionClass;
+  spreadType: SpreadRecommendationSpreadType;
+  /**
+     * @minLength 1
+     * @maxLength 420
+     */
+  reason: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  focusLabel: string;
+  confidence: SpreadRecommendationConfidence;
+  source: SpreadRecommendationSource;
+}
+
 /**
  * The type of tarot spread to use
  */

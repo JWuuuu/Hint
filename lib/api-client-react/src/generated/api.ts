@@ -52,6 +52,8 @@ import type {
   ProfileInput,
   ReadingSummary,
   SpeechInput,
+  SpreadRecommendation,
+  SpreadRecommendationInput,
   SyncOfflineDailyReceipt200,
   TarotChatInput,
   TarotChatReply,
@@ -607,6 +609,77 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+
+export const getRecommendTarotSpreadUrl = () => {
+
+
+
+
+  return `/api/tarot/spread-recommendation`
+}
+
+/**
+ * @summary Choose a spread without answering the question
+ */
+export const recommendTarotSpread = async (spreadRecommendationInput: SpreadRecommendationInput, options?: RequestInit): Promise<SpreadRecommendation> => {
+
+  return customFetch<SpreadRecommendation>(getRecommendTarotSpreadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(spreadRecommendationInput)
+  }
+);}
+
+
+
+
+
+export const getRecommendTarotSpreadMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recommendTarotSpread>>, TError,{data: BodyType<SpreadRecommendationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recommendTarotSpread>>, TError,{data: BodyType<SpreadRecommendationInput>}, TContext> => {
+
+const mutationKey = ['recommendTarotSpread'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recommendTarotSpread>>, {data: BodyType<SpreadRecommendationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recommendTarotSpread(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecommendTarotSpreadMutationResult = NonNullable<Awaited<ReturnType<typeof recommendTarotSpread>>>
+    export type RecommendTarotSpreadMutationBody = BodyType<SpreadRecommendationInput>
+    export type RecommendTarotSpreadMutationError = ErrorType<ApiError>
+
+    /**
+ * @summary Choose a spread without answering the question
+ */
+export const useRecommendTarotSpread = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recommendTarotSpread>>, TError,{data: BodyType<SpreadRecommendationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recommendTarotSpread>>,
+        TError,
+        {data: BodyType<SpreadRecommendationInput>},
+        TContext
+      > => {
+      return useMutation(getRecommendTarotSpreadMutationOptions(options));
+    }
 
 export const getCreateTarotReadingUrl = () => {
 

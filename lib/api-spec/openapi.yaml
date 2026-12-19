@@ -122,6 +122,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /tarot/spread-recommendation:
+    post:
+      operationId: recommendTarotSpread
+      tags: [tarot]
+      summary: Choose a spread without answering the question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpreadRecommendationInput"
+      responses:
+        "200":
+          description: Recommended spread and the question focus behind it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpreadRecommendation"
+        "400":
+          description: Invalid question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
   /tarot/reading:
     post:
       operationId: createTarotReading
@@ -776,6 +801,30 @@ components:
         text:
           type: string
           description: What the speaker said; empty when nothing was heard
+
+    SpreadRecommendationInput:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 1000 }
+        anonId: { type: [string, "null"], maxLength: 200 }
+        language: { type: string, enum: [en, zh, es, ja, ko] }
+
+    SpreadRecommendation:
+      type: object
+      required: [spreadType, reason, focusLabel, confidence, source]
+      properties:
+        questionClass:
+          description: Older servers may omit the question class.
+          type: string
+          enum: [pastLove, feelings, couple, newLove, attraction, work, money, study, decision, timing, self, plan, general, quick]
+        spreadType:
+          type: string
+          enum: [single, three, relationship, futureLover, peachBlossom, reconciliation, trueHeart, loveTree, xRelationship]
+        reason: { type: string, minLength: 1, maxLength: 420 }
+        focusLabel: { type: string, minLength: 1, maxLength: 120 }
+        confidence: { type: string, enum: [high, medium, low] }
+        source: { type: string, enum: [api, local] }
 
     TarotReadingInput:
       type: object

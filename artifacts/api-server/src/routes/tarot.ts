@@ -15,6 +15,7 @@ import {
   structuredTarotReadingSchema,
 } from "../modules/tarot/ai/structuredTarotReader.js";
 import {
+  checkedSpreadRecommendation,
   generateSpreadRecommendation,
   spreadTypeSchema,
 } from "../modules/tarot/ai/spreadRecommender.js";
@@ -40,6 +41,7 @@ const readingInputSchema = z.object({
 
 const spreadRecommendationInputSchema = z.object({
   question,
+  language: z.enum(["en", "zh", "es", "ja", "ko"]).optional(),
   anonId: z.string().max(200).nullish(),
 });
 
@@ -55,9 +57,10 @@ router.post("/tarot/spread-recommendation", withAiLease(async (req, res) => {
     return;
   }
 
-  const recommendation = await openaiRequest(requestTimeout.provider,
-    signal => generateSpreadRecommendation(parsed.data.question, signal));
-  if (!res.destroyed) res.json({ ...recommendation, source: "api" });
+  const { question, language } = parsed.data;
+  const pick = await openaiRequest(requestTimeout.provider,
+    signal => generateSpreadRecommendation(question, signal));
+  if (!res.destroyed) res.json(checkedSpreadRecommendation(question, language, pick));
 }));
 
 router.post("/tarot/reading", withAiLease(async (req, res) => {

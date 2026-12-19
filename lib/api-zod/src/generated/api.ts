@@ -280,6 +280,37 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Choose a spread without answering the question
+ */
+export const recommendTarotSpreadBodyQuestionMax = 1000;
+
+export const recommendTarotSpreadBodyAnonIdMax = 200;
+
+
+
+export const RecommendTarotSpreadBody = zod.object({
+  "question": zod.string().min(1).max(recommendTarotSpreadBodyQuestionMax),
+  "anonId": zod.string().max(recommendTarotSpreadBodyAnonIdMax).nullish(),
+  "language": zod.enum(['en', 'zh', 'es', 'ja', 'ko']).optional()
+})
+
+export const recommendTarotSpreadResponseReasonMax = 420;
+
+export const recommendTarotSpreadResponseFocusLabelMax = 120;
+
+
+
+export const RecommendTarotSpreadResponse = zod.object({
+  "questionClass": zod.enum(['pastLove', 'feelings', 'couple', 'newLove', 'attraction', 'work', 'money', 'study', 'decision', 'timing', 'self', 'plan', 'general', 'quick']).optional().describe('Older servers may omit the question class.'),
+  "spreadType": zod.enum(['single', 'three', 'relationship', 'futureLover', 'peachBlossom', 'reconciliation', 'trueHeart', 'loveTree', 'xRelationship']),
+  "reason": zod.string().min(1).max(recommendTarotSpreadResponseReasonMax),
+  "focusLabel": zod.string().min(1).max(recommendTarotSpreadResponseFocusLabelMax),
+  "confidence": zod.enum(['high', 'medium', 'low']),
+  "source": zod.enum(['api', 'local'])
+})
+
+
+/**
  * Predetermines cards server-side and returns an AI-generated interpretation
  * @summary Create a tarot reading
  */
