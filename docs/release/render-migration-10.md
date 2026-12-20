@@ -105,7 +105,7 @@ After backup verification, select **mydailyhint-api › Deploys › Manual Deplo
 
 | Order | Expected command or setting |
 | --- | --- |
-| Build | `corepack enable && corepack prepare pnpm@11.5.0 --activate && pnpm install --frozen-lockfile && pnpm run build:api` |
+| Build | `corepack pnpm install --frozen-lockfile && corepack pnpm --filter @workspace/api-server run build` |
 | Pre-deploy | `pnpm --filter @workspace/db run migrate && pnpm --filter @workspace/db run migrate:check` |
 | Start | `pnpm run start:api` |
 | Health check | `/api/readyz` |
