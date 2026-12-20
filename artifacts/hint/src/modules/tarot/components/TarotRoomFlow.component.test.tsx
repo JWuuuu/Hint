@@ -886,7 +886,7 @@ describe("Tarot Room components", () => {
     expect(screen.getByRole("heading", { name: "What needs clarity in this connection?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     await screen.findByRole("heading", { name: /^Three cards$/ });
-    expect(loadActiveTarotSession()?.focusLabel).toBe("Clear signal");
+    expect(loadActiveTarotSession()?.focusLabel).toBe("The bigger picture");
   });
 
   it("keeps the question and room picker titles with Hint below the navigation", async () => {
