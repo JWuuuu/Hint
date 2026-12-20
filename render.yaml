@@ -12,7 +12,7 @@ services:
     runtime: node
     # Paid, always-on API. Applying this Blueprint changes billing.
     plan: starter
-    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm --filter @workspace/api-server run build
+    buildCommand: pnpm install --frozen-lockfile && pnpm run build:api
     preDeployCommand: pnpm --filter @workspace/db run migrate && pnpm --filter @workspace/db run migrate:check
     startCommand: pnpm run start:api
     healthCheckPath: /api/readyz
