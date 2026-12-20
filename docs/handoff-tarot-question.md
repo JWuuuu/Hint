@@ -1,19 +1,20 @@
-# Tarot question step, round 4
+# Tarot question step, round 5
 
-Branch `job/tarot-question-1218` in `hint-tarot-question` continues from `d622bdc1`. The changes are confined to the question step, its stylesheet, translations and component tests. Hint and the top controls stay in their original positions.
+Commit `667675e0` on `job/tarot-question-1218` follows `a1e95320`. The changes cover the question step, its prompt translations and its tests.
 
-## Behavior
+## Restoring a question
 
-* Back from the spread returns a borrowed question to the center card and leaves the writing line empty. Typed and dictated drafts return to the line, including text identical to a card prompt. The source is tracked in memory for the current room visit. The saved session format is unchanged.
-* The hand follows horizontal movement and settles to the nearest card over 280 ms. Each change of the nearest card requests a soft tick through the existing feedback helper. Taps and arrow keys still turn in steps. Reduce Motion skips travel.
-* The side cards fade at their name plates. A soft pool of room accent light sits below the center. The caption contains only the theme and question. The headline checks its line count on wider phones and adjusts its size and available width beside Hint.
+On relaunch, an exact match for any of the six prompts in English, Chinese, Spanish, Japanese or Korean centres that card in the current language. The writing line shows its placeholder. Turning the hand and pressing Next sends the new centre. Other saved text stays editable. The saved session format is unchanged.
+
+During the same visit, Back still preserves a typed or dictated question even if it matches a prompt verbatim. After relaunch an exact match counts as borrowed because the saved text has no source field.
+
+## Headline
+
+The centred card determines the headline on entry, during a turn, after Back and on restore. Decision uses the choice headline. Truth uses the general line because it has no theme headline. Draft keywords no longer determine the title.
 
 ## Verification
 
-* Library, API and app type checks passed under Node 24. All 2,615 app tests passed in 218 files. The focused run passed 36 cases, including Back from both card submission paths, typed and dictated returns, fractional movement, reversal, tick counts, settling, wrapping, vertical drag rejection and Reduce Motion.
-* The build and Capacitor copy to `artifacts/hint/ios/App/App/public` passed. All 775 bundled files matched. Bundle SHA-256 `a9400110c13029c731049fe04cbcc21df49c9bf2ad1b977e972812589a951a01`.
-* The copied styles retain the mirrored 104 and 176 pt resting offsets at 440 pt width. The half step computes to 52 pt of travel, 3.25° rotation and 88% scale. The removed caption key is absent from the bundle.
-
-## Native capture
-
-No Simulator, device or browser was run. The manager's capture pass covers actual title wrapping, side card fades and the feel of dragging and settling. The installed app was unchanged.
+* Library, API and app type checks passed under Node 24. All 2,623 app tests passed across 218 files. Coverage includes a relaunch through the session writer, previous-build records from all five languages, a one-character mismatch, sending after a turn and headline changes during drag.
+* All 30 prompt translations match their original card and language in `a1e95320`. The copied Tarot bundle contains all 30 strings independently of the active language pack.
+* The mobile build and Capacitor copy to `artifacts/hint/ios/App/App/public` passed. All 775 files matched. Bundle SHA-256 `cfe3b9bb1dbe2feaf1fa440b99b52c06978fd8974fc11bda26cc31ac6698549c`.
+* No Simulator, device or browser was run. The manager handles native capture.
