@@ -59,7 +59,7 @@ Thumbs.db
 # Local host/cache artifacts
 .cache/
 .local/
-.codex/
+.code*/
 artifacts/local-run/
 artifacts/checkpoints/
 artifacts/logs/

@@ -8,7 +8,7 @@ out-tsc
 *.tsbuildinfo
 .cache
 .local
-.codex
+.code*
 
 # Local-only generated artifacts.
 artifacts/checkpoints

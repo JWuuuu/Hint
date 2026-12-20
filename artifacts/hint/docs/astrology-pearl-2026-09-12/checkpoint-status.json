@@ -1,7 +1,6 @@
 {
   "state": "paused-for-windows-transfer",
   "date": "2026-09-12",
-  "branch": "codex/windows-handoff-2026-09-12",
   "baseCommit": "538081caee67a7c30f2bb84cca61f56c996e8565",
   "unit": {
     "passed": 684,
