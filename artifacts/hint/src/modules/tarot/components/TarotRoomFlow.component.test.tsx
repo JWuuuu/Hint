@@ -382,9 +382,12 @@ describe("Tarot card loading", () => {
     expect(loadActiveTarotSession()?.question ?? "").toBe("");
   });
 
-  it.each(["career", "decision", "love", "self", "timing", "truth"])(
+  it.each([
+    ["career", "career"], ["decision", "choice"], ["love", "love"],
+    ["self", "self"], ["timing", "timing"], ["truth", "general"],
+  ])(
     "turns to %s without sending and submits only on a centre tap",
-    async key => {
+    async (key, title) => {
       const request = vi.fn(async () => jsonResponse({}, 503));
       stubCurrentApi(request);
       const { container } = renderWithProviders(<TarotRoomFlow />);
@@ -396,6 +399,7 @@ describe("Tarot card loading", () => {
       const picked = fan.getByRole("button", { pressed: true });
       expect(picked.getAttribute("aria-label")).toBe("Use this question, " + name);
       expect(picked.dataset.offset).toBe("0");
+      expect(screen.getByRole("heading", { name: TRANSLATIONS.en[`tarot.flow.question.title.${title}`]! })).toBeTruthy();
       expect(fan.getAllByRole("button", { pressed: false }).map(card => card.dataset.offset)).toEqual(["-2", "-1", "1", "2"]);
       expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(question);
       expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
@@ -423,6 +427,76 @@ describe("Tarot card loading", () => {
     await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(
       TRANSLATIONS.en["tarot.flow.prompt.decision.question"],
     ));
+  });
+
+  it("keeps the same headline on first entry, turns, Back and relaunch", async () => {
+    stubCurrentApi(async () => jsonResponse({}, 503));
+    const first = renderWithProviders(<TarotRoomFlow />);
+    const headline = () => screen.getByRole("heading", { level: 1 }).textContent;
+    const love = "What needs clarity in this connection?";
+    const work = "What needs clarity around your next move?";
+    expect(headline()).toBe(love);
+    fireEvent.click(screen.getByRole("button", { name: /^Work,/ }));
+    expect(headline()).toBe(work);
+    fireEvent.click(screen.getByRole("button", { name: /^Love,/ }));
+    expect(headline()).toBe(love);
+    fireEvent.click(screen.getByRole("button", { name: /^Work,/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(first.container.querySelector(".tarot-spread-question")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await screen.findByRole("textbox");
+    expect(headline()).toBe(work);
+    expect(loadActiveTarotSession()?.phase).toBe("question");
+    first.unmount();
+
+    const restored = renderWithProviders(<TarotRoomFlow />);
+    expect(headline()).toBe(work);
+    expect((screen.getByPlaceholderText("Or ask in your own words") as HTMLTextAreaElement).value).toBe("");
+    expect(screen.getByRole("button", { pressed: true }).getAttribute("aria-label")).toContain(", Work, ");
+    fireEvent.click(screen.getByRole("button", { name: /^Decision,/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(restored.container.querySelector(".tarot-spread-question")?.textContent).toBe(
+      TRANSLATIONS.en["tarot.flow.prompt.decision.question"],
+    ));
+  });
+
+  function restoreRoundFourQuestion(question: string) {
+    // The previous build persisted only the question text, with no card or source.
+    markRoomVisitStarted("tarot");
+    const owner = getAnonId();
+    localStorage.setItem(`hint_active_tarot_reading_v2:${owner}`, JSON.stringify({
+      owner, clearVersion: "", version: 1, savedAt: Date.now(), phase: "question",
+      question, spreadId: "three", focusLabel: "Tarot room",
+      design: { ...ROOM_DESIGN, id: "sea", label: "Deep Sea", mood: "Quiet", deckStyleId: "rose", background: "#fff", glow: "#fff" },
+      selectedCards: [], revealedIds: [],
+    }));
+    return renderWithProviders(<TarotRoomFlow />);
+  }
+
+  it.each([
+    ["What should I know before my next job move?", "career", "career"],
+    ["为什么我一直想到对方？", "love", "love"],
+    ["¿Qué camino me conviene más ahora?", "decision", "choice"],
+    ["感情の面で何を避けているのでしょう？", "self", "self"],
+    ["지금 행동할 때일까요?", "timing", "timing"],
+    ["見落としている本当のことは何ですか？", "truth", "general"],
+  ])("restores the previous build's %s as a card in the current language", (question, key, title) => {
+    restoreRoundFourQuestion(question);
+    const prompt = TRANSLATIONS.en[`tarot.flow.prompt.${key}.question`]!;
+    expect(screen.getByRole("button", { pressed: true }).getAttribute("aria-label")).toContain(prompt);
+    expect(screen.getByText(prompt)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: TRANSLATIONS.en[`tarot.flow.question.title.${title}`]! })).toBeTruthy();
+    expect((screen.getByPlaceholderText("Or ask in your own words") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("keeps a previous draft one character away from a prompt editable and sends it", async () => {
+    stubCurrentApi(async () => jsonResponse({}, 503));
+    const draft = "What should I know before my next job move!";
+    const { container } = restoreRoundFourQuestion(draft);
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(draft);
+    expect(screen.getByRole("heading", { name: "What needs clarity in this connection?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(draft));
   });
 
   it.each(["What is changing?", "Why do I keep thinking about them?"])(
@@ -456,11 +530,13 @@ describe("Tarot card loading", () => {
     expect(tick).not.toHaveBeenCalled();
     fireEvent.pointerMove(stage, point(256));
     expect(centre().getAttribute("aria-label")).toContain(", Timing, ");
+    expect(screen.getByRole("heading", { name: "What timing are you trying to understand?" })).toBeTruthy();
     expect(Number(centre().style.getPropertyValue("--position"))).toBeCloseTo(reduced ? 0 : 1 - 64 / 104);
     fireEvent.pointerMove(stage, point(220));
     expect(tick.mock.calls).toEqual([["soft"]]);
     fireEvent.pointerMove(stage, point(140));
     expect(centre().getAttribute("aria-label")).toContain(", Truth, ");
+    expect(screen.getByRole("heading", { name: "What do you need help seeing clearly?" })).toBeTruthy();
     fireEvent.pointerMove(stage, point(185));
     fireEvent.pointerUp(stage, point(185));
     expect(centre().getAttribute("aria-label")).toContain(", Timing, ");
@@ -510,12 +586,13 @@ describe("Tarot card loading", () => {
     if (draft.trim()) {
       expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(draft);
       expect(screen.queryByText("Current question")).toBeNull();
-      expect(screen.getByRole("heading", { name: "What needs clarity around your next move?" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "What needs clarity in this connection?" })).toBeTruthy();
     }
     const work = "What should I know before my next job move?";
     fireEvent.click(screen.getByRole("button", { name: "Work, " + work }));
     expect(container.querySelector(".tarot-question-preview p")?.textContent).toBe(work);
     expect(field.value).toBe(draft);
+    expect(screen.getByRole("heading", { name: "What needs clarity around your next move?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     const expected = draft.trim() || work;
     await waitFor(() => expect(container.querySelector(".tarot-spread-question")?.textContent).toBe(expected));
@@ -806,9 +883,10 @@ describe("Tarot Room components", () => {
     stubCurrentApi(vi.fn(async () => jsonResponse({ error: "Offline test" }, 503)));
     renderWithProviders(<TarotRoomFlow />);
     fireEvent.change(screen.getByPlaceholderText("Or ask in your own words"), { target: { value: "What is my next chapter asking of me?" } });
-    expect(screen.getByRole("heading", { name: "What do you need help seeing clearly?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What needs clarity in this connection?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/ }));
     await screen.findByRole("heading", { name: /^Three cards$/ });
+    expect(loadActiveTarotSession()?.focusLabel).toBe("Clear signal");
   });
 
   it("keeps the question and room picker titles with Hint below the navigation", async () => {
@@ -830,7 +908,7 @@ describe("Tarot Room components", () => {
       expect(scroll.contains(navigation)).toBe(false);
     }
 
-    await checkStep("What do you need help seeing clearly?");
+    await checkStep("What needs clarity in this connection?");
     const setup = screen.getByRole("button", { name: "Tarot room setup" });
     expect(setup.hasAttribute("aria-pressed")).toBe(false);
     fireEvent.click(setup);
@@ -1455,7 +1533,7 @@ describe("Tarot Room components", () => {
       selectedCards: [], revealedIds: [],
     });
     const first = renderWithProviders(<TarotRoomFlow />);
-    expect(await screen.findByRole("heading", { name: "What do you need help seeing clearly?" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What needs clarity in this connection?" })).toBeTruthy();
     expect(screen.queryByText(/Your reading is ready/)).toBeNull();
 
     // Opening Room settings from the question step saves the question step underneath.
@@ -1704,7 +1782,7 @@ describe("Tarot Room components", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "What do you need help seeing clearly?",
+        name: "What needs clarity in this connection?",
       }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe(
@@ -2115,7 +2193,7 @@ describe("Tarot Room components", () => {
     const prior = loadActiveTarotSession();
     await chooseReadingOption("New reading");
 
-    expect(await screen.findByRole("heading", { name: "What do you need help seeing clearly?" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What needs clarity in this connection?" })).toBeTruthy();
     expect((screen.getByPlaceholderText("Or ask in your own words") as HTMLTextAreaElement).value).toBe("");
     expect(screen.queryByRole("button", { name: "Reading options" })).toBeNull();
     expect(screen.queryByText("What is opening now?")).toBeNull();

@@ -2,6 +2,7 @@ import { QUALITY_COPY } from "../qualityCopy";
 import { DEMO_RELIABILITY_COPY } from "../demoReliabilityCopy";
 import { RELEASE_COPY } from "../releaseCopy";
 import { FLOW_COPY } from "../flowTranslations";
+import { TAROT_QUESTION_PROMPTS } from "./tarotQuestionPrompts";
 
 import type { HintLanguage } from "./index";
 
@@ -4307,17 +4308,11 @@ const COMPONENT_COPY: Partial<Record<HintLanguage, Partial<Record<string, string
     "tarot.flow.question.cancel": "Cancel",
     "tarot.flow.question.useVoice": "Use this question",
     "tarot.flow.prompt.love.category": "Love",
-    "tarot.flow.prompt.love.question": "Why do I keep thinking about them?",
     "tarot.flow.prompt.career.category": "Work",
-    "tarot.flow.prompt.career.question": "What should I know before my next job move?",
     "tarot.flow.prompt.decision.category": "Decision",
-    "tarot.flow.prompt.decision.question": "Which path is better for me now?",
     "tarot.flow.prompt.self.category": "Self",
-    "tarot.flow.prompt.self.question": "What am I avoiding emotionally?",
     "tarot.flow.prompt.timing.category": "Timing",
-    "tarot.flow.prompt.timing.question": "Is now the right time to act?",
     "tarot.flow.prompt.truth.category": "Truth",
-    "tarot.flow.prompt.truth.question": "What is the honest thing I am missing?",
     "tarot.flow.focus.career": "Next move",
     "tarot.flow.focus.love": "Inner feelings",
     "tarot.flow.focus.timing": "Timing signal",
@@ -4699,17 +4694,11 @@ const COMPONENT_COPY: Partial<Record<HintLanguage, Partial<Record<string, string
     "tarot.flow.question.cancel": "取消",
     "tarot.flow.question.useVoice": "使用这个问题",
     "tarot.flow.prompt.love.category": "感情",
-    "tarot.flow.prompt.love.question": "为什么我一直想到对方？",
     "tarot.flow.prompt.career.category": "事业",
-    "tarot.flow.prompt.career.question": "下一次工作变动前，我需要知道什么？",
     "tarot.flow.prompt.decision.category": "选择",
-    "tarot.flow.prompt.decision.question": "现在哪一条路更适合我？",
     "tarot.flow.prompt.self.category": "自我",
-    "tarot.flow.prompt.self.question": "我在情绪上逃避什么？",
     "tarot.flow.prompt.timing.category": "时机",
-    "tarot.flow.prompt.timing.question": "现在是行动的好时机吗？",
     "tarot.flow.prompt.truth.category": "真相",
-    "tarot.flow.prompt.truth.question": "我忽略了哪一个诚实的事实？",
     "tarot.flow.focus.career": "下一步行动",
     "tarot.flow.focus.love": "内在感受",
     "tarot.flow.focus.timing": "时机信号",
@@ -5481,6 +5470,7 @@ const COMPONENT_COPY: Partial<Record<HintLanguage, Partial<Record<string, string
 export const TRANSLATIONS = Object.fromEntries((["en", "zh", "es", "ja", "ko"] as HintLanguage[]).map((code) => [code, {
   ...COPY[code], ...SUPPLEMENTAL_COPY[code], ...TRANSLATION_PATCH[code],
   ...COMPONENT_COPY[code], ...FLOW_COPY[code], ...QUALITY_COPY[code],
+  ...TAROT_QUESTION_PROMPTS[code],
   // The current wording for the help pages wins over the older lines above.
   ...RELEASE_COPY[code], ...DEMO_RELIABILITY_COPY[code],
 }])) as Record<HintLanguage, Record<string, string>>;

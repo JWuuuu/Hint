@@ -475,7 +475,7 @@ test("phone preview switches between full iPhone hardware frames", async ({ page
 
 test("Tarot entry has accessible semantics and touch targets", async ({ page }) => {
   await page.goto("/app/tarot?hintPreview=embedded");
-  await expect(page.getByRole("heading", { name: "What do you need help seeing clearly?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What needs clarity in this connection?" })).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
   await expectMinimumTouchTargets(page);
 });

@@ -84,17 +84,11 @@ question.voiceReady|Tu pregunta está lista.|質問の準備ができました�
 question.cancel|Cancelar|キャンセル|취소
 question.useVoice|Usar esta pregunta|この質問を使う|이 질문 사용
 prompt.love.category|Amor|恋愛|사랑
-prompt.love.question|¿Por qué sigo pensando en esa persona?|なぜ相手のことを考え続けてしまうのでしょう？|왜 자꾸 그 사람이 생각날까요?
 prompt.career.category|Trabajo|仕事|일
-prompt.career.question|¿Qué debo saber antes de mi próximo cambio laboral?|次の仕事の一歩の前に何を知っておくべきですか？|다음 커리어 단계 전에 무엇을 알아야 할까요?
 prompt.decision.category|Decisión|決断|결정
-prompt.decision.question|¿Qué camino me conviene más ahora?|今の私にはどちらの道がよいですか？|지금 나에게 어느 길이 더 좋을까요?
 prompt.self.category|Yo|自分|나 자신
-prompt.self.question|¿Qué estoy evitando emocionalmente?|感情の面で何を避けているのでしょう？|나는 어떤 감정을 피하고 있나요?
 prompt.timing.category|Momento|タイミング|시기
-prompt.timing.question|¿Es el momento adecuado para actuar?|今は行動するのによい時期ですか？|지금 행동할 때일까요?
 prompt.truth.category|Verdad|真実|진실
-prompt.truth.question|¿Qué verdad me estoy perdiendo?|見落としている本当のことは何ですか？|내가 놓치고 있는 진실은 무엇일까요?
 focus.career|Próximo paso|次の一歩|다음 단계
 focus.love|Sentimientos internos|内なる気持ち|내면의 감정
 focus.timing|Señal del momento|時期の手がかり|시기의 신호

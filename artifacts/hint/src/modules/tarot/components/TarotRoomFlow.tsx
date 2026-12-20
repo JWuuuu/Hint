@@ -1203,9 +1203,11 @@ function VoicePanel({
   );
 }
 
-// The step unmounts at the spread. The room's stable setter keeps the
-// source scoped to that visit, even if someone types a prompt verbatim.
-const borrowedQuestions = new WeakMap<(value: string) => void, { question: string; category: string }>();
+import { TAROT_QUESTION_PROMPTS } from "../../../lib/i18n/tarotQuestionPrompts";
+
+// Back keeps the visit's source, including a verbatim typed prompt. Only a
+// restored visit has to infer it from the text saved by earlier builds.
+const borrowedQuestions = new WeakMap<(value: string) => void, { question: string; category: string } | null>();
 
 function QuestionStep({
   question,
@@ -1227,9 +1229,18 @@ function QuestionStep({
   const { language, t } = useLanguage();
   const [transcript, setTranscript] = useState("");
   const [borrowed, setBorrowed] = useState(() => {
-    const card = borrowedQuestions.get(setQuestion);
-    return card?.question === question ? card : undefined;
+    const known = borrowedQuestions.get(setQuestion);
+    if (known !== undefined) return known?.question === question ? known : undefined;
+    if (!question) return undefined;
+    const card = QUESTION_CARDS.find(({ icon }) =>
+      Object.values(TAROT_QUESTION_PROMPTS).some(copy => copy[`tarot.flow.prompt.${icon}.question`] === question),
+    );
+    if (!card || loadActiveTarotSession()?.question !== question) return undefined;
+    return { question, category: card.category };
   });
+  useLayoutEffect(() => {
+    borrowedQuestions.set(setQuestion, borrowed ?? null);
+  }, [borrowed, setQuestion]);
   const draft = borrowed ? "" : question;
   const [pickedPrompt, setPickedPrompt] = useState<string | null>(borrowed?.category ?? null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
@@ -1248,7 +1259,6 @@ function QuestionStep({
     if (wasOpen.current && !voiceOpen) voiceButton.current?.focus({ preventScroll: true });
     wasOpen.current = voiceOpen;
   }, [voiceOpen]);
-  const intent = getQuestionIntent(draft);
   // Ask accepts longer messages than the Tarot API. Preserve every word for editing.
   const cleaned = cleanQuestion(draft);
   const tooLong = cleaned.length > 1000 && !detectCrisis(cleaned);
@@ -1261,12 +1271,30 @@ function QuestionStep({
   const suppressTap = useRef(false);
 
   function editDraft(value: string) {
-    borrowedQuestions.delete(setQuestion);
     setBorrowed(undefined);
     setPickedPrompt(null);
     setQuestion(value);
   }
 
+  // Keep image lookups and translations out of pointer moves.
+  const hand = useMemo(() => {
+    const [love, work, decision, self, timing, truth] = QUESTION_CARDS;
+    return [love!, timing!, truth!, self!, work!, decision!].map(card => ({
+      category: card.category,
+      icon: card.icon,
+      image: getTarotCardImage(card.imageCardId, "hint-classic"),
+      theme: t(`tarot.flow.prompt.${card.icon}.category`),
+      question: t(`tarot.flow.prompt.${card.icon}.question`),
+    }));
+  }, [t]);
+  const selected = hand.findIndex(card =>
+    pickedPrompt ? card.category === pickedPrompt : card.question === cleaned,
+  );
+  const centre = Math.max(0, selected);
+  const preview = hand[centre]!;
+  const showDraft = cleaned && selected < 0;
+
+  const intent = preview.icon === "decision" ? "choice" : preview.icon === "truth" ? "general" : preview.icon;
   const title = questionPromptTitle(t, intent);
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -1405,23 +1433,6 @@ function QuestionStep({
 
   // Load with this step's bundle, before the first hand is painted.
   import.meta.glob("./tarot-question.css", { eager: true });
-
-  // Keep image lookups and translations out of pointer moves.
-  const hand = useMemo(() => {
-    const [love, work, decision, self, timing, truth] = QUESTION_CARDS;
-    return [love!, timing!, truth!, self!, work!, decision!].map(card => ({
-      category: card.category,
-      image: getTarotCardImage(card.imageCardId, "hint-classic"),
-      theme: t(`tarot.flow.prompt.${card.icon}.category`),
-      question: t(`tarot.flow.prompt.${card.icon}.question`),
-    }));
-  }, [t]);
-  const selected = hand.findIndex(card =>
-    pickedPrompt ? card.category === pickedPrompt : card.question === cleaned,
-  );
-  const centre = Math.max(0, selected);
-  const preview = hand[centre]!;
-  const showDraft = cleaned && selected < 0;
 
   function cardAt(offset: number, from = centre) {
     return hand[((from + offset) % hand.length + hand.length) % hand.length]!;
